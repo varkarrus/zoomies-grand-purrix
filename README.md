@@ -76,6 +76,13 @@ The trailer is filmed in the game by the game: `node tools/film.mjs tools/traile
 
 Every push to `main` puts the current game online (`.github/workflows/publish.yml`). A new version number in `package.json` also makes a new release with the downloads.
 
+## Make it yours
+
+The game is open source under the [MIT licence](LICENSE), and forks are welcome: add a track, a cat, or a worse idea than ours. `docs/TRACK_GUIDE.md` is a good place to start.
+To put your own version online, allow workflows in your fork's **Actions** tab, choose **GitHub Actions** as the source under **Settings > Pages**, and push something.
+
+three.js (MIT) and the two typefaces (SIL Open Font License) belong to other people and keep their own licences.
+
 [play]: https://varkarrus.github.io/zoomies-grand-purrix/
 [trailer]: https://varkarrus.github.io/zoomies-grand-purrix/trailer/
 [windows]: ../../releases/latest/download/ZOOMIES-Grand-Purrix-Windows.zip
