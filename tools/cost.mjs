@@ -1,0 +1,13 @@
+// What a track costs to draw, along one lap: draw calls, triangles, and the time of a frame (game code and graphics card).
+//   node tools/cost.mjs kitchen,garden [--cats a,b] [--quality high] [--size 1920x1080] [--points 12]
+// Times depend on what else the computer is doing: compare tracks measured in the same run. Aim: under 700 draw calls and 1.2 million triangles everywhere.
+import { spawn } from 'node:child_process';
+const args = process.argv.slice(2), val = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; }, n = Number(val('--points', '12'));
+const js = `const G = __game, gl = G.gfx.gl.getContext(), px = new Uint8Array(4), out = [], step = 40 / ${n}; const sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+for (let k = 0; k < ${n}; k++) { G.session.skip(step); for (let i = 0; i < 3; i++) G.frame(1 / 60); sync(); let js = 1e9, all = 1e9; for (let r = 0; r < 3; r++) { const t = performance.now(); let own = 1e9; for (let i = 0; i < 4; i++) { const a = performance.now(); G.frame(1 / 60); own = Math.min(own, performance.now() - a); } sync(); js = Math.min(js, own); all = Math.min(all, (performance.now() - t) / 4); }
+  const s = G.gfx.stats; out.push([Math.round(G.session.race.trackers[0].s), s.calls, Math.round(s.triangles / 1000), +js.toFixed(1), +all.toFixed(1)]); } return 'COST ' + JSON.stringify({ programs: G.gfx.stats.programs, out })`;
+for (const id of (args[0] ?? 'kitchen').split(',')) await new Promise((done) => {
+  const cats = val('--cats', ''), p = spawn(process.execPath, ['tools/shot.mjs', `/?race=${id}&auto=0.9&t=1&seed=4&step&mute&quality=${val('--quality', 'high')}${cats ? `&cat=${cats}` : ''}`, 'x.png', '--no-shot', '--size', val('--size', '1920x1080'), '--eval', js, '--max', '110', '--timeout', '90000'], { cwd: new URL('..', import.meta.url), stdio: ['ignore', 'pipe', 'pipe'] }); let text = ''; p.stdout.on('data', (d) => { text += d; }); p.stderr.on('data', (d) => { text += d; });
+  p.on('exit', () => { const m = text.match(/COST (.*)/); if (!m) { console.log(`${id.padEnd(12)} failed: ${text.trim().split('\n').slice(0, 2).join(' ').slice(0, 240)}`); return done(); } const { programs, out } = JSON.parse(m[1]), max = (i) => out.reduce((a, b) => (b[i] > a[i] ? b : a)), avg = (i) => out.reduce((s, r) => s + r[i], 0) / out.length;
+    console.log(`${id.padEnd(12)} draws ${avg(1).toFixed(0)} (most ${max(1)[1]} at s ${max(1)[0]})  thousand triangles ${avg(2).toFixed(0)} (most ${max(2)[2]} at s ${max(2)[0]})  game code ${avg(3).toFixed(1)} ms  whole frame ${avg(4).toFixed(1)} ms (most ${max(4)[4]} at s ${max(4)[0]})  ${programs} shaders`); done(); });
+});

@@ -1,0 +1,82 @@
+<div align="center">
+
+![ZOOMIES! Grand Purrix](docs/pictures/logo.png)
+
+**A kart racer where nobody drives a kart. You are the kart, and you are a cat.**
+
+### [▶ Play it in your browser][play] · [⬇ Download for Windows][windows] · [🎬 Watch the trailer][trailer]
+
+[![The trailer. Click to watch it with sound](docs/pictures/trailer.webp)][trailer]
+
+*Click for the whole trailer, with music*
+
+</div>
+
+Accelerate, drift, boost and throw things at your friends, and also: leap onto the worktop, run along the wall, kick off it,
+climb the curtains, trot along the washing line, glide off the roof spread-eagled, and knock every mug in the house onto the floor.
+
+| ![Cats and laundry above a sunny street](docs/pictures/washday.jpg) | ![A neon alley in the rain](docs/pictures/alley.jpg) | ![An escalator leading into the mouth of a tiled cat](docs/pictures/subway.jpg) |
+|:---:|:---:|:---:|
+| **Washday Heights**<br>Everything is a tightrope if you believe. | **Nine-Volt Alley**<br>Neon, rain, steam and noodles. | **Mind the Cat**<br>Stand clear of the closing doors. |
+| ![The jaws of a giant shark over the road](docs/pictures/aquarium.jpg) | ![A bedroom at night full of eyes](docs/pictures/threeam.jpg) | ![A world of cardboard and crayon](docs/pictures/cardboard.jpg) |
+| **Midnight Aquarium**<br>Closed for the night. The fish are not reassured. | **3:00 AM**<br>You heard something. We all heard something. | **Cardboard Kingdom**<br>Some assembly required. No refunds. |
+
+## Playing
+
+| Where | How |
+|---|---|
+| Any browser | [Play it here][play], nothing to install. Chrome and Edge start faster than Firefox |
+| Windows 10 or 11 | [Download the zip][windows] (160 MB), extract all of it, start `ZOOMIES.exe`. Smoothest, starts quickest, works offline. Windows may warn you about an unknown publisher, because this is a homemade game without a paid signature: "More info", then "Run anyway" |
+| Anything else, offline | [Download `zoomies.html`][onefile] (6 MB) and open it in a browser: the whole game is that one file |
+
+Everything is saved on your computer (in the browser, or with the desktop app). F11 is full screen.
+
+| | Keyboard | Second player, same keyboard | Gamepad |
+|---|---|---|---|
+| Run / brake | W S or the arrows | up / down | right / left trigger |
+| Steer | A D or the arrows | left / right | left stick |
+| Jump, trick, vault, glide | Space | / | A |
+| Claw-drift | Left Shift or K | ' or Right Shift | X or right bumper |
+| Use item | E or L | Enter | B or left bumper |
+| The Zoomies | Q or J | . | Y |
+| Look back | C | , | press the right stick, or d-pad down |
+| Pause | Esc | | Start |
+
+All of it can be changed under Options. Up to four players share one screen (two on the keyboard, the others with gamepads), and on a phone or tablet there are buttons on the screen.
+
+Start with **Kitten School** if you like: one short lap, one move at a time. If you only remember one thing: press jump *again* just as your paws touch a ledge.
+
+## What is in it
+
+- Four cups with four tracks each, 50 / 100 / 150 cc and more to unlock, eight cats a race, sixteen cats to play
+- Grand Prix, quick races, time trials with ghosts, medals and a cat to chase who arrives exactly when the next medal is due, While You Were Out (three minutes, a list and nobody at home), and split screen for up to four
+- Adoption papers: a form in nine pages for the cat that is asleep on your keyboard right now. Coat, eyes, ears, chonk, voice, talents, a paw print on the dotted line, and it races with the others. Up to four of them
+- Musical boxes, for quick races: every so often a cardboard box comes down on whoever is last. The box is lovely. They are out
+- Television replays of every race
+- A camera, in the pause menu and in the replays: the world holds still, you walk about in it. Eleven films, wanted posters, postcards, a newspaper, and an album in the scrapbook
+- A golden sardine on every side route, most of them where no cat should be. They buy silly things
+- No asset files. Every mesh, texture, animation, sound and song is made by the code in this folder, so the whole game is a few megabytes. Not ours, with thanks: [three.js](https://threejs.org) hands the triangles to the graphics card, and the lettering is Bagel Fat One and Nunito (their licences travel with every build, in `licences.txt`)
+
+## Building it yourself
+
+Node 24 or newer.
+
+```
+npm install
+npx vite                                  the game at http://localhost:5199, for working on it
+npx tsc --noEmit                          type check
+node tools/build.mjs                      dist/zoomies.html and dist/web/
+node tools/build.mjs --desktop            and the desktop app; --platform darwin|linux --arch arm64|x64 for other machines
+node tools/build.mjs --desktop --zip      and, on Windows, the zip to give away
+```
+
+`docs/ARCHITECTURE.md` explains how it is put together and lists the test tools, `docs/TRACK_GUIDE.md` how to build a track, and `docs/DESIGN.md` what it is all for.
+
+The trailer is filmed in the game by the game: `node tools/film.mjs tools/trailer.mjs dist/trailer.mp4` shoots it again (it needs ffmpeg and about half an hour).
+
+Every push to `main` puts the current game online (`.github/workflows/publish.yml`). A new version number in `package.json` also makes a new release with the downloads.
+
+[play]: https://varkarrus.github.io/zoomies-grand-purrix/
+[trailer]: https://varkarrus.github.io/zoomies-grand-purrix/trailer/
+[windows]: ../../releases/latest/download/ZOOMIES-Grand-Purrix-Windows.zip
+[onefile]: ../../releases/latest/download/zoomies.html

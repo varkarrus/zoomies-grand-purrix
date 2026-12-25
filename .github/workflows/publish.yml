@@ -1,0 +1,101 @@
+name: Publish
+
+# Every push to main puts the game and its trailer on GitHub Pages.
+# If the version in package.json has no release yet, it also builds the downloads and makes that release.
+# Pages has to be switched on once by hand: Settings > Pages > Source: GitHub Actions. The first run waits half an hour for it.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  web:
+    name: Build the web version
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node tools/build.mjs --site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/web
+
+  pages:
+    name: Is GitHub Pages switched on?
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      pages: read
+    steps:
+      - name: Wait for it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 120); do
+            if [ "$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2>/dev/null)" = "workflow" ]; then echo "It is."; exit 0; fi
+            if [ "$i" = 1 ]; then echo "::warning title=GitHub Pages is not switched on yet::Settings > Pages > Source: GitHub Actions. This run waits for it and carries on by itself."; fi
+            sleep 15
+          done
+          echo "::error title=GitHub Pages is not switched on::Choose GitHub Actions under Settings > Pages > Source (the repository has to be public), then press 'Re-run failed jobs' here."
+          exit 1
+
+  play:
+    name: Put it online
+    needs: [web, pages]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.online.outputs.page_url }}
+    steps:
+      - id: online
+        uses: actions/deploy-pages@v5
+
+  download:
+    name: Build the downloads
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Is this version new?
+        id: version
+        run: |
+          v="v$(node -p "require('./package.json').version")"
+          if gh release view "$v" >/dev/null 2>&1; then echo "$v is out already. A new version number in package.json makes a new release."; else echo "new=$v" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v7
+        if: steps.version.outputs.new
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        if: steps.version.outputs.new
+      - run: node tools/build.mjs --desktop --zip --no-test
+        if: steps.version.outputs.new
+      - name: Make the release
+        if: steps.version.outputs.new
+        env:
+          NEW: ${{ steps.version.outputs.new }}
+        run: gh release create "$NEW" --target "$GITHUB_SHA" --title "ZOOMIES! Grand Purrix ${NEW#v}" --notes-file .github/release.md release/ZOOMIES-Grand-Purrix-Windows.zip dist/zoomies.html

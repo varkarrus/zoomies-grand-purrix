@@ -1,0 +1,32 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>gfx probe</title><link rel="icon" href="data:,">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#111}canvas{width:100%;height:100%;display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+  import * as THREE from 'three';
+  import { GfxRenderer } from '/src/gfx/renderer.ts';
+  import { createToonMaterial, newInkId, SHADOW_LAYER } from '/src/gfx/toon.ts';
+  import { makeStyle } from '/src/gfx/style.ts';
+  const canvas = document.getElementById('c');
+  const q = new URLSearchParams(location.search);
+  const gfx = new GfxRenderer(canvas, q.get('quality') || 'high');
+  gfx.resize(innerWidth, innerHeight, devicePixelRatio);
+  const styles = {
+    day: {},
+    night: { sky: { top: '#0b1030', mid: '#27306b', bottom: '#131a3d', stars: { amount: 1 }, disc: { dir: [0.3, 0.35, -1], size: 0.09, color: '#fff2b8', glow: 0.8, kind: 'cateye' } },
+      sun: { intensity: 0.28, color: '#9fb4ff', shadow: '#1a1650' }, ambient: { sky: '#6a78c8', ground: '#3a2c5c', intensity: 0.42 }, fog: { color: '#1b2350', near: 60, far: 300 }, ink: { color: '#0a0820' }, shade: { rim: 0.6, rimColor: '#8fb0ff' }, bloom: { strength: 0.8 } },
+  };
+  gfx.setStyle(makeStyle({ sky: { clouds: { color: '#ffffff', shadow: '#bcd8ee', amount: 0.5 } } }, styles[q.get('style') || 'day'] || {}));
+  const add = (geo, o, x, y, z) => { const m = new THREE.Mesh(geo, createToonMaterial({ id: newInkId(), ...o })); m.position.set(x, y, z); m.layers.enable(SHADOW_LAYER); gfx.scene.add(m); return m; };
+  add(new THREE.BoxGeometry(80, 1, 80), { color: '#f0dcb4' }, 0, -0.5, 0);
+  const cols = ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#9b5de5', '#f3722c'];
+  for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 5 + i * 1.05; const h = 1 + (i * 7 % 5); add(i % 3 ? new THREE.BoxGeometry(2, h, 2) : new THREE.CylinderGeometry(1.1, 1.3, h, 24), { color: cols[i % 6], spec: i % 4 === 0 ? 0.7 : 0 }, Math.cos(a) * r, h / 2, Math.sin(a) * r).rotation.y = a; }
+  add(new THREE.SphereGeometry(1.6, 48, 32), { color: '#ff8fa3' }, 0, 1.6, 0); add(new THREE.TorusKnotGeometry(1.1, 0.4, 160, 24), { color: '#4cc9f0', spec: 0.6 }, 4, 2.6, 3);
+  add(new THREE.SphereGeometry(0.6, 24, 16), { color: '#ffe066', shade: 'glow', emissive: 3 }, -3, 3, 3); add(new THREE.BoxGeometry(4, 3, 0.2), { color: '#a8dcff', alpha: 0.35, shade: 'glass' }, -4, 1.5, 6);
+  add(new THREE.PlaneGeometry(14, 14).rotateX(-Math.PI / 2), { color: '#3fb6d8', shade: 'water' }, 14, 0.05, 10);
+  gfx.lights = [{ pos: [-3, 3, 3], color: '#ffd166', intensity: 1.6, radius: 11 }, { pos: [6, 3, -5], color: '#ff4d9d', intensity: 1.8, radius: 13 }];
+  const cam = new THREE.PerspectiveCamera(60, 1, 0.2, 1500); cam.position.set(0, 7, 19); cam.lookAt(0, 1.5, 0);
+  const views = q.get('split') ? [{ camera: cam, x: 0, y: 0, w: 0.5, h: 1, fx: { speed: 1 } }, { camera: cam.clone(), x: 0.5, y: 0, w: 0.5, h: 1, fx: { cone: 1 } }] : [{ camera: cam, x: 0, y: 0, w: 1, h: 1 }];
+  window.gfx = gfx; window.cam = cam; let n = 0; const T0 = performance.now();
+  const loop = () => { gfx.render(views, (performance.now() - T0) / 1000); if (++n === 5) window.__ready = true; requestAnimationFrame(loop); }; loop();
+</script></body></html>

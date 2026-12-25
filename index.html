@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#2a1f3d">
+<meta name="description" content="A racing game in which you are the cat.">
+<title>ZOOMIES! Grand Purrix</title>
+<meta name="claude:search" content="ZOOMIES! Grand Purrix is a playable 3D racing game in which you are the cat and the kart at once: drift, leap onto worktops, run along walls, climb curtains and glide off roofs. Four cups with sixteen tracks, a kitten school, time trials, split screen for up to four players, items and photographs. Runs in the browser with keyboard, gamepad or touch.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M8 28L10 6Q11 2 15 4L26 13H38L49 4Q53 2 54 6L56 28C61 46 51 60 32 60S3 46 8 28Z' fill='%23ff9a3c' stroke='%232a1f3d' stroke-width='4'/%3E%3Ccircle cx='22' cy='34' r='5' fill='%232a1f3d'/%3E%3Ccircle cx='42' cy='34' r='5' fill='%232a1f3d'/%3E%3Cpath d='M28 43H36L32 48Z' fill='%23ff5f8f'/%3E%3C/svg%3E">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#2a1f3d;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#boot{position:fixed;inset:0;display:grid;place-items:center;background:#ffb52e;z-index:50;transition:opacity .45s,visibility .45s;font:700 17px/1.4 system-ui,sans-serif;color:#2a1f3d;text-align:center}
+#boot::after{content:attr(data-say);text-wrap:balance;position:absolute;left:10%;right:10%;bottom:calc(14% + 34px)}
+#boot i{position:absolute;left:50%;bottom:14%;width:min(50vmin,320px);height:12px;translate:-50% 0;border:4px solid #2a1f3d;border-radius:12px;background:#fff6e4;overflow:hidden}
+#boot i::before{content:'';display:block;height:100%;background:#ff4567;transform-origin:0 0;transform:scaleX(var(--x,0));transition:transform .5s ease-out}
+#boot.stuck i{display:none}
+#boot svg{width:min(34vmin,220px);animation:bob 1s ease-in-out infinite alternate}
+#boot .pupil{animation:look 2.4s steps(1) infinite}
+#boot.stuck svg,#boot.stuck .pupil{animation:none}
+#boot.gone{opacity:0;visibility:hidden;pointer-events:none}
+@keyframes bob{from{transform:translateY(5%) rotate(-3deg)}to{transform:translateY(-5%) rotate(3deg)}}
+@keyframes look{0%{transform:translateX(-3px)}50%{transform:translateX(3px)}}
+@media (prefers-reduced-motion:reduce){#boot svg,#boot .pupil{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="ui"></div>
+<div id="boot" data-say="Waking the cats&hellip;"><svg viewBox="0 0 64 64" role="img" aria-label="Loading"><path d="M8 28L10 6Q11 2 15 4L26 13H38L49 4Q53 2 54 6L56 28C61 46 51 60 32 60S3 46 8 28Z" fill="#fff6e4" stroke="#2a1f3d" stroke-width="3.500" stroke-linejoin="round"/><circle cx="22" cy="34" r="7" fill="#41cf69" stroke="#2a1f3d" stroke-width="2.500"/><circle cx="42" cy="34" r="7" fill="#41cf69" stroke="#2a1f3d" stroke-width="2.500"/><g class="pupil"><ellipse cx="22" cy="34" rx="2.600" ry="5"/><ellipse cx="42" cy="34" rx="2.600" ry="5"/></g><path d="M28.500 43H35.500L32 47Z" fill="#ff5f8f" stroke="#2a1f3d" stroke-width="2" stroke-linejoin="round"/><path d="M32 47V50M32 50Q28 54 25 51M32 50Q36 54 39 51" fill="none" stroke="#2a1f3d" stroke-width="2.200" stroke-linecap="round"/></svg><i></i></div>
+<script type="module" src="/src/game/main.ts"></script>
+</body>
+</html>

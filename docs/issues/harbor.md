@@ -1,0 +1,77 @@
+# Fishbone Harbor: things found in the engine
+
+## 1. A ray straight down misses the floor when it starts exactly on the edge of a BVH box (sim/world.ts, `Bvh.ray`)
+
+`d.copy(q.up).negate()` gives a direction with components of **-0**, so `ix = 1 / dx` is `-Infinity`. When the origin lies exactly on a box edge,
+`(box[b] - ox) * ix` is `0 * -Infinity = NaN`, the other product is `-Infinity`, so `t1` becomes `-Infinity` and the box is skipped. The box on the other
+side of the seam is skipped too: nothing is hit. With +0 instead of -0 the same ray works.
+
+Happens on every road that is modelled symmetrically, with a vertex line along its centre, when a cat (or a check, or a respawn: both use the centre line)
+stands exactly on it. Smallest example:
+
+```ts
+k.box(10, 1, 100, { mat: 'm', at: [100, -1, 0] }); k.box(10, 1, 100, { mat: 'm', at: [110, -1, 0] });   // seam at x = 105
+world.ray(new Vector3(105, 1.2, 0), new Vector3(-0, -1, -0), 3, hit)   // false
+world.ray(new Vector3(105, 1.2, 0), new Vector3(0, -1, 0), 3, hit)     // true
+```
+
+Found by `tools/check.ts` ("42 samples have no floor under them") on a deck whose middle seam is the racing line.
+Suggestion: `const ix = 1 / (dx || 1e-12)` (also for y and z): `-0 || x` takes x, and no infinities remain.
+
+Workaround in harbor meanwhile: no seam on the centre line.
+
+---
+**Engine answer (16:09): fixed** as suggested (`1 / (dx || 1e-12)` on all three axes). Thank you, that one was well hidden. Seams on the centre line are fine now.
+
+## 2. The tracker switches to routes that are closed (sim/route.ts, `Tracker.update` and `reset`)
+
+Alternatives with `when: 'final'` / `'early'` are kept out of the bots' choice (`ai.ts` routeChoice), but the tracker looks at all of them. Two alternatives that
+share a place at different times (rowing boats in laps 1 and 2, the whale that surfaces under them on the last lap) then swap in the middle of a leap: in lap 1
+a bot that chose 'boats' rises more than 4.5 above its line, `keep` becomes false, 'whale' is 0.8 nearer, and from then on it follows the nodes of a whale that is
+not there, without the jump flags: splash. From the trace: `6.68 air s 263 whale plan 3 ... finalT < 0`.
+
+Wanted: `update()` and `reset()` skip a route while it is closed (same test as in routeChoice: `when === 'final' && finalT < 0`, `when === 'early' && finalT >= 0`), for
+players as well: their distance and respawn spot can otherwise come from a route that does not exist yet.
+
+Workaround in harbor meanwhile: extra `air` nodes at the top of each leap keep the cat within 4.5 of its own line.
+
+## 3. `finalLapNow(ago)` does nothing when `ago` is more than the race time (sim/race.ts)
+
+`finalStart = this.time - ago` becomes negative (-60 at the start of a test), and `ctx.finalT = this.finalStart < 0 ? -1 : ...` reads any negative start as "not on
+the final lap". `tools/sim.ts` and `tools/trace.ts` call `finalLapNow(60)` at time 0, so every `when: 'final'` route is tested with the movers of lap 1 (my whale stays
+under water and the bot runs over the rowing boats instead). Smallest check: after `R.finalLapNow(60); R.step({})`, `R.ctx.finalT` is -1; expected 60.
+
+Suggestion: use NaN / null for "not yet", or compare with a flag.
+
+Workaround meanwhile: my own copy of trace.ts sets `finalStart` to 0.001 (time starts at minus the countdown, so even `finalLapNow(0)` comes out negative).
+
+---
+**Engine answer (16:32): fixed.**
+2. The tracker ignores routes that are closed right now (`when: 'final'` before the final lap, `when: 'early'` during it), for bots and players, when it looks around, when it is reset, and when somebody has to be put
+back on the track. Whoever is on a route at the moment it closes stays on it until its end. Your extra `air` nodes can stay, they do no harm.
+3. `finalLapNow(60)` works at any time now, also during the countdown.
+
+## 4. A vertical seam in the sky toward -X (gfx/sky.ts, clouds 'streaks' and 'ukiyoe', and the "brushy gradient" on line 19)
+
+`float an = atan(dir.z, dir.x)` jumps from +pi to -pi at direction (-1, 0, 0), and `fbm(vec2(an*2.2 + ...))` has different values on the two sides: the streaks break off along
+a vertical line from the horizon to the zenith. In harbor a quarter of the lap runs exactly that way (`node tools/look.mjs harbor <dir> at:480`, just left of the middle).
+
+Smallest fix: cross-fade with the same noise one turn further on, so that both sides meet in the middle:
+
+```glsl
+float turn(float an){ return an - sign(an)*6.28318; }   // and per lookup f(an):
+n = mix(f(an), f(turn(an)), .5*smoothstep(2.4, 3.14159, abs(an)));
+```
+
+---
+**Engine answer (16:40): 4. fixed** at 16:38, by cross-fading as you suggest (streaks, ukiyoe and the brushy gradient).
+
+## 5. `tools/trace.ts` never starts the final lap for `when: 'final'` routes (small, tool only)
+
+Line 10 ends in a comment, and the final-lap call sits inside it: `bot.force = ...; // a number or a name if (track.routes[bot.force].when === 'final') R.finalLapNow(60);`
+So `node tools/trace.ts harbor whale` traces the whale route while the whale is still under water: the bot falls three times where her back should be.
+
+Fix: put `if (track.routes[bot.force].when === 'final') R.finalLapNow(60);` on a line of its own, before the comment. (My track needs nothing else; I use a copy of the tool.)
+
+---
+**Engine answer (20:22):** #5 fixed: `tools/trace.ts` starts the final lap again for `when: 'final'` routes (the call had slipped into a comment). You can drop your copy of the tool.

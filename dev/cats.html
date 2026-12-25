@@ -1,0 +1,248 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>cats</title><link rel="icon" href="data:,">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#111}canvas{width:100%;height:100%;display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+  // cats.html?cat=biscuit&view=back|front|side|three|top|chase|portrait|lineup  (several views: view=side,back,front,three)
+  // all:VIEW = every cat (or cats=a,b,c), states:VIEW = one cat in every status, moods:VIEW = one cat pulling twenty faces
+  // style=threeam (dojo, tomb, aquarium, garden, catmas, harbor, subway, yarnbow, alley) lights them the way that track does; far:25 = every cat galloping 25 units away, in the pixels of a 1080p screen
+  // console: setCat(id), setView(name), setStatus({ cone: 1 }), setAct((cat) => { ... })
+  // animation: setAnim({ speed: 30, speed01: 1 }) plays it, setAnim({ ... }, 1.5) shows the moment 1.5 s after a standing start and holds it.
+  //            strip({ anim: { speed: 30, speed01: 1 }, from: 2, span: 'cycle', n: 8, view: 'side' }) lays successive moments out side by side (see below)
+  //            film({ stunt: 'vault', cat: 'bjorn', from: 0.3, to: 0.6, n: 10, view: 'side' }) does so with the real simulation (names in STUNTS)
+  //            popCheck({ cat: 'bean', seconds: 200 }) looks for movements that come out of nowhere, in random situations or in the stunts ({ stunts: true })
+  import * as THREE from 'three';
+  import { GfxRenderer } from '/src/gfx/renderer.ts';
+  import { createToonMaterial } from '/src/gfx/toon.ts';
+  import { makeStyle } from '/src/gfx/style.ts';
+  import { ROSTER, catById as known } from '/src/cats/roster.ts';
+  import { CatVisual } from '/src/cats/visual.ts';
+  import { emptyInput } from '/src/core/types.ts';
+  import { ChaseCam } from '/src/game/camera.ts';
+  import { Cat } from '/src/sim/cat.ts';
+  import { DT } from '/src/sim/tuning.ts';
+  import { World } from '/src/sim/world.ts';
+  import { TrackKit } from '/src/track/kit.ts';
+  import { INFO } from '/src/track/infos.ts';
+  // wherever a cat is asked for, 'biscuit;legs=0.5;chonk=1.5' is Biscuit with another body
+  const catById = (s) => { const [id, ...set] = s.split(';'), d = known(id); return set.length ? { ...d, look: { ...d.look, ...Object.fromEntries(set.map((x) => { const [k, v] = x.split('='); return [k, isNaN(v) ? v : Number(v)]; })) } } : d; };
+  const canvas = document.getElementById('c');
+  const q = new URLSearchParams(location.search);
+  const gfx = new GfxRenderer(canvas, q.get('quality') || 'high');
+  gfx.resize(innerWidth, innerHeight, devicePixelRatio);
+  // where each track keeps its style, and a floor to match
+  const LOOKS = { threeam: ['threeam_look', '#3a1f6e'], yarnbow: ['yarnbow_looks', '#7a55c8'], dojo: ['dojo_look', '#6a5a78'], tomb: ['tomb_look', '#d8a860'], aquarium: ['aquarium_look', '#2f5f8a'], garden: ['garden_looks', '#7fae4a'], catmas: ['catmas_look', '#a8483f'], harbor: ['harbor_look', '#b08a78'], subway: ['subway_look', '#c9bfa8'] };
+  const ALLEY = { sky: { top: '#150b34', mid: '#5a2a7c', bottom: '#2a1748' }, fog: { color: '#43246b', near: 60, far: 460, max: 0.8 }, sun: { dir: [0.35, 0.8, -0.5], color: '#a8b8ff', intensity: 0.42, shadow: '#2a1a5c', shadowStrength: 0.5 }, ambient: { sky: '#8f78e0', ground: '#ff6fa8', intensity: 0.6 }, shade: { rim: 0.5, rimColor: '#ff9adf', hatchStrength: 0.16 }, ink: { color: '#130a28', glow: 0.18 }, bloom: { strength: 0.85, threshold: 0.9, radius: 0.8 }, grade: { exposure: 1.08, contrast: 1.08, saturation: 1.15, vignette: 0.3, paper: 0.2, chroma: 0.12 } };
+  const look = q.get('style'), day = { sky: { clouds: { color: '#ffffff', shadow: '#bcd8ee', amount: 0.5 } } };
+  gfx.setStyle(makeStyle(look === 'alley' ? ALLEY : LOOKS[look] ? (await import(/* @vite-ignore */ `/src/track/defs/${LOOKS[look][0]}.ts`)).STYLE : day));
+  const floor = new THREE.Mesh(new THREE.CylinderGeometry(500, 500, 1, 64), createToonMaterial({ color: q.get('floor') || (look === 'alley' ? '#3b2a5a' : LOOKS[look]?.[1]) || '#f0dcb4', id: 0.11 }));
+  floor.position.y = -0.5; gfx.scene.add(floor);
+
+  const cam = (pos, look, fov) => { const c = new THREE.PerspectiveCamera(fov, 1, 0.1, 1500); c.position.set(...pos); c.lookAt(...look); return c; };
+  const V = {
+    side: cam([9, 1.2, 0], [0, 0.72, 0], 15), chase: cam([0, 3, -6], [0, 0.9, 1.6], 65), back: cam([0, 2.6, -6.5], [0, 0.78, 0], 18),
+    front: cam([0, 1.5, 8], [0, 0.78, 0], 16), three: cam([4.6, 2.2, 6.2], [0, 0.76, 0.1], 17), top: cam([0.01, 9, -1], [0, 0.6, 0], 18),
+    threeback: cam([-4.2, 2.6, -5.2], [0, 0.76, 0], 18), rear: cam([0, 3.2, -6.3], [0, 0.72, 0.1], 21), // rear = from where the race camera is, but closer
+    portrait: cam([1.3, 1.35, 4.2], [0, 1.0, 0.5], 20), face: cam([0, 1.1, 5], [0, 1.02, 0.5], 13), faceside: cam([4.4, 1.1, 1.2], [0, 1.02, 0.6], 14), faceback: cam([-1.2, 1.9, -4], [0, 1.02, 0.5], 14),
+    lineup: cam([0, 8.6, 16], [0, 0.55, 0.1], 22.5), lineupback: cam([0, 8.6, -16], [0, 0.35, -0.1], 22.5),
+  };
+  // any other angle: view=cam:x_y_z_lookX_lookY_lookZ_fov
+  const camOf = (n) => { if (n.startsWith('cam:') && !V[n]) { const a = n.slice(4).split('_').map(Number); V[n] = cam(a.slice(0, 3), a.slice(3, 6), a[6] ?? 20); } if (!V[n]) console.warn(`no view called "${n}", showing "three" instead; there are: ${Object.keys(V).join(' ')}`); return V[n] ?? V.three; };
+  const lod = Number(q.get('lod') || 0);
+  const cats = [], props = [];
+  const clear = () => { for (const c of cats.splice(0)) c.dispose(); for (const m of props.splice(0)) m.removeFromParent(); floor.visible = true; };
+  const add = (def, x, z, yaw = 0) => { const v = new CatVisual(def, { lod }); v.root.position.set(x, 0, z); v.root.rotation.y = yaw; v.home = v.root.position.clone(); gfx.scene.add(v.root); cats.push(v); return v; };
+  // status=box or status=wet:0.5,cone; view=states:three shows one cat in every state
+  const NONE = { cone: 0, box: 0, roomba: 0, tuna: 0, tangled: 0, wet: 0, ghost: 0 };
+  let current = q.get('cat') || 'biscuit', shown = '', names = (q.get('view') || 'side,back,front,three').split(',');
+  let views = [];
+  // all:face puts every cat in a cell of its own, seen by the `face` camera; pick some with &cats=void,noodle
+  const only = (q.get('cats') || '').split(',').filter(Boolean);
+  const sheet = (name) => {
+    clear(); const list = only.length ? only.map(catById) : ROSTER, cols = Math.ceil(Math.sqrt(list.length)), rows = Math.ceil(list.length / cols);
+    views = list.map((d, i) => {
+      const x = (i - list.length / 2) * 14, c = camOf(name).clone(); add(d, x, -x); c.position.x += x; c.position.z -= x; // on a diagonal: nobody photobombs anybody
+      return { camera: c, x: (i % cols) / cols, y: Math.floor(i / cols) / rows, w: 1 / cols, h: 1 / rows, focus: new THREE.Vector3(x, 0.7, -x) };
+    });
+  };
+  const states = (name) => {
+    clear(); const list = Object.keys(NONE), cols = 3, rows = 3;
+    views = [...list, 'plain'].map((k, i) => { const x = (i - 4) * 14, c = camOf(name).clone(), v = add(catById(current), x, -x); v.state = { ...NONE, [k]: 1 }; c.position.x += x; c.position.z -= x; return { camera: c, x: (i % cols) / cols, y: Math.floor(i / cols) / rows, w: 1 / cols, h: 1 / rows, focus: new THREE.Vector3(x, 0.7, -x) }; });
+  };
+  /** Every cat galloping `d` units away, eight in a row. A cell shows exactly as many pixels per unit as the race camera (65 degrees) does on a 1080p screen. */
+  const far = (d) => {
+    const list = only.length ? only.map(catById) : ROSTER, cols = 8, rows = Math.ceil(list.length / cols), up = Math.min(6, d * 0.22), back = Math.sqrt(d * d - up * up), fov = 2 * Math.atan(Math.tan(32.5 * Math.PI / 180) * (innerHeight / rows) / 1080) * 180 / Math.PI;
+    V[`far${d}`] = cam([0, up, -back], [0, 0.6, 0], fov); show(list.map((c, i) => ({ cat: c.id, anim: { speed: 30, speed01: 1 }, t: 2 + i * 0.037, view: `far${d}` })), cols);
+  };
+  // moods:face is one cat pulling twenty faces, in this order
+  const MOODS = [
+    () => {}, (c) => c.eyes.uBlink.value.set(0.5, 0.5), (c) => c.eyes.uBlink.value.set(1, 1), (c) => c.eyes.uBlink.value.set(1, 0), (c) => { c.eyes.uHappy.value = 1; },
+    (c) => { c.eyes.uHappy.value = 1; c.eyes.uBlink.value.set(1, 1); c.bone('jaw').rotation.x = 0.35; }, (c) => { c.eyes.uAngry.value = 1; c.eyes.uPupil.value = 0.2; ears(c, 0.9); c.bone('jaw').rotation.x = 0.55; }, (c) => { c.eyes.uAngry.value = -1; c.eyes.uPupil.value = 0.9; ears(c, 0.5); }, (c) => { c.eyes.uSleepy.value = 1; c.coat.uMouth.value.y = 1; }, (c) => { c.eyes.uWide.value = 1; c.eyes.uPupil.value = 0.1; c.bone('jaw').rotation.x = 0.2; },
+    (c) => { c.eyes.uWide.value = 0.5; c.eyes.uPupil.value = 1; c.bone('jaw').rotation.x = 0.12; }, (c) => { c.eyes.uPupil.value = 0; }, (c) => c.eyes.uGaze.value.set(1, 0.6), (c) => c.eyes.uGaze.value.set(-1, -0.8), (c) => { c.bone('jaw').rotation.x = 1; c.eyes.uBlink.value.set(1, 1); ears(c, 1); },
+    (c) => { c.eyes.uEyeFx.value = 1; }, (c) => { c.eyes.uEyeFx.value = 2; c.bone('jaw').rotation.x = 0.4; c.coat.uMouth.value.y = 0.8; }, (c) => { c.eyes.uEyeFx.value = 3; }, (c) => { c.eyes.uEyeFx.value = 4; }, (c) => { c.coat.uCatK.value.z = 1; c.eyes.uHappy.value = 0.6; },
+  ];
+  const ears = (c, back) => { c.bone('earL').rotation.set(-0.7 * back, 0.5 * back, -0.5 * back); c.bone('earR').rotation.set(-0.7 * back, -0.5 * back, 0.5 * back); };
+  const moods = (name) => {
+    clear(); views = MOODS.map((m, i) => { const x = (i - 10) * 14, c = camOf(name).clone(), v = add(catById(current), x, -x); v.act = m; c.position.x += x; c.position.z -= x; return { camera: c, x: (i % 5) / 5, y: Math.floor(i / 5) / 4, w: 1 / 5, h: 1 / 4, focus: new THREE.Vector3(x, 0.7, -x) }; });
+  };
+  const setView = (v) => {
+    shown = v;
+    if (v.startsWith('all:')) return sheet(v.slice(4));
+    if (v.startsWith('states:')) return states(v.slice(7));
+    if (v.startsWith('moods:')) return moods(v.slice(6));
+    if (v.startsWith('far:')) return far(Number(v.slice(4)));
+    names = v.split(','); const cols = names.length > 4 ? 3 : names.length > 1 ? 2 : 1, rows = Math.ceil(names.length / cols);
+    views = names.map((n, i) => ({ camera: camOf(n), x: (i % cols) / cols, y: Math.floor(i / cols) / rows, w: 1 / cols, h: 1 / rows, focus: new THREE.Vector3(0, 0.7, 0) }));
+    rebuild();
+  };
+  const rebuild = () => {
+    clear();
+    if (names[0].startsWith('lineup')) { const back = names[0] === 'lineupback'; let i = 0; [5, 6, 5].forEach((n, row) => { for (let k = 0; k < n; k++) { const x = (k - (n - 1) / 2) * 2.0, z = 2.6 - row * 2.7; add(ROSTER[i++], back ? -x : x, back ? -z : z); } }); }
+    else add(catById(current), 0, 0);
+    window.cat = cats[0];
+    const b = cats.map((c) => c.body); console.log('#', cats.length === 1 ? cats[0].def.id : cats.length + ' cats', 'verts', b.map((x) => x.vertices).join(' '), 'ms', b.map((x) => x.ms.toFixed(0)).join(' '), 'outfit', cats.map((c) => c.outfit?.vertices ?? 0).join(' '), 'ms', cats.map((c) => (c.outfit?.ms ?? 0).toFixed(0)).join(' '));
+  };
+  const setCat = (id) => { current = id; setView(shown); };
+  let act = null; const setAct = (fn) => { act = fn; }; // setAct((c) => { c.bone('jaw').rotation.x = 0.5; }) runs every frame, after the pose
+  let status = { ...NONE };
+  const setStatus = (s) => { for (const k in s) if (!(k in NONE)) console.warn(`no status called "${k}"; there are: ${Object.keys(NONE).join(' ')}`); status = { ...NONE, ...s }; };
+  setStatus(Object.fromEntries((q.get('status') || '').split(',').filter(Boolean).map((p) => { const [k, v] = p.split(':'); return [k, v === undefined ? 1 : Number(v)]; })));
+
+  // ---- animation
+  const CALM = { state: 'ground', stateTime: 0, speed: 0, speed01: 0, steer: 0, drift: 0, driftTier: 0, boost: 0, zoomies: 0, braking: false, vUp: 0, airTime: 0, glide: false, wallSide: 0, climbSpeed: 0, mantle: 0, mantlePerfect: false, trick: 0, trickId: 0, stun: 0, stunKind: 'spin', look: null, mood: 'neutral' };
+  let anim = null, held = false, clock = 0;
+  // `a` may be a function of time; `move` = { pos: (t) => [x, y, z], rot: (t) => [pitch, yaw, roll] } carries the cat about. Without it the root is held the way the simulation would
+  const at = (a, t) => ({ ...CALM, stateTime: t, ...(typeof a === 'function' ? a(t) : a) }), E = new THREE.Euler(0, 0, 0, 'YXZ');
+  const held3 = (i) => i.state === 'wallrun' ? [0, 0, -i.wallSide * Math.PI / 3] : i.state === 'climb' || (i.state === 'mantle' && !i.mantlePerfect && i.mantle < 0.4) ? [-Math.PI / 2, 0, 0] : i.state === 'ground' ? [0, -(i.drift ? i.drift * (0.42 + 0.2 * Math.max(-1, Math.min(1, i.steer * i.drift))) : i.steer * 0.16 * Math.min(1, Math.abs(i.speed) / 12)), 0]
+    : i.state === 'air' ? [-Math.atan(Math.max(-0.35, Math.min(0.4, i.vUp / 60)) * (i.glide ? 0.3 : 1)), 0, i.glide ? i.steer * 0.45 : 0] : [0, 0, 0];
+  const put = (v, move, t, o, i) => { const p = move?.pos?.(t) ?? [0, 0, 0], r = move?.rot?.(t) ?? held3(i); v.root.position.set(o.x + p[0], o.y + p[1], o.z + p[2]); v.root.quaternion.setFromEuler(E.set(r[0], r[1], r[2])); };
+  // something to run on: walls, rails, ledges
+  const wood = createToonMaterial({ color: '#b9d3d6', id: 0.4 }), slab = (o, x, y, z, w, h, d, rz = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wood); m.position.set(o.x + x, o.y + y, o.z + z); m.rotation.z = rz; gfx.scene.add(m); props.push(m); };
+  const HIGH = new Set(['wallrun', 'climb', 'mantle', 'launch']); // these need room below
+  const scenery = (o, i) => { if (i.state === 'wallrun') slab(o, -i.wallSide * 0.56, 0.4, 0, 1, 5, 9); if (i.state === 'climb') slab(o, 0, 0, 0.55, 4, 9, 1); if (i.state === 'rail') slab(o, 0, -0.05, 0, 0.1, 0.1, 9); if (i.state === 'mantle') slab(o, 0, 1.5 - 0.75 - 2.5, 0.55 + 2, 4, 5, 5); };
+  const simulate = (v, a, seconds, st, move, dt = 1 / 120, o = v.home ?? new THREE.Vector3()) => { const n = Math.round(seconds / dt); for (let i = 0; i <= n; i++) { const q = at(a, i * dt); put(v, move, i * dt, o, q); v.update(i ? dt : 0, q, st); } };
+  const setAnim = (a, seconds) => { anim = a; act = null; clock = 0; held = seconds !== undefined; if (held) for (const c of [...cats]) { c.animator.cut(); simulate(c, a, seconds, c.state ?? status); } };
+  /** show([{ cat, anim, t, view, status, move, dt }, ...], cols): any moments of any cats next to each other. */
+  const show = (cells, cols = Math.ceil(Math.sqrt(cells.length))) => {
+    clear(); held = true; act = null; const rows = Math.ceil(cells.length / cols), made = new Map();
+    views = cells.map((q, i) => {
+      const { cat = current, anim: a = {}, t = 1, view = 'side', status: st, move, dt } = q, key = q.like ?? i; let m = made.get(key);
+      if (!m) { const x = (i - cells.length / 2) * 16, o = new THREE.Vector3(x, HIGH.has(at(a, t).state) ? 5 : 0, -x), S = { ...NONE, ...st }; m = add(catById(cat), 0, 0); m.state = S; simulate(m, a, t, S, move, dt, o); made.set(key, m); scenery(o, at(a, t)); }
+      const c = camOf(view).clone(); c.position.add(m.root.position); return { camera: c, x: (i % cols) / cols, y: Math.floor(i / cols) / rows, w: 1 / cols, h: 1 / rows, focus: new THREE.Vector3(m.root.position.x, 0.7, m.root.position.z) };
+    });
+  };
+  /**
+   * strip({ cat, anim, from, span, n, cols, view, status, move, dt }): n pictures of `anim` (an input, or a function of time), taken from `from` seconds on, spread over `span`
+   * seconds ('cycle' = one stride at that speed). cat and view may name several (cat=bean,loaf view=side,rear): a block for each. `dt` = simulate in steps of this size (1/12: stop motion).
+   */
+  const strip = ({ cat = current, anim: a = {}, from = 1, span = 'cycle', n = 8, cols = n > 5 ? Math.ceil(n / 2) : n, view = 'side', status: st, move, dt } = {}) => {
+    const cells = []; let len = span;
+    for (const id of cat.split(',')) {
+      if (span === 'cycle') { const probe = new CatVisual(catById(id), { lod: 1 }); simulate(probe, a, from, { ...NONE, ...st }, move); len = probe.animator.actor.stride.length / Math.max(0.1, Math.abs(at(a, from).speed)); probe.dispose(); }
+      for (const v of view.split(',')) for (let i = 0; i < n; i++) cells.push({ cat: id, anim: a, t: from + len * i / (span === 'cycle' ? n : Math.max(1, n - 1)), view: v, status: st, move, dt, like: id + i });
+    }
+    show(cells, cols); return `${n} moments from ${from.toFixed(2)} s over ${len.toFixed(3)} s`;
+  };
+  // ---- stunts: the real simulation drives the cat across a small playground and the real race camera follows, so walls, ledges and landings are exactly where the game has them.
+  // film({ stunt: 'mantle', from: 0.3, to: 0.9, n: 8, view: 'game' }): successive moments, `from`..`to` seconds after the run-up. view 'zoom' = the race camera through a telephoto lens; any other view stays with the cat.
+  const FLAT = (k) => k.box(120, 2, 900, { mat: 'm', at: [0, -2, 400] }), BLOCK = (h) => (k) => { FLAT(k); k.box(30, h, 300, { mat: 'w', at: [0, 0, 350] }); }, at_ = (z) => (c) => c.pos.z > z;
+  /** name: [the playground, when the run-up ends, the buttons (input, cat, seconds since then, memory)] */
+  const STUNTS = {
+    run: [FLAT, at_(100), () => {}],
+    leap: [FLAT, at_(100), (i, c, t) => { i.jump = t < 0.35; }],
+    hop: [FLAT, at_(100), (i, c, t) => { i.jump = t < 0.04; }],
+    drop: [(k) => { k.box(40, 14, 400, { mat: 'w', at: [0, -14, 0] }); k.box(120, 2, 900, { mat: 'm', at: [0, -16, 400] }); }, at_(190), () => {}],
+    glide: [(k) => { k.box(40, 14, 400, { mat: 'w', at: [0, -14, 0] }); k.box(120, 2, 900, { mat: 'm', at: [0, -16, 400] }); }, at_(190), (i, c, t) => { i.jump = t > 0.2; i.steer = t > 1.1 && t < 1.7 ? 0.8 : t > 1.7 && t < 2.2 ? -0.8 : 0; }],
+    trick: [(k) => { k.box(40, 44, 400, { mat: 'w', at: [0, -44, 0] }); k.box(120, 2, 900, { mat: 'm', at: [0, -46, 400] }); }, at_(190), (i, c, t, m) => { i.jump = t > 0.2 && t < 0.3 || (c.state === 'air' && c.trick === 0 && c.airT > 0.2 && Math.floor(t * 30) % 2 === 0); }],
+    wallrun: [(k) => { FLAT(k); k.box(2, 90, 600, { mat: 'w', at: [-5, -40, 400] }); }, at_(100), (i, c, t) => { i.jump = t < 0.3; i.steer = c.state === 'wallrun' ? 0.35 : t < 1 ? 0.6 : 0; }],
+    walljump: [(k) => { FLAT(k); k.box(2, 90, 600, { mat: 'w', at: [-5, -40, 400] }); k.box(2, 90, 600, { mat: 'w', at: [5, -40, 400] }); }, at_(100), (i, c, t) => { i.jump = t < 0.3 || (t > 1.1 && t < 1.3); i.steer = t > 1.1 ? -0.5 : 0.5; }],
+    climb: [BLOCK(24), at_(186), (i, c, t) => { i.jump = t < 0.3; }],
+    scratch: [(k) => { FLAT(k); k.box(30, 30, 300, { mat: 'sisal', at: [0, 0, 350] }); }, at_(186), (i, c, t) => { i.jump = t < 0.3; }],
+    ledge: [BLOCK(8.5), at_(188), (i, c, t) => { i.jump = t < 0.3; }],
+    late: [BLOCK(6), at_(191), (i, c, t) => { i.jump = t < 0.3; }],
+    mantle: [BLOCK(5), at_(188), (i, c, t) => { i.jump = t < 0.3; }],
+    vault: [BLOCK(5), at_(188), (i, c, t, m) => { i.jump = t < 0.2; if (c.ledgeEta >= 0 && c.ledgeEta < 0.06 && t > 0.25) m.go = true; if (m.go) i.jump = true; }],
+    bonk: [(k) => { FLAT(k); k.box(30, 30, 300, { mat: 'slick', at: [0, 0, 350] }); }, at_(188), () => {}],
+    drift: [FLAT, at_(100), (i, c, t) => { i.drift = t < 4.2; i.steer = t < 4.2 ? 1 : 0; }],
+    weave: [FLAT, at_(100), (i, c, t) => { i.steer = Math.sin(t * 2.6); }],
+    brake: [FLAT, at_(100), (i, c, t) => { const on = t > 0.3 && t < 2.4; i.brake = on ? 1 : 0; i.throttle = on ? 0 : 1; }],
+    rail: [(k) => { FLAT(k); k.rail([[0, 1, 118], [0, 3, 160], [0, 1, 210]], { mat: 'w' }); }, at_(104), (i, c, t) => { i.jump = t < 0.12; }],
+    bounce: [(k) => { FLAT(k); k.bouncePad([0, 0, 140], { r: 4, power: 34 }); }, at_(128), () => {}],
+    fetched: [FLAT, at_(100), (i, c, t, m, env) => { if (t > 0.1 && !m.go) { m.go = true; c.fetchBack(env); } }],
+    ...Object.fromEntries(['spin', 'launch', 'squash', 'tangle', 'pounce', 'splat', 'bonk'].map((s) => ['stun:' + s, [FLAT, at_(100), (i, c, t, m, env) => { if (t > 0.2 && !m.go) { m.go = true; c.hurt(s, 'hazard', -1, env); } }]])),
+  };
+  const record = (stunt, id, seconds, aspect = 16 / 9) => {
+    const [build, ready, play] = STUNTS[stunt], k = new TrackKit({ ...INFO.school, id: 'stunt' }, {}); k.mat('m', { color: '#d8b98c' }); k.mat('w', { color: '#93b7c4' }); k.mat('sisal', { color: '#d9b27c', surf: 'scratch' }); k.mat('slick', { color: '#c6d6ee', surf: 'slick' });
+    build(k); k.start([0, 0, 0], 0); k.main([{ p: [0, 0, 0] }, { p: [0, 0, 10] }, { p: [5, 0, 10] }, { p: [5, 0, 0] }]); const track = k.finish(), world = new World(track), ctx = { leaderLap: 1, finalT: -1 }, home = new THREE.Vector3(0, 0, 60), log = [], memory = {}, frames = [], inp = emptyInput(), chase = new ChaseCam(), pos = new THREE.Vector3(), quat = new THREE.Quaternion();
+    const env = { world, rails: track.rails, zones: track.zones, ctx, killY: -200, emit: (e) => log.push(e), respawnPoint: (_c, p, f, u) => { p.copy(home); f.set(0, 0, 1); u.set(0, 1, 0); } }, c = new Cat(0, { ...catById(id), stats: { speed: 3, accel: 3, handling: 3, leap: 3, weight: 3 } }, 150); c.place(new THREE.Vector3(), 0); world.step(0, DT, ctx); world.step(0, DT, ctx); let t = 0;
+    const tick = (s) => { t += DT; world.step(t, DT, ctx); Object.assign(inp, emptyInput(), { throttle: 1 }); if (s !== undefined) play(inp, c, s, memory, env); c.step(inp, DT, env); };
+    for (let n = 0; n < 1500 && !ready(c); n++) tick();
+    for (let n = 0; n <= Math.round(seconds / DT); n++) { // the same mapping as in src/game/racer.ts
+      tick(n * DT); if (n % 2) continue; c.pose(1, pos, quat); chase.update(DT * 2, c, pos, world, track.zones, aspect); const cam = chase.camera, clamp01 = (x) => Math.min(1, Math.max(0, x));
+      frames.push({ t: n * DT, p: pos.toArray(), q: quat.toArray(), cam: { p: cam.position.toArray(), q: cam.quaternion.toArray(), fov: cam.fov }, a: { state: c.state, stateTime: c.stateT, speed: c.state === 'climb' ? c.climbV : c.state === 'air' ? c.speed : c.spd, speed01: c.speed01, steer: c.steer, drift: c.drift, driftTier: c.tier, boost: clamp01(c.boostT / 0.4) * clamp01((c.boostMul - 1) / 0.3), zoomies: c.zoomT > 0 ? 1 : 0, braking: c.braking,
+        vUp: c.vel.dot(c.up), airTime: c.airT, glide: c.gliding, wallSide: c.wallSide, climbSpeed: c.climbV, mantle: c.state === 'mantle' ? clamp01(c.mantleT / c.mantleDur) : 0, mantlePerfect: c.mantlePerfect, trick: c.trick, trickId: c.trickId, stun: c.state === 'stun' ? Math.min(1, Math.max(0.001, 1 - c.stunT / c.stunDur)) : 0, stunKind: c.stunKind, look: null, mood: c.state === 'stun' || c.state === 'respawn' ? 'panic' : 'neutral' } });
+    }
+    return { frames, track, log };
+  };
+  const film = ({ stunt, cat: id = current, from = 0, to = 1, n = 8, cols = n > 5 ? Math.ceil(n / 2) : n, view = 'game', status: st } = {}) => {
+    clear(); held = true; act = null; floor.visible = false; const { frames, track } = record(stunt, id, to + 0.05), S = { ...NONE, ...st }, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(track.collision.position, 3)); geo.computeVertexNormals(); const many = view.split(','), cells = many.flatMap((v) => Array.from({ length: n }, (_, i) => [v, from + (to - from) * i / Math.max(1, n - 1)])), rows = Math.ceil(cells.length / cols), told = [];
+    views = cells.map(([name, t], i) => {
+      const o = new THREE.Vector3((i % 4 - 1.5) * 600, 0, (Math.floor(i / 4) - 1) * 900) /* close to the middle: thousands of units out, cloth and fur would fight */, m = new THREE.Mesh(geo, ground_), v = add(catById(id), 0, 0); m.position.copy(o); gfx.scene.add(m); props.push(m); v.state = S; let f = frames[0];
+      for (f of frames) { if (f.t > t + 1e-6) break; v.root.position.fromArray(f.p).add(o); v.root.quaternion.fromArray(f.q); v.update(f === frames[0] ? 0 : 1 / 60, f.a, S); }
+      if (i < n) told.push(`${t.toFixed(2)} ${v.animator.act}`); let c; if (name === 'game' || name === 'zoom') { c = new THREE.PerspectiveCamera(f.cam.fov, 1, 0.1, 1500); c.position.fromArray(f.cam.p).add(o); c.quaternion.fromArray(f.cam.q); if (name === 'zoom') { c.fov = 23; c.up.set(0, 1, 0).applyQuaternion(c.quaternion); c.lookAt(v.root.position.clone().add(new THREE.Vector3(0, 0.72, 0).applyQuaternion(v.root.quaternion))); c.updateProjectionMatrix(); } } else { c = camOf(name).clone(); c.position.add(v.root.position); }
+      return { camera: c, x: (i % cols) / cols, y: Math.floor(i / cols) / rows, w: 1 / cols, h: 1 / rows, focus: v.root.position.clone().add(new THREE.Vector3(0, 0.7, 0)) };
+    });
+    return told.join(' | ');
+  };
+  const ground_ = createToonMaterial({ color: '#e6cfa6', id: 0.3 });
+
+  // ---- pops: a pop is not a fast movement but a sudden one
+  const rand = (seed) => { let a = seed >>> 0; const n = () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; return (lo = 0, hi = 1) => lo + (hi - lo) * n(); };
+  /** Situations for popCheck: each makes an input from the time spent in it. */
+  const STUN = { spin: 1.05, launch: 1.45, squash: 1.35, tangle: 1.35, pounce: 1.7, splat: 0.9, bonk: 0.6 }, run_ = (v, more) => ({ state: 'ground', speed: v, speed01: Math.abs(v) / 30, ...more });
+  const SCENES = {
+    stand: () => () => run_(0), walk: (r) => { const v = r(1, 4); return () => run_(v); }, trot: (r) => { const v = r(4, 9); return () => run_(v); }, gallop: (r) => { const v = r(12, 32), st = r(-1, 1); return () => run_(v, { steer: st }); }, back: () => () => run_(-7),
+    boost: (r) => { const v = r(36, 52); return () => run_(v, { boost: 1 }); }, zoomies: () => () => run_(38, { zoomies: 1 }), brake: (r) => { const v = r(6, 28); return (t) => run_(Math.max(3.5, v - 30 * t), { braking: true }); }, drift: (r) => { const d = r() < 0.5 ? -1 : 1, st = r(-1, 1); return (t) => run_(26, { drift: d, driftTier: Math.min(3, Math.floor(t * 3)), steer: st }); },
+    leap: (r) => { const v = r(14, 34); return (t) => ({ state: 'air', speed: 26, speed01: 0.9, vUp: v - 56 * t, airTime: t }); }, fall: () => (t) => ({ state: 'air', speed: 20, speed01: 0.7, vUp: -10 - 56 * t, airTime: t + 0.3 }), glide: (r) => { const st = r(-1, 1); return (t) => ({ state: 'air', glide: true, speed: 24, speed01: 0.8, vUp: -8.5, airTime: t + 0.3, steer: st }); },
+    trick: (r) => { const id = Math.floor(r(0, 4)); return (t) => ({ state: 'air', speed: 26, speed01: 0.9, vUp: 8 - 56 * t, airTime: t + 0.2, trick: t < 0.4 ? Math.max(0.001, t / 0.4) : 0, trickId: id }); }, wallrun: (r) => { const w = r() < 0.5 ? -1 : 1; return () => ({ state: 'wallrun', wallSide: w, speed: 26, speed01: 0.9 }); }, climb: (r) => { const v = r(8, 22); return (t) => ({ state: 'climb', climbSpeed: Math.max(-7, v - 26 * t), speed: v, speed01: 0.6 }); },
+    rail: () => () => ({ state: 'rail', speed: 24, speed01: 0.8 }), ride: () => () => ({ state: 'ride', speed: 18, speed01: 0.6 }), launch: () => (t) => ({ state: 'launch', speed: 30, speed01: 1, vUp: 34 - 40 * t }), respawn: () => (t) => ({ state: 'respawn', stateTime: t, mood: 'panic' }),
+    ...Object.fromEntries(Object.keys(STUN).map((k) => ['stun ' + k, () => (t) => ({ state: 'stun', stunKind: k, stun: Math.min(1, Math.max(0.001, t / STUN[k])), mood: 'panic', speed: 8, speed01: 0.3 })])), ...Object.fromEntries(['idle', 'sit', 'loaf', 'wiggle', 'win', 'lose', 'groom', 'sleep', 'wave'].map((pose) => [pose, () => () => ({ pose })])),
+  };
+  const PARTS = ['paw FL', 'paw FR', 'paw BL', 'paw BR', 'head', 'hips', 'chest', 'tail tip', 'ear L', 'ear R'];
+  /** Follows a cat from frame to frame and keeps the worst: turn and place of everything, and how much of it came without warning. */
+  const watch = (v) => {
+    const bones = v.bones.slice(0, v.rig.rest.length), frame = () => ({ q: bones.map(() => new THREE.Quaternion()), p: PARTS.map(() => new THREE.Vector3()), w: PARTS.map(() => new THREE.Vector3()) }), hist = [frame(), frame(), frame()], a = new THREE.Quaternion(), b = new THREE.Quaternion(), inv = new THREE.Matrix4(), x = new THREE.Vector3(), at = new THREE.Vector3(); let seen = 0;
+    const now = (h) => { // places in the world and as seen from the root: when the root jumps and the cat does not (ledges), or both do (fetched back), nothing has popped
+      v.root.updateWorldMatrix(true, true); inv.copy(v.root.matrixWorld).invert(); bones.forEach((o, i) => h.q[i].copy(o.quaternion)); v.paws.forEach((o, i) => h.w[i].copy(o)); h.w[4].copy(v.headWorld); h.w[7].copy(v.tailTip);
+      ['hips', 'chest', 'earL', 'earR'].forEach((n, i) => h.w[[5, 6, 8, 9][i]].setFromMatrixPosition(v.bone(n).matrixWorld)); h.w.forEach((o, i) => h.p[i].copy(o).applyMatrix4(inv));
+    };
+    return (tell) => {
+      hist.unshift(hist.pop()); now(hist[0]); if (at.distanceTo(v.root.position) > 3) seen = 0; at.copy(v.root.position); if (++seen < 3) return; const [h0, h1, h2] = hist; // a cut is no pop
+      bones.forEach((o, i) => { a.copy(h0.q[i]).multiply(b.copy(h1.q[i]).invert()).normalize(); const turn = 2 * Math.acos(Math.min(1, Math.abs(a.w))); b.copy(h2.q[i]).invert().premultiply(h1.q[i]).normalize(); if (a.dot(b) < 0) b.set(-b.x, -b.y, -b.z, -b.w); const jerk = 2 * Math.acos(Math.min(1, Math.abs(a.multiply(b.invert()).w))); tell('bone', o.name || String(i), turn * 57.3, jerk * 57.3); });
+      PARTS.forEach((n, i) => { const move = x.copy(h0.p[i]).sub(h1.p[i]).length(), sudden = (k) => x.copy(h0[k][i]).addScaledVector(h1[k][i], -2).add(h2[k][i]).length(), jerk = Math.min(sudden('p'), sudden('w')); tell('part', n, move, jerk); });
+    };
+  };
+  /**
+   * popCheck({ cat, seconds, seed, dt, only, stunts }): hurries a cat through random situations, changing at random moments (or through recordings of the real simulation: stunts: true or a list),
+   * and lists the largest changes from one frame to the next, with the acts before and after. `sudden` is what the frame before did not announce; a steady gallop is given for comparison.
+   */
+  const popCheck = ({ cat: id = current, seconds = 120, seed = 1, dt = 1 / 60, only: some, stunts, top = 12 } = {}) => {
+    const worst = new Map(), note = (group) => (where) => (kind, name, move, jerk) => { const g = kind === 'bone' && /tail|ear/i.test(name) ? 'loose' : /tail|ear/.test(name) ? 'loose part' : kind, k = `${group}|${g}|${where()}|${name}`, w = worst.get(k); if (!w) worst.set(k, { group, kind: g, name, where: where(), move, jerk }); else { w.move = Math.max(w.move, move); w.jerk = Math.max(w.jerk, jerk); } };
+    const drive = (v, list, group, from = 0) => { const see = watch(v), tell = note(group); let was = '', act = '', since = 0, time = 0; const where = () => (since < 0.25 && was ? was + ' > ' + act : act), t = tell(where), quiet = () => {}; for (const [step, a, place] of list) { place(v); v.update(step, a, NONE); if (v.animator.act !== act) { was = act; act = v.animator.act; since = 0; } since += step; time += step; see(time < from ? quiet : t); } v.dispose(); };
+    const Q0 = new THREE.Quaternion(), still = (a) => (v) => { const r = held3(a); Q0.setFromEuler(E.set(r[0], r[1], r[2])); v.root.quaternion.slerp(Q0, 1 - Math.exp(-16 * dt)); v.root.position.addScaledVector(new THREE.Vector3(0, 0, 1).applyQuaternion(v.root.quaternion), (a.speed ?? 0) * dt); };
+    for (const v of [30, 45]) { const a = { ...CALM, speed: v, speed01: v / 30, boost: v > 40 ? 1 : 0 }, list = []; for (let t = 0; t < 4; t += dt) list.push([dt, a, still(a)]); drive(new CatVisual(catById(id), { lod: 1 }), list, 'steady ' + v, 1.5); }
+    if (stunts) for (const s of stunts === true ? Object.keys(STUNTS) : stunts) { const { frames } = record(s, id, 4); drive(new CatVisual(catById(id), { lod: 1 }), frames.map((f, i) => [i ? 1 / 60 : 0, f.a, (v) => { v.root.position.fromArray(f.p); v.root.quaternion.fromArray(f.q); }]), s); }
+    else { const r = rand(seed), names = some ?? Object.keys(SCENES), list = []; for (let t = 0; t < seconds;) { const make = SCENES[names[Math.floor(r(0, names.length))]](r), long = r() < 0.3 ? r(0.05, 0.25) : r(0.3, 1.5); for (let k = 0; k < long; k += dt) { const a = { ...CALM, stateTime: k, ...make(k) }; list.push([dt, a, still(a)]); } t += long; } drive(new CatVisual(catById(id), { lod: 1 }), list, 'random'); }
+    const rows = [...worst.values()], line = (w) => `${w.jerk.toFixed(w.kind.includes('part') ? 3 : 1).padStart(7)} sudden ${w.move.toFixed(w.kind.includes('part') ? 3 : 1).padStart(7)} moved  ${w.name.padEnd(9)} ${w.where}  [${w.group}]`, out = [];
+    for (const kind of ['bone', 'part', 'loose', 'loose part']) { const all = rows.filter((w) => w.kind === kind).sort((a, b) => b.jerk - a.jerk); out.push(`--- ${kind} (${kind.includes('part') ? 'units' : 'degrees'} per frame)`, ...['steady 30', 'steady 45'].map((g) => all.find((w) => w.group === g)).filter(Boolean).map(line), '...', ...all.filter((w) => !w.group.startsWith('steady')).slice(0, top).map(line)); }
+    return out.join('\n');
+  };
+  Object.assign(window, { gfx, V, THREE, cats, setCat, setView, setStatus, setAct, setAnim, show, strip, simulate, film, record, popCheck, STUNTS, SCENES, CALM });
+  setView(q.get('view') || names.join(','));
+  let n = 0; const T0 = performance.now();
+  const loop = () => {
+    const t = (performance.now() - T0) / 1000; clock += 1 / 60;
+    if (!held) for (const c of cats) { const f = c.act ?? act, st = c.state ?? status; if (f) { c.neutralPose(); f(c); c.settle(1 / 60, st); } else c.update(1 / 60, anim ? at(anim, clock) : null, st); }
+    gfx.render(views, t); if (++n === 5) window.__ready = true; requestAnimationFrame(loop);
+  }; loop();
+</script></body></html>

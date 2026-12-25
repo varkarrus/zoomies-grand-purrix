@@ -1,0 +1,195 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>world view</title><link rel="icon" href="data:,">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#111}canvas{width:100%;height:100%;display:block}
+#hud{position:fixed;left:10px;top:8px;font:13px/1.35 ui-monospace,Consolas,monospace;color:#fff;text-shadow:0 1px 2px #000,0 0 6px #000;white-space:pre;pointer-events:none}</style></head>
+<body><canvas id="c"></canvas><div id="hud"></div>
+<script type="module">
+  // Looks at TrackView with a hand-made little town (default), a street of signs (?scene=signs), a district as heavy as the heaviest
+  // track (?scene=stress), the drawn alphabets (?scene=type), or a real track (?track=id).
+  //   ?style=day|dusk|night  ?quality=low..ultra  ?cam=name  ?split=1  ?hud=0  ?mirror=1  ?font=0 (without the display face)  ?t=seconds (still)
+  // In the console or via tools/shot.mjs: cam('name'), look([x,y,z],[x,y,z],fov), sheet([...], columns), at(seconds), bench()
+  import * as THREE from 'three';
+  import { GfxRenderer } from '/src/gfx/renderer.ts';
+  import { makeStyle } from '/src/gfx/style.ts';
+  import { TrackView } from '/src/gfx/trackview.ts';
+  import { TrackKit } from '/src/track/kit.ts';
+  import { STROKES, ICONS, glyph, dots, flatten } from '/src/gfx/glyphs.ts';
+
+  const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
+  if (q.get('scene') === 'type') { specimen(); await new Promise(() => {}); } // the drawn alphabets and icons, flat: nothing else on this page
+  /** ?scene=type: every drawn letter, dot letter and icon on paper. */
+  function specimen() {
+    const c = document.getElementById('c').getContext('2d'); c.canvas.width = innerWidth; c.canvas.height = innerHeight; c.fillStyle = '#fff7ea'; c.fillRect(0, 0, innerWidth, innerHeight); c.lineCap = c.lineJoin = 'round';
+    const trace = (polys) => { c.beginPath(); for (const p of polys) { c.moveTo(p.pts[0], p.pts[1]); for (let i = 2; i < p.pts.length; i += 2) c.lineTo(p.pts[i], p.pts[i + 1]); if (p.closed) c.closePath(); } };
+    let x = 20, y = 90; const k = num('k', 0.9); for (const ch of [...Object.keys(STROKES), 'é', 'ñ', 'Ü', 'Å', 'ç', 'î']) { const g = glyph(ch); if (x + g.w * k > innerWidth - 20) { x = 20; y += 112 * k; } c.save(); c.translate(x, y); c.scale(k, k); trace(g.polys); c.strokeStyle = '#2a1f3d'; c.lineWidth = num('pen', 11); c.stroke(); c.restore(); x += g.w * k + 4; }
+    x = 20; y += 60; for (const [name, layers] of Object.entries(ICONS)) { if (x > innerWidth - 130) { x = 20; y += 130; } c.save(); c.translate(x + 60, y + 60); c.scale(1.05, 1.05); for (const l of layers) { if (l.tube === 'only') continue; const col = { main: '#ef476f', cut: '#fff7ea', accent: '#ffb627' }[l.as]; trace(flatten(l.d)); if (l.line) { c.strokeStyle = col; c.lineWidth = l.line; c.stroke(); } else { c.fillStyle = col; c.fill(); } } c.restore(); x += 124; }
+    y += 140; x = 20; for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz.,!?&%@$→←↑↓♥★#/*') { if (x > innerWidth - 40) { x = 20; y += 36; } c.fillStyle = '#118ab2'; for (const [a, b] of dots(ch)) c.fillRect(x + a * 4, y + b * 4, 3.6, 3.6); x += 25; }
+    window.__ready = true;
+  }
+  const gfx = new GfxRenderer(document.getElementById('c'), q.get('quality') || 'high');
+  gfx.resize(innerWidth, innerHeight, num('dpr', devicePixelRatio));
+
+  const STYLES = {
+    day: { sky: { clouds: { color: '#ffffff', shadow: '#bcd8ee', amount: 0.5 } } },
+    dusk: { sky: { top: '#5b4b9a', mid: '#ff9e7a', bottom: '#5a3b63', clouds: { color: '#ffd9b0', shadow: '#c06a8c', amount: 0.5 }, disc: { dir: [-0.8, 0.22, -0.55], size: 0.07, color: '#fff0c0', glow: 0.9, kind: 'sun' } }, sun: { dir: [-0.8, 0.42, -0.5], color: '#ffc58a', intensity: 0.75, shadow: '#5a3f94' }, ambient: { sky: '#d9a9d6', ground: '#8f5f7a', intensity: 0.46 }, fog: { color: '#e79a8c', near: 90, far: 420 }, shade: { rim: 0.6, rimColor: '#ffd2a0' }, bloom: { strength: 0.55 } },
+    night: { sky: { top: '#0b1030', mid: '#2a2c6e', bottom: '#131a3d', stars: { amount: 1 }, disc: { dir: [0.3, 0.35, -1], size: 0.07, color: '#fff2b8', glow: 0.8, kind: 'cateye' } }, sun: { intensity: 0.26, color: '#9fb4ff', shadow: '#1a1650' }, ambient: { sky: '#6a78c8', ground: '#3a2c5c', intensity: 0.4 }, fog: { color: '#1b2350', near: 60, far: 320 }, ink: { color: '#0a0820' }, shade: { rim: 0.6, rimColor: '#8fb0ff' }, bloom: { strength: 0.8 } },
+  };
+  const style = STYLES[q.get('style') || 'day'];
+
+  // ------------------------------------------------------------------------------------------------ the little town
+  const INFO = { id: 'square', name: 'Test Square', tagline: '', cup: 'school', order: 0, music: '', ambience: 'town', difficulty: 1, colors: ['#ef476f', '#ffd166', '#118ab2'] };
+
+  function square() {
+    const k = new TrackKit(INFO, style), P = (n, s) => k.mat(n, s);
+    P('cobble', { tex: 'cobble', color: '#e8c79a', color2: '#b98d6a' }); P('road', { tex: 'tiles', color: '#f6dfae', color2: '#dcae7a', scale: 6 }); P('grass', { tex: 'grass', color: '#7cc35a', color2: '#4f9a4a' });
+    P('plasterA', { tex: 'plaster', color: '#f7b98b' }); P('plasterB', { tex: 'plaster', color: '#f3e2c2' }); P('plasterC', { tex: 'plaster', color: '#8ec6c5' }); P('brick', { tex: 'brick', color: '#c96a4a', color2: '#f0c9a4' });
+    P('roof', { tex: 'rooftiles', color: '#d9573f' }); P('wood', { tex: 'planks', color: '#c98a4b' }); P('dark', { color: '#5a3b52' }); P('white', { color: '#fff7ea' }); P('red', { color: '#ef476f' }); P('teal', { color: '#1b998b' }); P('gold', { color: '#ffc93c', spec: 0.7 }); P('steel', { color: '#8fa3b8', spec: 0.8 });
+    P('glass', { color: '#bfeaf5', shade: 'glass', alpha: 0.28 }); P('water', { color: '#3fb6d8', shade: 'water' }); P('lamp', { color: '#ffe6a0', shade: 'glow', emissive: 2.5 }); P('sisal', { tex: 'sisal', color: '#d9b27c' });
+    P('leaf', { color: '#4fa35a', double: true, sway: 0.12 }); P('leaf2', { color: '#7cc35a', double: true, sway: 0.12 }); P('petal', { color: '#ffffff', double: true, sway: 0.12 }); P('bark', { tex: 'bark', color: '#8a5a3c' }); P('crown', { tex: 'leaves', color: '#5fb05a', sway: 0.035 });
+    P('sheetA', { tex: 'stripes', color: '#ffffff', color2: '#ef476f', double: true, sway: 0.16, foot: 'cloth' }); P('sheetB', { tex: 'gingham', color: '#fff7ea', color2: '#4cc9f0', double: true, sway: 0.16, foot: 'cloth' }); P('sheetC', { color: '#ffd166', double: true, sway: 0.16, foot: 'cloth' });
+    const dark = (q.get('style') ?? 'day') !== 'day'; P('pane', { color: '#46507a', spec: 0.7 }); P('lit', dark ? { color: '#ffc96b', shade: 'glow', emissive: 0.9 } : { color: '#5d6a96', spec: 0.7 });
+    P('towerA', { tex: 'windows', color: '#6a5a86', color2: '#ffd166', color3: '#3a3155', ...(dark ? { emissive: 1.3, emissiveColor: '#ffd166' } : {}) }); P('towerB', { tex: 'shutters', color: '#c98d6b', color2: '#ffe09a', color3: '#3f7a78', ...(dark ? { emissive: 1.2, emissiveColor: '#ffe09a' } : {}) }); P('ceramic', { color: '#ffffff', spec: 0.6 }); P('soil', { color: '#6b4636' }); P('paper', { color: '#fff3d6' });
+    P('hook', { color: '#ff66c4', glsl: 'float s = step(.5, fract((uv.x + uv.y)*.25 + time*.2)); albedo = mix(vec3(1.,.36,.55), vec3(1.,.85,.45), s); emissive = albedo*.25;' });
+
+    k.box(170, 1, 170, { mat: 'cobble', at: [0, -1, 0], world: true });
+    const road = k.road([[0, -34], [24, -31], [36, -14], [34, 10], [18, 26], [-4, 24], [-14, 34], [-32, 30], [-38, 8], [-34, -16], [-20, -32]].map(([x, z]) => ({ p: [x, 0.06, z], w: 5 })), { mat: 'road', closed: true, thick: 0, curb: 'white', curbH: 0.35, curbW: 0.6 });
+    k.main(road.nodes(8)); k.start([0, 0.06, -34], 90);
+    // the garden
+    k.box(26, 0.3, 22, { mat: 'grass', at: [2, 0, -6], world: true });
+    k.prop('tuft', () => { for (let i = 0; i < 5; i++) { const a = i * 1.256, x = Math.cos(a) * 0.16, z = Math.sin(a) * 0.16; k.quad([x - 0.09 * Math.sin(a), 0, z + 0.09 * Math.cos(a)], [x + 0.09 * Math.sin(a), 0, z - 0.09 * Math.cos(a)], [x * 3, 0.8, z * 3], [x * 3, 0.8, z * 3], { mat: 'leaf2', id: 0.3, grad: 0.5 }); } }, { shadow: false });
+    k.prop('flower', () => { k.cyl(0.04, 0.9, { mat: 'leaf', sides: 4 }); for (let i = 0; i < 5; i++) { const a = i * 1.2566; k.ball(0.16, { mat: 'petal', at: [Math.cos(a) * 0.17, 0.95, Math.sin(a) * 0.17], squash: 0.5, seg: 7, id: 0.7 }); } k.ball(0.12, { mat: 'gold', at: [0, 1, 0], seg: 7 }); });
+    const r = k.rng;
+    for (let i = 0; i < 700; i++) k.place('tuft', { at: [r.range(-10.5, 14.5), 0.3, r.range(-16.5, 4.5)], rot: r.range(0, 360), scale: r.range(0.7, 1.4), tint: r.range(0.8, 1.15), solid: false });
+    for (let i = 0; i < 70; i++) k.place('flower', { at: [r.range(-10, 14), 0.3, r.range(-16, 4)], rot: r.range(0, 360), scale: r.range(0.8, 1.3), tint: r.pick(['#ffffff', '#ff9ec0', '#ffe066', '#c9a6ff']), solid: false });
+    k.cyl(0.9, 7, { mat: 'bark', at: [-4, 0.3, -9], r2: 0.55 }); for (const [x, y, z, s] of [[-4, 9, -9, 3.4], [-6, 7.6, -8, 2.3], [-1.8, 7.8, -10, 2.4], [-4, 8, -6.6, 2.2]]) k.ball(s, { mat: 'crown', at: [x, y, z], id: 0.4 });
+    // canal
+    k.box(170, 0.12, 13, { mat: 'water', at: [0, -0.06, 52], surf: 'water' }); for (const z of [45, 59]) k.box(170, 1.1, 1.4, { mat: 'plasterB', at: [0, 0, z], world: true });
+    k.wedge(7, 1.8, 6, { mat: 'wood', at: [12, 0.05, 40], surf: 'ramp' });
+    // houses round the square
+    const house = (x, z, w, h, d, m, yaw) => k.group({ at: [x, 0, z], rot: yaw }, () => { k.box(w, h, d, { mat: m, world: false, grad: 0.25 }); k.prism(d + 2, h * 0.35, w + 1.6, { mat: 'roof', at: [0, h, 0], rot: 90 }); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const wx = (i - 1) * w * 0.3, wy = 3 + j * h * 0.42; if (i === 1 && j === 0) { k.box(3, 5, 0.4, { mat: 'dark', at: [0, 0, d / 2] }); k.ball(0.22, { mat: 'gold', at: [1, 2.4, d / 2 + 0.35] }); } else { k.box(3, 3.4, 0.3, { mat: 'white', at: [wx, wy, d / 2] }); k.box(2.4, 2.8, 0.36, { mat: (i * 5 + j * 3 + Math.round(x + z)) % 3 ? 'pane' : 'lit', at: [wx, wy + 0.3, d / 2] }); } } });
+    house(-22, -58, 22, 15, 14, 'plasterA', 0); house(6, -60, 24, 19, 14, 'plasterB', 0); house(34, -56, 20, 14, 14, 'plasterC', -8); house(62, -24, 26, 17, 14, 'brick', -90); house(60, 12, 22, 14, 14, 'plasterA', -90); house(-64, -20, 26, 18, 14, 'plasterC', 90); house(-62, 16, 24, 13, 14, 'plasterB', 90);
+    // the big city behind
+    for (const [x, z, w, h, d, m] of [[-60, -92, 32, 72, 24, 'towerA'], [-18, -98, 32, 48, 24, 'towerB'], [30, -100, 32, 96, 24, 'towerA'], [76, -84, 24, 64, 32, 'towerB'], [100, -30, 24, 80, 32, 'towerA'], [-98, -30, 24, 64, 32, 'towerB']]) k.box(w, h, d, { mat: m, at: [x, 0, z], solid: false });
+    // laundry between two houses
+    for (const [i, m] of ['sheetA', 'sheetB', 'sheetC', 'sheetA', 'sheetB'].entries()) { const z = -14 + i * 6; k.cloth([-52, 13, z], [-52, 13, z + 5], [-52, 7.5, z + 5], [-52, 7.5, z], { mat: m, sag: 0.25, wave: 0.12, seg: 12 }); }
+    k.rail([[-52, 13.1, -20], [-52, 12.8, 0], [-52, 13.1, 20]], { mat: 'dark', r: 0.09 });
+    // greenhouse
+    k.group({ at: [44, 0, 34], rot: 20 }, () => { for (const [x, z, w, d] of [[0, 5, 14, 0.2], [0, -5, 14, 0.2], [7, 0, 0.2, 10], [-7, 0, 0.2, 10]]) k.box(w, 6, d, { mat: 'glass', at: [x, 0, z] }); for (const [x, z] of [[7, 5], [-7, 5], [7, -5], [-7, -5], [0, 5], [0, -5]]) k.box(0.4, 6.4, 0.4, { mat: 'white', at: [x, 0, z] }); k.box(4, 1.4, 8, { mat: 'wood', at: [-3, 0, 0] }); for (let i = 0; i < 5; i++) k.place('flower', { at: [-3, 1.4, i * 1.4 - 3], scale: 2, tint: '#ff9ec0' }); });
+    k.boostPad([-37.5, 0.1, 4], 180); k.boostPad([22, 0.1, 21], -35); k.bouncePad([-16, 0, 14], { r: 3, power: 34 }); k.box(6, 5, 6, { mat: 'hook', at: [20, 0, 4], rot: 30 }); k.box(4, 9, 4, { mat: 'sisal', at: [-20, 0, -2] }); k.ball(2.4, { mat: 'steel', at: [16, 2.4, -22] }); k.torus(2, 0.6, { mat: 'gold', at: [9, 0.6, -24] });
+    // things that move
+    k.mover('carousel', { motion: (t, p, qt) => { p.set(-18, 0, -20); qt.setFromAxisAngle(new THREE.Vector3(0, 1, 0), t * 0.7); }, build: () => { k.cyl(4.5, 0.6, { mat: 'red' }); k.cyl(0.4, 5, { mat: 'gold', at: [0, 0.6, 0] }); k.cone(4.8, 2, { mat: 'sheetC', at: [0, 5.4, 0] }); for (let i = 0; i < 6; i++) { const a = i * 1.047; k.ball(0.7, { mat: i % 2 ? 'teal' : 'white', at: [Math.cos(a) * 3.4, 2 + (i % 3) * 0.4, Math.sin(a) * 3.4] }); k.cyl(0.08, 5, { mat: 'gold', at: [Math.cos(a) * 3.4, 0.5, Math.sin(a) * 3.4] }); } k.sign({ at: [0, 4.6, 4.55], size: [4, 1.1], text: 'WHEEE', fg: '#fff7ea', bg: '#ef476f', border: '#ffd166' }); } });
+    k.mover('lift', { motion: (t, p, qt) => { p.set(27, 2.5 + 2.4 * Math.sin(t * 0.9), -40); qt.identity(); }, build: () => { k.box(7, 0.6, 7, { mat: 'wood' }); k.box(7.4, 0.3, 0.4, { mat: 'steel', at: [0, 0.3, 3.4] }); k.items([0, 0.6, 0], 0, { count: 2 }); } });
+    k.mover('lantern', { solid: false, motion: (t, p, qt) => { p.set(-6, 12, 14); qt.setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.6 * Math.sin(t * 1.3)); }, build: () => { k.cyl(0.05, 6, { mat: 'dark', at: [0, -6, 0] }); k.ball(0.9, { mat: 'lamp', at: [0, -6.6, 0], squash: 1.2 }); k.light([0, -6.6, 0], '#ffb454', { intensity: 1.8, radius: 15 }); } });
+    k.box(0.6, 12.4, 0.6, { mat: 'dark', at: [-11, 0, 14] }); k.box(6, 0.5, 0.5, { mat: 'dark', at: [-8.2, 12, 14] });
+    // lamps
+    for (const [x, z] of [[-46, 26], [46, -34], [14, 34], [-30, -44]]) { k.cyl(0.25, 8, { mat: 'dark', at: [x, 0, z] }); k.ball(0.7, { mat: 'lamp', at: [x, 8.4, z] }); k.light([x, 7.6, z], '#ffcf7a', { intensity: 1.5, radius: 18 }); }
+    for (let i = 0; i < 4; i++) k.items(road.at(30 + i * 52).pos.toArray(), (Math.atan2(road.at(30 + i * 52).tan.x, road.at(30 + i * 52).tan.z) * 180) / Math.PI, { count: 4 });
+    for (let i = 0; i < 5; i++) { const a = road.at(10 + i * 40), b = road.at(16 + i * 40), c = road.at(24 + i * 40); k.kibble([a, b, c].map((f) => f.pos.toArray()), 6); }
+    // breakables
+    k.knockKind('mug', { radius: 0.35, height: 0.7, sound: 'ceramic', build: () => { k.lathe([[0, 0], [0.28, 0], [0.32, 0.06], [0.32, 0.66], [0.27, 0.66], [0.26, 0.12], [0, 0.1]], { mat: 'ceramic', sides: 14 }); k.group({ at: [0.32, 0.36, 0], rot: [90, 0, 0] }, () => k.torus(0.17, 0.05, { mat: 'ceramic', seg: 10, sides: 6 })); } });
+    k.knockKind('pot', { radius: 0.4, height: 1.2, sound: 'plant', build: () => { k.cyl(0.26, 0.5, { mat: 'ceramic', r2: 0.38 }); k.cyl(0.33, 0.04, { mat: 'soil', at: [0, 0.49, 0] }); for (let i = 0; i < 6; i++) { const a = i * 1.047; k.quad([Math.cos(a) * 0.05, 0.5, Math.sin(a) * 0.05], [Math.cos(a + 0.5) * 0.12, 0.5, Math.sin(a + 0.5) * 0.12], [Math.cos(a) * 0.5, 1.25, Math.sin(a) * 0.5], [Math.cos(a) * 0.45, 1.25, Math.sin(a) * 0.45], { mat: 'leaf' }); } } });
+    k.knockKind('book', { radius: 0.5, height: 0.22, sound: 'paper', build: () => { k.box(0.8, 0.2, 1.1, { mat: 'ceramic' }); k.box(0.76, 0.14, 1.04, { mat: 'paper', at: [0.04, 0.03, 0] }); } });
+    k.box(16, 1.4, 1.6, { mat: 'wood', at: [-24, 0, 38], round: 0.12 }); const cols = ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#9b5de5', '#ffffff'];
+    for (let i = 0; i < 16; i++) k.knock(['mug', 'pot', 'mug', 'book'][i % 4], [-31.2 + i * 0.95, 1.4, 38 + (i % 3 - 1) * 0.3], { color: cols[i % 6], rot: i * 77 });
+    // the audience
+    ['sit', 'loaf', 'sleep', 'wave', 'sit', 'sit', 'wave', 'loaf', 'sit', 'sleep', 'sit', 'wave'].forEach((pose, i) => k.spectator([-16 + i * 2.2, 0, 41.6], 180, { pose, coat: i }));
+    for (let i = 0; i < 24; i++) k.spectator([-52 + (i % 12) * 1.7 + (i > 11 ? 0.8 : 0), i > 11 ? 1.4 : 0, i > 11 ? -47.4 : -45], 0, { coat: i * 5 + 3, pose: ['sit', 'sit', 'wave', 'loaf', 'sit', 'wave', 'sit', 'sleep'][(i * 3) % 8] }); k.box(21, 1.4, 2.2, { mat: 'wood', at: [-42, 0, -47.4], round: 0.1 });
+    signs(k);
+    return k.finish();
+  }
+
+  /** One of everything, along the canal wall. */
+  function signs(k) {
+    k.box(110, 13, 0.6, { mat: 'plasterB', at: [0, 0, -76] }); let x = -50; const put = (o, w = o.size[0]) => { k.sign({ at: [x + w / 2, o.y ?? 5, -75.65], ...o }); x += w + 1.2; };
+    const icons = ['paw', 'fish', 'arrow', 'arrowL', 'arrowR', 'arrowU', 'chevrons', 'cat', 'skull', 'yarn', 'bell', 'milk', 'moon', 'star', 'heart', 'noentry', 'warning'];
+    icons.forEach((icon, i) => put({ icon, size: [4, 4], fg: ['#fff7ea', '#2b2d42', '#ffd166'][i % 3], bg: ['#ef476f', '#ffd166', '#118ab2', '#06d6a0', '#9b5de5'][i % 5], border: ['#ffd166', '#2b2d42', '#ffffff'][i % 3], shape: ['rect', 'round', 'circle', 'shield', 'cloud'][i % 5], y: 3 })); x = -50;
+    for (const font of ['display', 'hand', 'serif', 'pixel', 'brush']) { put({ text: 'FRESH FISH', font, size: [10, 3], fg: '#fff7ea', bg: '#1b5e7a', border: '#ffd166', y: 9.5 }); put({ text: 'Nap Zone', font, size: [8, 2.4], fg: '#8a2f4f', y: 9.5 }); }
+  }
+
+  /** ?scene=signs: a street of shop fronts, painted on the left, neon on the right. */
+  function signStreet() {
+    const k = new TrackKit(INFO, style); k.mat('road', { tex: 'asphalt', color: '#4a4660' }); k.mat('wallA', { tex: 'plaster', color: '#d9a07a' }); k.mat('wallB', { tex: 'brick', color: '#7a4a5e', color2: '#a57a80' }); k.mat('dark', { color: '#3a2c4a' });
+    k.box(90, 1, 60, { mat: 'road', at: [0, -1, 0], world: true }); k.box(80, 18, 1, { mat: 'wallA', at: [0, 0, -20.5], world: true }); k.box(80, 18, 1, { mat: 'wallB', at: [0, 0, 20.5], world: true }); k.main([-30, -20, -10, 0, 10, 20, 30].map((x) => ({ p: [x, 0, 0] })), { closed: false }); k.start([-30, 0, 0], 90);
+    const A = (x, y, o) => k.sign({ at: [x, y, -19.95], ...o }), B = (x, y, o) => k.sign({ at: [x, y, 19.95], rot: 180, ...o });
+    A(-31, 12, { text: 'THE PURRY\nSCRATCHER', font: 'display', size: [13, 6], fg: '#ffd166', bg: '#8a2f4f', border: '#fff0d0', shape: 'round' }); A(-16, 12, { text: 'Mews & Sons\nFINE YARNS\nsince 9 lives', font: 'serif', size: [12, 6], fg: '#f7e3b0', bg: '#1f3b3a', border: '#c9a45c' }); A(-2, 12, { text: 'fresh fish!\n(mostly)', font: 'hand', icon: 'fish', size: [12, 5], fg: '#fff7ea', bg: '#a8643c', border: '#5a3324' }); A(12, 12, { text: '猫の湯', font: 'brush', size: [9, 5], fg: '#1a1420', bg: '#f5ead0', border: '#b3332e' }); A(25, 12, { text: 'NO DOGS', font: 'display', icon: 'noentry', size: [12, 4], fg: '#ef476f', bg: '#fff7ea', border: '#ef476f' });
+    A(-33, 5, { text: 'THIS WAY', font: 'display', icon: 'arrowR', size: [10, 3], fg: '#2b2d42', bg: '#ffd166', border: '#2b2d42', shape: 'arrow' }); A(-21, 5, { icon: 'chevrons', size: [10, 3], fg: '#fff7ea', bg: '#ef476f', border: '#2b2d42' }); A(-9, 5, { text: 'MEOW', font: 'display', size: [9, 5], fg: '#ef476f', bg: '#fff7ea', border: '#2b2d42', shape: 'cloud' }); A(2, 5, { text: '9', font: 'display', size: [5, 6], fg: '#fff7ea', bg: '#118ab2', border: '#ffd166', shape: 'shield' }); A(10, 5, { text: 'milk\nbar', font: 'brush', size: [6, 6], fg: '#fff7ea', bg: '#1b6b5f', border: '#ffd166', shape: 'circle' }); A(20, 5, { text: 'Lost: one mouse', font: 'hand', size: [8, 5], fg: '#2b2d42', bg: '#fff3d6' }); A(32, 5, { text: 'SCRATCH HERE', font: 'brush', size: [13, 3], fg: '#8a2f4f' });
+    A(30, 9, { text: 'zoom', font: 'display', size: [7, 2], fg: '#ffd166', border: '#2b2d42' }); k.sign({ at: [0, 0.03, 0], rot: [-90, 0, 0], size: [14, 4], text: 'SLOW KITTENS', font: 'display', fg: '#fff7ea' }); k.sign({ at: [16, 0.03, 0], rot: [-90, 0, 0], size: [6, 6], icon: 'arrowR', fg: '#ffd166' });
+    B(31, 12, { text: 'CATNIP\nCLUB', font: 'display', size: [12, 7], fg: '#ff4fa3', border: '#4cf0ff', bg: '#1c1430', glow: 1.6, shape: 'round' }); B(17, 12, { text: 'open all nine', font: 'hand', size: [12, 3], fg: '#7dffb0', glow: 1.4 }); B(4, 12, { text: 'NOODLES', icon: 'milk', font: 'serif', size: [13, 4], fg: '#ffb454', bg: '#241a38', border: '#ff5d5d', glow: 1.4 }); B(-10, 12, { text: 'ラーメン', font: 'brush', size: [11, 4], fg: '#ff5d5d', glow: 1.6 }); B(-26, 12, { text: 'NEXT TRAIN\n9 MIN  ~  MEOW ST', font: 'pixel', size: [16, 5], fg: '#ffb020', bg: '#14101c', glow: 1.2 });
+    B(33, 5, { icon: 'cat', size: [6, 6], fg: '#ffd166', border: '#ff4fa3', glow: 1.6 }); B(25, 5, { icon: 'fish', size: [7, 5], fg: '#4cf0ff', bg: '#1c1430', glow: 1.5 }); B(16, 5, { icon: 'chevrons', size: [9, 3], fg: '#ffe14d', bg: '#1c1430', glow: 1.6 }); B(6, 5, { icon: 'arrowR', text: 'BAR', font: 'display', size: [8, 3.4], fg: '#ff4fa3', border: '#ffe14d', bg: '#1c1430', glow: 1.6, shape: 'arrow' }); ['paw', 'moon', 'skull', 'heart', 'star', 'bell'].forEach((icon, i) => B(-3 - i * 5, 5, { icon, size: [4, 4], fg: ['#ff9ec0', '#ffe9a0', '#b78bff', '#ff4f6d', '#7df0ff', '#ffc93c'][i], glow: 1.5 })); B(-34, 5, { icon: 'cat', font: 'pixel', size: [5, 5], fg: '#7dffb0', bg: '#14101c', glow: 1.3 });
+    // hung over the street from both sides, readable both ways; one swings in the wind, one turns
+    const bar = (x, z, side) => { k.box(0.25, 0.25, 7, { mat: 'dark', at: [x, 9.2, z] }); for (const q of [-1.6, 1.6]) k.box(0.06, 0.8, 0.06, { mat: 'dark', at: [x, 8.5, z - side * 1.2 + q] }); };
+    bar(-24, -17, -1); k.sign({ at: [-24, 7, -15.8], rot: 90, size: [4.4, 3], text: 'Sleepy\nPaws', font: 'hand', icon: 'moon', fg: '#fff7ea', bg: '#2b4a6b', border: '#ffd166', double: true });
+    bar(8, 17, 1); k.sign({ at: [8, 7, 15.8], rot: 90, size: [4.6, 3], text: 'RAMEN', font: 'display', icon: 'arrowR', fg: '#ff5d5d', bg: '#1c1430', border: '#ffd166', glow: 1.5, double: true });
+    k.box(0.25, 0.25, 7, { mat: 'dark', at: [-6, 9.2, -17] }); k.mover('swing', { solid: false, motion: (t, p, qt) => { p.set(-6, 9.1, -16); qt.setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.35 * Math.sin(t * 1.7)); }, build: () => { k.sign({ at: [0, -1.9, 0], rot: 90, size: [4, 3], text: 'INN', font: 'serif', icon: 'bell', fg: '#f7e3b0', bg: '#5a2a35', border: '#c9a45c', shape: 'shield', double: true }); } });
+    k.cyl(0.3, 5, { mat: 'dark', at: [24, 0, 0] }); k.mover('turner', { solid: false, motion: (t, p, qt) => { p.set(24, 6.6, 0); qt.setFromAxisAngle(new THREE.Vector3(0, 1, 0), t * 0.9); }, build: () => { k.sign({ at: [0, 0, 0], size: [6, 3.2], text: 'OPEN 24/7', font: 'display', fg: '#2b2d42', bg: '#ffd166', border: '#ef476f', shape: 'round', double: true }); } });
+    // no board at all: solid letters and glass in the air, readable from both sides
+    const free = (x, y, o) => k.sign({ at: [x, y, 0], double: true, ...o });
+    free(-34, 3, { size: [5, 2.4], text: 'SHHH!', font: 'brush', fg: '#fff3cf', glow: 0.7 }); free(-26, 3, { size: [2.6, 3], text: 'Z', fg: '#ffffff', glow: 0.25 }); free(-18, 3, { size: [5, 3], text: 'naps', font: 'hand', icon: 'moon', fg: '#7dffb0', border: '#ff4fa3', glow: 1.4 }); free(-10, 3, { size: [6, 1.8], text: 'GO GO', font: 'pixel', fg: '#ffb545', glow: 1.5 });
+    free(2, 3, { size: [2.4, 2.4], text: 'N', fg: '#e5ab3c' }); free(9, 3, { size: [5.4, 2.6], text: 'Bakery', font: 'serif', fg: '#fff7ea', border: '#8a2f4f' }); free(16.5, 3, { size: [3, 3], icon: 'paw', fg: '#ff8fab', border: '#2b2d42' }); free(31, 3, { size: [5, 2.6], text: 'PIER 9', icon: 'arrowR', fg: '#8ee3d0' }); free(38, 3, { size: [3.4, 3.4], icon: 'fish', font: 'hand', fg: '#ffd166' });
+    return k.finish();
+  }
+
+  /** ?scene=stress&size=n: a whole district, about as heavy as the heaviest track (n x n blocks of varied houses, 40 materials). */
+  function stress(n = num('size', 7)) {
+    const k = new TrackKit({ ...INFO, id: 'stress' }, style), r = k.rng, S = 46, half = (n * S) / 2, W = ['plaster', 'brick', 'stoneblocks', 'planks', 'shingles', 'tiles', 'stripes', 'wallpaper'], hues = ['#f7b98b', '#f3e2c2', '#8ec6c5', '#c96a4a', '#d9a8c0', '#a7c98b', '#9aa7d9', '#e8c79a'], walls = [];
+    for (let i = 0; i < 16; i++) walls.push(k.mat('w' + i, { tex: W[i % 8], color: hues[(i * 3) % 8], color2: hues[(i * 5 + 2) % 8] })); for (let i = 0; i < 6; i++) k.mat('r' + i, { tex: ['rooftiles', 'shingles', 'corrugated'][i % 3], color: ['#d9573f', '#8a4f5e', '#5a7a8c', '#c98a4b', '#6a8f5a', '#7a5a9a'][i] });
+    k.mat('ground', { tex: 'cobble', color: '#e8c79a', color2: '#b98d6a' }); k.mat('grass', { tex: 'grass', color: '#7cc35a', color2: '#4f9a4a' }); k.mat('blade', { color: '#7cc35a', double: true, sway: 0.12 }); k.mat('glass', { color: '#bfeaf5', shade: 'glass', alpha: 0.28 }); k.mat('lamp', { color: '#ffe6a0', shade: 'glow', emissive: 2.5 }); k.mat('win', { tex: 'windows', color: '#3d3a5c', color2: '#ffd166' }); k.mat('sheet', { tex: 'gingham', color: '#fff7ea', color2: '#4cc9f0', double: true, sway: 0.16, foot: 'cloth' }); k.mat('bark', { tex: 'bark', color: '#8a5a3c' }); k.mat('crown', { tex: 'leaves', color: '#5fb05a', sway: 0.035 }); k.mat('water', { color: '#3fb6d8', shade: 'water' });
+    const flats = ['#fff7ea', '#5a3b52', '#ef476f', '#1b998b', '#ffc93c', '#8fa3b8'].map((color, i) => k.mat('f' + i, { color, spec: i > 3 ? 0.7 : 0 })); k.box(half * 2 + 60, 1, half * 2 + 60, { mat: 'ground', at: [0, -1, 0], world: true });
+    k.prop('tuft', () => { for (let i = 0; i < 5; i++) { const a = i * 1.256, x = Math.cos(a) * 0.16, z = Math.sin(a) * 0.16; k.quad([x - 0.09 * Math.sin(a), 0, z + 0.09 * Math.cos(a)], [x + 0.09 * Math.sin(a), 0, z - 0.09 * Math.cos(a)], [x * 3, 0.8, z * 3], [x * 3, 0.8, z * 3], { mat: 'blade', id: 0.3, grad: 0.5 }); } }, { shadow: false });
+    k.prop('tree', () => { k.cyl(0.6, 6, { mat: 'bark', r2: 0.35 }); for (const [x, y, z, s] of [[0, 8, 0, 2.6], [-1.8, 6.6, 0.8, 1.8], [1.7, 7, -0.8, 1.9]]) k.ball(s, { mat: 'crown', at: [x, y, z], id: 0.4 }); });
+    k.prop('lantern', () => { k.cyl(0.2, 6, { mat: 'f1' }); k.ball(0.5, { mat: 'lamp', at: [0, 6.3, 0], seg: 12 }); k.torus(0.55, 0.08, { mat: 'f4', at: [0, 6.3, 0] }); });
+    k.knockKind('mug', { radius: 0.35, height: 0.7, sound: 'ceramic', build: () => { k.lathe([[0, 0], [0.28, 0], [0.32, 0.06], [0.32, 0.66], [0.27, 0.66], [0.26, 0.12], [0, 0.1]], { mat: 'f0', sides: 14 }); k.group({ at: [0.32, 0.36, 0], rot: [90, 0, 0] }, () => k.torus(0.17, 0.05, { mat: 'f0', seg: 10, sides: 6 })); } });
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const x = (i + 0.5) * S - half, z = (j + 0.5) * S - half;
+      if ((i * 3 + j * 5) % 7 === 0) { k.box(30, 0.3, 30, { mat: 'grass', at: [x, 0, z] }); for (let q = 0; q < 260; q++) k.place('tuft', { at: [x + r.range(-14, 14), 0.3, z + r.range(-14, 14)], rot: r.range(0, 360), scale: r.range(0.7, 1.4), solid: false }); for (let q = 0; q < 6; q++) k.place('tree', { at: [x + r.range(-12, 12), 0.3, z + r.range(-12, 12)], scale: r.range(0.8, 1.3), rot: r.range(0, 360) }); k.box(8, 0.1, 8, { mat: 'water', at: [x, 0.3, z] }); continue; }
+      const h = r.range(12, 26), w = r.range(16, 24), d = r.range(14, 22), wall = r.pick(walls);
+      k.group({ at: [x, 0, z], rot: r.int(0, 3) * 90 }, () => {
+        k.box(w, h, d, { mat: wall, grad: 0.25 }); k.prism(d + 2, h * 0.3, w + 1.6, { mat: 'r' + r.int(0, 5), at: [0, h, 0], rot: 90 }); for (let f = 0; f < Math.floor(h / 5); f++) for (const s of [1, -1]) for (let c = -1; c <= 1; c++) { k.box(3, 3.2, 0.3, { mat: 'f0', at: [c * w * 0.3, 1.5 + f * 5, (s * d) / 2], round: 0.08 }); k.box(2.4, 2.6, 0.4, { mat: 'win', at: [c * w * 0.3, 1.8 + f * 5, (s * d) / 2] }); k.cyl(0.35, 0.6, { mat: 'f' + r.int(2, 5), at: [c * w * 0.3 - 0.8, 1.7 + f * 5, (s * (d + 1)) / 2], sides: 12 }); k.ball(0.45, { mat: 'crown', at: [c * w * 0.3 - 0.8, 2.6 + f * 5, (s * (d + 1)) / 2], seg: 10 }); }
+        k.lathe([[0, 0], [1.4, 0], [1.4, 1], [1.1, 1.3], [1.1, 2.6], [1.5, 3], [0, 3.2]], { mat: 'f5', at: [w * 0.3, h * 1.1, 0], sides: 24 }); k.rail([[-w / 2, h * 0.7, d / 2 + 0.5], [0, h * 0.7 - 0.8, d / 2 + 3], [w / 2, h * 0.7, d / 2 + 0.5]], { mat: 'f1', r: 0.12 });
+        k.sign({ at: [0, h * 0.62, d / 2 + 0.05], size: [w * 0.6, 3], text: r.pick(['FRESH FISH', 'NAPS', 'Yarn & Co', 'MILK BAR', 'Catnip Club', 'Purrlour']), font: r.pick(['display', 'hand', 'serif', 'pixel', 'brush']), fg: '#fff7ea', bg: r.pick(['#1b5e7a', '#8a2f4f', '#2a2140']), border: '#ffd166', glow: r.chance(0.35) ? 1.4 : undefined, double: r.chance(0.2) });
+      });
+      for (let q = 0; q < 5; q++) k.place('lantern', { at: [x - S / 2 + 3, 0, z - S / 2 + q * 9], tint: r.range(0.9, 1.1) }); k.light([x - S / 2 + 3, 6, z], '#ffcf7a', { intensity: 1.2, radius: 16 }); k.cloth([x + 12, 12, z - 8], [x + 12, 12, z + 8], [x + 12, 8, z + 8], [x + 12, 8, z - 8], { mat: 'sheet', sag: 0.3, wave: 0.12, seg: 16 });
+      for (let q = 0; q < 4; q++) k.spectator([x + 14 + q * 1.6, 0, z + 18], r.range(0, 360), { pose: ['sit', 'loaf', 'sleep', 'wave'][q] }); for (let q = 0; q < 6; q++) k.knock('mug', [x + 14 + q, 0, z + 21], { color: r.pick(['#ef476f', '#ffd166', '#06d6a0', '#ffffff']) }); k.items([x + S / 2, 0, z], 0, { count: 2 }); k.kibble([[x + S / 2, 0, z + 6], [x + S / 2, 0, z + 20]], 5);
+      if ((i + j) % 3 === 0) k.mover('m' + i + '_' + j, { motion: (t, p, qt) => { p.set(x + 16, 3 + 2 * Math.sin(t + i), z - 16); qt.setFromAxisAngle(new THREE.Vector3(0, 1, 0), t * 0.5 + j); }, build: () => { k.box(5, 0.6, 5, { mat: 'f3', round: 0.1 }); k.cyl(0.3, 4, { mat: 'f4', at: [0, 0.6, 0] }); k.ball(1.2, { mat: 'f2', at: [0, 5, 0] }); } });
+    }
+    k.main([[-half, -half], [0, -half], [half, -half], [half, half], [0, half], [-half, half]].map(([x, z]) => ({ p: [x, 0, z] }))); k.start([-half, 0, -half], 90); return k.finish();
+  }
+
+  // -------------------------------------------------------------------------------------------------- scene, cameras
+  if (q.get('font') !== '0') document.fonts.add(await new FontFace('Bagel Fat One', 'url(/node_modules/@fontsource/bagel-fat-one/files/bagel-fat-one-latin-400-normal.woff2)').load());
+  const track = q.get('track') ? (await import(`/src/track/defs/${q.get('track')}.ts`)).track.build() : ({ signs: signStreet, stress }[q.get('scene')] ?? square)();
+  if (q.get('mirror')) (await import('/src/track/mirror.ts')).mirrorTrack(track);
+  gfx.setStyle(track.style);
+  const t0 = performance.now(), view = new TrackView(gfx, track, { banner: q.get('banner') !== '0' }), built = performance.now() - t0;
+  const CAMS = {
+    wide: [[-52, 34, 62], [4, 0, -8]], road: [[-6, 3.2, -37], [16, 2.2, -31]], garden: [[14, 3.4, 8], [0, 2, -8]], laundry: [[-34, 5, 2], [-56, 9, 2]], canal: [[20, 5, 36], [-10, 1.5, 46]], shelf: [[-26, 3.2, 33.5], [-24, 1.8, 38.5]], cats: [[-9, 1.6, 36.4], [-8, 1.0, 41.6], 50], cats2: [[-14.2, 1.3, 38.2], [-14.2, 0.9, 41.6], 45], cats4: [[1.6, 1.5, 37.8], [1.6, 0.8, 41.6], 48], cats5: [[7, 1.5, 38], [6, 0.8, 41.6], 48], cats3: [[-6.5, 1.3, 38.0], [-6.5, 0.9, 41.6], 45],
+    signs: [[-30, 6, -58], [-30, 6, -76]], signs2: [[8, 6, -58], [8, 6, -76]], carousel: [[-8, 5, -12], [-18, 3, -20]], house: [[20, 6, -30], [34, 8, -52]], paint1: [[-20, 9, 0], [-20, 9, -20], 50], paint2: [[16, 9, 0], [16, 9, -20], 50], neon1: [[20, 9, 0], [20, 9, 20], 50], neon2: [[-16, 9, 0], [-16, 9, 20], 50], street: [[-36, 4, 2], [10, 5, 4], 62], hang1: [[-32, 5.5, -11], [-23.5, 7, -15.8], 45], hang2: [[-14, 6.6, -12], [-6, 7.2, -16], 45], hang3: [[16, 6, 10], [8, 7, 15.8], 45], hang4: [[0, 6, 10], [8, 7, 15.8], 45], turner: [[24, 6, 11], [24, 6.4, 0], 50], run: [[-22, 2.6, -150], [-24, 5, -60], 70], over: [[-150, 90, 150], [0, 0, 0], 62], start: [[-9, 3.4, -36.4], [6, 3.6, -32.5]], boxes: [[13, 2.6, -36.5], [24, 1.4, -31]], boxnear: [[21, 1.9, -33.4], [24.6, 1.2, -30.9], 50], kibble: [[7.6, 1.5, -35.6], [10.5, 0.85, -33.6], 50], glass: [[28, 5, 26], [44, 3, 34]], top: [[0, 150, 1], [0, 0, 0]], city: [[-4, 9, 30], [2, 22, -70], 70], crowd: [[-43, 2.6, -34], [-43, 1.5, -46], 60], crowd2: [[-49, 1.9, -40.5], [-47.5, 1.6, -46], 55],
+  };
+  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.2, 1500);
+  const look = (a, b, fov = 62) => { camera.fov = fov; camera.position.fromArray(a); camera.lookAt(...b); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); draw(); };
+  const cam = (name) => look(...(CAMS[name] ?? CAMS.wide));
+  let views = q.get('split') ? [{ camera, x: 0, y: 0, w: 0.5, h: 1 }, { camera: camera.clone(), x: 0.5, y: 0, w: 0.5, h: 1 }] : [{ camera, x: 0, y: 0, w: 1, h: 1 }];
+  /** Several shots at once: camera names or [from, to, fov, up] in a grid. */
+  const sheet = (list, cols = 2) => { const rows = Math.ceil(list.length / cols); views = list.map((s, i) => { const [a, b, f = 62, up = [0, 1, 0]] = typeof s === 'string' ? CAMS[s] : s, c = new THREE.PerspectiveCamera(f, 1, 0.2, 1500); c.position.fromArray(a); c.up.fromArray(up); c.lookAt(...b); return { camera: c, x: (i % cols) / cols, y: Math.floor(i / cols) / rows, w: 1 / cols, h: 1 / rows }; }); draw(); };
+  const runner = new THREE.Vector3(0, 1, -34); view.watch([runner]); // somebody for the audience to look at
+  const ctx = { leaderLap: 1, finalT: -1 }; let time = num('t', 0), frozen = q.has('t'), last = performance.now(), frames = 0;
+  const draw = () => gfx.render(views, time);
+  const step = (dt) => { time += dt; view.update(time, dt, ctx); };
+  /** Jumps to a moment (and stops the clock), stepping the last second so that springs and heads settle. */
+  const at = (t) => { frozen = true; time = Math.max(0, t - 1); view.update(time, 0, ctx); while (time < t - 1e-6) step(Math.min(1 / 60, t - time)); draw(); };
+  /** Honest cost of a frame: many frames in a row, waiting for the GPU at the end. */
+  const bench = async (n = 120) => {
+    const gl = gfx.gl.getContext(), px = new Uint8Array(4), wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); for (let i = 0; i < 10; i++) { step(1 / 60); draw(); } wait();
+    let cpu = 0; const a = performance.now(); for (let i = 0; i < n; i++) { const c = performance.now(); step(1 / 60); draw(); cpu += performance.now() - c; } wait(); const ms = (performance.now() - a) / n;
+    return { ms: +ms.toFixed(2), cpu: +(cpu / n).toFixed(2), fps: Math.round(1000 / ms), ...gfx.stats, buildMs: Math.round(built), size: `${gfx.canvas.width}x${gfx.canvas.height}` };
+  };
+  Object.assign(window, { THREE, gfx, view, track, runner, ctx, camera, look, cam, sheet, at, bench, step, draw, CAMS });
+  cam(q.get('cam') || 'wide');
+  const hud = document.getElementById('hud'); let acc = 0;
+  const loop = (now) => {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!frozen) step(dt); draw();
+    acc += dt; if (q.get('hud') !== '0' && (++frames & 15) === 0) hud.textContent = `${gfx.stats.calls} calls  ${(gfx.stats.triangles / 1000).toFixed(0)}k tris  ${gfx.stats.programs} programs  built in ${built.toFixed(0)} ms`;
+    if (frames > 5 || q.get('hud') === '0') window.__ready = true; requestAnimationFrame(loop);
+  };
+  document.fonts.ready.then(() => requestAnimationFrame(loop));
+</script></body></html>

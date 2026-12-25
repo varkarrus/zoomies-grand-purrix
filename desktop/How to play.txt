@@ -1,0 +1,36 @@
+ZOOMIES! Grand Purrix
+A kart racer where nobody drives a kart. You are the kart, and you are a cat.
+
+
+STARTING
+
+1. Extract the whole zip first (right-click it, "Extract All"). The game does not start from inside the zip.
+2. Double-click ZOOMIES.exe.
+
+Windows may show a blue "Windows protected your PC" window, because this is a homemade game without a paid signature.
+If you got it from the game's own page, or straight from a friend: "More info", then "Run anyway".
+
+It needs 64-bit Windows 10 or 11, installs nothing and works offline.
+
+
+CONTROLS                  Keyboard            Gamepad
+
+Run / brake               W S or arrows       right / left trigger
+Steer                     A D or arrows       left stick
+Jump, trick, glide        Space               A
+Claw-drift                Left Shift or K     X or right bumper
+Use item                  E or L              B or left bumper
+The Zoomies               Q or J              Y
+Look back                 C                   press the right stick
+Pause                     Esc                 Start
+Full screen               F11
+
+Everything can be changed under Options. Up to four can play on one screen.
+
+New here? Start with Kitten School: one short lap, one move at a time.
+If you only remember one thing: press jump AGAIN just as your paws touch a ledge.
+
+
+REMOVING IT
+
+Delete this folder. Your save is in %APPDATA%\ZOOMIES, photos you take are in Pictures\Zoomies.

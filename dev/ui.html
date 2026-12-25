@@ -1,0 +1,219 @@
+<!doctype html>
+<!-- The interface without the game: a pretend host with pretend races.
+     ?screen=title|main|cats|cats2..4|adopt|papers|cups|tracks|split|trial-tracks|loading|pause|results|versus|results2|results4|trial|school|standings|podium
+             |scrapbook|options|controls|howto|unlock|count|hud1..4|solo
+             |chores-tracks|chores|slip   While You Were Out: the track page, a run, the end     &done=0..6 items ticked     &new=n of them just now     &left=s seconds left     &again=1 finished before     &over=time|all the run ends
+     &fresh=1 empty save     &tab=n page of the scrapbook, the options, the guide or the papers     &own=n adopted cats     &flow=gp|versus|timetrial|chores|split what the cats are chosen for
+     &t=n track of the loading screen (16: school)     &mirror=1     &place=n my place in the results     &ids=a,b unlocks to show     &n=3|2|1 countdown (none: go)
+     &pose=busy|ready|warn|final|finish|zoom a frozen moment of the HUD     &cat=id who player one is     &still=1 the pretend race stands still     &web=1 no Quit entry
+     &pad=xbox|sony|nintendo, &touch=1, &mouse=1 pretend that is what the player holds
+     In the console: jump('results'), pose('warn'), fire({t:'mantle', perfect:true}, view), holdState({place:1}), race(3), ui, host, save, heard, state -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ZOOMIES! interface</title>
+  <link rel="icon" href="data:,">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1f3d; }
+    #back, #back > div { position: absolute; inset: 0; }
+    #back svg.poster { width: 100%; height: 100%; }
+    #back .big { position: absolute; }
+    #back .big svg { width: 100%; height: 100%; overflow: visible; }
+    #back .floor { background: linear-gradient(#ffcf7a 0 58%, #f2a65a 58%); }
+    #back .road { background: linear-gradient(#8fd0f0 0 38%, #7fc46a 38% 46%, #d9b98c 46%); }
+    #back .road::after { content: ''; position: absolute; left: 50%; top: 44%; width: 120vmax; height: 90vh; margin-left: -60vmax; background: #c79f6e; clip-path: polygon(46% 0, 54% 0, 92% 100%, 8% 100%); }
+  </style>
+</head>
+<body>
+  <div id="back"></div>
+  <div id="ui"></div>
+  <script type="module">
+    import { UI, viewports } from '/src/ui/ui.ts';
+    import { SaveStore } from '/src/core/save.ts';
+    import { ROSTER } from '/src/cats/roster.ts';
+    import { catHead } from '/src/ui/portrait.ts';
+    import { poster } from '/src/ui/posters.ts';
+    import { CatSelect } from '/src/ui/catselect.ts';
+    import { Adoption } from '/src/ui/adopt.ts';
+    import { surprise } from '/src/cats/adopted.ts';
+    import { TrackSelect } from '/src/ui/trackselect.ts';
+    import { Scrapbook } from '/src/ui/scrapbook.ts';
+    import { Options, Controls, HowTo } from '/src/ui/options.ts';
+    import { MainMenu } from '/src/ui/menus.ts';
+    import { choresOf } from '/src/game/chores.ts';
+
+    // The sixteen tracks as the design has them, so that the menus can be looked at with a full house.
+    const T = (id, name, tagline, cup, order, ambience, difficulty, colors) => ({ id, name, tagline, cup, order, music: id, ambience, difficulty, colors, laps: 3 });
+    const TRACKS = [
+      T('kitchen', 'Breakfast Dash', 'The floor is for beginners.', 'saucer', 0, 'kitchen', 1, ['#ffd36b', '#58b8c9', '#e8613c']),
+      T('garden', 'Backyard Bolt', 'Let sleeping dogs lie. For now.', 'saucer', 1, 'garden', 1, ['#8fc84a', '#ffcf5c', '#4a7a3c']),
+      T('washday', 'Washday Heights', 'Everything is a tightrope if you believe.', 'saucer', 2, 'town', 2, ['#e8794a', '#f7ead0', '#3f9fd0']),
+      T('harbor', 'Fishbone Harbour', 'Everything smells incredible.', 'saucer', 3, 'harbor', 2, ['#f29aa6', '#4c7fa0', '#f7d9a8']),
+      T('alley', 'Nine-Volt Alley', 'Neon, rain, steam and noodles.', 'alley', 0, 'alley', 2, ['#ff3d8b', '#27d3d9', '#2a1d4f']),
+      T('library', 'Quiet, Please!', 'Overdue, and picking up speed.', 'alley', 1, 'library', 3, ['#8c4a2f', '#e0b05a', '#2f5d50']),
+      T('subway', 'Mind the Cat', 'Stand clear of the closing doors.', 'alley', 2, 'subway', 3, ['#2f6fd6', '#f2c230', '#e9ecef']),
+      T('scaffold', 'Scaffold Scramble', 'Forty storeys up. Forty storeys down.', 'alley', 3, 'heights', 3, ['#ff8a3c', '#7b4fa6', '#ffd9a0']),
+      T('dojo', 'Shadowpaw Keep', 'Every room has three ways through.', 'ninelives', 0, 'dojo', 4, ['#22406b', '#d8412f', '#efe3c2']),
+      T('tomb', 'Tomb of Bastet', 'Built by people who had the right idea about cats.', 'ninelives', 1, 'tomb', 4, ['#e3a53a', '#2a6f97', '#7a3b2e']),
+      T('aquarium', 'Midnight Aquarium', 'Closed for the night. The fish are not reassured.', 'ninelives', 2, 'aquarium', 4, ['#1c5fa8', '#3fe0c5', '#b58cff']),
+      T('catmas', 'The Night Before Catmas', 'Not a creature was stirring, except.', 'ninelives', 3, 'livingroom', 4, ['#1f7a4a', '#d63a3a', '#ffce5c']),
+      T('cardboard', 'Cardboard Kingdom', 'Some assembly required. No refunds.', 'catnip', 0, 'paper', 4, ['#c99a63', '#4aa3e0', '#f25c54']),
+      T('purrspective', 'Purrspective', 'Gravity is a suggestion.', 'catnip', 1, 'dream', 5, ['#f6b8a8', '#7fb8b0', '#5c5a8c']),
+      T('threeam', '3:00 AM', 'You heard something. We all heard something.', 'catnip', 2, 'void', 5, ['#3a1d6e', '#ff2e5f', '#4dffd2']),
+      T('yarnbow', 'Yarnbow Road', 'No railings. Obviously.', 'catnip', 3, 'space', 5, ['#ff5fa2', '#7b6bff', '#ffd84d']),
+    ];
+    const SCHOOL = T('school', 'Kitten School', 'Everything a cat needs to know, in one room.', 'school', 0, 'livingroom', 1, ['#ffd27a', '#7ac7c4', '#c4557a']);
+
+    const q = new URLSearchParams(location.search), back = document.getElementById('back');
+    const shelf = new Map();
+    const save = new SaveStore({ getItem: (k) => shelf.get(k) ?? null, setItem: (k, v) => shelf.set(k, v), removeItem: (k) => shelf.delete(k) });
+    if (!q.has('fresh')) {
+      const d = save.data;
+      Object.assign(d.stats, { races: 87, wins: 31, podiums: 52, cups: 14, distance: 412000, seconds: 9400, knocked: 1204, vaults: 640, purrfect: 218, wallrun: 9300, rail: 5100, airtime: 1312, drifts: 900, tricks: 512, hits: 260, splashes: 23, falls: 41, zoomies: 77, topSpeed: 61, byCat: { biscuit: 40, loaf: 22, miso: 9, void: 8, bean: 8 } });
+      d.cups = { 'saucer|50': { trophy: 'gold', stars: 3, points: 60 }, 'saucer|100': { trophy: 'gold', stars: 2, points: 54 }, 'saucer|150': { trophy: 'silver', stars: 0, points: 44 }, 'alley|50': { trophy: 'gold', stars: 1, points: 50 }, 'alley|100': { trophy: 'bronze', stars: 0, points: 38 }, 'alley|150': { trophy: 'bronze', stars: 0, points: 38 }, 'ninelives|100': { trophy: 'silver', stars: 0, points: 41 }, 'ninelives|150': { trophy: 'silver', stars: 0, points: 41 }, 'catnip|150': { trophy: 'bronze', stars: 0, points: 40 } };
+      TRACKS.forEach((t, i) => { if (i % 5 !== 4) d.records[`${t.id}|100`] = { time: 92.3 + i * 7.61, timeCat: ROSTER[i % 12].id, lap: 29.8 + i * 2.4, lapCat: ROSTER[(i * 5) % 12].id }; });
+      TRACKS.forEach((t, i) => { const n = [6, 3, 0, 5, 1, 0, 6, 2][i % 8]; if (n) d.chores[t.id] = choresOf(t.id).slice(0, n).map((c) => c.id); });
+      d.unlocks = ['gp-trophy-3', 'gp-catnip', 'knock-250', 'mirror']; d.seen = [...d.unlocks];
+    }
+    const heard = [];
+    const layer = (cls, html = '') => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; return e; };
+    const host = {
+      tracks: [SCHOOL, ...TRACKS], save, canQuitApp: !q.has('web'),
+      start(req) { heard.push(['start', JSON.stringify(req)]); console.log('start', JSON.stringify(req)); session = req; ui.transition(async () => { ui.show('loading', { track: TRACKS.find((t) => t.id === req.trackId) ?? TRACKS.find((t) => t.cup === req.cup) ?? SCHOOL, cc: req.cc, mirror: req.mirror, race: req.mode === 'gp' ? 1 : undefined }); host.backdrop({ kind: 'none' }); }).then(() => new Promise((r) => setTimeout(r, 1500))).then(() => ui.transition(() => { ui.show('none'); race(req.players.length, req); })); },
+      pause(on) { heard.push(['pause', on]); paused = on; if (on) ui.show('pause', { mode: session?.mode ?? 'versus', cat: 'biscuit', slip: slip ? { track: T0().id, now: slip } : undefined }); },
+      restart() { heard.push(['restart']); paused = false; ui.transition(() => { ui.show('none'); race(1); }); },
+      quit() { heard.push(['quit']); paused = false; ui.transition(() => { stop(); ui.show('main'); }); },
+      next() { heard.push(['next']); ui.transition(() => { stop(); step = (step + 1) % 2; ui.show(...(step ? ['standings', data.standings()] : ['podium', data.podium()])); host.backdrop(step ? { kind: 'none' } : { kind: 'podium', cats: [] }); }); },
+      backdrop(b) {
+        heard.push(['backdrop', JSON.stringify(b)]);
+        if (b.kind === 'title') back.replaceChildren(layer('', poster(TRACKS[0])));
+        else if (b.kind === 'podium') back.replaceChildren(layer('', poster(TRACKS[2])));
+        else if (b.kind === 'cat') {
+          if (!back.querySelector('.floor')) back.replaceChildren(layer('floor'));
+          const id = 'bc' + (b.slot ?? 0), s = ui.stageFor(b.slot ?? 0, b.of ?? 1), size = Math.min(innerWidth * s.w * 1.02, innerHeight * s.h * 0.95);
+          document.getElementById(id)?.remove();
+          const e = layer('big', catHead(b.cat, { bust: true, mood: b.picked ? 'happy' : 'neutral', dark: !save.catUnlocked(b.cat) })); e.id = id;
+          e.style.cssText = `width:${size}px;height:${size}px;left:${(s.x + s.w / 2) * innerWidth - size / 2}px;top:${(s.y + s.h) * innerHeight - size}px`;
+          back.appendChild(e);
+        } else if (b.kind === 'none') back.replaceChildren(layer('road'));
+      },
+      sfx: (n) => heard.push(['sfx', n]), music: (id) => heard.push(['music', id]), voice: (c, m) => heard.push(['voice', c, m]), applySettings: () => heard.push(['settings']), quitApp: () => heard.push(['quitApp']),
+      projector: { watch: (on) => heard.push(['watch', on]), hurry: () => (fast = fast > 1 ? 1 : 3), follow: (step) => { star = (star + step + 9) % 9; return star ? ROSTER[star - 1].id : null; }, picture: () => heard.push(['picture']) },
+      medalTimes: (id, cc) => { const i = TRACKS.findIndex((t) => t.id === id), g = 88 + i * 7.6; return [g, g * 1.06, g * 1.15]; },
+    };
+    for (let i = Number(q.get('own') || 0); i > 0; i--) save.keepCat(surprise(i, ''));
+    const ui = new UI(document.getElementById('ui'), host);
+    let session = null, step = 0, paused = false, fast = 1, star = 0;
+
+    // ------------------------------------------------------------------------------------------ pretend results
+    const names = ['biscuit', 'domino', 'miso', 'void', 'duchess', 'bjorn', 'noodle', 'sesame'], points = [15, 12, 10, 8, 6, 4, 2, 1];
+    const place = Number(q.get('place') || 3);
+    const stats = (i) => ({ knocked: 27 - i * 3, vaults: 9, purrfect: 6 - (i % 4), wallrun: 212 + i * 31, rail: 130, airtime: 14.2 + i, drifts: 18, tricks: 9, hits: 4 + i, splashes: i % 2, falls: i % 3, zoomies: 2, topSpeed: 58 });
+    const data = {
+      results: (players = [0], mode = 'gp') => {
+        const order = [1, 2, 3, 4, 5, 6, 7]; order.splice(place - 1, 0, 0);
+        return { mode, track: TRACKS[0], cc: 100, race: mode === 'gp' ? 2 : undefined, races: 4, players, records: [{ cat: 0, time: true, lap: true, prevTime: 95.12, prevLap: 30.2 }],
+          results: order.map((c, i) => ({ cat: c, catId: names[c], place: i + 1, time: 92.41 + i * 1.337, lapTimes: [31.6, 30.94, 29.87], dnf: i === 7, points: points[i], stats: stats(c) })) };
+      },
+      trial: () => ({ ...data.results([0], 'timetrial'), results: [{ cat: 0, catId: 'biscuit', place: 1, time: 92.417, lapTimes: [31.602, 30.945, 29.87], dnf: false, points: 0, stats: stats(0) }] }),
+      standings: () => ({ cup: 'saucer', cc: 100, race: 2, races: 4, players: [0], next: TRACKS[2], rows: [[1, 27, 12], [0, 25, 15], [3, 20, 10], [2, 18, 4], [5, 12, 8], [4, 10, 1], [7, 7, 6], [6, 5, 2]].map(([cat, p, g]) => ({ cat, catId: names[cat], points: p, gained: g })) }),
+      podium: () => ({ cup: 'saucer', cc: 100, players: [0], outcome: { trophy: ['gold', 'silver', 'bronze'][place - 1] ?? null, stars: place === 1 ? 2 : 0, improved: true, unlocks: [] }, rows: names.map((n, i) => [i ? i : place - 0.5, i, n]).sort((a, b) => a[0] - b[0]).map(([, cat, catId], i) => ({ cat, catId, points: 54 - i * 7 })) }),
+    };
+
+    // --------------------------------------------------------------------------------------------- pretend race
+    let huds = [], racers = [], t = 0, hold = null, state = [];
+    const route = Array.from({ length: 260 }, (_, i) => { const a = i / 260 * Math.PI * 2, r = 70 + 26 * Math.sin(a * 3 + 0.6) + 12 * Math.sin(a * 5); return { x: Math.cos(a) * r * 1.25, y: 9 + 9 * Math.sin(a * 2 + 1), z: Math.sin(a) * r }; });
+    /** A pretend run with the list of a track: `n` items done, `now` of them in this run. */
+    function run(track, n, now, left) {
+      const list = choresOf(track), done = list.map((_, i) => i < n), num = (c, i) => 'n' in c ? Math.round(c.n * [0.4, 0.7, 0.2][i % 3]) : 'cats' in c ? Math.round(c.cats * 0.55) : 0;
+      return { list, done, part: list.map((c, i) => 'n' in c ? num(c, i) / c.n : 'cats' in c ? num(c, i) / c.cats : 0), tally: list.map((c, i) => 'n' in c ? `${num(c, i)} / ${c.n}` : 'cats' in c ? `${num(c, i)} / ${c.cats}` : ''), fresh: list.map((_, i) => i).slice(n - now, n), left, over: null, again: q.has('again') };
+    }
+    const errand = (track) => { const n = Number(q.get('done') ?? 3); return run(track, n, Math.min(n, Number(q.get('new') ?? 2)), Number(q.get('left') ?? 97.4)); };
+    let slip = null;
+    function race(count, req, solo = false) {
+      const cats = names.map((n, i) => req?.players?.[i]?.cat ?? (i ? n : q.get('cat') ?? n)).slice(0, solo ? 1 : 8), v = viewports(count, innerWidth / innerHeight, save.settings.split);
+      if (count === 3) v.push({ x: 0.5, y: 0.5, w: 0.5, h: 0.5 }); // the television
+      const devices = req?.players?.map((p) => p.device) ?? [{ kind: 'keyboard', layout: 0 }, { kind: 'keyboard', layout: 1 }, { kind: 'gamepad', index: 0 }, { kind: 'gamepad', index: 1 }].slice(0, count);
+      ui.players = devices.map((device, i) => ({ cat: cats[i], device }));
+      huds = ui.hud(count, { cats, players: Array.from({ length: count }, (_, i) => i), devices, mode: slip ? 'chores' : solo ? 'timetrial' : 'versus', beat: { time: 92.3, lap: 31.9 }, slip });
+      ui.setMinimap(route, TRACKS[0].colors, { others: [route.slice(40, 90).map((p, i) => ({ x: p.x * (1 - 0.35 * Math.sin(i / 49 * Math.PI)), y: 20, z: p.z * (1 - 0.35 * Math.sin(i / 49 * Math.PI)) }))] });
+      back.replaceChildren(...v.map((r) => { const e = layer('road'); e.style.cssText = `inset:auto;left:${r.x * 100}%;top:${r.y * 100}%;width:${r.w * 100}%;height:${r.h * 100}%;overflow:hidden`; return e; }));
+      racers = cats.map((c, i) => ({ s: -i * 2 + 14, v: 19 + (i * 7 % 5) * 0.35, i }));
+      t = 0; hold = null;
+      state = Array.from({ length: count }, () => ({ zoom: 0.2, tier: 0, charge: 0, item: null, n: 0, roll: 0, kibble: 3 }));
+    }
+    function stop() { huds = []; ui.hud(0); }
+    const items = ['catnip3', 'yarn', 'tuna', 'box', 'hairball', 'reddot'];
+    function tick(dt) {
+      if (!huds.length || paused) return;
+      t += dt; if (slip && !q.has('still')) slip.left = Math.max(0, slip.left - dt);
+      for (const r of racers) r.s += (r.v + 2.4 * Math.sin(t * 0.7 + r.i * 1.9)) * dt * 0.5;
+      const order = [...racers].sort((a, b) => b.s - a.s);
+      if (hold?.place) { order.splice(order.indexOf(racers[0]), 1); order.splice(hold.place - 1, 0, racers[0]); }
+      const dots = racers.map((r) => { const p = route[((Math.floor(r.s) % 260) + 260) % 260]; return { x: p.x, y: p.y, z: p.z, cat: r.i, me: false, place: order.indexOf(r) + 1 }; });
+      huds.forEach((h, i) => {
+        const s = state[i];
+        s.zoom = Math.min(1, s.zoom + dt * 0.06); s.charge += dt * 0.9; if (s.charge > 1) { s.charge = 0; s.tier++; if (s.tier > 3) { h.event({ t: 'boost', cat: i, kind: 'drift', tier: 3 }, true); s.tier = -1; } }
+        if (s.roll > 0) { s.roll -= dt; if (s.roll <= 0) { s.item = items[Math.floor(t + i) % items.length]; s.n = s.item === 'catnip3' ? 3 : 1; h.event({ t: 'item-get', cat: i, item: s.item }, true); } }
+        else if (!s.item && Math.random() < dt) s.roll = 1.4; else if (s.item && Math.random() < dt * 0.25) { s.item = null; }
+        const base = { place: dots[i].place, racers: racers.length, lap: Math.min(3, 1 + Math.floor(racers[i].s / 260)), laps: 3, time: t, lapTimes: [], bestLap: null, speed: 40, speed01: 1, kibble: s.kibble, item: s.item, itemCount: s.n, rolling: Math.max(0, s.roll), zoomies: s.zoom, zoomiesActive: false, driftTier: Math.max(0, s.tier), driftCharge: s.tier < 0 ? 0 : Math.min(1, s.charge), boost: 0, wrongWay: false, finished: false, coned: false, threat: null, dots: dots.map((d) => ({ ...d, me: d.cat === i })) };
+        h.update(hold ? { ...base, ...hold } : base, dt);
+      });
+    }
+    // Frozen moments for looking at the HUD: ?pose=...
+    const POSES = {
+      busy: [{ zoomies: 0.62, lap: 2, place: 4, item: 'yarn', itemCount: 1, rolling: 0, driftTier: 2, driftCharge: 0.5, kibble: 7, time: 71.38 }, [{ t: 'trick-land', ok: true }]],
+      ready: [{ zoomies: 1, lap: 2, place: 2, item: 'catnip3', itemCount: 3, rolling: 0, driftTier: 0, driftCharge: 0, kibble: 10, time: 64.02 }, [{ t: 'mantle', perfect: true }, { t: 'lap', lap: 1, time: 31.604 }]],
+      warn: [{ zoomies: 0.3, lap: 2, place: 8, item: null, rolling: 0.5, driftTier: 0, driftCharge: 0, kibble: 2, time: 48.9, wrongWay: true, threat: { kind: 'yarn', dist: 9 } }, [{ t: 'hit', kind: 'spin', by: 'hairball', from: 3 }]],
+      final: [{ zoomies: 0.8, lap: 3, place: 1, item: 'tuna', itemCount: 1, rolling: 0, kibble: 5, time: 90.51, threat: { kind: 'reddot', dist: 40 } }, [{ t: 'final-lap' }]],
+      finish: [{ zoomies: 0.8, lap: 3, place: 1, finished: true, kibble: 5, time: 121.9, driftTier: 0, driftCharge: 0 }, [{ t: 'finish', place: 1, time: 121.9 }]],
+      zoom: [{ zoomies: 0.7, zoomiesActive: true, lap: 1, place: 3, item: 'box', itemCount: 1, rolling: 0, kibble: 10, time: 20.12, driftTier: 0, driftCharge: 0 }, [{ t: 'zoomies', on: true }, { t: 'knock', index: 0, pos: { x: 0, y: 0, z: 0 }, kind: 'mug' }]],
+    };
+    window.pose = (name) => { const [h, events] = POSES[name]; hold = h; for (let i = 0; i < 40; i++) tick(1 / 30); huds.forEach((_, i) => { for (const e of events) window.fire(e, i); }); };
+    window.fire = (e, i = 0) => huds[i].event({ cat: i, ...e }, e.cat === undefined || e.cat === i);
+    window.holdState = (h) => { hold = h; };
+
+    // ------------------------------------------------------------------------------------------------- screens
+    const under = (flow, ...list) => { ui.flow = flow; ui.set([new MainMenu(ui), ...list.map((f) => f())]); };
+    const go = {
+      title: () => ui.show('title'), main: () => ui.show('main'),
+      adopt: () => under('gp', () => new CatSelect(ui), () => new Adoption(ui)), papers: () => under('gp', () => new CatSelect(ui), () => new Adoption(ui, surprise(Number(q.get('seed') || 5), 'own-1'))),
+      cats: () => under(q.get('flow') || 'gp', () => new CatSelect(ui)), cups: () => under('gp', () => new TrackSelect(ui)), tracks: () => under('versus', () => new TrackSelect(ui)), 'trial-tracks': () => under('timetrial', () => new TrackSelect(ui)), split: () => under('split', () => new TrackSelect(ui)),
+      loading: () => { host.backdrop({ kind: 'none' }); ui.show('loading', { track: [...TRACKS, SCHOOL][Number(q.get('t') || 0)], cc: 150, mirror: q.has('mirror'), race: 2, races: 4 }); },
+      pause: () => { race(1); tick(0.1); ui.show('pause', { mode: 'versus', cat: q.get('cat') || 'biscuit' }); }, results: () => { race(0); host.backdrop({ kind: 'none' }); ui.show('results', data.results()); }, versus: () => { host.backdrop({ kind: 'none' }); ui.show('results', data.results([0], 'versus')); },
+      results2: () => { host.backdrop({ kind: 'none' }); ui.show('results', data.results([0, 1], 'versus')); }, results4: () => { host.backdrop({ kind: 'none' }); ui.show('results', data.results([0, 1, 2, 3], 'gp')); }, trial: () => { host.backdrop({ kind: 'none' }); ui.show('results', data.trial()); }, school: () => { host.backdrop({ kind: 'none' }); ui.show('results', { ...data.trial(), mode: 'school', track: SCHOOL, records: [] }); },
+      standings: () => { host.backdrop({ kind: 'none' }); ui.show('standings', data.standings()); }, podium: () => { host.backdrop({ kind: 'podium', cats: names }); ui.show('podium', data.podium()); },
+      scrapbook: () => under('gp', () => new Scrapbook(ui)), options: () => under('gp', () => new Options(ui)), controls: () => under('gp', () => new Controls(ui)), howto: () => under('gp', () => new HowTo(ui)),
+      unlock: () => { ui.show('main'); ui.unlocks((q.get('ids') || 'gp-trophy-3').split(',')); }, count: () => { race(1); ui.show('none'); ui.countdown(q.has('n') ? Number(q.get('n')) : 'go'); },
+    };
+    for (const n of [1, 2, 3, 4]) { go['hud' + n] = () => { race(n); ui.show('none'); }; }
+    go.solo = () => { race(1, null, true); ui.show('none'); };
+    const T0 = () => TRACKS[Number(q.get('t') || 0)];
+    go['chores-tracks'] = () => { save.last.trackId = T0().id; under('chores', () => new TrackSelect(ui)); };
+    go.chores = () => { slip = errand(T0().id); race(1, null, true); ui.show('none'); if (q.has('over')) setTimeout(() => { slip.over = q.get('over'); huds[0].update({ place: 1, racers: 1, lap: 1, laps: 9, time: 180, lapTimes: [], bestLap: null, speed: 0, speed01: 0, kibble: 3, item: null, itemCount: 0, rolling: 0, zoomies: 0.4, zoomiesActive: false, driftTier: 0, driftCharge: 0, boost: 0, wrongWay: false, finished: false, coned: false, threat: null, dots: [] }, 0.016); }, 200); };
+    go.slip = () => { host.backdrop({ kind: 'none' }); const s = errand(T0().id); s.over = s.done.every(Boolean) ? 'all' : 'time'; ui.show('slip', { track: T0(), cat: q.get('cat') || 'biscuit', slip: s }); };
+    for (const n of [2, 3, 4]) go['cats' + n] = () => {
+      under('split', () => new CatSelect(ui));
+      const from = [{ kind: 'keyboard', layout: 1 }, { kind: 'keyboard', layout: 0 }, { kind: 'gamepad', index: 0 }, { kind: 'gamepad', index: 1 }], s = ui.top();
+      for (let i = 1; i < n; i++) s.event({ key: 'ok', from: from[i], repeat: false });
+      s.event({ key: 'ok', from: from[1], repeat: false });
+    };
+    window.jump = (n) => go[n]?.();
+    Object.assign(window, { ui, host, save, heard, data, go, race, state });
+
+    await ui.ready;
+    if (q.has('pad')) { ui.nav.device = { kind: 'gamepad', brand: q.get('pad') }; ui.nav.onDevice(); }
+    if (q.has('touch')) { ui.nav.device = { kind: 'touch' }; ui.nav.onDevice(); }
+    if (q.has('mouse')) ui.root.classList.add('mouse');
+    go[q.get('screen') || 'title']?.();
+    for (let i = Number(q.get('tab') || 0); i > 0; i--) ui.top()?.event({ key: 'r', from: { kind: 'keyboard', layout: 0 }, repeat: false });
+    if (q.has('still')) for (let i = 0; i < 90; i++) tick(1 / 30);
+    if (q.has('pose')) window.pose(q.get('pose'));
+    let last = performance.now();
+    const loop = (now) => { const dt = Math.min(0.1, (now - last) / 1000); last = now; if (!q.has('still')) tick(dt); ui.update(dt); requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+    window.__ready = true;
+  </script>
+</body>
+</html>

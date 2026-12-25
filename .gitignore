@@ -1,0 +1,14 @@
+# made by the tools, and made again by them
+node_modules/
+dist/
+release/
+Play ZOOMIES.lnk
+*.log
+*.parts/
+
+# whoever works on it
+.claude/
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

@@ -1,0 +1,26 @@
+/* Musical boxes: the clock for the next one, on the lap counter's place */
+.h-lap .d.mbox { display: flex; align-items: center; gap: .28em; }
+.h-lap .mbox .pic { width: 1.3em; height: 1.3em; margin: -.25em 0; flex: none; }
+.h-lap .mbox b { min-width: 1.25em; text-align: center; line-height: 1; }
+.h-lap .mbox small { font-size: .56em; min-width: 2.9em; color: #d9cfee; white-space: nowrap; }
+.h-lap.mine { --fill: var(--cherry); --rim: #fff; } .h-lap.mine .mbox small { color: #fff; } .h-lap.mine .mbox b { color: #fff; }
+.h-lap.bump { animation: box-tick .3s var(--spring); }
+@keyframes box-tick { 0% { transform: scale(1.16) rotate(-2deg); } 100% { transform: none; } }
+/* whoever has a box is in it, on the board as well */
+.h-board .hd.boxed > svg { opacity: .42; filter: grayscale(.6); }
+.h-board .hd.boxed::after { content: ''; position: absolute; left: .1em; right: .1em; bottom: -.12em; height: 1.05em; background: #cf9f66; border: .17em solid var(--ink); border-radius: .16em; }
+.row .tm.word { font-size: 1.4rem; }
+/* up to six things to choose from, in a window that is not very wide */
+.strip:has(.set:nth-child(5)) .set { min-width: 0; }
+.strip .set small { white-space: nowrap; } .strip:has(.set:nth-child(6)) .ks, .strip:has(.set:nth-child(6)) .ar2 { display: none; }
+@media (max-aspect-ratio: 3/2) {
+  .strip { gap: .8rem; left: 1.4rem; right: 1.4rem; }
+  .strip .set { min-width: 0; gap: .6rem; padding: .6rem .9rem .7rem 1rem; }
+  .strip .set .d { font-size: 1.95rem; white-space: nowrap; } .strip .set small { font-size: 1.1rem; white-space: nowrap; } .strip .set .ar2 { width: 1.2rem; }
+  .strip:has(.set:nth-child(5)) .set .d { font-size: 1.7rem; } .strip:has(.set:nth-child(5)) .ks, .strip:has(.set:nth-child(5)) .ar2 { display: none; }
+}
+
+/* time trials: the medal to chase */
+.h-best.chase { display: flex; align-items: center; gap: .35em; padding: .1em .7em .14em .4em; } .h-best.chase .pic { width: 1.5em; height: 1.5em; margin: -.15em 0; }
+.lt .dl { margin-left: .5em; padding-left: .45em; border-left: .1em solid #2a1f3d55; } .lt .dl .pic { display: inline-block; width: 1.25em; height: 1.25em; margin: -.2em .15em -.25em 0; } .lt .dl.late { color: #b3123c; }
+.pip.gone { opacity: .92; scale: .92; }

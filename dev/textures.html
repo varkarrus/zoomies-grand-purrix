@@ -1,0 +1,223 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>texture sheet</title><link rel="icon" href="data:,">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#221c2e;font:600 13px/1.2 system-ui,sans-serif;color:#fff}
+  canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .tag{position:absolute;transform:translate(-50%,0);background:#221c2ecc;padding:2px 7px;border-radius:6px;white-space:nowrap}
+  #raw{display:grid;gap:8px;padding:8px} #raw div{position:relative} #raw span{position:absolute;left:4px;top:4px;background:#221c2ecc;padding:2px 6px;border-radius:5px}
+</style></head>
+<body><canvas id="c"></canvas><div id="tags"></div><div id="raw"></div>
+<script type="module">
+  // Texture contact sheet, drawn with the game's renderer.
+  //   ?page=0            twelve textures per page (per=12, cols=4)
+  //   ?list=planks,brick only these        ?family=floors   one source file
+  //   ?tex=planks        one texture: wall and floor up close, floor running to the horizon (c1= c2= c3= without '#')
+  //   ?sweep=1&list=...  that same view, and one with the nose to the wall, for many textures at once (w=480&h=300)
+  //   ?race=1&list=...   what a player sees: the racing camera next to a glide from 26 units up, floor and walls of one texture (w=960&h=540)
+  //   ?tex=planks&vary=1 the same texture in all its sample colours
+  //   ?raw=1&list=...    the canvases themselves, shifted by half a tile so that seams would show in the middle (zoom=1)
+  //   ?json=[{"tex":"planks","color":"#e9ac62","scale":14}]   exactly these materials, with any view above
+  //   ?motifs=1          the small drawings, faces and letters the painters share
+  //   ?bench=1           painting times, in window.bench: [ms in JS, ms with upload and mipmaps]
+  //   ?check=1           numbers for the eye to follow up, in window.check: drift from the asked colour, seams, shimmer in the distance
+  //   ?style=night       other light
+  import * as THREE from 'three';
+  import { GfxRenderer } from '/src/gfx/renderer.ts';
+  import { newInkId, SHADOW_LAYER } from '/src/gfx/toon.ts';
+  import { MaterialLibrary } from '/src/gfx/materials.ts';
+  import { makeStyle } from '/src/gfx/style.ts';
+  import { paintTexture, TEX_INFO, FAMILIES } from '/src/gfx/textures.ts';
+  import { litWindows } from '/src/gfx/texinfo.ts';
+
+  // Colours to preview each texture in. The first entry is what the contact sheet shows.
+  const SAMPLES = {
+    planks: [['#d99a5b'], ['#8a5a3c'], ['#f0dcb4'], ['#5b7f95'], ['#b5533c'], ['#4a3a5a']],
+    parquet: [['#c98a4b'], ['#8d5a34'], ['#e8c48e'], ['#6b4a5e']],
+    tiles: [['#f4efe2', '#c9b9a4', '#3f7fbf'], ['#7fc4b8'], ['#f7f7f2', '#8fa3b0', '#d9483b'], ['#2f6f8f'], ['#f2a7a0']],
+    checker: [['#f7ecd2', '#d9483b'], ['#f2f2ea', '#3b3a52'], ['#bfe3d6', '#3f8f86'], ['#f6d365', '#f7f3e3']],
+    hextiles: [['#f3efe6', '#8f8798', '#4f8fb8'], ['#9fd6c2'], ['#f6d9c8', '#b0786a', '#d9483b'], ['#33415c', '#8fa3c0', '#f0b84a']],
+    terrazzo: [['#efe4d2', '#c8553d', '#4f9d95'], ['#d9c9e0'], ['#2f3350'], ['#bfe0d0', '#e0785a', '#f6efe0']],
+    marble: [['#f1ece4'], ['#dfe8ea', '#5f7f8f'], ['#3a4a45', '#cfe0c8', '#d8b45a'], ['#f3cfc4', '#b8646a']],
+    tatami: [['#cfc08a'], ['#d9c998', '#5a2a3a'], ['#a9b86f', '#23344f']],
+    brick: [['#c4583c'], ['#c4583c', '#e8cdb0'], ['#8d6a9f'], ['#d9a066'], ['#5a6f8f'], ['#f0e2cf', '#c9b29a']],
+    cobble: [['#8f9bb0'], ['#b9a48c'], ['#6f6a8a'], ['#7f9a86']],
+    stoneblocks: [['#9a9fae'], ['#b7a58a'], ['#6e7390', '#2e3050', '#5f8f6a']],
+    sandstone: [['#e8bf7a'], ['#d99a62'], ['#cdb8a0']],
+    concrete: [['#c3c4c8'], ['#d8cfc0'], ['#8f96a8']],
+    plaster: [['#f0d9a8', '#c9603f'], ['#f3b89a'], ['#a9d0d0'], ['#f5efe2']],
+    shingles: [['#8a6a58', undefined, '#a9543f'], ['#5f7a8f'], ['#7a4a5a'], ['#6f8a5f']],
+    rooftiles: [['#d9734a'], ['#c98a5a'], ['#4f7f8f'], ['#5a5470']],
+    thatch: [['#dbb45f'], ['#b99a6a']],
+    corrugated: [['#8fb3b0', '#b5562b'], ['#c9503f'], ['#9aa3b5']],
+    metalplate: [['#8d9ab0', '#f0c53f'], ['#5f6f8a'], ['#c9a24a']],
+    grate: [['#8792a6'], ['#c98a3f', '#1f2a3d']],
+    girder: [['#d9603f'], ['#e8a93a'], ['#4f7f9f']],
+    shoji: [['#fbf1d9', '#5a3a2e'], ['#ffd9a0', '#2f2433', '#c98a4a'], ['#cfe0ea', '#3a4a5a']],
+    wallpaper: [['#cfe3d6', '#8fb8a4', '#d9705a'], ['#f3d9c4'], ['#5a3a5e'], ['#f6e3b4', '#e0a94f', '#5a8f8a']],
+    panelling: [['#8a5638'], ['#d9e0d6'], ['#4a5a4f'], ['#b9774a']],
+    windows: [['#c0705a', '#ffd97a', '#f3e3cc'], ['#3a3f66', '#ffc95a', '#6a70a0'], ['#e8d5b5', '#ffe9a8'], ['#5f8f94', '#fff0b0', '#e9e4d2'], ['#2a2745', '#7af0ff', '#4d4a80']],
+    shutters: [['#f2c27a', '#ffe9b0', '#4f8f8a'], ['#f0a58a', '#ffe29a', '#5a7fa8'], ['#f7ecd8', '#ffe29a', '#3f7fb0'], ['#e07a5a']],
+    carpet: [['#c96a5a'], ['#c9a56f'], ['#4f7a8a', '#e8c06a'], ['#7a5a9a', '#f0b0c0']],
+    rug: [['#c8453a', '#2f5f7a', '#e8a93a'], ['#2f7a6f', '#c9603f', '#f0c860'], ['#5a3f7a', '#d9688a', '#f0b84a'], ['#b8503a']],
+    sisal: [['#d3ab72'], ['#e0c08a'], ['#b98a5a']],
+    fabric: [['#e9dfcf'], ['#e8705a'], ['#5f8fc0'], ['#f2c14e'], ['#4a4468']],
+    gingham: [['#e0453f'], ['#3f8fc9'], ['#5faf6a', '#fff8e0']],
+    stripes: [['#e8574a'], ['#3f9f98', '#fbf3df', '#e8b04a'], ['#f2b83f', '#ffffff'], ['#6a5acd', '#f0c8e8']],
+    dots: [['#ef6f7f'], ['#fff3dc', '#4fa3a5'], ['#3f4a7a', '#ffd166'], ['#8fd0c0']],
+    plaid: [['#c23b3b', '#23425a', '#f2d06b'], ['#e8d9b8', '#a0522d', '#3f6f5f'], ['#3f6f5f'], ['#7a4a9a', '#2f2a4a', '#8fe0d0']],
+    knit: [['#e2574c'], ['#2f6f9f', '#fff3e0', '#e8534a'], ['#f0e4d0'], ['#3f8f6a', '#fff3e0', '#e8b83a'], ['#6f7df2']],
+    yarn: [['#e85f8a'], ['#4fb0c0'], ['#f0b03f'], ['#8a6ad0']],
+    leather: [['#8a4632'], ['#2f5a4a'], ['#a8553a', '#d9a441'], ['#3a3f5a']],
+    rainbow: [['#ffffff'], ['#3a2f7a'], ['#ffe0f0']],
+    grass: [['#86c25a'], ['#5fae6a'], ['#b8c95a', undefined, '#ff9ab0'], ['#4f7f6a', '#38605a', '#b8a8f0']],
+    dirt: [['#b98a5c', undefined, '#7fb556'], ['#9a6a4a'], ['#7a5a52', '#a8a0a8']],
+    sand: [['#f0d49a'], ['#f3dcc0'], ['#e8b878', '#c98a55', '#f7e6d0']],
+    gravel: [['#b3b0b8'], ['#c9b596'], ['#7f8798']],
+    bark: [['#a0714c'], ['#7a5a48', undefined, '#8fb35a'], ['#c9b49a'], ['#6a5560']],
+    leaves: [['#e08a35', '#f0c04a', '#c9503f'], ['#7fb550'], ['#f2a7b5', '#ffd3d8', '#e07a95'], ['#5f9a5a', '#8fc06a', '#3f7f6a']],
+    hedge: [['#5fa553'], ['#5fa553', undefined, '#ff9ab5'], ['#3f7f5a', undefined, '#fff3d8'], ['#8a5aa8', undefined, '#ffd98a']],
+    snow: [['#f3f7fc'], ['#e4ecff', '#a9b8f0'], ['#fff3ea', '#e8b8b0']],
+    ice: [['#b9e4f0'], ['#a8c8f5', '#ffffff', '#ff9a6a'], ['#cfeee6']],
+    pine: [['#3f7f5c'], ['#5a9a7a', '#d8f0e8'], ['#2f5f6a', '#6fb0a0']],
+    water: [['#3fa8cf'], ['#2f7fb8', '#a8e8f0'], ['#5fc9b8'], ['#3a3f8a', '#8a8af0']],
+    rock: [['#9a8f96'], ['#c98a5f'], ['#6f7f95'], ['#4a4560']],
+    books: [['#a8423a'], ['#3f6f7a'], ['#7a8f4a', '#8a5a38'], ['#c98a3f'], ['#5a4a7f'], ['#8a5a4a', '#5a3a30'], ['#2f5a4a'], ['#d9705a', '#c9905a']],
+    cardboard: [['#cfa06b'], ['#cfa06b', '#7a4a34'], ['#e3bd8a', '#c9503f'], ['#b98a5c']],
+    paper: [['#f6eeda'], ['#e8dcc6'], ['#dfe8ec'], ['#3a4a63']],
+    notebook: [['#fbf6e6'], ['#f3f7fa'], ['#fff3c8', '#c9a86a', '#d9604a']],
+    newspaper: [['#e9dfc8'], ['#f3d3c0', '#4a2f45'], ['#d9e0de']],
+    crayon: [['#e8604a'], ['#4f9fd9'], ['#f2c23f'], ['#5faf5a'], ['#8a5fc0', '#cfa06b']],
+    hieroglyphs: [['#e3bd80'], ['#d9a06a', '#6a3a2f', '#3f8f9a'], ['#cfc4a8'], ['#3a3f5f', '#d9b45a', '#c9603f']],
+    waves: [['#2f6f9f'], ['#e8eef0', '#3f6f9f'], ['#a83f3a', '#f3d9b0', '#e8b84a'], ['#2f3350', '#8fa8d9']],
+    giftwrap: [['#d9403f'], ['#2f7f5f', '#fff6e3', '#e8564a'], ['#3f5f9f', '#f3f7ff', '#e8b84a'], ['#fbf1de', '#e8564a', '#3f8f6a']],
+    poster: [['#8f7f86'], ['#b9674a'], ['#4f6f73', '#f07f4a', '#6a5aa8']],
+    neongrid: [['#1c1446', '#ff5fc8'], ['#101a3a'], ['#241038', '#8affc0'], ['#0c0a18', '#ffb43a']],
+    circuit: [['#1f5f4f'], ['#1a2348', '#4fd0f0', '#ff9ad0'], ['#3a1f4a', '#f08a5a']],
+    stars: [['#1b1a44'], ['#101428', '#fff3d0', '#3f7fa8'], ['#3a1f56', undefined, '#d9609a']],
+    scales: [['#4fa8a0'], ['#e88a5a'], ['#5a6ad0', '#1f2250', '#f0a8e0'], ['#d9b04a']],
+    arrows: [['#5fd36a'], ['#ff8a3d', '#fff0a8'], ['#4a5af0'], ['#ff5fa8']],
+    hazard: [['#f5c232'], ['#f3f0e4', '#d9483b'], ['#ff8a3a']],
+    clawmarks: [['#c98f6a'], ['#8a5a6f', '#f3d9b0'], ['#d9d0c0'], ['#5f7f8f']],
+    pawprints: [['#e8d5b0'], ['#8f8a9a'], ['#f3f0ea', '#c9603f'], ['#4a4458', '#f0b8c8']],
+    crates: [['#cf9a5f'], ['#a8744a', '#f3e3c0', '#7f8798'], ['#8fa89a', '#c9483b']],
+    asphalt: [['#565a70'], ['#6b6470'], ['#3d4a5c']],
+  };
+  Object.assign(window, { SAMPLES, paintTexture }); // for experiments in the console
+
+  const q = new URLSearchParams(location.search), hex = (k) => (q.get(k) ? '#' + q.get(k) : undefined);
+  const all = Object.values(FAMILIES).flatMap((f) => Object.keys(f));
+  let names = q.get('list') ? q.get('list').split(',') : q.get('family') ? Object.keys(FAMILIES[q.get('family')]) : all;
+  const given = q.get('json') ? JSON.parse(q.get('json')) : null; if (given) names = given.map((s, i) => i);
+  const spec = (tex, i = 0) => { if (given) return { color: SAMPLES[given[tex].tex]?.[0][0] ?? '#c9a27a', ...given[tex] }; const s = SAMPLES[tex] ?? [['#c9a27a']], c = s[i % s.length]; return { tex, color: hex('c1') ?? c[0], color2: hex('c2') ?? c[1], color3: hex('c3') ?? c[2] }; };
+  const scaleOf = (s) => +(q.get('scale') || s.scale || TEX_INFO[s.tex]?.scale || 5), title = (n, i) => (given ? given[n].tex : n) + (i ? ' ' + i : '');
+
+  if (q.get('motifs')) {
+    const { Painter } = await import('/src/gfx/tex/kit.ts'), M = await import('/src/gfx/tex/motifs.ts'), host = document.getElementById('raw');
+    const sheet = (n, draw) => { const c = document.createElement('canvas'); c.width = c.height = 768; const g = c.getContext('2d'); g.scale(1.5, 1.5); const p = new Painter(g, 'sheet' + n); p.ground('#f3e8d2'); draw(p); host.append(c); };
+    document.getElementById('c').remove(); host.style.gridTemplateColumns = 'repeat(3, 768px)';
+    sheet(0, (p) => M.MOTIFS.forEach((m, i) => M.motif(p, m, 48 + (i % 6) * 84, 48 + Math.floor(i / 6) * 84, 34, { fill: '#7a4a5a' })));
+    sheet(1, (p) => ['round', 'sleepy', 'smug', 'wide', 'angry'].forEach((mood, i) => { M.catFace(p, 90 + (i % 3) * 165, 100 + Math.floor(i / 3) * 170, 62, { fur: ['#e8a04f', '#8f95a8', '#3a3340', '#f4ead8', '#c98a5a'][i], ink: '#4a2430', mood, stripes: i === 0 ? '#c9702f' : undefined, patch: i === 3 ? '#e09a4f' : undefined }); M.catFace(p, 60 + i * 96, 440, 26, { fur: '#e8a04f', ink: '#4a2430', mood }); }));
+    sheet(2, (p) => ['ABCDEFGHIJKLM', 'NOPQRSTUVWXYZ', "0123456789!?.,", "':-&$/*#", 'THE DAILY MEWS', 'PURRSUASION'].forEach((t, i) => M.letters(p, t, 24, 24 + i * 80, i < 4 ? 40 : 46, { color: '#4a2430', edge: i === 5 ? '#f0b84a' : undefined, narrow: 0.92 })));
+    window.__ready = true;
+  } else if (q.get('bench')) {
+    const gl = document.createElement('canvas').getContext('webgl2'), px = new Uint8Array(4), out = {};
+    const sync = (c) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.deleteTexture(t); gl.deleteFramebuffer(f); };
+    for (const n of names) paintTexture(spec(n)); // let the JIT warm up
+    for (const n of names) { let best = 1e9, js = 0; for (let k = 0; k < 4; k++) { const t0 = performance.now(), c = paintTexture(spec(n)), t1 = performance.now(); sync(c); const t2 = performance.now(); if (t2 - t0 < best) { best = t2 - t0; js = t1 - t0; } } out[n] = [Math.round(js), Math.round(best)]; }
+    window.bench = out; window.__ready = true;
+  } else if (q.get('raw')) {
+    const host = document.getElementById('raw'), size = +(q.get('size') || 512), cols = +(q.get('cols') || Math.floor(innerWidth / (size + 8))), zoom = +(q.get('zoom') || 1);
+    document.getElementById('c').remove(); host.style.gridTemplateColumns = `repeat(${cols}, ${size}px)`;
+    const jobs = q.get('vary') ? names.flatMap((n) => (SAMPLES[n] ?? [0]).map((_, i) => [n, i])) : names.map((n) => [n, 0]);
+    for (const [n, i] of jobs) {
+      const s = spec(n, i), c = paintTexture(s), d = document.createElement('div'), b = document.createElement('canvas');
+      b.width = b.height = size; const x = b.getContext('2d'), t = Math.round(256 * zoom) * 2; x.imageSmoothingQuality = 'high'; const o = q.get('plain') ? 0 : -t / 2; // whole pixels, or the copies would show edges of their own
+      for (let j = 0; j * t + o < size; j++) for (let k = 0; k * t + o < size; k++) x.drawImage(c, k * t + o, j * t + o, t, t);
+      d.append(b); d.insertAdjacentHTML('beforeend', `<span>${title(n, i)}</span>`); host.append(d);
+    }
+    window.__ready = true;
+  } else {
+    const canvas = document.getElementById('c'), gfx = new GfxRenderer(canvas, q.get('quality') || 'high');
+    gfx.resize(innerWidth, innerHeight, devicePixelRatio);
+    const night = { sky: { top: '#0b1030', mid: '#27306b', bottom: '#131a3d', stars: { amount: 1 } }, sun: { intensity: 0.28, color: '#9fb4ff', shadow: '#1a1650' }, ambient: { sky: '#6a78c8', ground: '#3a2c5c', intensity: 0.42 }, fog: { color: '#1b2350', near: 60, far: 300 }, ink: { color: '#0a0820' }, bloom: { strength: 0.8 } };
+    gfx.setStyle(makeStyle({ sky: { clouds: { color: '#ffffff', shadow: '#bcd8ee', amount: 0.5 } } }, q.get('style') === 'night' ? night : {}));
+    const tags = document.getElementById('tags'), labels = [];
+    const lib = new MaterialLibrary(), glow = { neongrid: { shade: 'glow', emissive: 0.6 }, circuit: { shade: 'glow', emissive: 0.6 }, arrows: { shade: 'glow', emissive: 0.5 } };
+    // after dark somebody is home
+    if (q.get('style') === 'night') Object.assign(glow, { windows: { glsl: litWindows('windows') }, shutters: { glsl: litWindows('shutters') }, shoji: { emissive: 0.75 } });
+    const slab = (s, w, h, d) => { // a box whose texture is laid out in world units, like the track kit does
+      const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, n = g.attributes.normal, p = g.attributes.position;
+      for (let i = 0; i < uv.count; i++) { const x = n.getX(i), z = n.getZ(i); if (Math.abs(n.getY(i)) > 0.5) uv.setXY(i, p.getX(i) + w / 2, -p.getZ(i) + d / 2); else if (Math.abs(z) > 0.5) uv.setXY(i, p.getX(i) * z + w / 2, p.getY(i) + h / 2); else uv.setXY(i, -p.getZ(i) * x + d / 2, p.getY(i) + h / 2); }
+      const m = new THREE.Mesh(g, lib.get({ ...glow[s.tex], ...s, scale: scaleOf(s) }, { id: newInkId() }));
+      m.layers.enable(SHADOW_LAYER); gfx.scene.add(m); return m;
+    };
+    const cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.2, 1500);
+    const stage = (s) => { // a street of one texture: floor to the horizon, a wall, a box, a big wall far away
+      const g = new THREE.Group(), put = (w, h, d, x, y, z, turn) => { const m = slab(s, w, h, d); m.position.set(x, y, z); m.rotation.y = turn; g.add(m); };
+      put(90, 1, 260, 0, -0.5, -100, 0); put(14, 9, 1, -7.5, 4.5, -4, 0.5); put(4, 3, 4, 4.2, 1.5, -3, -0.4); put(30, 22, 2, 26, 11, -48, -0.45); gfx.scene.add(g); return g;
+    };
+    const aim = (near) => { cam.fov = 60; if (near) { cam.position.set(-3.4, 3.2, 1.2); cam.lookAt(-5.2, 2.6, -4); } else { cam.position.set(1.2, 3.6, 8.5); cam.lookAt(0, 1.6, -4); } cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
+    /** A lane between two walls of one texture, with something cat-sized in it. */
+    const lane = (s) => {
+      const g = new THREE.Group(), put = (w, h, d, x, y, z, turn = 0) => { const m = slab(s, w, h, d); m.position.set(x, y, z); m.rotation.y = turn; g.add(m); };
+      put(1400, 1, 1400, 0, -0.5, -500); put(2, 11, 90, -11, 5.5, -40); put(8, 5, 8, 13, 2.5, -22, 0.35); put(60, 34, 3, 46, 17, -120, -0.5);
+      const cat = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 0.95, 6, 16).rotateX(Math.PI / 2), lib.get({ color: '#f08a3c' }, { id: newInkId() })); cat.position.set(0, 0.62, 0); cat.layers.enable(SHADOW_LAYER); g.add(cat); gfx.scene.add(g); return g;
+    };
+    const follow = (glide) => { // the numbers of src/game/camera.ts
+      const up = glide ? 26 : 0, pitch = (glide ? 32 : 17) * Math.PI / 180, D = glide ? 9.4 : 7.8; cam.fov = 67; cam.position.set(0, up + 1.15 + Math.sin(pitch) * D, Math.cos(pitch) * D); cam.lookAt(0, up + (glide ? 0.1 : 1.9), -4.2); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    };
+    if (q.get('check')) {
+      // The tile's average in OKLab against `color`; its wrap-around edges against the strongest edges inside (1 = as strong);
+      // and the average change of a pixel in the distance from one frame to the next at racing speed.
+      const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }, LIN = Float64Array.from({ length: 256 }, (_, i) => lin(i));
+      const lab = (r, g, b) => { const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b); return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s]; };
+      const out = {}, W = 1280, H = 720, shot = document.createElement('canvas'), x = shot.getContext('2d', { willReadFrequently: true }), y0 = Math.round(H * 0.42), h = Math.round(H * 0.12); shot.width = W; shot.height = h; gfx.resize(W, H, 1); cam.aspect = W / H;
+      for (const n of names) {
+        const s = spec(n), N = 512, d = paintTexture(s, N).getContext('2d').getImageData(0, 0, N, N).data, sum = [0, 0, 0];
+        for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) sum[k] += LIN[d[i + k]];
+        const m = lab(...sum.map((v) => v / N / N)), c = parseInt(s.color.slice(1), 16), a = lab(LIN[c >> 16], LIN[(c >> 8) & 255], LIN[c & 255]);
+        const step = (i, down) => { const j = (i + 1) % N; let t = 0; for (let e = 0; e < N; e++) for (let k = 0; k < 3; k++) { const v = down ? d[4 * (i * N + e) + k] - d[4 * (j * N + e) + k] : d[4 * (e * N + i) + k] - d[4 * (e * N + j) + k]; t += v * v; } return Math.sqrt(t / N / 3); };
+        const seam = Math.max(...[false, true].map((down) => { const v = Array.from({ length: N - 1 }, (_, i) => step(i, down)).sort((p, q) => p - q); return step(N - 1, down) / (v[Math.floor(N * 0.98)] + 1); }));
+        const g = lane(s); follow(0); let was = null, change = 0; const F = 7;
+        for (let f = 0; f < F; f++) { cam.position.z -= 0.5; cam.updateMatrixWorld(); gfx.render([{ camera: cam, x: 0, y: 0, w: 1, h: 1, focus: new THREE.Vector3(0, 1, 0) }], 1); x.drawImage(canvas, 0, y0, W, h, 0, 0, W, h); const px = x.getImageData(0, 0, W, h).data; if (was) for (let i = 0; i < px.length; i += 4) change += Math.abs(px[i] - was[i]) + Math.abs(px[i + 1] - was[i + 1]) + Math.abs(px[i + 2] - was[i + 2]); was = px; }
+        gfx.scene.remove(g); out[n] = { light: +(100 * (m[0] - a[0])).toFixed(1), chroma: +(100 * (Math.hypot(m[1], m[2]) - Math.hypot(a[1], a[2]))).toFixed(1), seam: +seam.toFixed(2), shimmer: +(change / (F - 1) / W / h / 3).toFixed(2) };
+      }
+      window.check = out; window.__ready = true;
+    } else if (q.get('race')) {
+      const W = +(q.get('w') || 960), H = +(q.get('h') || 540), host = document.getElementById('raw'), only = q.get('only'); canvas.style.display = 'none'; const shots = only ? [+only] : [0, 1]; host.style.gridTemplateColumns = `repeat(auto-fill, ${W * shots.length}px)`; gfx.resize(W, H, 1); cam.aspect = W / H;
+      for (const n of names) {
+        const g = lane(spec(n)), d = document.createElement('div'), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = W * shots.length; c.height = H; d.append(c); d.insertAdjacentHTML('beforeend', `<span>${title(n)}</span>`); host.append(d);
+        shots.forEach((glide, i) => { follow(glide); for (let k = 0; k < 3; k++) { gfx.render([{ camera: cam, x: 0, y: 0, w: 1, h: 1, focus: new THREE.Vector3(0, 1, 0) }], k / 60); if (k === 2) x.drawImage(canvas, i * W, 0, W, H); } });
+        gfx.scene.remove(g);
+      }
+      window.__ready = true;
+    } else if (q.get('sweep')) {
+      const W = +(q.get('w') || 480), H = +(q.get('h') || 300), host = document.getElementById('raw'); canvas.style.display = 'none'; host.style.gridTemplateColumns = `repeat(auto-fill, ${W * 2}px)`; gfx.resize(W, H, 1); cam.aspect = W / H;
+      for (const n of names) {
+        const g = stage(spec(n)), d = document.createElement('div'), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = W * 2; c.height = H; d.append(c); d.insertAdjacentHTML('beforeend', `<span>${title(n)}</span>`); host.append(d);
+        for (const near of [0, 1]) { aim(near); for (let k = 0; k < 3; k++) { gfx.render([{ camera: cam, x: 0, y: 0, w: 1, h: 1 }], k / 60); if (k === 2) x.drawImage(canvas, near * W, 0, W, H); } }
+        gfx.scene.remove(g);
+      }
+      window.__ready = true;
+    } else if (q.get('tex') && !q.get('vary')) {
+      stage(spec(q.get('tex'))); aim(+(q.get('near') || 0));
+    } else {
+      const jobs = q.get('vary') ? names.concat(q.get('tex') || []).filter((n) => !q.get('tex') || n === q.get('tex')).slice(0, 1).flatMap((n) => SAMPLES[n].map((_, i) => [n, i])) : names.map((n) => [n, 0]);
+      const cols = +(q.get('cols') || 4), per = +(q.get('per') || 12), page = +(q.get('page') || 0), show = jobs.slice(page * per, page * per + per), rows = Math.ceil(show.length / cols);
+      const size = +(q.get('cell') || 7.4), gap = size + 1.1;
+      show.forEach(([n, i], k) => {
+        const g = new THREE.Group(), s = spec(n, i), x = ((k % cols) - (cols - 1) / 2) * gap, y = ((rows - 1) / 2 - Math.floor(k / cols)) * gap * 0.98;
+        const u = Math.max(1, (scaleOf(s) * 1.12) / size), w = size * u; // big tiles are shown whole, on a bigger model further away
+        const wall = slab(s, w, w * 0.62, 0.5 * u), floor = slab(s, w, 0.5 * u, w * 0.5);
+        wall.position.set(0, w * 0.31, 0); floor.position.set(0, 0, w * 0.25); g.add(wall, floor); g.scale.setScalar(1 / u); g.position.set(x, y - size * 0.16, 0); g.rotation.set(0.42, 0.2, 0); gfx.scene.add(g);
+        const el = document.createElement('div'); el.className = 'tag'; el.textContent = title(n, i); tags.append(el); labels.push([el, new THREE.Vector3(x, y - size * 0.36, 2)]);
+      });
+      cam.fov = 28; cam.position.set(0, 0, Math.max((rows * gap) / 2 / Math.tan((14 * Math.PI) / 180), (cols * gap) / 2 / Math.tan((14 * Math.PI) / 180) / (innerWidth / innerHeight)) + 4); cam.lookAt(0, 0, 0);
+    }
+    cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    for (const [el, v] of labels) { const p = v.clone().project(cam); el.style.left = ((p.x + 1) / 2) * innerWidth + 'px'; el.style.top = ((1 - p.y) / 2) * innerHeight + 'px'; }
+    window.gfx = gfx; window.cam = cam; let n = 0; const T0 = performance.now(), views = [{ camera: cam, x: 0, y: 0, w: 1, h: 1 }];
+    if (!q.get('sweep') && !q.get('race') && !q.get('check')) loop();
+    function loop() { gfx.render(views, (performance.now() - T0) / 1000); if (++n === 4) window.__ready = true; requestAnimationFrame(loop); }
+  }
+</script></body></html>

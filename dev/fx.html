@@ -1,0 +1,305 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>effects</title><link rel="icon" href="data:,">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#111;font:600 13px system-ui,sans-serif}canvas{width:100%;height:100%;display:block}
+  #labels div{position:absolute;padding:2px 7px;color:#fff;background:#0009;border-radius:0 0 7px 0;pointer-events:none}
+  #ui{position:absolute;left:0;right:0;bottom:0;display:none;flex-wrap:wrap;gap:4px;padding:8px;background:#0007}
+  #ui button{border:0;border-radius:7px;padding:5px 9px;font:inherit;background:#fff;color:#2a1f3d;cursor:pointer}#ui button.e{background:#ffd9ec}#ui button.a{background:#d4f4d0}#ui button:hover{background:#ffe23d}
+</style></head>
+<body><canvas id="c"></canvas><div id="labels"></div><div id="ui"></div>
+<script type="module">
+  // The effects stage. Nothing moves by itself (unless ?live=1): time only advances through step(), so every picture can be repeated.
+  //   sheet(kind, {k, cam, ...burst options})   8 moments of one effect side by side; k stretches the time axis
+  //   grid([kinds], t)                          many effects at one moment
+  //   play(kind, options); step(seconds)        one stage
+  //   run([emitter kinds], {speed, turn, slip, time, trails})   a running cat seen by the chase camera; film(...) = 8 moments of it
+  //   still([emitter kinds], {time})            emitters standing still
+  //   air(kind, amount, seconds)                ambient particles, camera moving at ?speed
+  //   words([..]), sprites(page), trailSheet(), prints(color), cueSheet(eta) = the timing ring of a ledge as the jumping player sees it
+  //   run(kinds, {split: 2 | 4})                split screen
+  //   chase(kind, {ms})                         any burst or emitter as the player sees it: chase camera, full gallop, by day, by night and on a rainbow
+  //   road([kinds])                             how much of the road ahead they cover, and for how long
+  //   stress({cats, split, sec}), gpu({split})  what it costs when eight cats drift, boost and land the whole time; leak(minutes) = does anything pile up?
+  // ?bg=day|night|dusk  &cam=back|side|front|top  &twos=12 (stop-motion)  &live=1  &quality=low..ultra
+  // &cat=biscuit puts a real cat on the stage, &track=kitchen&from=120 lets run() and film() follow a real track
+  import * as THREE from 'three';
+  import { GfxRenderer } from '/src/gfx/renderer.ts';
+  import { createToonMaterial, newInkId, SHADOW_LAYER } from '/src/gfx/toon.ts';
+  import { makeStyle } from '/src/gfx/style.ts';
+  import { FxSystem, BURSTS, EMITTERS } from '/src/gfx/fx.ts';
+  import { SPRITE_NAMES } from '/src/gfx/fx/sprites.ts';
+  const q = new URLSearchParams(location.search), canvas = document.getElementById('c'), labels = document.getElementById('labels');
+  const gfx = new GfxRenderer(canvas, q.get('quality') || 'high');
+  gfx.resize(innerWidth, innerHeight, devicePixelRatio);
+  const STYLES = {
+    day: { sky: { clouds: { color: '#ffffff', shadow: '#bcd8ee', amount: 0.5 } } },
+    dusk: { sky: { top: '#5b4a9e', mid: '#ffb48a', bottom: '#8a5a7a' }, sun: { dir: [0.7, 0.35, 0.4], color: '#ffb27a', intensity: 0.75, shadow: '#4a3a92' }, ambient: { sky: '#c9b0e8', ground: '#a0707a', intensity: 0.45 }, fog: { color: '#e8a58f' }, bloom: { strength: 0.5 } },
+    night: { sky: { top: '#0b1030', mid: '#27306b', bottom: '#131a3d', stars: { amount: 1 } }, sun: { intensity: 0.28, color: '#9fb4ff', shadow: '#1a1650' }, ambient: { sky: '#6a78c8', ground: '#3a2c5c', intensity: 0.42 }, fog: { color: '#1b2350', near: 60, far: 300 }, ink: { color: '#0a0820' }, shade: { rim: 0.6, rimColor: '#8fb0ff' }, bloom: { strength: 0.8 } },
+  };
+  const bg = q.get('bg') || 'day'; if (q.get('twos')) STYLES[bg].onTwos = +q.get('twos'); const style = makeStyle(STYLES[bg]);
+  gfx.setStyle(style); const fx = new FxSystem(gfx); fx.setStyle(style);
+  const cats = q.get('cat') ? { ...(await import('/src/cats/visual.ts')), ...(await import('/src/cats/roster.ts')) } : null;
+  let track = null;
+  if (q.get('track')) { track = (await import(`/src/track/defs/${q.get('track')}.ts`)).track.build(); gfx.setStyle(track.style); fx.setStyle(track.style); const { TrackView } = await import('/src/gfx/trackview.ts'); track.view = new TrackView(gfx, track); track.view.update(2, 1 / 60, { leaderLap: 1, finalT: -1 }); }
+  const FLOOR = { day: '#f0dcb4', dusk: '#d9b28c', night: '#8f93b8' }[bg];
+
+  // ---- stages, 80 units apart, each with a cat-sized dummy (1 unit at the shoulder, 1.7 long, facing +Z)
+  const mats = new Map(), mat = (o) => { const k = JSON.stringify(o); if (!mats.has(k)) mats.set(k, createToonMaterial({ id: newInkId(), ...o })); return mats.get(k); };
+  const mesh = (geo, o, x, y, z, parent) => { const m = new THREE.Mesh(geo, mat(o)); m.position.set(x, y, z); m.layers.enable(SHADOW_LAYER); parent.add(m); return m; };
+  function dummy() {
+    if (cats) { const v = new cats.CatVisual(cats.catById(q.get('cat'))); v.root.userData.visual = v; return v.root; }
+    const g = new THREE.Group(), fur = { color: '#f08a3c' }, pale = { color: '#ffe9cf' };
+    mesh(new THREE.CapsuleGeometry(0.3, 0.72, 8, 20).rotateX(Math.PI / 2), fur, 0, 0.66, 0, g); mesh(new THREE.SphereGeometry(0.33, 24, 18), fur, 0, 1.02, 0.72, g);
+    for (const s of [-1, 1]) { mesh(new THREE.ConeGeometry(0.13, 0.26, 4), fur, s * 0.19, 1.36, 0.68, g); for (const z of [-0.42, 0.42]) mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.5, 10), z > 0 ? pale : fur, s * 0.19, 0.25, z, g); }
+    const t = mesh(new THREE.CapsuleGeometry(0.07, 0.75, 6, 10), fur, 0, 1.1, -0.86, g); t.rotation.x = -0.5;
+    return g;
+  }
+  const stages = [];
+  function stage(i) {
+    if (stages[i]) return stages[i];
+    const root = new THREE.Group(); root.position.x = i * 80; gfx.scene.add(root);
+    const floor = []; if (!track) floor.push(mesh(new THREE.BoxGeometry(44, 1, 44), { color: FLOOR }, 0, -0.5, 0, root));
+    if (!track) for (let k = -2; k <= 2; k++) for (const r of [0, 1]) { const m = mesh(new THREE.BoxGeometry(r ? 44 : 0.05, 0.02, r ? 0.05 : 44), { color: bg === 'night' ? '#767aa3' : '#d9bf8f', ink: 0 }, r ? 0 : k * 5 - 2.5, 0, r ? k * 5 - 2.5 : 0, root); m.layers.disable(SHADOW_LAYER); floor.push(m); }
+    if (!track) { const m = mesh(new THREE.BoxGeometry(3, 2.4, 1.6), { color: bg === 'night' ? '#4a4f8f' : '#6cc0b0' }, -5.4, 1.2, 5, root); m.rotation.y = 0.3; floor.push(m); }
+    const cat = dummy(); root.add(cat);
+    const cam = new THREE.PerspectiveCamera(60, 1, 0.2, 1500);
+    return (stages[i] = { root, cat, cam, floor, at: new THREE.Vector3(i * 80, 0, 0) });
+  }
+  const CAMS = { back: [[0, 2.7, -6.4], [0, 1, 1]], side: [[-4.4, 2.2, -4.2], [0, 0.95, 0]], front: [[2.6, 1.9, 5], [0, 0.95, 0]], top: [[0, 7.5, -5], [0, 0, 0.4]], far: [[0, 4.4, -11], [0, 1, 1]] };
+  const aim = (s, name) => { const [p, l] = CAMS[name || q.get('cam') || 'side']; s.cam.position.set(...p).add(s.at); s.cam.lookAt(l[0] + s.at.x, l[1] + s.at.y, l[2] + s.at.z); };
+
+  // Where each effect happens on the dummy, and which way it points: the same spots that the game uses.
+  const Z = new THREE.Vector3(0, 0, 1), BACK = new THREE.Vector3(0, 0, -1), X = new THREE.Vector3(1, 0, 0);
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const HEAD = { p: V(0, 1.45, 0.72), stick: true }, MID = { p: V(0, 0.7, 0), stick: true }, PAWS = V(0, 0.06, -0.42);
+  const WHERE = {
+    dust: { p: V(-0.2, 0.08, -0.45), dir: BACK }, landing: { p: V(0, 0.02, 0) }, bounce: { p: V(0, 0.02, 0) }, trickland: { p: V(0, 0.02, 0), stick: true }, skid: { p: V(-0.3, 0.05, 0.2), dir: V(-1, 0, 0.35).normalize() }, itembox: { p: V(0, 1.1, 0.9) }, scratch: { p: V(-0.75, 1, 0.3), dir: V(-0.7, 0.5, -0.5).normalize() },
+    spark1: { p: PAWS }, spark2: { p: PAWS }, spark3: { p: PAWS }, boost: { p: PAWS, dir: BACK, stick: true }, boostBig: { p: PAWS, dir: BACK, stick: true },
+    exclaim: HEAD, anger: { p: V(0.42, 1.5, 0.72), stick: true }, sweat: { p: V(0, 1.4, 0.72), stick: true }, zzz: { p: V(0.3, 1.5, 0.8), stick: true }, notes: { p: V(0, 1.5, 0.8), stick: true }, hearts: { p: V(0, 1.3, 0.5), stick: true }, overtake: { p: V(0, 1.9, 0), stick: true }, stars: MID,
+    trick: MID, bonk: { p: V(0, 0.8, 1.1) }, fur: { p: V(-0.6, 0.8, 0) }, poof: MID, kibble: MID, tuna: MID, purrfect: MID, zoomies: MID, electric: MID, catnip: { p: V(0, 0.5, 0), stick: true }, cardboard: { p: MID.p }, confetti: { p: V(0, 0.6, 0) }, feathers: { p: V(0, 0.8, 0) }, yarn: { p: V(0, 0.8, 0.2) }, hiss: { p: V(0, 0.05, 0), stick: true }, steam: { p: V(-1.4, 0.1, 0) }, embers: { p: V(-1.4, 0.2, 0) }, reddot: { p: V(-1.5, 0.1, 0.6) },
+    shards: { p: V(-1.5, 0.05, -0.2) }, glass: { p: V(-1.5, 0.05, -0.2) }, splinters: { p: V(-1.5, 0.3, -0.2) }, paper: { p: V(-1.3, 0.5, 0) }, soil: { p: V(-1.5, 0.05, -0.2) }, leaves: { p: V(-1.2, 0.4, 0) }, petals: { p: V(-1.2, 0.4, 0) }, water: { p: V(-0.7, 0.02, 0) }, splash: { p: V(0, 0.02, 0) }, snow: { p: V(-0.3, 0.05, -0.4), dir: BACK }, sand: { p: V(-0.3, 0.05, -0.4), dir: BACK },
+  };
+  // Effects with a slower rhythm get a longer time axis.
+  const PACE = { confetti: 2.4, leaves: 1.9, petals: 2.1, feathers: 2.2, paper: 2.4, hearts: 1.3, notes: 1.5, zzz: 2, shards: 1.6, glass: 1.5, splinters: 1.3, soil: 1.5, exclaim: 1, anger: 1.2, steam: 1.2, embers: 1.4, tuna: 1.2, sweat: 0.9, cardboard: 1.2, itembox: 1, kibble: 0.5, spark1: 0.45, spark2: 0.55, spark3: 0.8, purrfect: 0.75, scratch: 0.42, landing: 0.65, dust: 0.5, skid: 0.6, electric: 0.4, reddot: 0.42, overtake: 0.7, water: 0.65, hiss: 0.65, bounce: 0.85, boost: 0.8, trick: 0.62, bonk: 0.55, fur: 1 };
+  const TIMES = [0.017, 0.055, 0.11, 0.18, 0.29, 0.44, 0.63, 0.88];
+
+  let views = [], now = 0;
+  const label = (texts, cols, rows) => { labels.innerHTML = ''; texts.forEach((t, i) => { const d = document.createElement('div'); d.textContent = t; d.style.left = (100 * (i % cols)) / cols + '%'; d.style.top = (100 * Math.floor(i / cols)) / rows + '%'; labels.append(d); }); };
+  const layout = (list, cols, rows) => { views = list.map((s, i) => ({ camera: s.cam, x: (i % cols) / cols, y: Math.floor(i / cols) / rows, w: 1 / cols, h: 1 / rows, focus: s.cat.position.clone().add(s.at) })); };
+  const cams = () => views.map((v) => v.camera);
+  const tick = (dt) => { now += dt; fx.update(dt, cams()); };
+  const draw = () => { gfx.render(views, now); };
+  const reset = () => { fx.clear(); fx.seed(7); gfx.frameLights.length = 0; const f = document.getElementById('film'); if (f) f.style.display = 'none'; };
+  /** An empty sheet over the canvas, for strips of pictures. */
+  const paper = (w, h, css = '') => { let c = document.getElementById('film'); if (!c) { c = document.createElement('canvas'); c.id = 'film'; canvas.after(c); } c.style.cssText = `position:absolute;inset:0;${css}`; c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; return g; };
+  function fire(kind, s, o = {}) {
+    const w = WHERE[kind] || MID, pos = w.p.clone().add(s.at); const { k, cam, t, n, ...rest } = o;
+    fx.burst(kind, pos, { ...(w.dir ? { dir: w.dir } : {}), ...(w.stick ? { follow: pos } : {}), ...rest });
+  }
+  window.play = (kind, o = {}) => { const s = stage(0); aim(s, o.cam); if (views.length !== 1) { layout([s], 1, 1); label([], 1, 1); } fire(kind, s, o); draw(); };
+  window.step = (sec) => { for (let t = sec; t > 1e-6; t -= 1 / 60) tick(Math.min(t, 1 / 60)); draw(); };
+  window.sheet = (kind, o = {}) => {
+    halt(); const k = o.k ?? PACE[kind] ?? 1, ts = TIMES.map((t) => t * k), list = ts.map((_, i) => stage(i)); list.forEach((s) => aim(s, o.cam)); layout(list, 4, 2); label(ts.map((t, i) => (i ? '' : kind + '  ') + t.toFixed(3) + ' s'), 4, 2); reset(); tick(0);
+    for (let i = 7; i >= 0; i--) { fx.seed(o.seed ?? 7); fire(kind, list[i], o); tick(i ? ts[i] - ts[i - 1] : ts[0]); }
+    draw(); return kind;
+  };
+  window.grid = (kinds, t = 0.12, o = {}) => {
+    halt(); const cols = Math.ceil(Math.sqrt(kinds.length * 1.1)), rows = Math.ceil(kinds.length / cols), list = kinds.map((_, i) => stage(i)); list.forEach((s) => aim(s, o.cam)); layout(list, cols, rows); label(kinds, cols, rows); reset(); tick(0);
+    kinds.forEach((kind, i) => { fx.seed(7); fire(kind, list[i], o); }); tick(t); draw();
+  };
+  // ---- emitters and trails on the move
+  const SPOT = { boost: [0, 0.55, -0.75], dust: [0.2, 0.06, -0.45], drift1: [0.25, 0.06, -0.4], drift2: [0.25, 0.06, -0.4], drift3: [0.25, 0.06, -0.4], glide: [0.5, 0.9, 0.3], slipstream: [0, 0.75, 3.2], dizzy: [0, 1.55, 0.72], zzz: [0.2, 1.5, 0.8], claws: [-0.35, 0.5, 0.3] };
+  /** Where the game's camera is behind a galloping cat. */
+  const behind = (cam, p, f, up) => { cam.fov = 68; cam.up.copy(up); cam.position.copy(p).addScaledVector(f, -6.28).addScaledVector(up, 3.19); cam.lookAt(p.clone().addScaledVector(f, 4.4).addScaledVector(up, 2)); };
+  let running = null; const halt = () => { if (running) { for (const [, e] of running.es) e.stop(); running = null; stage(0).cam.fov = 60; stage(0).cam.up.set(0, 1, 0); stage(0).cat.position.set(0, 0, 0); stage(0).cat.rotation.set(0, 0, 0); } };
+  function start(kinds, o) {
+    halt(); const s = stage(0), speed = o.speed ?? 32, cat = s.cat; reset(); layout([s], 1, 1); label([kinds.join(' + ')], 1, 1);
+    const others = o.split ? [[2.6, 1.6, 4.2], [-3.4, 1.2, 0.5], [0, 7, -4]].slice(0, o.split - 1).map((p) => { const cam = new THREE.PerspectiveCamera(60, 1, 0.2, 1500); return [cam, V(...p)]; }) : [];
+    if (o.split) views = [s.cam, ...others.map(([c]) => c)].map((camera, i) => ({ camera, x: (i % 2) / 2, y: Math.floor(i / 2) / 2, w: 1 / 2, h: o.split > 2 ? 1 / 2 : 1, focus: s.at }));
+    const es = kinds.map((k) => { const e = fx.emitter(k); if (o.rate) e.rate = o.rate; if (o.scale) e.scale = o.scale; if (o.color) e.color.set(o.color); return [k, e]; }), tr = (o.trails || []).map((t) => [t, fx.trail(t.o)]);
+    let a = 0, along = +(q.get('from') ?? 0); const pos = V(0, 0, -speed * (o.time ?? 1.2) * 0.8), f = V(0, 0, 1), side = V(1, 0, 0), up = V(0, 1, 0), basis = new THREE.Matrix4();
+    const follow = () => { const r = track.routes[0], S = r.samples, k = (along += speed / 60) / r.spacing, i = Math.floor(k) % S.length, j = (i + 1) % S.length; pos.lerpVectors(S[i].pos, S[j].pos, k % 1); f.lerpVectors(S[i].tan, S[j].tan, k % 1).normalize(); up.copy(S[i].up); side.crossVectors(up, f).normalize(); cat.position.copy(pos); cat.quaternion.setFromRotationMatrix(basis.makeBasis(side, up, f)); cat.rotateY(o.slip ?? 0); };
+    running = { es, tr, step() {
+      if (track) follow(); else { a += (o.turn ?? 0) / 60; f.set(Math.sin(a), 0, Math.cos(a)); side.set(f.z, 0, -f.x); pos.addScaledVector(f, speed / 60); cat.position.copy(pos); cat.position.y = o.y ?? 0; cat.rotation.set(0, a + (o.slip ?? 0), 0); }
+      cat.updateMatrixWorld();
+      for (const [k, e] of es) { e.pos.set(...(o.at?.[k] ?? SPOT[k] ?? [0, 0.7, 0])).applyMatrix4(cat.matrixWorld); e.dir.copy(f).multiplyScalar(-1); if (k.startsWith('drift')) e.dir.addScaledVector(side, 0.35).normalize(); e.up.copy(up); }
+      for (const [t, h] of tr) h.push(V(...t.p).applyMatrix4(cat.matrixWorld), t.side ? V(...t.side).applyQuaternion(cat.quaternion) : V(0, 0, 0));
+      if (o.cam === 'side') { s.cam.position.copy(cat.position).add(V(-7, 2.2, -2)); s.cam.lookAt(cat.position.clone().add(V(0, 0.8, -2))); } else behind(s.cam, cat.position, f, up);
+      for (const [c, p] of others) { c.position.copy(p).applyQuaternion(cat.quaternion).add(cat.position); c.lookAt(cat.position.clone().add(V(0, 0.8, 0))); }
+      for (const v of views) v.focus = cat.position; gfx.frameLights.length = 0; o.each?.(cat, pos, f); tick(1 / 60);
+    } };
+  }
+  window.run = (kinds, o = {}) => { start(kinds, o); for (let i = 0; i < (o.time ?? 1.2) * 60; i++) running.step(); draw(); return `particles ${fx.stats.particles}`; };
+  /** The same run as a strip of 8 pictures, `every` frames apart, cropped around the cat. */
+  window.film = (kinds, o = {}) => {
+    start(kinds, o); for (let i = 0; i < (o.time ?? 1) * 60; i++) running.step();
+    const g = paper(canvas.width, canvas.height), W = canvas.width / 4, H = canvas.height / 2, k = o.k ?? 0.62, w = canvas.width * k * 0.62, h = w * H / W;
+    for (let i = 0; i < 8; i++) { draw(); g.drawImage(canvas, (canvas.width - w) / 2, canvas.height * (o.y0 ?? 0.99) - h, w, h, (i % 4) * W, Math.floor(i / 4) * H, W - 2, H - 2); for (let j = 0; j < (o.every ?? 2); j++) running.step(); }
+    return `particles ${fx.stats.particles}`;
+  };
+  window.still = (kinds, o = {}) => {
+    halt(); const cols = o.cols ?? Math.ceil(Math.sqrt(kinds.length * 1.1)), rows = Math.ceil(kinds.length / cols), list = kinds.map((_, i) => stage(i)); list.forEach((s) => aim(s, o.cam)); layout(list, cols, rows); label(kinds, cols, rows); reset();
+    const at = { fire: [-1.5, 0, 0.2], candle: [-1.2, 0.7, 0.2], waterfall: [-1.2, 5, 1.4], steam: [-1.4, 0.05, 0.2], smoke: [-1.4, 0.05, 0.2], embers: [-1.4, 0.05, 0.2], bubbles: [-1.3, 0.05, 0.2], dizzy: [0, 1.55, 0.72], zzz: [0.25, 1.45, 0.8], snowfall: [0, 0.4, 0], neonrain: [0, 0, 0], leaves: [-0.5, 0.5, 0], fireflies: [0, 1.4, 0] };
+    const es = kinds.map((k, i) => { const e = fx.emitter(k); e.pos.set(...(at[k] ?? [0, 0.7, 0])).add(list[i].at); e.dir.set(0, 0, -1); if (o.scale) e.scale = o.scale; return e; });
+    const n = Math.round((o.time ?? 2) * 60); for (let i = 0; i < n; i++) { tick(1 / 60); if (i < n - 1) gfx.frameLights.length = 0; } draw(); es.forEach((e) => e.stop());
+  };
+  window.air = (kind, amount = 1, sec = 2, o = {}) => {
+    halt(); const s = stage(0); aim(s, o.cam ?? 'far'); layout([s], 1, 1); label([kind], 1, 1); reset(); const st = makeStyle(STYLES[bg], { ambientFx: [].concat(kind).map((k) => ({ kind: k, amount, ...(o.color ? { color: o.color } : {}) })) }); gfx.setStyle(st); fx.setStyle(st);
+    const speed = o.speed ?? 0; s.cam.position.z -= speed * sec; for (let i = 0; i < sec * 60; i++) { s.cam.position.z += speed / 60; tick(1 / 60); } draw();
+  };
+  // One stroke of every kind: claw marks on a wall, the Red Dot zigzagging over the floor, a thread of yarn, a flourish in the air.
+  let wall = null;
+  window.trailSheet = (sec = 1.1, o = {}) => {
+    halt(); const s = stage(0); s.cat.visible = false; reset(); layout([s], 1, 1); label(['trails'], 1, 1); s.cam.position.set(-7.5, 4.2, -6.5); s.cam.lookAt(0.6, 1.3, 1.2);
+    if (!wall) wall = mesh(new THREE.BoxGeometry(0.6, 5, 12), { color: bg === 'night' ? '#7a5a8c' : '#c98a5c' }, 4, 2.5, 2, s.root); wall.visible = true; s.root.updateMatrixWorld(true);
+    const L = [
+      [{ color: '#ffd9a0', width: 0.62, life: 2.5, kind: 'claw' }, (u) => [V(3.69, 1.1 + 2.6 * Math.sin(u * 2.4), -3 + 9 * u), V(0, 1, -0.6)]],
+      [{ color: '#ff2438', width: 0.34, life: 0.8, glow: 1.6 }, (u) => [V(-3.5 + 6 * Math.abs(((u * 2.2) % 2) - 1), 0.1, -3 + 7 * u), V(0, 0, 0)]],
+      [{ color: '#ff4d6d', width: 0.13, life: 3, kind: 'yarn' }, (u) => [V(-4.5 + 4.6 * u + Math.sin(u * 14) * 0.7, 0.09, -2.4 + Math.cos(u * 14) * 0.9), V(0, 0, 0)]],
+      [{ color: '#4fd13f', width: 0.42, life: 0.9 }, (u) => [V(-2.6 + 5 * u, 2.1 + Math.sin(u * 9) * 1.1, 3.4 + Math.cos(u * 9) * 1.1), V(0, 0, 0)]],
+      [{ color: '#ffffff', width: 0.6, life: 0.7, kind: 'air' }, (u) => [V(-5 + 8 * u, 3.6 + Math.sin(u * 5) * 0.5, 0.5), V(0, 0, 0)]],
+      [{ color: '#5a4034', width: 0.34, life: 2.5, kind: 'skid' }, (u) => [V(-1 + 3 * u * u, 0.03, -4 + 6 * u), V(1, 0, 0)]],
+    ].map(([opt, f]) => [fx.trail(opt), f]);
+    const n = Math.round(sec * 60); for (let i = 0; i <= n; i++) { for (const [t, f] of L) { const [p, side] = f(i / n); t.push(p.add(s.at), side); } tick(1 / 60); }
+    if (o.after) for (let i = 0; i < o.after * 60; i++) { if (!i) for (const [t] of L) t.end(); tick(1 / 60); }
+    draw(); s.cat.visible = true; wall.visible = false;
+  };
+  /** A line of paw prints crossing the floor. */
+  window.prints = (color) => {
+    const s = stage(0); halt(); aim(s, 'side'); layout([s], 1, 1); label(['pawprint'], 1, 1); reset(); tick(0);
+    for (let i = 0; i < 22; i++) { const z = -4 + i * 0.42, side = i % 2 ? 0.16 : -0.16, a = 0.3 * Math.sin(i * 0.3), dir = V(Math.sin(a), 0, Math.cos(a)); fx.burst('pawprint', V(-1.6 + side + 0.6 * Math.sin(i * 0.3), 0, z), { dir, ...(color ? { color } : {}) }); tick(1 / 20); }
+    draw();
+  };
+  /** Eight moments of a leap onto a worktop, from the moment the ledge is announced until just after the paws have touched it. */
+  let tops = null;
+  window.cueSheet = (eta = 0.4, o = {}) => {
+    halt(); const list = TIMES.map((_, i) => stage(i)), speed = o.speed ?? 28, from = o.from ?? 0, ts = list.map((_, i) => from + ((eta + 0.2 - from) * (i + 0.3)) / 7.3), Zl = 5, h = 2.4;
+    if (!tops) tops = list.map((s) => mesh(new THREE.BoxGeometry(14, h, 12), { color: bg === 'night' ? '#5a5f98' : '#7cc7bb' }, 0, h / 2, Zl + 6, s.root)); tops.forEach((m) => (m.visible = true));
+    list.forEach((s, i) => { const left = Math.max(0, eta - ts[i]), z = Zl - 0.75 - speed * left, y = h - 1.35 + 0.75 * Math.sin(Math.min(1, left / 0.5) * 2.4) - Math.min(0.5, left) * 1.4; s.cat.position.set(0, Math.max(0, y), z); s.cat.rotation.x = -0.25; s.cam.position.set(s.at.x, s.cat.position.y + 3.4, z - 7.4); s.cam.lookAt(s.at.x, s.cat.position.y + 1.6, z + 4.2); s.root.updateMatrixWorld(true); });
+    layout(list, 4, 2); label(ts.map((t) => `${(t - eta).toFixed(2)} s`), 4, 2); reset(); tick(0);
+    for (let i = 7; i >= 0; i--) { fx.seed(7); fx.cue(V(0, h, Zl + 0.4).add(list[i].at), eta); if (o.hit !== undefined && ts[i] > eta + o.hit) continue; tick(i ? ts[i] - ts[i - 1] : ts[0]); }
+    draw(); list.forEach((s) => { s.cat.position.set(0, 0, 0); s.cat.rotation.x = 0; }); tops.forEach((m) => (m.visible = false));
+  };
+  window.words = (list, t = 0.3) => { halt(); const cols = Math.ceil(Math.sqrt(list.length)), rows = Math.ceil(list.length / cols), st = list.map((_, i) => stage(i)); st.forEach((s) => aim(s)); layout(st, cols, rows); label(list.map((w) => w.text ?? w), cols, rows); reset(); tick(0); list.forEach((w, i) => { fx.seed(3 + i); fx.word(w.text ?? w, V(0, 1.9, 0.4).add(st[i].at), w); }); tick(t); draw(); };
+  window.sprites = (page = 0, o = {}) => {
+    const s = stage(0); s.cat.visible = false; s.cam.position.set(0, 60, -14); s.cam.lookAt(0, 60, 0); layout([s], 1, 1); reset(); tick(0); const cols = 9, rows = 5, names = SPRITE_NAMES.slice(page * cols * rows, (page + 1) * cols * rows), texts = [];
+    names.forEach((n, i) => { const x = (cols / 2 - 0.5 - (i % cols)) * 2.98, y = 60 + (rows / 2 - 0.5 - Math.floor(i / cols)) * 3.1; fx.layer({ n: 1, sprite: n, life: [2, 2], size: [2.3, 2.3], out: 0.01, col: [[o.c1 ?? '#5cc8f0', o.c2 ?? '#ffffff']], lit: true, ink: 2 }, V(x, y, 0)); texts.push(n); });
+    tick(o.t ?? 0.5); draw(); s.cat.visible = true; label(texts, cols, rows);
+  };
+  // ---- the whole repertoire the way a player gets to see it
+  const RAINBOW = ['#ff5d6c', '#ff9a3c', '#ffe04f', '#5fe06a', '#4cc3f2', '#8d7bf0', '#f57ad6'], WORLDS = { day: [STYLES.day, ['#f0dcb4', '#e6cd9c']], night: [STYLES.night, ['#8f93b8', '#7d81aa']], rainbow: [{ ...STYLES.day, sky: { top: '#2a1450', mid: '#7b3fa8', bottom: '#2a1450', stars: { amount: 1 } } }, RAINBOW] }, fields = {};
+  function enter(name) {
+    const [st, stripes] = WORLDS[name], root = stage(0).root; for (const k in fields) fields[k].visible = false; if (stages[0].floor) stages[0].floor.forEach((m) => (m.visible = false));
+    if (!fields[name]) { const g = (fields[name] = new THREE.Group()), n = stripes.length > 2 ? stripes.length : 8, w = 21 / n; root.add(g); for (let i = 0; i < n; i++) mesh(new THREE.BoxGeometry(w, 1, 140), { color: stripes[i % stripes.length], ink: 0 }, (i - (n - 1) / 2) * w, -0.53, 20, g); }
+    fields[name].visible = true; const s = makeStyle(st); gfx.setStyle(s); fx.setStyle(s);
+  }
+  const leave = () => { for (const k in fields) fields[k].visible = false; stages[0].floor?.forEach((m) => (m.visible = true)); gfx.setStyle(style); fx.setStyle(style); stages[0].cat.position.set(0, 0, 0); };
+  /** A galloping cat; `kind` goes off at time zero, called the way the game calls it (`emitter: true` for the stream where a burst has the same name). `each(ms)` is called after every frame. */
+  function gallop(kind, frames, each, o = {}) {
+    halt(); reset(); const s = stage(0), cat = s.cat, f = V(0, 0, 1), up = V(0, 1, 0), vel = f.clone().multiplyScalar(30), pos = V(0, 0, -30), body = V(0, 0, 0), w = WHERE[kind] ?? MID, at = SPOT[kind] ?? [0, 0.7, 0]; layout([s], 1, 1); label([], 1, 1);
+    const e = o.emitter || !BURSTS[kind] ? fx.emitter(kind) : null; if (e && o.color) e.color.set(o.color);
+    for (let i = -40; i < frames; i++) {
+      pos.addScaledVector(vel, 1 / 60); cat.position.copy(pos); cat.updateMatrixWorld(); body.copy(pos).addScaledVector(up, 0.7); behind(s.cam, pos, f, up); s.cam.updateMatrixWorld(); views[0].focus = cat.position; gfx.frameLights.length = 0;
+      if (e) { e.pos.set(...at).add(pos); e.dir.copy(f).negate(); if (kind.startsWith('drift')) e.dir.x = 0.35; }
+      else if (i === 0) { fx.seed(o.seed ?? 7); fx.burst(kind, w.p.clone().add(pos), { dir: w.dir ?? BACK, up, vel, ...(w.stick ? { follow: body } : {}), ...(o.color ? { color: o.color } : {}) }); }
+      tick(1 / 60); if (i >= 0) each(((i + 1) * 1000) / 60, s, pos);
+    }
+    e?.stop();
+  }
+  window.chase = (kind, o = {}) => {
+    const ms = o.ms ?? [17, 50, 100, 170, 270, 420], names = Object.keys(WORLDS);
+    const W = canvas.width / ms.length, w = canvas.height * 0.84, h = canvas.height * 0.92, H = W * h / w, g = paper(canvas.width, H * names.length, 'width:100%');
+    names.forEach((name, r) => { enter(name); let next = 0; gallop(kind, Math.ceil(ms.at(-1) * 0.06), (t) => { if (next < ms.length && t >= ms[next] - 1) { draw(); g.drawImage(canvas, (canvas.width - w) / 2, canvas.height - h, w, h, next++ * W, r * H, W - 2, H - 2); } }, o); });
+    g.canvas.style.display = ''; leave(); label(ms.map((t, i) => (i ? '' : kind + '  ') + t + ' ms'), ms.length, 1); return kind;
+  };
+  /** Claw marks as the runner sees them on walls of four colours, or as the climber does (`climb: true`): they have to read as gouges on every one. The camera stands where the game puts it. */
+  window.claws = (o = {}) => {
+    const walls = o.walls ?? [['day', '#e9b15c'], ['day', '#f6eee2'], ['day', '#7a4634'], ['night', '#5c4f96']], s = stage(0), W = canvas.width / 2, H = canvas.height / 2, g = paper(canvas.width, canvas.height), side = o.climb ? V(0, 0, 1) : V(0, 1, 0), p = V(0, 0, 0), speed = (o.speed ?? (o.climb ? 9 : 30)) / 60;
+    walls.forEach(([world, color], i) => {
+      halt(); enter(world); reset(); layout([s], 1, 1); const m = mesh(new THREE.BoxGeometry(0.6, o.climb ? 50 : 9, 140), { color }, 3.3, 4, 20, s.root), at = V(2.5, o.climb ? 0.5 : 2.2, -30), marks = [0, 1].map(() => fx.trail({ color: '#f2d3a4', width: 0.2, life: 3.2, kind: 'claw' }));
+      for (let k = 0; k < 60; k++) {
+        if (o.climb) { at.y += speed; s.cat.rotation.set(-1.4, Math.PI / 2, 0, 'YXZ'); s.cam.position.set(at.x - 6.7, at.y - 1.5, at.z); s.cam.lookAt(at.x, at.y + 3.4, at.z); }
+        else { at.z += speed; s.cat.rotation.z = 0.9; s.cam.position.set(at.x - 1.2, at.y + 2.1, at.z - 6); s.cam.lookAt(at.x, at.y + 0.95, at.z + 5.5); s.cam.rotateZ(0.17); }
+        s.cat.position.copy(at); s.root.updateMatrixWorld(true); s.cam.updateMatrixWorld(); views[0].focus = s.cat.position;
+        marks.forEach((t, j) => { const a = k * (o.climb ? 0.3 : 0.55) + j * (o.climb ? Math.PI : 2.4); if (o.climb) p.set(2.95, at.y + 0.5 + Math.sin(a) * 0.12, at.z + (j ? 0.24 : -0.24)); else p.set(2.95, at.y - 0.12 + j * 0.16 + Math.sin(a) * 0.05, at.z + (j ? -0.45 : 0.45) + Math.cos(a) * 0.2); t.push(p, side); }); tick(1 / 60);
+      }
+      draw(); const w = canvas.width * 0.66, h = (w * H) / W; g.drawImage(canvas, o.climb ? (canvas.width - w) / 2 : 0, canvas.height - h, w, h, (i % 2) * W, Math.floor(i / 2) * H, W - 2, H - 2); marks.forEach((t) => t.end()); s.root.remove(m); m.geometry.dispose();
+    });
+    s.cat.rotation.set(0, 0, 0, 'XYZ'); g.canvas.style.display = ''; leave(); label([], 1, 1);
+  };
+  /**
+   * What the player has to see is what lies between the ears of the cat and the horizon. For every effect: the largest share of that window it covers,
+   * the share it still covers on average in the first third of a second, and for how long it covers more than a tenth.
+   */
+  window.road = (kinds = [...Object.keys(BURSTS), ...Object.keys(EMITTERS).map((k) => k + ' stream')], o = {}) => {
+    const small = document.createElement('canvas'); small.width = 240; small.height = 135; const g = small.getContext('2d', { willReadFrequently: true }), p = V(0, 0, 0), worst = {};
+    const row = (y) => Math.round((0.5 - 0.5 * p.y) * small.height);
+    for (const world of ['day', 'night']) for (const kind of (enter(world), kinds)) { // yellow does not show on a cream floor, nor blue on a dark one
+      let peak = 0, sum = 0, long = 0, n = 0;
+      gallop(kind.split(' ')[0], 20, (t, s, pos) => {
+        p.copy(pos).add(V(0, 1.5, 0.7)).project(s.cam); const y1 = row(); p.copy(pos).add(V(0, 0, 70)).project(s.cam); const y0 = row(), x0 = Math.round(small.width * 0.3), w = Math.round(small.width * 0.4), grab = () => { draw(); g.drawImage(canvas, 0, 0, small.width, small.height); return g.getImageData(x0, y0, w, y1 - y0).data; };
+        const a = grab(); gfx.overlay.visible = false; const b = grab(); gfx.overlay.visible = true; let c = 0; for (let i = 0; i < a.length; i += 4) c += Math.min(1, Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])) / 90);
+        c /= a.length / 4; peak = Math.max(peak, c); sum += c; n++; if (c > 0.1) long += 1000 / 60;
+      }, { ...o, emitter: kind.endsWith('stream') });
+      if (!(worst[kind]?.[2] >= sum / n)) worst[kind] = [kind, peak, sum / n, long];
+    }
+    leave(); draw(); return Object.values(worst).map(([k, a, b, c]) => [k, Math.round(a * 100), Math.round(b * 100), Math.round(c)]).sort((a, b) => b[2] - a[2]).map(([k, a, b, c]) => `${k.padEnd(17)} peak ${String(a).padStart(3)} %   mean ${String(b).padStart(3)} %   ${c} ms`);
+  };
+
+  let yard = null;
+  /**
+   * The worst moment of a race, for as long as you like: a pack of cats that all drift, boost and land the whole time, two of them mad and two along a wall,
+   * followed by up to four cameras. Milliseconds per frame, all views together. `draw: false` leaves out the renderer, `watch` is called after every frame.
+   */
+  window.stress = (o = {}) => {
+    halt(); reset(); const n = o.cats ?? 8, split = o.split ?? 4, frames = Math.round((o.sec ?? 6) * 60), R = 26, dt = 1 / 60, NONE = V(0, 0, 0);
+    const eyes = Array.from({ length: split }, () => new THREE.PerspectiveCamera(68, 1, 0.2, 1500)); label([], 1, 1);
+    views = eyes.map((camera, i) => ({ camera, x: split > 1 ? (i % 2) / 2 : 0, y: split > 2 ? Math.floor(i / 2) / 2 : 0, w: split > 1 ? 1 / 2 : 1, h: split > 2 ? 1 / 2 : 1, focus: V(0, 0, 0) }));
+    if (!yard) yard = mesh(new THREE.BoxGeometry(90, 1, 90), { color: FLOOR }, 0, -0.52, 0, stage(0).root); yard.visible = true; stage(0).cat.visible = false; stage(0).root.updateMatrixWorld(true);
+    const pack = Array.from({ length: n }, (_, i) => ({
+      p: V(0, 0, 0), f: V(0, 0, 1), side: V(1, 0, 0), vel: V(0, 0, 0), body: V(0, 0, 0), paw: [V(0, 0, 0), V(0, 0, 0)],
+      es: ['dust', `drift${1 + (i % 3)}`, 'boost', ...(i % 4 === 1 ? ['zoomies'] : [])].map((k) => fx.emitter(k)),
+      tr: [{ color: '#ff7a14', width: 0.13, life: 0.34, glow: 0.8 }, i > n - 3 ? { color: '#f2d3a4', width: 0.2, life: 3.2, kind: 'claw' } : { color: '#5b4a57', width: 0.15, life: 2.4, kind: 'skid' }].flatMap((t) => [fx.trail(t), fx.trail(t)]),
+    })), HIT = ['landing', 'spark3', 'boostBig', 'landing', 'spark2', 'boost', 'landing', 'spark1'];
+    const cost = { burst: 0, update: 0, pack: 0 }, all = [], hook = gfx.overlay.onBeforeRender; let t = 0, sum = 0, most = 0, drawn = 0;
+    gfx.overlay.onBeforeRender = (...a) => { const t0 = performance.now(); hook(...a); const d = performance.now() - t0; cost.pack += d; sum += d; };
+    const step = (i) => {
+      t += dt; gfx.frameLights.length = 0; sum = 0;
+      pack.forEach((c, k) => {
+        const a = (30 * t) / R - k * 0.1, r = R + ((k % 3) - 1) * 1.8; c.f.set(Math.cos(a), 0, -Math.sin(a)); c.side.set(c.f.z, 0, -c.f.x); c.p.set(Math.sin(a) * r, 0, Math.cos(a) * r); c.vel.copy(c.f).multiplyScalar(30); c.body.copy(c.p); c.body.y = 0.7;
+        c.paw.forEach((q, j) => { q.copy(c.p).addScaledVector(c.side, j ? 0.2 : -0.2); q.y = 0.05; });
+        for (const e of c.es) { e.pos.copy(e.kind === 'zoomies' ? c.body : c.paw[0]); e.dir.copy(c.f).negate(); } c.tr.forEach((q, j) => q.push(c.paw[j & 1], j > 1 ? c.side : NONE));
+        if (k < split) { eyes[k].position.copy(c.p).addScaledVector(c.f, -5.6); eyes[k].position.y = 3; eyes[k].lookAt(c.p.x + c.f.x * 4, 1.4, c.p.z + c.f.z * 4); eyes[k].updateMatrixWorld(); views[k].focus.copy(c.p); }
+      });
+      const t0 = performance.now(); pack.forEach((c, k) => { if ((i + k * 2) % 15 === 0) fx.burst(HIT[(((i + k * 2) / 15) + k) % HIT.length], c.paw[0], { dir: c.f.clone().negate(), vel: c.vel, follow: c.body }); });
+      const t1 = performance.now(); fx.update(dt, eyes); const t2 = performance.now(); now += dt; if (o.draw !== false) draw(); else for (const e of eyes) gfx.overlay.onBeforeRender(gfx.three, gfx.overlay, e);
+      cost.burst += t1 - t0; cost.update += t2 - t1; all.push(sum + t2 - t0); most = Math.max(most, fx.stats.particles); drawn = Math.max(drawn, gfx.frameLights.length); o.watch?.(i);
+    };
+    for (let i = 0; i < 90; i++) step(i); cost.burst = cost.update = cost.pack = 0; all.length = 0; for (let i = 90; i < 90 + frames; i++) step(i);
+    gfx.overlay.onBeforeRender = hook; all.sort((x, y) => x - y); draw(); for (const c of pack) { c.es.forEach((e) => e.stop()); c.tr.forEach((q) => q.end()); } yard.visible = false; stage(0).cat.visible = true;
+    const ms = (x) => +x.toFixed(3); return { burst: ms(cost.burst / frames), update: ms(cost.update / frames), pack: ms(cost.pack / frames), total: ms((cost.burst + cost.update + cost.pack) / frames), p95: ms(all[Math.floor(frames * 0.95)]), particles: most, lights: drawn };
+  };
+  /** Minutes of that without pictures, and what is left of it five seconds later. Every line must look the same from the second one on. */
+  window.leak = (minutes = 4) => {
+    const out = []; for (let i = 0; i < minutes; i++) { stress({ sec: 60, draw: false }); for (let k = 0; k < 300; k++) tick(1 / 60); const { ps, nodes, trails, gliders, idle, flashes, spare, lights, motion } = fx; out.push(`living: ${ps.live.length} groups, ${nodes.length} emitters, ${trails.live.length} trails, ${gliders.length} gliders, ${flashes.length} flashes   kept: ${ps.pool.length} groups, ${ps.freeChunks.length} chunks, ${idle.length} gliders, ${spare.length} flashes, ${lights.length} lights, ${motion.size} cameras`); }
+    return out;
+  };
+  /** What drawing costs: the same picture with and without effects, in milliseconds, GPU included. */
+  window.gpu = (o = {}) => {
+    window.stress({ sec: 1.5, ...o }); const gl = canvas.getContext('webgl2'), px = new Uint8Array(4), sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const time = (k) => { sync(); const t0 = performance.now(); for (let i = 0; i < k; i++) draw(); sync(); return (performance.now() - t0) / k; }; time(20);
+    const full = time(80); gfx.overlay.visible = false; const bare = time(80); gfx.overlay.visible = true; draw(); return { full: +full.toFixed(2), bare: +bare.toFixed(2), effects: +(full - bare).toFixed(2) };
+  };
+  window.zoom = (x = 0.5, y = 0.5, k = 1) => { canvas.style.transformOrigin = `${x * 100}% ${y * 100}%`; canvas.style.transform = k === 1 ? '' : `scale(${k})`; canvas.style.imageRendering = 'pixelated'; };
+  window.kinds = Object.keys(BURSTS); window.emitters = Object.keys(EMITTERS); window.fx = fx; window.gfx = gfx; window.THREE = THREE;
+  const s0 = stage(0); aim(s0); layout([s0], 1, 1); tick(0); draw();
+
+  if (q.get('live')) {
+    const ui = document.getElementById('ui'); ui.style.display = 'flex'; const button = (t, c, f) => { const b = document.createElement('button'); b.textContent = t; b.className = c; b.onclick = f; ui.append(b); };
+    const on = new Map(); let last = performance.now();
+    for (const k of window.kinds) button(k, '', () => fire(k, s0)); for (const k of window.emitters) button(k, 'e', () => { if (on.has(k)) { on.get(k).stop(); on.delete(k); } else { const e = fx.emitter(k); e.pos.copy(s0.at).add(V(0, 0.6, 0)); on.set(k, e); } });
+    for (const k of ['POW!', 'BONK', 'HISS!', 'MRRP?']) button(k, 'a', () => fx.word(k, V(0, 1.9, 0.4)));
+    const loop = () => { const t = performance.now(); tick(Math.min(0.05, (t - last) / 1000)); last = t; draw(); requestAnimationFrame(loop); }; loop();
+  }
+  window.__ready = true;
+</script></body></html>
