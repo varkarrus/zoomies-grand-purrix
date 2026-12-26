@@ -185,10 +185,11 @@ export class Session implements Feel {
       if (this.race.time < -0.7 && (S.autoAccelerate || (this.eyes.length === 1 && ui.touch.active))) e.input.throttle = 0; // runs by itself: a small flying start instead of a false one
     });
   }
-  /** Nudges the cat back when it is about to run off the road. Never while drifting, leaping or steering hard the right way. */
+  /** Nudges the cat back when it is about to run off the road, and lets a drift out before it cuts the corner. Never while leaping or steering hard the right way. */
   private assist(e: Eye): void {
-    const c = this.race.cats[e.cat], t = this.race.trackers[e.cat], s = t.sample; if (c.state !== 'ground' || c.drift !== 0 || t.lost > 0 || c.spd < 1 || c.h.dot(s.tan) < -0.5 /* backing out, or turned round: leave them to it */) return; const out = t.side / Math.max(2, s.halfWidth); a.crossVectors(s.tan, s.up); const away = c.h.dot(a);
-    const ahead = out + away * 0.9; if (Math.abs(ahead) > 0.62) { const k = clamp01((Math.abs(ahead) - 0.62) / 0.4) * 0.85; e.input.steer = clamp(lerp(e.input.steer, -Math.sign(ahead), k), -1, 1); }
+    const c = this.race.cats[e.cat], t = this.race.trackers[e.cat], s = t.sample; if (c.state !== 'ground' || t.lost > 0 || c.spd < 1 || c.h.dot(s.tan) < -0.5 /* backing out, or turned round: leave them to it */) return; const out = t.side / Math.max(2, s.halfWidth); a.crossVectors(s.tan, s.up); const away = c.h.dot(a);
+    const ahead = out + away * 0.9; if (c.drift !== 0) { const k = clamp01((ahead * c.drift - 0.3) / 0.4); if (k > 0) e.input.steer = clamp(lerp(e.input.steer, -c.drift, k), -1, 1); return; }
+    if (Math.abs(ahead) > 0.62) { const k = clamp01((Math.abs(ahead) - 0.62) / 0.4) * 0.85; e.input.steer = clamp(lerp(e.input.steer, -Math.sign(ahead), k), -1, 1); }
   }
 
   private frame(real: number): void {

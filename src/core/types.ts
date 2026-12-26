@@ -202,7 +202,7 @@ export type SimEvent =
   | { t: 'rail-on'; cat: number }
   | { t: 'rail-off'; cat: number }
   | { t: 'trick'; cat: number; id: number }
-  | { t: 'trick-land'; cat: number; ok: boolean }
+  | { t: 'trick-land'; cat: number; ok: boolean; idle?: boolean } // idle: landed, but it was a hop on flat road and earns nothing
   | { t: 'glide'; cat: number; on: boolean }
   | { t: 'bounce'; cat: number; power: number }
   | { t: 'bonk'; cat: number; force: number } // ran into a wall

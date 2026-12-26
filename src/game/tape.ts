@@ -18,7 +18,7 @@ function worth(e: SimEvent, star: (cat: number) => boolean): { cat: number; w: n
       case 'zoomies': return e.on ? 5 : 0;
       case 'splash': case 'fall': case 'block': return 5;
       case 'jump': return e.kind === 'kick' || e.kind === 'wall' ? 3.5 : e.kind === 'super' ? 3 : 0;
-      case 'trick-land': return e.ok ? 2.5 : 4;
+      case 'trick-land': return e.idle ? 0.5 : e.ok ? 2.5 : 4;
       case 'bounce': return 3;
       case 'glide': return e.on ? 2 : 0;
       case 'drift-end': return e.tier === 3 ? 2 : 0;

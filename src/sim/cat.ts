@@ -6,7 +6,7 @@
 import { Quaternion, Vector3 } from 'three';
 import type { BoostKind, CatDef, CatInput, CatState, ItemId, MotionContext, RacerStats, RailData, SimEvent, StunKind, SurfSpec, ZoneData } from '../core/types.ts';
 import { approach, clamp, clamp01, damp, lerp, smooth } from '../core/math.ts';
-import { catParams, T } from './tuning.ts';
+import { catParams, driftRate, driftStick, T } from './tuning.ts';
 import type { CatParams } from './tuning.ts';
 import { makeHit } from './world.ts';
 import type { Hit, World } from './world.ts';
@@ -49,10 +49,10 @@ export class Cat {
   spd = 0; steer = 0; surf: SurfSpec = { type: 'road' }; mover = -1;
 
   // drifting
-  drift = 0; driftT = 0; charge = 0; tier = 0;
+  drift = 0; driftT = 0; charge = 0; tier = 0; private driftFrom = 0; // how fast it was turning into the corner already when the drift began
   // air
   airT = 0; coyote = 0; gliding = false; jumpKind: 'leap' | 'wall' | 'kick' | 'rail' | 'super' | 'bounce' | 'fall' = 'fall';
-  trick = 0; trickId = 0; tricks = 0; private chest0 = new Vector3(); // where the chest was one tick ago: that side of a wall is the right one
+  trick = 0; trickId = 0; tricks = 0; private free = false; /* this trick came with the leap */ private high = 0; private highT = 0; /* how far below the floor has been */ private chest0 = new Vector3(); // where the chest was one tick ago: that side of a wall is the right one
   private wallLock = 0; private lastWall = new Vector3(); private stickAir = 0; private overT = 0;
   // walls
   wallSide = 0; readonly wallN = new Vector3(); wallT = 0; climbV = 0; private entry = 0; private detach = 0; private wallScratch = false;
@@ -62,7 +62,6 @@ export class Cat {
   ledgeEta = -1; private sinceCue = 9; private cueSent = false; private vaultArm = 9; private walkedIn = false;
   // rails
   private liftT = 0; // > 0: in rising air
-  private flipAt = -9; // when a trick last paid off
   rail: RailData | null = null; railS = 0; railDir = 1; private railLock = 0; private lastRail: RailData | null = null;
   // boosts & conditions
   boostT = 0; boostMul = 1; boostKind: BoostKind = 'pad'; slip = 0;
@@ -213,11 +212,11 @@ export class Cat {
 
     // turning
     const ice = this.surf.type === 'ice', k01 = clamp01(Math.abs(this.spd) / this.par.top);
-    if (this.drift === 0 && inp.drift && Math.abs(inp.steer) > 0.25 && this.spd > T.driftMin && this.bonkT <= 0 && (driftEdge || this.driftT <= 0)) { this.drift = Math.sign(inp.steer); this.driftT = 0; this.charge = 0; this.tier = 0; this.stats.drifts++; env.emit({ t: 'drift-start', cat: this.index, dir: this.drift }); }
+    if (this.drift === 0 && inp.drift && Math.abs(inp.steer) > 0.25 && this.spd > T.driftMin && this.bonkT <= 0 && (driftEdge || this.driftT <= 0)) { this.drift = Math.sign(inp.steer); this.driftFrom = Math.max(0, this.steer * this.drift) * lerp(T.turnSlow, T.turnFast, smooth(k01)) * (this.par.turn / this.par.drift); this.driftT = 0; this.charge = 0; this.tier = 0; this.stats.drifts++; env.emit({ t: 'drift-start', cat: this.index, dir: this.drift }); }
     let om: number;
     if (this.drift !== 0) {
-      this.driftT += dt; const inward = (clamp(this.steer * this.drift, -1, 1) + 1) / 2;
-      om = this.drift * lerp(T.driftOut, T.driftIn, inward) * this.par.turn; this.charge += dt * (0.72 + 0.62 * inward); this.style(dt * 0.035, env);
+      this.driftT += dt; const stick = clamp(this.steer * this.drift, -1, 1);
+      om = this.drift * lerp(this.driftFrom, driftRate(stick), this.bite) * this.par.drift; this.charge += dt * (stick < 0 ? 1 + 0.5 * stick : 1 + 0.34 * stick) /* hardly turning hardly counts: no weaving down the straights for sparks */; this.style(dt * 0.035, env);
       const tier = this.charge > T.driftTiers[2] ? 3 : this.charge > T.driftTiers[1] ? 2 : this.charge > T.driftTiers[0] ? 1 : 0; if (tier > this.tier) { this.tier = tier; env.emit({ t: 'drift-tier', cat: this.index, tier }); }
       if (!inp.drift || this.spd < T.driftMin * 0.7) this.endDrift(!inp.drift, env);
     } else {
@@ -227,7 +226,7 @@ export class Cat {
     }
     this.turn(-om * dt);
     // sideways slide: drifts push outward, ice keeps sliding
-    const slipWant = this.drift !== 0 ? -this.drift * T.driftSlip * k01 : ice ? -this.steer * 7 * k01 : 0; this.slip += (slipWant - this.slip) * damp(ice ? 1.6 : 7, dt);
+    const slipWant = this.drift !== 0 ? -this.drift * T.driftSlip * lerp(T.driftSwing, 1, this.bite) * k01 : ice ? -this.steer * 7 * k01 : 0; this.slip += (slipWant - this.slip) * damp(ice ? 1.6 : 7, dt);
 
     // move, riding along with whatever we stand on
     this.groundDir(dir); if (this.mover >= 0) { this.pos.add(W.carry(this.mover, this.pos, b)); W.carryTurn(this.mover, q1); this.h.applyQuaternion(q1); flatten(this.h, this.up).normalize(); }
@@ -269,7 +268,7 @@ export class Cat {
 
   private bounce(s: SurfSpec, env: CatEnv): void {
     this.worldVel(this.vel); flatten(this.vel, this.up); const eager = this.jumpAge < 0.2 && !this.jumpUsed; if (eager) this.jumpUsed = true;
-    const v = (s.power ?? 30) * (eager ? 1.12 : 1); this.vel.addScaledVector(this.up, v); this.startAir('bounce'); if (eager) this.startTrick(env);
+    const v = (s.power ?? 30) * (eager ? 1.12 : 1); this.vel.addScaledVector(this.up, v); this.startAir('bounce'); if (eager) this.startTrick(env, true);
     env.emit({ t: 'bounce', cat: this.index, power: v });
   }
 
@@ -279,26 +278,32 @@ export class Cat {
     this.startAir('fall'); this.coyote = T.coyote;
   }
 
-  private startAir(kind: Cat['jumpKind']): void { this.jumpKind = kind; this.airT = 0; this.gliding = false; this.trick = 0; this.tricks = 0; this.ledgeEta = -1; this.cueSent = false; this.stickAir = this.clings ? 1.6 : 0; this.overT = 0; this.nrm.copy(this.up); this.rail = null; this.coyote = 0; this.set('air'); }
+  private startAir(kind: Cat['jumpKind']): void { this.jumpKind = kind; this.airT = 0; this.gliding = false; this.trick = 0; this.tricks = 0; this.high = this.highT = 0; this.ledgeEta = -1; this.cueSent = false; this.stickAir = this.clings ? 1.6 : 0; this.overT = 0; this.nrm.copy(this.up); this.rail = null; this.coyote = 0; this.set('air'); }
 
   private leap(env: CatEnv): void {
     const sup = this.surf.type === 'ramp', from = this.state; this.jumpUsed = true; if (this.drift !== 0) this.endDrift(true, env);
     if (from !== 'air') this.worldVel(this.vel); const vu = this.vel.dot(this.up); flatten(this.vel, this.up);
     if (this.mover >= 0 && from === 'ground') { env.world.velocity(this.mover, this.pos, b); this.vel.add(b); } if (this.surf.push && from === 'ground') this.vel.add(b.fromArray(this.surf.push));
     this.vel.addScaledVector(this.up, this.par.jump * (sup ? T.superLeap : 1) + clamp(vu, 0, 9) * 0.55); this.pos.addScaledVector(this.up, 0.05);
-    this.startAir(sup ? 'super' : 'leap'); if (sup) this.startTrick(env);
+    this.startAir(sup ? 'super' : 'leap'); if (sup) this.startTrick(env, true);
     env.emit({ t: 'jump', cat: this.index, kind: sup ? 'super' : 'leap' });
   }
 
   /** Feather wand. */
-  superJump(env: CatEnv): void { if (this.state === 'stun' || this.state === 'respawn' || this.state === 'ride') return; this.worldVel(this.vel); flatten(this.vel, this.up).addScaledVector(this.up, 39); this.pos.addScaledVector(this.up, 0.05); this.endDrift(false, env); this.startAir('super'); this.startTrick(env); env.emit({ t: 'jump', cat: this.index, kind: 'super' }); }
+  superJump(env: CatEnv): void { if (this.state === 'stun' || this.state === 'respawn' || this.state === 'ride') return; this.worldVel(this.vel); flatten(this.vel, this.up).addScaledVector(this.up, 39); this.pos.addScaledVector(this.up, 0.05); this.endDrift(false, env); this.startAir('super'); this.startTrick(env, true); env.emit({ t: 'jump', cat: this.index, kind: 'super' }); }
 
-  private startTrick(env: CatEnv): void { this.trick = 1e-4; this.trickId = (this.trickId + 1 + (this.steer > 0.3 ? 1 : 0)) % 4; env.emit({ t: 'trick', cat: this.index, id: this.trickId }); }
+  private startTrick(env: CatEnv, free = false): void { this.free = free; this.trick = 1e-4; this.trickId = (this.trickId + 1 + (this.steer > 0.3 ? 1 : 0)) % 4; env.emit({ t: 'trick', cat: this.index, id: this.trickId }); }
 
   private endDrift(release: boolean, env: CatEnv): void {
     if (this.drift === 0) return; const t = this.tier; this.drift = 0; this.tier = 0; this.charge = 0; env.emit({ t: 'drift-end', cat: this.index, tier: release ? t : 0 });
     if (release && t > 0) { const [m, s] = T.boost.drift[t - 1]; this.boost('drift', m, s, t, env); this.style(0.04 + t * 0.035, env); }
   }
+
+  /** 0..1: how far a drift has got hold of the ground. */
+  private get bite(): number { return smooth(clamp01(this.driftT / T.driftWind)); }
+
+  /** The stick (1 = into the corner) that makes the present drift turn at this rate now. For bots. */
+  driftAim(rate: number): number { return driftStick((rate / this.par.drift - this.driftFrom * (1 - this.bite)) / Math.max(0.2, this.bite)); }
 
   private turn(angle: number): void { q1.setFromAxisAngle(this.up, angle); this.h.applyQuaternion(q1); flatten(this.h, this.up).normalize(); }
 
@@ -382,12 +387,13 @@ export class Cat {
     const max = this.maxSpeed(this.surf.type === 'rough' && this.jumpKind === 'leap' && this.airT < 0.85 /* hopping across the grass is still off-road */) * (this.gliding ? T.glideSpeed : 1);
     if (inp.brake > 0.1) sp = Math.max(0, sp - 24 * inp.brake * dt); else if (inp.throttle > 0.05 && sp < max) sp = Math.min(max, sp + (this.boostT > 0 ? 40 : T.airAccel) * dt); else if (sp > max) sp = approach(sp, max, T.airDrag * 1.6 * dt); else if (inp.throttle <= 0.05) sp = Math.max(0, sp - T.airDrag * dt);
     if (sp > 2) { vh.normalize(); this.h.copy(vh); }
-    this.turn(-this.steer * (this.gliding ? T.glideTurn : T.airTurn) * this.par.turn * dt); this.vel.copy(this.h).multiplyScalar(sp).addScaledVector(this.up, vu);
+    this.turn(-this.steer * (this.gliding ? T.glideTurn : T.airTurn) * (this.trick > 0 && !this.free ? T.trickSteer : 1) * this.par.turn * dt); this.vel.copy(this.h).multiplyScalar(sp).addScaledVector(this.up, vu);
 
     // tricks (unless a ledge is coming: then the press is a vault)
     this.lookForLedge(sp, vu, env);
     this.sinceCue = this.ledgeEta >= 0 ? 0 : this.sinceCue + dt; if (jumpEdge && !this.jumpUsed) { if (this.sinceCue < 0.12) { this.vaultArm = 0; this.jumpUsed = true; } else if (this.airT > 0.09 && this.trick === 0 && this.tricks < 3) { this.jumpUsed = false; this.startTrick(env); } }
     if (this.trick > 0) { this.trick += dt / T.trickTime; if (this.trick >= 1) { this.trick = 0; this.tricks++; this.stats.tricks++; } }
+    if ((this.trick > 0 || this.tricks > 0) && this.high < T.bigDrop && (this.highT -= dt) <= 0) { this.highT = 0.05; c.copy(this.pos).addScaledVector(this.up, 1); d.copy(this.up).negate(); this.high = Math.max(this.high, W.ray(c, d, 1 + T.bigDrop, hit) && hit.surf.type !== 'water' && hit.surf.type !== 'kill' ? hit.t - 1 : T.bigDrop); }
 
     this.pos.addScaledVector(this.vel, dt);
     if (this.railLock <= 0 && vu < 6 && this.catchRail(env)) return;
@@ -406,6 +412,8 @@ export class Cat {
     }
   }
 
+  /** Was that a flight worth a flip? Hop, flip, hop, flip along a flat road is only showing off. */
+  private get bigAir(): boolean { return (this.jumpKind !== 'leap' && this.jumpKind !== 'rail') || this.airT > T.bigAir || this.high >= T.bigDrop; }
   private payTrick(n: number, env: CatEnv): void { const lvl = clamp(n, 1, 3), [m, t] = T.boost.trick[lvl - 1]; env.emit({ t: 'trick-land', cat: this.index, ok: true }); this.boost('trick', m, t, lvl, env); this.style(0.05 + 0.035 * lvl, env); }
   private land(vu: number, env: CatEnv): void {
     const s = hit.surf; this.pos.copy(hit.p); this.mover = hit.mover;
@@ -416,10 +424,10 @@ export class Cat {
     if (sp > 2) { if (this.vel.dot(this.h) < -0.5 * sp) sp = -sp; else this.h.copy(this.vel).normalize(); } this.nrm.copy(hit.n); this.clings = s.type === 'sticky' || (s.type === 'boost' && this.stickAir > 0); if (this.clings) { this.up.copy(hit.n); this.gravUp.copy(hit.n); flatten(this.h, this.up).normalize(); } else this.gravUp.copy(this.zoneUp(env));
     const dir = this.groundDir(a).dot(this.up); if (dir < 0) sp += Math.min(9, -vu * -dir * 0.8); // landing on a downslope turns the fall into speed
     if (impact > 0.7) sp *= 0.94;
-    const mid = this.trick > (T.buffer + 0.01) / T.trickTime && this.trick < 0.86 /* a trick that has only just begun was meant as a leap: see jumpAge */, n = this.tricks + (this.trick >= 0.86 ? 1 : 0), air = this.airT; this.gliding = false; this.trick = 0; this.tricks = 0; this.wallT = 0;
+    const mid = this.trick > (T.buffer + 0.01) / T.trickTime && this.trick < 0.86 /* a trick that has only just begun was meant as a leap: see jumpAge */, n = this.tricks + (this.trick >= 0.86 ? 1 : 0), air = this.airT, big = this.bigAir; this.gliding = false; this.trick = 0; this.tricks = 0; this.wallT = 0;
     this.spd = sp; this.slip = 0; this.set('ground'); env.emit({ t: 'land', cat: this.index, impact, foot: s.foot ?? 'stone' });
-    if (mid) { this.spd *= 0.68; this.bonkT = 0.12; env.emit({ t: 'trick-land', cat: this.index, ok: false }); }
-    else if (n > 0) { if (air > 0.95 || this.clock - this.flipAt > 2.5) { this.flipAt = this.clock; this.payTrick(n + (air > 1.6 ? 1 : 0), env); } else env.emit({ t: 'trick-land', cat: this.index, ok: true }); } // ramps, bounces and drops always pay; hop, flip, hop, flip on flat road does not
+    if (mid) { this.spd *= T.flopSpeed; this.bonkT = T.flopTime; env.emit({ t: 'trick-land', cat: this.index, ok: false }); }
+    else if (n > 0) { if (big) this.payTrick(n + (air > 1.6 ? 1 : 0), env); else env.emit({ t: 'trick-land', cat: this.index, ok: true, idle: true }); } // ramps, bounces, walls, gaps and drops pay; the flat road does not
     this.surf = { type: 'road' }; this.onSurface(s, env);
   }
 
@@ -574,7 +582,7 @@ export class Cat {
       rp.copy(P[bi]); rt.copy(r.tangents[bi]); f.copy(this.vel); if (mv) { rp.applyQuaternion(mv.quat).add(mv.pos); rt.applyQuaternion(mv.quat); f.sub(env.world.velocity(r.mover!, rp, b)); }
       a.copy(this.pos).sub(rp); const vert = a.dot(this.up); flatten(a, this.up); if (vert < -0.55 || vert > 0.9 || a.length() > T.railSnap) continue;
       const along = f.dot(rt), sp = b.copy(f).addScaledVector(this.up, -f.dot(this.up)).length(); if (sp > 4 && Math.abs(along) < sp * 0.45) continue;
-      this.rail = r; this.railS = bi * r.spacing; this.railDir = along >= 0 ? 1 : -1; this.spd = Math.max(Math.abs(along), sp * 0.9); this.gliding = false; const n = this.tricks, mid = this.trick > 0.06; if (this.trick > 0) this.jumpUsed = true; /* that press was for the trick, not for hopping off */ this.trick = 0; this.tricks = 0; this.stepOff += this.pos.distanceTo(rp) * 0.2; this.set('rail'); env.emit({ t: 'rail-on', cat: this.index }); if (n > 0 && !mid) { const [m, t] = T.boost.trick[Math.min(n, 3) - 1]; this.boost('trick', m, t, Math.min(n, 3), env); } return true;
+      this.rail = r; this.railS = bi * r.spacing; this.railDir = along >= 0 ? 1 : -1; this.spd = Math.max(Math.abs(along), sp * 0.9); this.gliding = false; const n = this.bigAir || r !== this.lastRail ? this.tricks : 0 /* up and down on the same rail is flat road */, mid = this.trick > 0.06; if (this.trick > 0) this.jumpUsed = true; /* that press was for the trick, not for hopping off */ this.trick = 0; this.tricks = 0; this.stepOff += this.pos.distanceTo(rp) * 0.2; this.set('rail'); env.emit({ t: 'rail-on', cat: this.index }); if (n > 0 && !mid) { const [m, t] = T.boost.trick[Math.min(n, 3) - 1]; this.boost('trick', m, t, Math.min(n, 3), env); } return true;
     }
     return false;
   }
@@ -647,10 +655,11 @@ export class Cat {
     } else if (this.state === 'climb' || (this.state === 'mantle' && !this.mantlePerfect && this.mantleT < this.mantleDur * 0.4)) { const n = this.state === 'climb' ? this.wallN : d.copy(this.h).negate(); F.copy(this.up); U.copy(n); P.addScaledVector(this.up, 0.75).addScaledVector(n, -T.body + 0.05); rate = 20; }
     else { F.copy(this.h); U.copy(this.state === 'ground' ? this.nrm : this.up); if (this.state === 'air') { const vu = this.vel.dot(this.up); F.addScaledVector(this.up, clamp(vu / 60, -0.35, 0.4) * (this.gliding ? 0.3 : 1)).normalize(); rate = 11; } }
     // drift and steering turn the body into the corner
-    const yaw = this.state === 'ground' ? (this.drift !== 0 ? this.drift * (0.42 + 0.2 * clamp(this.steer * this.drift, -1, 1)) : this.steer * 0.16 * clamp01(this.spd / 12)) : 0; this.yawOff += (yaw - this.yawOff) * k(9);
+    const yaw = this.state === 'ground' ? (this.drift !== 0 ? this.drift * (0.42 + 0.2 * clamp(this.steer * this.drift, -1, 1) + 0.16 * (1 - this.bite) /* nose into the corner while the rest still slides on */) : this.steer * 0.16 * clamp01(this.spd / 12)) : 0; this.yawOff += (yaw - this.yawOff) * k(9);
     const roll = this.state === 'air' && this.gliding ? this.steer * 0.45 : 0; this.roll += (roll - this.roll) * k(7);
     basis(F, U, q1); if (this.yawOff) q1.multiply(q2.setFromAxisAngle(WORLD_UP, -this.yawOff)); if (this.roll) q1.multiply(q2.setFromAxisAngle(Z, this.roll));
     if (inst) this.visQ.copy(q1); else this.visQ.slerp(q1, k(rate));
+    if (this.state === 'ground' && this.drift !== 0 && this.driftT < HOP) P.addScaledVector(this.up, 0.42 * Math.sin((Math.PI * this.driftT) / HOP)); // the little hop into it
     P.addScaledVector(this.up, this.stepOff); if (inst || this.state === 'respawn') this.visPos.copy(P); else { this.visOff.multiplyScalar(1 - k(12)); if (this.wasWall !== (this.state === 'wallrun' || this.state === 'climb')) this.visOff.copy(this.visPos).sub(P).addScaledVector(this.vel, 0); this.visPos.copy(P).add(this.visOff); }
     this.wasWall = this.state === 'wallrun' || this.state === 'climb';
   }
@@ -660,7 +669,7 @@ export class Cat {
   pose(alpha: number, pos: Vector3, quat: Quaternion): void { pos.copy(this.prevPos).lerp(this.visPos, alpha); quat.copy(this.prevQ).slerp(this.visQ, alpha); }
 }
 
-const ID = new Quaternion(), Z = new Vector3(0, 0, 1), q2 = new Quaternion(); const ZERO: [number, number, number] = [0, 0, 0];
+const HOP = 0.2; const ID = new Quaternion(), Z = new Vector3(0, 0, 1), q2 = new Quaternion(); const ZERO: [number, number, number] = [0, 0, 0];
 const bx = new Vector3(), by = new Vector3(), bz = new Vector3(), l = new Vector3(), lq = new Quaternion();
 
 /** Orientation with +Z along `fwd` and +Y as close to `up` as possible. */

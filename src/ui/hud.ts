@@ -303,7 +303,7 @@ export class HudView {
     if (!mine) return;
     switch (e.t) {
       case 'mantle': if (e.perfect) this.shout('PURRFECT!', 'purr'); break;
-      case 'trick-land': this.say(e.ok ? 'trick' : 'flop'); break;
+      case 'trick-land': if (e.idle) this.say('flat', 5); else this.say(e.ok ? 'trick' : 'flop'); break;
       case 'boost': {
         const k = BOOST_CALLOUT[e.kind]; if (e.kind === 'start' && this.early()) { this.ui.save.data.seen.push('start'); this.ui.save.touch(); }
         if (k) this.say(k);
@@ -356,7 +356,7 @@ export class HudView {
     this.seen[k] = this.clockT;
     const list = CALLOUT[k], i = (this.turn[k] ?? Math.floor(Math.random() * list.length)) % list.length;
     this.turn[k] = i + 1;
-    this.text(list[i], { hit: '#ff8f8f', flop: '#c9b8f0', splash: '#8fdcff', fall: '#c9b8f0', wall: '#ffb52e', trick: '#ffd23f', kick: '#7ff0c0', rail: '#b4f06a', climb: '#ffb52e', air: '#9adcf8', slip: '#9adcf8', start: '#7ff0c0', blocked: '#f3c98b', revenge: '#ff7eb6', drift: '#ff9a2b', purrfect: '#ff7eb6' }[k], k, what);
+    this.text(list[i], { hit: '#ff8f8f', flat: '#c9b8f0', flop: '#c9b8f0', splash: '#8fdcff', fall: '#c9b8f0', wall: '#ffb52e', trick: '#ffd23f', kick: '#7ff0c0', rail: '#b4f06a', climb: '#ffb52e', air: '#9adcf8', slip: '#9adcf8', start: '#7ff0c0', blocked: '#f3c98b', revenge: '#ff7eb6', drift: '#ff9a2b', purrfect: '#ff7eb6' }[k], k, what);
   }
   /** `what`: the thing that did it, as a picture. */
   private text(s: string, color: string, kind: string, what?: ItemId): void {

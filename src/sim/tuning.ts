@@ -15,8 +15,9 @@ export const T = {
   turnFast: 1.5, turnSlow: 3.1, // steering rate at top speed / at low speed
   steerIn: 9, steerOut: 13, // how fast digital steering ramps up / back
   driftMin: 11, // speed needed
-  driftIn: 2.45, driftOut: 0.82, // turn rate pulling in / letting out
-  driftSlip: 4.2,
+  driftIn: 2.55, driftMid: 1.15, driftOut: 0.4, // turn rate at 150 cc (the other classes draw the same curve on the floor, see `drift` below) with the stick held into the corner / let go / held the other way: see driftRate below
+  driftWind: 0.65, // seconds until a drift bites. It begins with whatever the cat was turning before: thrown in on the straight it slides on toward the corner first, so a drift belongs before the corner, not into it
+  driftSlip: 4.2, driftSwing: 1.5, // sideways, outward; and how much more of that at the start
   driftTiers: [0.8, 1.85, 3.2], // charge for blue, orange, pink
 
   jump: 22, // launch speed; height = jump^2 / 2g = 4.3
@@ -26,7 +27,9 @@ export const T = {
   terminal: 60,
   airTurn: 1.15, glideTurn: 1.55, airAccel: 11, airDrag: 4,
   glideGravity: 0.27, glideFall: 8.5, glideSpeed: 0.93,
-  trickTime: 0.4,
+  trickTime: 0.5, trickSteer: 0.3, // a flip is a promise: long, and hardly any steering until it is over (the free one off a ramp steers as usual)
+  bigAir: 1.05, bigDrop: 7.5, // what a flip has to be worth to pay: this long in the air, or this high above the floor on the way (or off a ramp, a trampoline, a wall)
+  flopSpeed: 0.58, flopTime: 0.3, // landing in the middle of one
 
   wallMinSpeed: 10,
   wallReach: 0.42, scratchReach: 1.1, // how far beyond the body a wall is felt
@@ -59,7 +62,12 @@ export const T = {
   body: 0.55, chest: 0.95, // collision sphere radius, and height of its centre above the feet
 } as const;
 
-export interface CatParams { top: number; accel: number; turn: number; jump: number; wallTime: number; vaultWindow: number; weight: number }
+/** Turn rate of a drift for the stick: 1 = held into the corner, 0 = let go, -1 = held the other way. */
+export const driftRate = (stick: number): number => (stick < 0 ? T.driftMid + (T.driftMid - T.driftOut) * Math.max(-1, stick) : T.driftMid + (T.driftIn - T.driftMid) * Math.min(1, stick));
+/** And the stick for a turn rate. */
+export const driftStick = (rate: number): number => (rate < T.driftMid ? Math.max(-1, (rate - T.driftMid) / (T.driftMid - T.driftOut)) : Math.min(1, (rate - T.driftMid) / (T.driftIn - T.driftMid)));
+
+export interface CatParams { top: number; accel: number; turn: number; drift: number; jump: number; wallTime: number; vaultWindow: number; weight: number }
 
 export function catParams(s: CatStats, cc: CC): CatParams {
   const top = T.topSpeed[cc];
@@ -67,6 +75,7 @@ export function catParams(s: CatStats, cc: CC): CatParams {
     top: top * (1 + (s.speed - 3) * 0.018 + (s.weight - 3) * 0.004),
     accel: T.accel * (top / 32) * (1 + (s.accel - 3) * 0.13),
     turn: 1 + (s.handling - 3) * 0.065,
+    drift: (1 + (s.handling - 3) * 0.065) * (top / 32),
     jump: T.jump * (1 + (s.leap - 3) * 0.035),
     wallTime: T.wallTime * (1 + (s.leap - 3) * 0.12),
     vaultWindow: T.vaultWindow * (1 + (s.leap - 3) * 0.12),

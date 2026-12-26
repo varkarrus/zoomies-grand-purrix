@@ -41,10 +41,10 @@ Buttons: accelerate, brake, steer, **jump**, **drift**, item, zoomies, look back
 | Move | How | What you get |
 |---|---|---|
 | Run | hold accelerate | top speed; off-road is slow |
-| Claw-drift | hold drift + steer | tight cornering; sparks charge through 3 tiers (blue, orange, pink) and release as a mini-turbo |
+| Claw-drift | hold drift + steer, just before the corner | the cat slides on for half a second, then the claws bite: tight cornering; sparks charge through 3 tiers (blue, orange, pink) and release as a mini-turbo |
 | Leap | jump | tap for a hop, hold for full height |
 | Glide | keep holding jump while falling | spread-eagle parachute: long, floaty, a touch slower |
-| Trick | press jump in mid-air | flip; land it for a boost, land *during* it and you stumble |
+| Trick | press jump in mid-air | a flip of half a second with hardly any steering; land it for a boost, land *during* it and you stumble. Only a real flight pays: off a ramp, trampoline or wall, over a gap or from a height. On flat road it earns nothing |
 | Super leap | jump off a ramp | higher leap plus a free trick |
 | Wall-run | touch a wall at a shallow angle while airborne | keeps full speed, charges like a drift |
 | Wall-jump | jump while wall-running | kicks away from the wall, with the charge you built as a boost |

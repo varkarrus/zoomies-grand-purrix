@@ -29,7 +29,7 @@ Read `docs/DESIGN.md` first (pillars, moves, the brief of your track), then this
 | Top speed | 32 units/s (24 / 28 / 32 / 39 in 50 / 100 / 150 / 200 cc), boost x1.42 |
 | Target lap | **1100-1500 units**, 32-45 s. Race: 3 laps |
 | Road half-width `w` | 7-9 main road, 5-6 narrow, 3-4 alternatives, never under 2.5 where cats have to steer |
-| Corner radius | steering alone 21, tightest drift 13, comfortable drift 18-35. Below 12 nobody can follow at speed: use `slow` on the node, or widen |
+| Corner radius | steering alone 21, tightest drift 13, widest 80, comfortable drift 18-35. A drift takes 0.65 s to bite and is best begun 0.1-0.6 s before the corner. Below 12 nobody can follow at speed: use `slow` on the node, or widen |
 | Leap from flat | 4.3 high, 27 long (0.87 s). Tap hop: 2.3 high, 15 long. With glide 38 long |
 | Leap off an edge | 5 high: lands 27 beyond the edge (54 gliding); 10 high: 31 (72); 20 high: 38 (107). With a boost about 1.4 x further |
 | Step up without jumping | up to 1.0 (hops automatically). 1.0-2.1: hauls itself up, slow |

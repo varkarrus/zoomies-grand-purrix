@@ -82,7 +82,7 @@ export class Presenter {
           else { this.sfx('mantle', e.cat, 0.7); fx.burst('dust', e.pos, { up, dir: w.copy(c.h).negate(), color: this.dust(e.cat) }); } break;
         case 'rail-on': this.sfx('railOn', e.cat, 0.8); fx.burst('stars', at, { up, count: 0.4, scale: 0.6 }); break;
         case 'trick': this.sfx('trick', e.cat, mine ? 0.8 : 0.35, 0.95 + e.id * 0.05); fx.burst('trick', r.body, { up, scale: 0.8, vel: c.worldVel(w), follow: r.body }); break;
-        case 'trick-land': if (e.ok) { this.sfx('trickLand', e.cat, mine ? 0.8 : 0.35); fx.burst('trickland', at, { up: c.nrm, follow: r.body }); r.cheer(1); } else { this.sfx('stumble', e.cat, 0.9); fx.burst('sweat', r.visual.headWorld, { follow: r.body }); feel.shake(e.cat, 0.3); r.sulk(1.4); } break;
+        case 'trick-land': if (e.idle) this.sfx('trickLand', e.cat, mine ? 0.35 : 0.15); else if (e.ok) { this.sfx('trickLand', e.cat, mine ? 0.8 : 0.35); fx.burst('trickland', at, { up: c.nrm, follow: r.body }); r.cheer(1); } else { this.sfx('stumble', e.cat, 0.9); fx.burst('sweat', r.visual.headWorld, { follow: r.body }); feel.shake(e.cat, 0.3); r.sulk(1.4); } break;
         case 'glide': if (e.on) this.sfx('glideOn', e.cat, 0.6); break;
         case 'bounce': this.sfx('bounce', e.cat, 0.9, 0.95 + 0.1 * Math.random()); fx.burst('bounce', at, { up: c.nrm }); this.say(e.cat, 'trill', 0.35); feel.rumble(e.cat, 0.3, 0.1); break;
         case 'bonk': if (e.force > 0.12) { this.sfx('bonk', e.cat, 0.4 + 0.6 * e.force); fx.burst('bonk', r.visual.headWorld, { up, count: 0.4 + e.force * 0.6, scale: 0.7 + e.force * 0.3, follow: r.body }); feel.shake(e.cat, 0.15 + 0.35 * e.force); feel.rumble(e.cat, 0.3 + 0.4 * e.force, 0.12); r.sulk(1); if (e.force > 0.5) this.say(e.cat, 'angry', 0.6); } break;

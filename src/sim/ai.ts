@@ -26,6 +26,7 @@ export interface BotView {
 
 const a = new Vector3(), b = new Vector3(), c = new Vector3(), right = new Vector3(), UP = new Vector3(0, 1, 0), roof = makeHit();
 const STEPS = 12, LANES = [0, -0.95, -0.65, -0.32, 0, 0.32, 0.65, 0.95], soon = new Float32Array(6 * STEPS * 4), dq = new Quaternion();
+const EAGER = 0.35, REACH = 0.35; // bots: how much of a bend is worth a drift, and how many seconds before it the drift begins
 const SPECIAL = RF.AIR | RF.WALL_L | RF.WALL_R | RF.CLIMB | RF.RAIL, JUMP = RF.JUMP_TAP | RF.JUMP_HOLD | RF.JUMP_GLIDE;
 
 /** The race's context `t` seconds from now. */
@@ -69,16 +70,16 @@ export class Bot {
     const need = ((2 * Math.sin(clamp(ang, -1.5, 1.5))) / Math.max(5, dist)) * Math.max(v, 8) * 1.15; // turn rate that curves onto the target
 
     // corners: drift through the big ones, slow down for the tight ones
-    const bend = g.bend(2, 10 + v * 0.75), soon = g.bend(0, 7 + v * 0.2), canTurn = lerp(T.turnSlow, T.turnFast, smooth(clamp01(v / cat.par.top))) * turn;
+    const bend = g.bend(2, 10 + v * 0.75), soon = g.bend(0, 7 + v * REACH), canTurn = lerp(T.turnSlow, T.turnFast, smooth(clamp01(v / cat.par.top))) * turn;
     if (ground) {
       if (cat.drift !== 0) {
-        const inward = clamp((need * cat.drift) / turn, 0, 3); const k = (inward - T.driftOut) / (T.driftIn - T.driftOut); inp.steer = cat.drift * clamp(k * 2 - 1, -1, 1); inp.drift = true;
-        const over = need * cat.drift < T.driftOut * 0.55 * turn && soon * cat.drift < 0.28; if (over && (cat.driftT > 0.35 || need * cat.drift < -0.5)) inp.drift = false; const inside = tr.side * cat.drift - here.halfWidth; if (inside > -1.4) { inp.steer = -cat.drift; if (inside > 0.8) inp.drift = false; } /* do not cut across the grass */ if (g.find((q) => (q.flags & SPECIAL) !== 0, v * 0.18)) inp.drift = false;
+        inp.steer = cat.drift * cat.driftAim(clamp(need * cat.drift, 0, 3 * turn)); inp.drift = true;
+        const over = need * cat.drift < 0.45 * turn && soon * cat.drift < 0.28; if (over && (cat.driftT > 0.35 || need * cat.drift < -0.5)) inp.drift = false; const inside = tr.side * cat.drift - here.halfWidth; if (inside > -1.4) { inp.steer = -cat.drift; if (inside > 0.8) inp.drift = false; } /* do not cut across the grass */ if (g.find((q) => (q.flags & SPECIAL) !== 0, v * 0.18)) inp.drift = false;
       } else {
         inp.steer = clamp(need / canTurn, -1, 1); const worth = Math.abs(bend) > lerp(1.1, 0.5, this.skill), forced = Math.abs(need) > canTurn * 0.98; const sgn = Math.sign(Math.abs(need) > 0.35 ? need : bend);
-        if ((worth || forced) && v > T.driftMin + 3 && Math.abs(need) > T.driftOut * 0.75 * turn && soon * sgn > 0.05 && !special && here.halfWidth > 2.6 && tr.side * sgn - here.halfWidth < 0.5 && !g.find((q) => (q.flags & SPECIAL) !== 0, v * 0.35)) { inp.drift = true; inp.steer = sgn; }
+        if ((worth || forced) && v > T.driftMin + 3 && Math.abs(need) > (here.halfWidth < 5 ? 0.62 : EAGER) * turn /* no sliding about on planks */ && (here.curv * sgn < 0.008 || cat.steer * sgn > 0.7) /* already in the bend: steer first, or it slides straight on */ && soon * sgn > 0.05 && !special && here.halfWidth > 2.6 && tr.side * sgn - here.halfWidth < 0.5 && !g.find((q) => (q.flags & SPECIAL) !== 0, v * 0.35)) { inp.drift = true; inp.steer = sgn; }
       }
-      for (let d = 0; d < v * 0.95 + 4; d += 3) { const q = g.ahead(d); const cap = Math.abs(q.curv) > 1e-3 && !(q.flags & SPECIAL) ? Math.min(99, (lerp(1.75, 2.3, this.skill) * turn) / Math.abs(q.curv)) : 99, lim = Math.min(cap, q.pace < 0.99 ? cat.par.top * q.pace : 99); if (v > lim && v * v - lim * lim > 2 * 40 * Math.max(0, d - 1)) { if (v > lim + 2.5) inp.brake = clamp01((v - lim) / 8); inp.throttle = v > lim + 0.5 ? 0 : 1; } }
+      for (let d = 0; d < v * 0.95 + 4; d += 3) { const q = g.ahead(d); const cap = Math.abs(q.curv) > 1e-3 && !(q.flags & SPECIAL) ? Math.min(99, (lerp(1.7, 2.2, this.skill) * turn) / Math.abs(q.curv)) : 99, lim = Math.min(cap, q.pace < 0.99 ? cat.par.top * q.pace : 99); if (v > lim && v * v - lim * lim > 2 * 40 * Math.max(0, d - 1)) { if (v > lim + 2.5) inp.brake = clamp01((v - lim) / 8); inp.throttle = v > lim + 0.5 ? 0 : 1; } }
       if (Math.abs(ang) > 1.2 && v > 9) { inp.brake = 1; inp.throttle = 0; }
       this.timing(dt, view, v);
     } else if (air) this.airborne(view, need, aim);

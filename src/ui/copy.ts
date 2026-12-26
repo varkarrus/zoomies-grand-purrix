@@ -16,12 +16,14 @@ export const MENU: { id: string; label: string; line: string }[] = [
 export interface Tip { head: 'Cat fact' | 'Hot tip' | 'Advice' | 'Overheard' | 'Notice'; text: string }
 export const TIPS: Tip[] = [
   { head: 'Hot tip', text: 'Keep holding a drift. Blue sparks are good, orange are better, pink are none of your rivals\u2019 business.' },
+  { head: 'Hot tip', text: 'Start a drift just before the corner, not in it. The claws need a moment to find the floor.' },
   { head: 'Hot tip', text: 'Press jump right as your paws touch a ledge. A Purrfect vault costs no speed at all.' },
   { head: 'Hot tip', text: 'Start running on the 1 and you fly off the line. Start running on the 3 and you land on your nose.' },
   { head: 'Hot tip', text: 'Fence tops, wires and banisters are faster than the ground. The fence would prefer you did not know this.' },
   { head: 'Hot tip', text: 'Scratchy tan walls can be climbed for as long as you like. Somebody paid good money for that carpet.' },
   { head: 'Hot tip', text: 'Keep holding jump on the way down to glide. Legs out. Dignity optional.' },
   { head: 'Hot tip', text: 'A trick only pays off if you finish it. Landing halfway through one is called gravity.' },
+  { head: 'Hot tip', text: 'Flips pay off ramps, trampolines, walls and anything high. On a flat road you are only showing off.' },
   { head: 'Hot tip', text: 'Everything stylish fills your tail, and a full tail means Zoomies. Knocking over a mug counts as stylish.' },
   { head: 'Hot tip', text: 'Run right behind somebody for a slipstream. Personal space is for dogs.' },
   { head: 'Hot tip', text: 'A cardboard box blocks one hit. It is also a box, which is its own reward.' },
@@ -159,6 +161,7 @@ export const UNLOCK_TEXT: Record<string, { head: string; line: string; cat?: str
 export const CALLOUT = {
   purrfect: ['PURRFECT!'],
   trick: ['NICE LANDING', 'ON ALL FOURS', 'STUCK IT', 'FANCY PAWS', 'TA-DAA'],
+  flat: ['FOR WHAT?', 'UNNECESSARY', 'NOBODY ASKED', 'SHOW-OFF'],
   flop: ['OOF', 'NOT THE PLAN', 'MEANT TO DO THAT', 'GRAVITY 1, YOU 0'],
   wall: ['WALL CAT', 'WHAT FLOOR?', 'SIDEWAYS IS FINE', 'WALLPAPER LOVER'],
   kick: ['BOING', 'WALL KICK', 'PING-PONG CAT'],
