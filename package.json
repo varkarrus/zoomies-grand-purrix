@@ -1,9 +1,10 @@
 {
   "name": "zoomies-grand-purrix",
   "productName": "ZOOMIES! Grand Purrix",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "license": "MIT",
+  "repository": "https://github.com/varkarrus/zoomies-grand-purrix",
   "description": "A kart racer where the karts are cats. Drift, pounce, wall-run and scramble over the furniture.",
   "type": "module",
   "main": "desktop/main.cjs",

@@ -1,6 +1,7 @@
 // Options, key bindings, and the illustrated guide to being a cat.
 import { canFill, fill, filled } from '../core/fill.ts';
 import { ACTIONS, type Action } from '../core/save.ts';
+import { updates, VERSION, type UpdateState } from '../core/updates.ts';
 import { ITEM_LINES } from './copy.ts';
 import { el, pic } from './dom.ts';
 import { padDiagram } from './gamepad.ts';
@@ -9,6 +10,7 @@ import { INK, ITEM_IDS, ITEM_NAMES, itemIcon, sign } from './icons.ts';
 import { backdrop, button, deed, footer, glyph, heading, hint, Screen } from './kit.ts';
 import { focusable, type NavEvent } from './nav.ts';
 import { plate } from './plate.ts';
+import { catHead } from './portrait.ts';
 import { cat } from './posters.ts';
 import type { UI } from './ui.ts';
 
@@ -16,45 +18,86 @@ type Flag = 'autoAccelerate' | 'steerAssist' | 'flashes' | 'outlines' | 'showTim
 type Volume = 'master' | 'music' | 'sfx' | 'shake';
 const PAW_KNOB = sign('paw');
 
-export class Options extends Screen {
+/** How the downloaded game is doing: a word for the button, and a line about it. */
+const DOING: Record<UpdateState['status'], [string, (v: string) => string]> = {
+  newest: ['Newest', () => 'The newest there is. Press to look again.'],
+  looking: ['Looking', () => 'Looking on GitHub for a newer one\u2026'],
+  ready: ['Put it on', (v) => `Version ${v} is here. It goes on by itself at the next start, or press to have it now.`],
+  off: ['Look', () => 'Press to see whether there is a newer one.'],
+  offline: ['No answer', () => 'GitHub did not answer. Is the internet still there? Press to try again.'],
+  damaged: ['Try again', () => 'A newer one arrived in pieces and was thrown away. Press to try again.'],
+  program: ['Fetch it', (v) => `Version ${v} needs a fresh download. Press for the page. Your save stays.`],
+};
+export const waiting = (): string => { const s = updates.now; return s ? DOING[s.status][1](s.next ?? '') : ''; };
+/** Puts the new version on at once, or does what has to be done first. */
+export function renew(ui: UI): void {
+  const s = updates.now; if (!s || s.status === 'looking') return;
+  if (s.status === 'ready') { ui.save.flush(); updates.ask('now'); } else if (s.status === 'program') updates.page(); else { s.status = 'looking'; updates.ask('look'); }
+}
+
+/** A page of rows: a label, and at the end of it something to turn, to flip or to open. */
+abstract class Rows extends Screen {
+  protected rows: HTMLElement[] = [];
+  protected foot: ReturnType<typeof footer>;
+  protected follow: (() => void)[] = []; // keeps those rows true that somebody else can change, too
+  constructor(ui: UI, cls: string) { super(ui, cls); this.foot = footer(ui, '', hint(ui, 'ok', 'Change'), hint(ui, 'back', 'Done')); }
+
+  protected group(name: string, seed: number, ...rows: HTMLElement[]): HTMLElement { return plate(el('div.group.a', { style: `--i:${seed % 7}` }, el('h3', null, name), ...rows), { seed, cut: 0.4, r: 1.1, ink: 0.34 }); }
+
+  protected row(label: string, line: string | (() => string), val: HTMLElement, ok: () => void, nudge?: (d: -1 | 1, repeat: boolean) => void): HTMLElement {
+    const say = (): void => this.foot.say(typeof line === 'string' ? line : line());
+    const r = focusable(plate(el('div.opt', null, el('span', null, label), val), { seed: 410 + this.rows.length, cut: 0.18, r: 0.8, ink: 0.24, drop: [0.16, 0.26] }),
+      { ok: () => { ok(); say(); }, nudge: nudge && ((d, rep) => { nudge(d, rep); say(); }), focus: () => { this.moved(); say(); }, sound: null });
+    this.rows.push(r);
+    return r;
+  }
+
+  /** The focus has gone to another row. */
+  protected moved(): void {}
+
+  /** A switch for something that is not in our own settings: it shows how things are. */
+  protected lever(label: string, line: string, is: () => boolean, set: (on: boolean) => void): HTMLElement {
+    const t = plate(el('div.toggle', null, el('div.pawk', { html: PAW_KNOB })), { seed: 7, cut: 0.1, r: 1.3, ink: 0.24, drop: null }), flip = (): void => { this.ui.host.sfx('uiToggle'); set(!is()); }, draw = (): void => { t.classList.toggle('on', is()); };
+    this.follow.push(draw); draw();
+    return this.row(label, line, el('div.val', null, t), flip, (d, rep) => { if (!rep && is() !== d > 0) flip(); });
+  }
+
+  protected link(label: string, line: string, run: (row: HTMLElement) => void): HTMLElement {
+    const r: HTMLElement = this.row(label, line, el('div.val', null, pic(sign('right'))), () => { this.ui.host.sfx('uiSelect'); run(r); });
+    return r;
+  }
+
+  first(): HTMLElement { return this.rows[0]; }
+  update(): void { for (const f of this.follow) f(); }
+}
+
+export class Options extends Rows {
   private inRace: boolean;
-  private rows: HTMLElement[] = [];
-  private foot: ReturnType<typeof footer>;
   private asked: HTMLElement | null = null; // the row waiting for a second "yes"
-  private follow: (() => void) | null = null; // keeps the switch for the whole screen true, whoever changed it
 
   constructor(ui: UI, inRace = false) {
     super(ui, 'options');
     this.inRace = inRace;
-    this.foot = footer(ui, '', hint(ui, 'ok', 'Change'), hint(ui, 'back', 'Done'));
-    const s = ui.save.settings;
-    const group = (name: string, seed: number, ...rows: HTMLElement[]): HTMLElement => plate(el('div.group.a', { style: `--i:${seed % 7}` }, el('h3', null, name), ...rows), { seed, cut: 0.4, r: 1.1, ink: 0.34 });
+    const s = ui.save.settings, group = this.group.bind(this);
     const quality = ['auto', 'low', 'medium', 'high', 'ultra'] as const;
     this.el.append(backdrop('#ffb52e', '#ffa51c', '#ff9310'), el('div', { style: 'position:absolute;left:3rem;top:2rem' }, heading('Options')),
       el('div.cols', { 'data-order': '' },
         el('div', { style: 'display:flex;flex-direction:column;gap:1.6rem' },
           group('Noise', 400, this.slider('Everything', 'master', 'All of it. Including the purring.'), this.slider('Music', 'music', 'Cat burglar jazz, mostly.'), this.slider('Paws and claws', 'sfx', 'Footsteps, meows, falling crockery.')),
           group('Running', 401, this.toggle('Runs by itself', 'autoAccelerate', 'You steer, the cat runs. The cat was going to run anyway.'), this.toggle('Steering help', 'steerAssist', 'A gentle nudge away from the edge. Pride not included.'),
+            this.toggle('Race timer', 'showTimer', 'Some cats prefer not to know.'),
             this.link('Keys and buttons', 'Who does what. Everything can be moved.', () => ui.push(new Controls(ui))), this.link('How to play', 'Everything a cat can do, with pictures.', () => ui.push(new HowTo(ui))))),
         el('div', { style: 'display:flex;flex-direction:column;gap:1.6rem' },
           group('Picture', 402, ...(canFill() ? [this.whole()] : []),
             this.choice('Quality', () => ({ auto: 'Auto', low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' })[s.quality], (d) => { s.quality = quality[(quality.indexOf(s.quality) + d + 5) % 5]; }, () => ({ auto: 'The game keeps an eye on your computer and adjusts.', low: 'For computers that would rather be napping.', medium: 'Sensible. Very unlike a cat.', high: 'Every whisker.', ultra: 'Every whisker, twice. Your computer may purr.' })[s.quality]),
             this.slider('Camera shake', 'shake', 'How much the world wobbles when you land.'), this.toggle('Screen flashes', 'flashes', 'Turn off if bright flashes bother you.'), this.toggle('Bright outlines', 'outlines', 'Strong coloured outlines round the racers: easier to tell apart in any light.'),
-            this.toggle('Race timer', 'showTimer', 'Some cats prefer not to know.'),
             this.choice('Two players sit', () => (s.split === 'columns' ? 'Side by side' : 'Stacked'), () => { s.split = s.split === 'columns' ? 'rows' : 'columns'; }, () => 'How two players share the screen. Sofas are beyond our control.')),
-          inRace ? el('span') : group('Paperwork', 403, this.link('Forget everything', 'Erases trophies, records, sardines, unlocked cats. Settings, photographs and adopted cats stay.', (row) => this.erase(row)), ui.save.persistent ? el('span') : el('div.note', null, 'This browser does not let us save. Everything is forgotten when you close the page, as cats prefer.')))),
+          inRace ? el('span') : group('Paperwork', 403, ...(updates.now ? [this.link(`Version ${updates.now.version}`, 'Whether there is a newer one, and what is new in it.', () => ui.push(new Version(ui)))] : []), this.link('Forget everything', 'Erases trophies, records, sardines, unlocked cats. Settings, photographs and adopted cats stay.', (row) => this.erase(row)), ui.save.persistent ? el('span') : el('div.note', null, 'This browser does not let us save. Everything is forgotten when you close the page, as cats prefer.')))),
+      updates.now || !VERSION ? el('span') : el('div.version', null, `Version ${VERSION}`),
       this.foot.root);
   }
 
   private changed(): void { this.ui.save.touch(); this.ui.host.applySettings(); }
-
-  private row(label: string, line: string | (() => string), val: HTMLElement, ok: () => void, nudge?: (d: -1 | 1, repeat: boolean) => void): HTMLElement {
-    const say = (): void => this.foot.say(typeof line === 'string' ? line : line());
-    const r = focusable(plate(el('div.opt', null, el('span', null, label), val), { seed: 410 + this.rows.length, cut: 0.18, r: 0.8, ink: 0.24, drop: [0.16, 0.26] }),
-      { ok: () => { ok(); say(); }, nudge: nudge && ((d, rep) => { nudge(d, rep); say(); }), focus: () => { this.unask(); say(); }, sound: null });
-    this.rows.push(r);
-    return r;
-  }
 
   private slider(label: string, key: Volume, line: string): HTMLElement {
     const s = this.ui.save.settings, fill = el('div.fill'), knob = el('div.knob', { html: itemIcon('yarn') }), box = el('div.slider', null, el('div.rail'), fill, knob);
@@ -83,22 +126,13 @@ export class Options extends Screen {
 
   /** The window needs a moment to grow, and F11 may have been there first: the switch shows how things are. */
   private whole(): HTMLElement {
-    const t = plate(el('div.toggle', null, el('div.pawk', { html: PAW_KNOB })), { seed: 7, cut: 0.1, r: 1.3, ink: 0.24, drop: null });
-    const flip = (): void => { this.ui.host.sfx('uiToggle'); void fill(!filled()).then((ok) => { if (!ok) this.foot.say('The browser would rather be asked with a key or a click.'); }); };
-    this.follow = () => { t.classList.toggle('on', filled()); }; this.follow();
-    return this.row('Whole screen', 'All of it, right up to the edges. Cats like edges.', el('div.val', null, t), flip, (d, rep) => { if (!rep && filled() !== d > 0) flip(); });
+    return this.lever('Whole screen', 'All of it, right up to the edges. Cats like edges.', filled, (on) => void fill(on).then((ok) => { if (!ok) this.foot.say('The browser would rather be asked with a key or a click.'); }));
   }
 
-  update(): void { this.follow?.(); }
 
   private choice(label: string, value: () => string, step: (d: number) => void, line: () => string): HTMLElement {
     const v = el('span.d', null, value()), go = (d: number): void => { step(d); v.replaceChildren(el('span.flip', null, value())); this.changed(); this.ui.host.sfx('uiToggle'); };
     return this.row(label, line, el('div.val', null, pic(sign('left')), v, pic(sign('right'))), () => go(1), (d) => go(d));
-  }
-
-  private link(label: string, line: string, run: (row: HTMLElement) => void): HTMLElement {
-    const r: HTMLElement = this.row(label, line, el('div.val', null, pic(sign('right'))), () => { this.ui.host.sfx('uiSelect'); run(r); });
-    return r;
   }
 
   private erase(row: HTMLElement): void {
@@ -108,10 +142,25 @@ export class Options extends Screen {
     this.ui.save.eraseProgress();
     this.ui.toast('Forgotten. What trophies?', 'tick');
   }
+  protected moved(): void { this.unask(); }
   private unask(): void { if (this.asked) this.asked.textContent = 'Forget everything'; this.asked = null; }
 
-  first(): HTMLElement { return this.rows[0]; }
   shown(): void { if (!this.inRace) { this.ui.host.backdrop({ kind: 'none' }); this.ui.host.music('menu'); } }
+}
+
+// -------------------------------------------------------------------------------------------- the version
+
+/** The downloaded game looks after itself: whether there is a newer one, and whether it should ask. */
+class Version extends Rows {
+  constructor(ui: UI) {
+    super(ui, 'about'); const word = el('span.d'); let shown = '';
+    const ask = this.row('Newer version', waiting, el('div.val', null, word), () => { ui.host.sfx('uiSelect'); renew(ui); }), draw = (): void => {
+      const s = updates.now!, now = `${s.status} ${s.next}`; if (now === shown) return; shown = now; word.textContent = DOING[s.status][0]; if (ui.nav.focused === ask) this.foot.say(waiting());
+    }; this.follow.push(draw); draw();
+    this.el.append(backdrop('#ffb52e', '#ffa51c', '#ff9310'), el('div', { style: 'position:absolute;left:3rem;top:2rem' }, heading('Paperwork')), el('div.one', { 'data-order': '' }, el('div.sits', { html: catHead('biscuit', { bust: true, cut: true }) }),
+      this.group(`Version ${updates.now!.version}`, 404, ask, this.lever('Keeps itself up to date', 'Looks for a newer version on GitHub at every start. Your save stays where it is.', () => updates.now!.auto, (on) => { updates.now!.auto = on; updates.ask('auto', on); }),
+        this.link('What is new', 'Opens the page of this version on GitHub, in your browser.', () => updates.page(updates.now!.version)))), this.foot.root);
+  }
 }
 
 // -------------------------------------------------------------------------------------------- keys and buttons

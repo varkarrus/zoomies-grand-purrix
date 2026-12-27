@@ -98,4 +98,4 @@ jobs:
         if: steps.version.outputs.new
         env:
           NEW: ${{ steps.version.outputs.new }}
-        run: gh release create "$NEW" --target "$GITHUB_SHA" --title "ZOOMIES! Grand Purrix ${NEW#v}" --notes-file .github/release.md release/ZOOMIES-Grand-Purrix-Windows.zip dist/zoomies.html
+        run: gh release create "$NEW" --target "$GITHUB_SHA" --title "ZOOMIES! Grand Purrix ${NEW#v}" --notes-file .github/release.md release/ZOOMIES-Grand-Purrix-Windows.zip dist/zoomies.html dist/update.json

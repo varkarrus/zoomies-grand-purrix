@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
+
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
 
 /** `vite build --mode single`: everything in one HTML file that also works when it is simply double-clicked. */
 function oneFile(): Plugin {
@@ -26,6 +29,7 @@ function oneFile(): Plugin {
 // concurrently and must never be reloaded underneath by an unrelated file edit.
 export default defineConfig(({ mode }) => ({
   base: './',
+  define: { __VERSION__: JSON.stringify(version) },
   plugins: mode === 'single' ? [oneFile()] : [],
   resolve: { dedupe: ['three'] },
   server: {

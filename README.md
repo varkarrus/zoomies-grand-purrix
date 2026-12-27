@@ -26,10 +26,12 @@ climb the curtains, trot along the washing line, glide off the roof spread-eagle
 | Where | How |
 |---|---|
 | Any browser | [Play it here][play], nothing to install. Chrome and Edge start faster than Firefox |
-| Windows 10 or 11 | [Download the zip][windows] (160 MB), extract all of it, start `ZOOMIES.exe`. Smoothest, starts quickest, works offline. Windows may warn you about an unknown publisher, because this is a homemade game without a paid signature: "More info", then "Run anyway" |
+| Windows 10 or 11 | [Download the zip][windows] (160 MB), extract all of it, start `ZOOMIES.exe`. Smoothest, starts quickest, works offline, and keeps itself up to date. Windows may warn you about an unknown publisher, because this is a homemade game without a paid signature: "More info", then "Run anyway" |
 | Anything else, offline | [Download `zoomies.html`][onefile] (6 MB) and open it in a browser: the whole game is that one file |
 
 Everything is saved on your computer (in the browser, or with the desktop app). F11 is full screen.
+
+The desktop app asks GitHub for a newer version when it starts, and puts it on the next time (or at once, if you like). It never installs anything, and there is a switch for it under Options. Version 1.1.0 and older cannot do this yet: download the zip once more.
 
 | | Keyboard | Second player, same keyboard | Gamepad |
 |---|---|---|---|
@@ -74,12 +76,12 @@ node tools/build.mjs --desktop --zip      and, on Windows, the zip to give away
 
 The trailer is filmed in the game by the game: `node tools/film.mjs tools/trailer.mjs dist/trailer.mp4` shoots it again (it needs ffmpeg and about half an hour).
 
-Every push to `main` puts the current game online (`.github/workflows/publish.yml`). A new version number in `package.json` also makes a new release with the downloads.
+Every push to `main` puts the current game online (`.github/workflows/publish.yml`). A new version number in `package.json` also makes a new release with the downloads, and every downloaded game fetches it from there by itself.
 
 ## Make it yours
 
 The game is open source under the [MIT licence](LICENSE), and forks are welcome: add a track, a cat, or a worse idea than ours. `docs/TRACK_GUIDE.md` is a good place to start.
-To put your own version online, allow workflows in your fork's **Actions** tab, choose **GitHub Actions** as the source under **Settings > Pages**, and push something.
+To put your own version online, allow workflows in your fork's **Actions** tab, choose **GitHub Actions** as the source under **Settings > Pages**, and push something. A desktop app that your fork has built looks for newer versions in your fork; for one that you build at home, change `repository` in `package.json`.
 
 three.js (MIT) and the two typefaces (SIL Open Font License) belong to other people and keep their own licences.
 

@@ -1,6 +1,7 @@
 // The whole evening: title, menus, loading, races, cups, podium. Owns the frame loop and answers everything the menus ask for.
-import { songIds } from '../audio/songs/index.ts';
+import { loadSong, songIds } from '../audio/songs/index.ts';
 import { festive } from '../core/calendar.ts';
+import { lostOnTheWay } from '../core/fetched.ts';
 import type { SfxName } from '../audio/sfx.ts';
 import { ENDLESS, MUSICAL } from '../sim/boxes.ts';
 import { spareCoats } from '../cats/adopted.ts';
@@ -169,7 +170,10 @@ export class Game implements UiHost, Parts {
   async boot(on: (x: number) => void = () => undefined): Promise<void> { on(0.05); await this.ui.ready; await this.reel((x) => on(0.05 + x * 0.2)); this.film();
     // the film and the cat select show any of the sixteen, and every coat is a shader of its own: this is where the loading screen meets them all
     const all = [...ROSTER, ...guests(), ...spareCoats(ROSTER)].map((c) => { const v = new CatVisual(c, { lod: 1 }); v.root.visible = false; this.gfx.scene.add(v.root); return v; }); this.stage ??= this.newStage();
-    all[0].prewarm(); /* cone, box and vacuum look the same on everybody */ on(0.3); await breathe(); await this.compile((x) => on(0.3 + x * 0.7)); for (const v of all) v.dispose(); this.ui.show('title'); this.idle(); }
+    all[0].prewarm(); /* cone, box and vacuum look the same on everybody */ on(0.3); await breathe(); await this.compile((x) => on(0.3 + x * 0.7)); for (const v of all) v.dispose(); this.ui.show('title'); this.idle(); void this.stockUp(); }
+
+  /** Has every track and every song sent over while somebody is still looking at the title. After that a cup does not mind when the connection goes for a walk. */
+  private async stockUp(): Promise<void> { for (const t of TRACKS) await fetchTrack(t.id).catch(() => undefined); for (const id of songIds()) await loadSong(id).catch(() => undefined); }
 
   /** Fetches the track behind the title. If that one will not open, there are others. */
   private async reel(on?: (x: number) => void): Promise<void> {
@@ -187,6 +191,7 @@ export class Game implements UiHost, Parts {
 
   async load(id: string, mirror: boolean, progress: (x: number) => void = () => undefined): Promise<void> {
     if (this.loaded?.id === id && this.loaded.mirror === mirror) { progress(1); return; }
+    await fetchTrack(id); // before anything is taken down: if this does not arrive, everything is still standing
     this.session?.dispose(); this.session = null; this.loaded?.view.dispose(); this.loaded = null; progress(0.08); await breathe();
     const track = await buildTrack(id, mirror); progress(0.5); await breathe();
     this.gfx.setStyle(track.style); this.fx.setStyle(track.style); const view = new TrackView(this.gfx, track, { banner: LINE_ONLY.has(id) ? 'line' : !OWN_GATE.has(id) }); this.loaded = { id, mirror, track, view, lights: this.gfx.lights }; progress(0.9); await breathe();
@@ -213,7 +218,12 @@ export class Game implements UiHost, Parts {
         const t0 = performance.now(); await this.load(info.id, req.mirror, (x) => this.ui.progress(x * 0.5)); this.begin(false); this.ui.progress(0.6); await breathe(); await this.compile((x) => this.ui.progress(0.6 + x * 0.34)); this.ui.progress(0.95); await Promise.race([song, wait(1500)]); this.ui.progress(1); await wait(1500 - (performance.now() - t0));
       }
       await this.ui.transition(async () => { this.audio.music.stop(0.2); this.audio.music.muffle(0); if (quick) this.begin(true); this.ui.show('none'); this.show('race'); await breathe(); }, { color });
-    } catch (e) { console.error(e); this.busy = false; await this.home(); this.ui.toast(`${info.name} would not open. The cats are looking into it.`, 'alert'); /* said behind the curtain, nobody would read it */ }
+    } catch (e) {
+      console.error(e); this.busy = false; const C = this.cup, lost = lostOnTheWay(e), safe = lost && !!C && C.race > 0 && this.session?.phase === 'after';
+      // in the middle of a cup the last race is still there: back to the standings, from where one can try again
+      if (safe) { C.race--; C.seen = 'results'; await this.ui.transition(() => { this.show('race'); this.next(); }, { color }); } else await this.home();
+      this.ui.toast(!lost ? `${info.name} would not open. The cats are looking into it.` : `${info.name} got lost on the way here. Is the internet still there?${safe ? ' The cup is safe: try again.' : ''}`, 'alert'); // not behind the curtain, nobody would read it
+    }
     this.busy = false;
   }
 
@@ -257,9 +267,11 @@ export class Game implements UiHost, Parts {
 
   pause(on: boolean): void {
     const s = this.session; if (!s || this.scene !== 'race' || this.busy || s.paused === on || (on && (s.phase === 'after' || s.race.playersDone || s.outing?.over /* the results are on their way, do not lose them */))) return; s.paused = on; this.input.racing = !on; this.audio.music.muffle(on ? 0.75 : 0); if (!on) this.save.touch();
-    if (on) this.ui.show('pause', { mode: s.o.cfg.mode, cat: s.o.players[0]?.cat, canRestart: s.o.cfg.mode !== 'gp', slip: s.outing ? { track: s.o.cfg.trackId, now: s.outing.watch } : undefined }); else this.ui.show('none');
+    if (on) this.ui.show('pause', { mode: s.o.cfg.mode, cat: s.o.players[0]?.cat, canRestart: s.o.cfg.mode !== 'gp', canCarry: s.race.time > 0, slip: s.outing ? { track: s.o.cfg.trackId, now: s.outing.watch } : undefined }); else this.ui.show('none');
   }
 
+  /** From the pause menu: somebody is behind a pillow and wants to be put back on the road. */
+  carry(who: number): void { const s = this.session, i = s?.o.cfg.players[Math.max(0, who)]; if (s && i !== undefined && s.race.time > 0 && !s.race.finished[i] && !s.race.cats[i].retired) s.race.rescue(i); }
   restart(): void { if (this.busy || !this.req) return; void this.celebrate().then(() => this.go(true)); }
   quit(): void { if (this.busy) return; const last = this.bow; this.bow = null; void this.celebrate().then(() => (last ? this.ending(last.cats, last.cup, last.place) : undefined)).then(() => this.home()); }
   private async celebrate(): Promise<void> { const list = this.news.splice(0); if (list.length) await this.ui.unlocks(list); }

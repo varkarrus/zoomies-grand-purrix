@@ -40,7 +40,7 @@ import { neighbours } from './garden_neighbours.ts';
 import { castleTrim, kennelTrim, plotters, shedTrim } from './garden_sheds.ts';
 import { boat, kite, notice } from './garden_things.ts';
 import { BLUE, RED, STYLE, SUNNY, TERRA, flat, gloss, paints } from './garden_looks.ts';
-import { BEANS, EDGE, FENCES, GLASS, GROUND, HEDGE_Z, HOLE, KENNEL, LEDGE, LENGTH, OAK, POOL, RAMP, SAND, START, STEPS, at, ground, heightAt, off, way, widthAt } from './garden_plan.ts';
+import { BEANS, EDGE, FENCES, GLASS, GROUND, HEDGE_Z, HOLE, KENNEL, LEDGE, LENGTH, OAK, POOL, RAMP, SAND, START, STEPS, at, ground, heightAt, inside, off, way, widthAt } from './garden_plan.ts';
 
 const RAD = Math.PI / 180;
 /** Things beside or across the road: local origin on its centre line, +z = driving direction. */
@@ -53,6 +53,9 @@ const boost = (k: TrackKit, P: { p: V3 }[], w = 2.5): void => { k.road(P.map(({ 
 
 function lawns(k: TrackKit): void {
   const G = GROUND; for (const [z0, z1, mat] of [[G.z0, HEDGE_Z, 'lawn'], [HEDGE_Z, G.z1, 'plot']] as const) { k.terrain(G.x0, z0, G.x1, z1, 4, ground, { mat, only: 'collision' }); k.add(turf(G.x0, z0, G.x1, z1), { mat, world: true, solid: false }); }
+  // the neighbours' side is only there to be looked at: whoever does get over the fence is fetched as soon as he sets a paw on it
+  const s = shape(), R = 8; for (let x = G.x0; x < G.x1; x += R) for (let z = G.z0; z < G.z1; z += R) if (![-2, R + 2].some((a) => [-2, R + 2].some((b) => inside(x + a, z + b)))) { const [a, b, c, d] = [[0, 0], [R, 0], [R, R], [0, R]].map(([i, j]) => vert(s, x + i, ground(x + i, z + j) + 0.6, z + j, 0, 1, 0, 0, 0)); s.i.push(a, d, c, a, c, b); }
+  k.add(s, { mat: '', world: true, only: 'collision', surf: 'kill' });
 }
 /** The same ground to look at: where a whole square of it is flat, two triangles do. */
 function turf(x0: number, z0: number, x1: number, z1: number): Shape {
@@ -166,7 +169,14 @@ function kitchenGarden(k: TrackKit): void {
   for (let s = BEANS[0]; s <= 692; s += 5) here(k, s, () => { for (const d of [-1, 1]) k.tube([[-9.8 * d, 0, 0], [-1 * d, 13.5, 0], [1.4 * d, 16, 0]], 0.35, { mat: 'wood', straight: true, solid: false, sides: 5, step: 3.27 }); });
   kitchenGardenPlants(k); for (let s = BEANS[0]; s <= 692; s += 5) beans(k, s); scarecrow(k);
   // compost heap and wheelbarrow: both end where a fence rail begins
-  k.road(HEAP, { mat: 'soilTop', thick: 9, side: 'soil' }); boost(k, HEAP.slice(2, 5)); k.road(PLANK, { mat: 'wood', thick: 0.5 }); boost(k, PLANK.slice(2, 5), 2); N.wheelbarrow(k, [54.4, 3.7, 247.4], { rot: 96, scale: 0.68, load: 'pumpkins' }); // tulips would grow through the plank
+  k.road(HEAP, { mat: 'soilTop', thick: 9, side: 'soil' }); boost(k, HEAP.slice(2, 5)); // it fills the corner right up to the fence: nobody gets lost behind it
+  k.add(sweep(curve(HEAP, { step: 1.5 }), (f) => { const T = FENCES.south, n = T.length, far = Math.min(...[n - 2, n - 3, n - 4].map((i) => { const [a, , b] = T[i], [c, , d] = T[i + 1], ex = c - a, ez = d - b, det = f.right.x * ez - f.right.z * ex; return ((a - f.pos.x) * ez - (b - f.pos.z) * ex) / det; }).filter((v) => v > 0)), u = Math.min(1, (f.pos.x + 139) / 14), up = Math.min(1.5 * u, 12.1 - f.pos.y), w = far - f.w; return [[f.w - 0.15, -0.04], [f.w + w * 0.15, up * 0.5], [f.w + w * 0.55, up * 0.8], [far + 0.3, up]]; }), { mat: 'soil' });
+  notice(k, { at: [-136.4, 9.15, 255.3], rot: 180, w: 7.4, tilt: 2, lines: [['COMPOST', 1.2], ['(it was lunch)', 0.9]] });
+  k.deco(() => { // what is left of lunch
+    k.group({ at: [-132.5, 7.2, 249.6], rot: [8, 30, 62] }, () => { k.lathe([[0.95, 0], [1.05, 0.5], [0.42, 1.2], [0.42, 2], [1, 2.6], [0.8, 3.1]], { ...flat('#fff3d2'), sides: 9 }); k.lathe([[0.98, -0.05], [1.09, 0.5]], { ...flat(RED), sides: 9 }); k.lathe([[1.03, 2.6], [0.84, 3.15]], { ...flat(RED), sides: 9 }); k.cyl(0.09, 1.1, { ...flat('#7a5a3c', [0, 3, 0], { rot: [0, 0, 18] }), sides: 5 }); });
+    k.group({ at: [-121, 11, 251.8], rot: [0, 200, 0] }, () => { for (const a of [20, 130, 250]) k.tube([[0, 0.9, 0], [Math.cos(a * RAD) * 1.2, 0.62, Math.sin(a * RAD) * 1.2], [Math.cos(a * RAD) * 2.3, 0.1, Math.sin(a * RAD) * 2.3]], 0.42, { ...flat(SUNNY), sides: 6 }); k.cyl(0.24, 0.8, { ...flat('#7a5a3c', [0, 0.8, 0], { rot: [0, 0, 12] }), sides: 6 }); });
+    k.group({ at: [-136, 5.7, 247.4], rot: [62, 60, 0] }, () => { k.box(3.4, 0.24, 0.3, flat('#fff8e8')); for (const x of [-1, -0.35, 0.3, 0.95]) k.box(0.18, 1.5 - Math.abs(x) * 0.4, 0.22, flat('#fff8e8', [x, -0.7 + Math.abs(x) * 0.2, 0])); k.cone(0.75, 1, { ...flat('#fff8e8', [1.7, 0.12, 0], { rot: [0, 0, -90] }), sides: 4 }); k.cone(0.7, 0.9, { ...flat('#fff8e8', [-2.4, 0.12, 0], { rot: [0, 0, -90] }), sides: 4 }); });
+  }); k.road(PLANK, { mat: 'wood', thick: 0.5 }); boost(k, PLANK.slice(2, 5), 2); N.wheelbarrow(k, [54.4, 3.7, 247.4], { rot: 96, scale: 0.68, load: 'pumpkins' }); // tulips would grow through the plank
 }
 
 // -------------------------------------------------------------------------------------------------- oak, shed, kennel
@@ -233,8 +243,9 @@ function fences(k: TrackKit): void {
     const straight = name === 'south', P = top.map((p) => ({ p }));
     k.sweep(P, [[-0.35, -0.3], [0.35, -0.3], [0.35, -14], [-0.35, -14], [-0.35, -0.3]], { mat: 'fence', straight, step: 3, smooth: false }); k.sweep(P, [[-0.75, -0.45], [-0.75, 0], [0.75, 0], [0.75, -0.45], [-0.75, -0.45]], { mat: 'cap', straight, step: 3, smooth: false });
     k.rail(top.map(([x, y, z]): V3 => [x, y + 0.05, z]), { straight }); const C = curve(P, { straight, step: 1 }); if (!straight) k.sweep(P, [[1.15, 28], [1.15, -0.6]], { mat: 'cap', only: 'collision', surf: 'slick', step: 3 }); // nobody falls off on the neighbours' side
-    for (let i = 0, n = Math.round(C.length / 15); i <= n; i++) { const f = C[Math.round(((C.length - 1) * i) / n)], x = f.pos.x + f.right.x * 1.7, z = f.pos.z + f.right.z * 1.7; k.box(1.5, 13, 1.5, { mat: 'post', at: [x, f.pos.y - 11.6, z], rot: Math.atan2(f.tan.x, f.tan.z) / RAD, solid: false }); finial(k, [x, f.pos.y + 1.4, z], Math.atan2(-f.right.x, -f.right.z) / RAD); if (WATCHERS[name]?.includes(i)) k.spectator([x, f.pos.y + 2.8, z], Math.atan2(-f.right.x, -f.right.z) / RAD, { pose: i % 3 ? 'sit' : 'wave' }); }
+    for (let i = 0, n = Math.round(C.length / 15); i <= n - (straight ? 1 : 0); i++) { const f = C[Math.round(((C.length - 1) * i) / n)], x = f.pos.x + f.right.x * 1.7, z = f.pos.z + f.right.z * 1.7; k.box(1.5, 13, 1.5, { mat: 'post', at: [x, f.pos.y - 11.6, z], rot: Math.atan2(f.tan.x, f.tan.z) / RAD, solid: false }); finial(k, [x, f.pos.y + 1.4, z], Math.atan2(-f.right.x, -f.right.z) / RAD); if (WATCHERS[name]?.includes(i)) k.spectator([x, f.pos.y + 2.8, z], Math.atan2(-f.right.x, -f.right.z) / RAD, { pose: i % 3 ? 'sit' : 'wave' }); }
   }
+  const S = FENCES.south; S.slice(1).forEach((b, i) => { const a = S[i], l = Math.hypot(b[0] - a[0], b[2] - a[2]), more = i < S.length - 2 ? 1.4 : 0, x = (b[0] - a[0]) / l, z = (b[2] - a[2]) / l, m = (more - 1.4) / 2; k.blocker(0.5, 50, l + 1.4 + more, { at: [(a[0] + b[0]) / 2 + x * m - z * 1.4, -2, (a[2] + b[2]) / 2 + z * m + x * 1.4], rot: Math.atan2(x, z) / RAD }); });
   for (const [a, b] of [[[-61, 251.6], [-44, 251.6]], [[11, 252.4], [62, 252.4]], [[168.6, 113], [168.6, 96]]]) k.blocker(0.5, 50, Math.hypot(b[0] - a[0], b[1] - a[1]), { at: [(a[0] + b[0]) / 2, -2, (a[1] + b[1]) / 2], rot: Math.atan2(b[0] - a[0], b[1] - a[1]) / RAD }); // nor through a gate
 }
 

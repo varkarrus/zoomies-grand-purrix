@@ -31,6 +31,12 @@ New here? Start with Kitten School: one short lap, one move at a time.
 If you only remember one thing: press jump AGAIN just as your paws touch a ledge.
 
 
+NEW VERSIONS
+
+The game looks for a newer version on GitHub when it starts and puts it on the next time you open it. Your save stays.
+There is a switch for that under Options, Version. Without internet it simply plays what it has.
+
+
 REMOVING IT
 
-Delete this folder. Your save is in %APPDATA%\ZOOMIES, photos you take are in Pictures\Zoomies.
+Delete this folder. Your save (and newer versions of the game) are in %APPDATA%\ZOOMIES, photos you take are in Pictures\Zoomies.

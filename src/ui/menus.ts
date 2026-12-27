@@ -4,6 +4,7 @@ import type { SfxName } from '../audio/sfx.ts';
 import { patchOf } from '../cats/adopted.ts';
 import { catById } from '../cats/roster.ts';
 import type { CC, CatLook, RaceMode, TrackInfo } from '../core/types.ts';
+import { updates } from '../core/updates.ts';
 import { MENU, PAUSED, raceOf, TIPS, type Tip } from './copy.ts';
 import { el, pic, replay, thousands } from './dom.ts';
 import { cupEmblem, CUP_LOOK, INK, itemIcon, sign, trophy } from './icons.ts';
@@ -17,7 +18,7 @@ import { cat, poster } from './posters.ts';
 import type { UI } from './ui.ts';
 import { CatSelect, PLAYER_COLORS } from './catselect.ts';
 import { Scrapbook } from './scrapbook.ts';
-import { HowTo, Options } from './options.ts';
+import { HowTo, Options, renew, waiting } from './options.ts';
 import { Slip, slipIcon, type SlipState } from './slip.ts';
 
 /** For telephones held upright. Said twice, before anybody starts a race. */
@@ -112,6 +113,7 @@ export class MainMenu extends Screen {
   private arm = el('div.arm');
   private tally = el('span.d.num');
   private newHere = el('div.mm-new', null, tape('New here?', 26));
+  private fresh: HTMLElement; private freshWord = el('span.d'); private freshLine = el('small'); // a newer version of the downloaded game is waiting
   private foot: ReturnType<typeof footer>;
 
   constructor(ui: UI) {
@@ -129,8 +131,9 @@ export class MainMenu extends Screen {
     this.items.get('school')?.append(this.newHere);
     this.foot = footer(ui, '', hint(ui, 'ok', 'Choose'), hint(ui, 'back', 'Title'));
     this.paw = el('div.mm-paw', null, this.arm);
+    this.fresh = button('mm-fresh.ar', { ok: () => renew(ui), focus: () => this.foot.say(waiting()) }, { seed: 43, cut: 0.3 }, pic(sign('starInk')), this.freshLine, this.freshWord);
     this.el.append(el('div.shade'), this.gaze.logo.root, el('nav.mm-list', { 'data-wrap': 'y' }, ...rows, el('div.mm-row', { 'data-wrap': 'both' }, ...small)), this.paw,
-      plate(el('div.mm-tally.ar', { style: '--i:6' }, pic(sign('mug')), el('small', null, 'Knocked over so far'), this.tally), { seed: 41, cut: 0.3 }), turnMe(), this.foot.root);
+      plate(el('div.mm-tally.ar', { style: '--i:6' }, pic(sign('mug')), el('small', null, 'Knocked over so far'), this.tally), { seed: 41, cut: 0.3 }), this.fresh, turnMe(), this.foot.root); this.news();
   }
 
   first(): HTMLElement | null { return this.items.get(this.ui.save.last.menu) ?? this.items.get('gp') ?? null; }
@@ -148,6 +151,14 @@ export class MainMenu extends Screen {
     // Earned, but the game was closed before anybody could be told.
     const due = data.unlocks.filter((id) => !data.seen.includes(id));
     if (due.length) void this.ui.unlocks(due);
+    // The downloaded game has renewed itself since the last time
+    const v = updates.now && `v${updates.now.version}`, old = data.seen.filter((id) => /^v\d/.test(id));
+    if (v && !old.includes(v)) { data.seen = [...data.seen.filter((id) => !old.includes(id)), v]; this.ui.save.touch(); if (old.length) this.ui.toast(`This is version ${updates.now!.version} now. What is new in it: under Options.`, 'tick'); }
+  }
+
+  private news(): void {
+    const s = updates.now, on = s?.status === 'ready' || s?.status === 'program'; this.fresh.style.display = on ? '' : 'none'; if (!on) return;
+    const line = `Version ${s.next} is here`, word = s.status === 'ready' ? 'Put it on' : 'Fetch it'; if (this.freshLine.textContent !== line) this.freshLine.textContent = line; if (this.freshWord.textContent !== word) this.freshWord.textContent = word;
   }
 
   /** Lays the paw next to an entry. */
@@ -181,8 +192,17 @@ export class MainMenu extends Screen {
     }
   }
 
+  /** The note about a newer version hangs apart from the list: right goes there, every other way leads back. */
+  event(e: NavEvent): boolean {
+    const { nav } = this.ui, { fresh } = this, on = nav.focused; if (fresh.style.display === 'none' || !['up', 'down', 'left', 'right'].includes(e.key)) return false;
+    if (on === fresh) { if (e.key !== 'right') nav.focus(this.from ?? this.first()); } else if (e.key === 'right' && !on?.closest('.mm-row')) { this.from = on; nav.focus(fresh); }
+    else { fresh.dataset.off = ''; try { nav.handle(e); } finally { delete fresh.dataset.off; } }
+    return true;
+  }
+  private from: HTMLElement | null = null;
+
   back(): void { this.ui.set([new Title(this.ui)]); }
-  update(dt: number): void { this.gaze.update(this.ui, dt, this.ui.nav.focused); }
+  update(dt: number): void { this.gaze.update(this.ui, dt, this.ui.nav.focused); this.news(); }
 }
 
 // --------------------------------------------------------------------------------------------------- loading
@@ -232,7 +252,7 @@ export class Loading extends Screen {
 
 // ----------------------------------------------------------------------------------------------------- pause
 
-export interface PauseData { mode?: RaceMode; cat?: string; canRestart?: boolean; /** While they are out: the list so far, to be read in peace. */ slip?: { track: string; now: SlipState } }
+export interface PauseData { mode?: RaceMode; cat?: string; canRestart?: boolean; /** They are on their way: nobody needs to be carried before the start. */ canCarry?: boolean; /** While they are out: the list so far, to be read in peace. */ slip?: { track: string; now: SlipState } }
 
 export class Pause extends Screen {
   private quit: HTMLElement;
@@ -251,7 +271,7 @@ export class Pause extends Screen {
     const { by, joke } = ui.stopped, mode = d.mode ?? 'versus', cat = ui.players[by]?.cat ?? d.cat ?? ui.players[0]?.cat ?? 'biscuit'; ui.stopped = { by: -1 }; if (joke) this.joke = joke;
     const b = (label: string, i: number, c: string, ok: () => void, sound: SfxName | null = 'uiSelect'): HTMLElement => {
       const e = button('opt-btn.al', { ok, sound, focus: () => { if (e !== this.quit) this.unask(); } }, { seed: 50 + i, cut: 0.3 }, el('span.d', null, label));
-      e.setAttribute('style', `--r:${[-1.6, 1.1, -0.8, 1.4, -1.2, 0.9][i]}deg;--c:${c};--i:${[1, 2, 4, 5, 6, 3][i]}`);
+      e.setAttribute('style', `--r:${[-1.6, 1.1, -0.8, 1.4, -1.2, 0.9, 1.3][i]}deg;--c:${c};--i:${[1, 3, 5, 6, 7, 4, 2][i]}`);
       return e;
     };
     this.resumeBtn = b('Back to it', 0, '#41cf69', () => this.back(), null);
@@ -260,6 +280,7 @@ export class Pause extends Screen {
     this.el.append(el('div.veil'), el('div.peek', { html: catHead(cat, { bust: true, cut: true }) }),
       el('div.word.d.o.al', null, 'PAWSED'), el('div.quip.al', { style: '--i:1' }, ui.players.length > 1 && by >= 0 ? plate(el('span.ptag.d.o', { style: `--fill:${PLAYER_COLORS[by]}` }, `P${by + 1}`), { seed: by + 3, cut: 0.12, r: 0.6, ink: 0.2, drop: null }) : null, tape(this.quip, 17)),
       el('nav.list', { 'data-wrap': 'y' }, this.resumeBtn,
+        d.canCarry && ui.host.carry ? b('Carry me back', 6, '#19c3c9', () => { ui.host.carry!(by); this.back(); }, null) : null,
         (d.canRestart ?? mode !== 'gp') ? b('Start over', 1, '#ff9a2b', () => { ui.show('none'); ui.host.restart(); }) : null,
         ui.host.camera ? b('Take a picture', 5, '#ffd23f', () => takePicture(ui), null) : null,
         b('How to play', 2, '#38b6ff', () => ui.push(new HowTo(ui))), b('Options', 3, '#ff7eb6', () => ui.push(new Options(ui, true))), this.quit));

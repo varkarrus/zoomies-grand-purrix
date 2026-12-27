@@ -12,6 +12,7 @@ import { Cat } from './cat.ts';
 import type { CatEnv } from './cat.ts';
 import { ItemSystem } from './items.ts';
 import { Tracker } from './route.ts';
+import { Stuck } from './stuck.ts';
 import { DT, T } from './tuning.ts';
 import { makeHit, World } from './world.ts';
 
@@ -44,7 +45,7 @@ export class RaceSim implements CatEnv, BotView {
   readonly laps: number[]; readonly lapTimes: number[][]; readonly finished: boolean[]; readonly finishTime: number[]; readonly lapStart: number[];
   /** Seconds each cat has been running the wrong way. */
   readonly wrong: number[]; private pressedAt: number[]; private draft: number[]; private draftWait: number[]; private finalStart = NaN; /* race time at which the final lap began */ private done = 0; private ticks = 0; private bumpT = new Map<number, number>();
-  private stuckAt: Vector3[] = []; private stuckT = new Float32Array(16);
+  private pocket: (Stuck | null)[] = [];
   private rng: Rng; private final: RacerResult['stats'][] = []; // what a cat had done when it crossed the line
 
   constructor(track: TrackData, cfg: RaceConfig) {
@@ -96,12 +97,7 @@ export class RaceSim implements CatEnv, BotView {
       if (t < 0) { if (inp.throttle > 0.5) { if (Number.isNaN(this.pressedAt[i])) this.pressedAt[i] = t; } else this.pressedAt[i] = NaN; cat.clock = t; cat.idle(dt); continue; }
       if (go) this.launch(i); cat.clock = t; cat.step(inp, dt, this); this.trackers[i].update(cat.pos, cat.state === 'ground' || cat.state === 'rail' || cat.state === 'wallrun', dt);
       if (cat.state === 'ground' && Math.abs(cat.spd) > 6 && cat.h.dot(this.trackers[i].sample.tan) * Math.sign(cat.spd) < -0.35) this.wrong[i] += dt; else this.wrong[i] = 0;
-      if (!bot && cat.state !== 'respawn') {
-        // stuck: a good while of pushing without getting anywhere
-        const from = (this.stuckAt[i] ??= cat.pos.clone()), away = (from.x - cat.pos.x) ** 2 + (from.z - cat.pos.z) ** 2; // up a shaft and down again is not getting anywhere
-        if (away > 400 || Math.abs(from.y - cat.pos.y) > 70 || cat.state === 'ride') { from.copy(cat.pos); this.stuckT[i] = 0; } else if ((inp.throttle >= 0.3 || inp.brake >= 0.3) && cat.drift === 0) this.stuckT[i] += dt; // letting go in between does not count as getting away
-        if (this.trackers[i].lost > 3 || this.stuckT[i] > 7) { this.stuckT[i] = 0; cat.fetchBack(this); }
-      }
+      if (!bot) { if (cat.state === 'respawn') this.pocket[i] = null; else if (this.trackers[i].lost > 3 || (this.pocket[i] ??= new Stuck(this.cfg.mode)).step(cat, inp, this.trackers[i], this.world, dt)) this.rescue(i); }
     }
     if (t < 0) return;
     this.items.step(dt); this.bumps(dt); this.pickups(dt); this.knockBodies(dt); this.score(dt); this.musical?.step(dt); if (this.ticks % 12 === 0) this.balance();

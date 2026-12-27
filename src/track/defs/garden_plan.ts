@@ -96,11 +96,14 @@ export const GROUND = { x0: X0, z0: Z0, x1: X0 + NX * RES, z1: Z0 + NZ * RES, re
 
 /** Runs of board fence, each given by its top edge. The gaps between them are gates: hop. */
 export const FENCES: Record<string, V3[]> = {
-  south: [[-15, 8.5, -45], [-196, 8.5, -45], [-196, 8.5, 60], [-196, 9, 150], [-196, 12, 196], [-154, 12.5, 253], [-138, 12.5, 256], [-108, 12.5, 256]],
+  south: [[-15, 8.5, -45], [-196, 8.5, -45], [-196, 8.5, 60], [-196, 9, 150], [-196, 12, 196], [-154, 12.5, 253], [-138, 12.5, 256], [-109, 12.5, 256], [-105.4, 12.3, 250.7]], // the last bit closes the corner behind the compost heap
   north1: [[-105, 12.2, 250], [-60, 12.2, 250]], north2: [[-45, 12.2, 250], [12, 12.2, 250]],
   north3: [[61, 12.2, 250], [100, 12.4, 250], [126, 13.4, 250], [146, 15.6, 247], [161, 17.2, 236], [167, 17.4, 220], [167, 16, 196], [167, 12, 168], [167, 9, 140], [167, 8.7, 112]],
   west: [[167, 8.7, 97], [167, 9, 70], [166, 10.5, 48], [161, 12.6, 30], [150, 14.8, 18], [137, 16.4, 14.5]],
 };
+const RING: [number, number][] = [...Object.values(FENCES).flat().map(([x, , z]): [number, number] => [x, z]), [137, -45]]; // the house closes it
+/** On our side of the fence? */
+export function inside(x: number, z: number): boolean { let yes = false; for (let i = 0, j = RING.length - 1; i < RING.length; j = i++) { const [a, b] = RING[i], [c, d] = RING[j]; if (b > z !== d > z && x < ((c - a) * (z - b)) / (d - b) + a) yes = !yes; } return yes; }
 /** A place on the garden side of a run: `d` along it, `y` below its top edge (negative = down). `rot` looks into the garden. */
 export function onFence(run: V3[], d: number, y: number, out = 0.42): { at: V3; rot: number } { const F = path(run.map((p) => ({ p })), { step: 1 }), f = F[Math.min(F.length - 1, Math.round(d / (F[1].s - F[0].s)))]; return { at: [f.pos.x - f.right.x * out, f.pos.y + y, f.pos.z - f.right.z * out], rot: Math.atan2(-f.right.x, -f.right.z) / RAD }; }
 

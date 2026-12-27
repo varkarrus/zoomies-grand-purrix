@@ -47,6 +47,7 @@ node tools/cam.ts <track> [--trace <route> 14 15]                               
 node tools/lab.ts 150                                                                what a cat can do at 150 cc: heights, gaps, rails, chimneys
 node tools/medals.ts [track ...]                                                     time trial medals from solo bot runs -> src/game/medals.ts
 node tools/build.mjs [--desktop]                                                     dist/zoomies.html, dist/web/, release/
+node tools/updates.mjs [--app <ZOOMIES.exe>]                                         does a downloaded game renew itself, and get over a broken version?
 ```
 
 More of them, for testing the whole game rather than one part:
@@ -231,6 +232,10 @@ one eye per player with camera and HUD, and a `Presenter` that turns events into
 - **Medals** in `medals.ts` are generated too: gold is a very good bot that knows every short cut. The runs behind the times are kept as well (`RUNS`: cat, seed, skill). `pace.ts` runs them again, live, in a second little
   `RaceSim` next to the player's, stretched so that the cat arrives exactly when the medal is due. `ghost.ts` shows it, the same way as one's own best run. Regenerate with `node tools/medals.ts` whenever a track or the physics change.
 - **Mirror** (`track/mirror.ts`) turns the data round, not the picture: writing stays readable.
+- **Newer versions** (`desktop/update.cjs`, `core/updates.ts`): the desktop app asks the latest release for `update.json` (written by `tools/build.mjs`: version, size, sha256, shell), fetches that version's `zoomies.html` into its own
+  folder and opens it at the next start. The page has to call `alive()`; a version that says `failed()`, or nothing at all on two starts, is given up for the one before. The program itself (`desktop/*.cjs`) only changes with a fresh download:
+  when the game cannot do without something new from it, raise `SHELL`, and older programs point to the download page instead. Everything else in the page must cope with a program that does not know it yet (`shell.picture?.()`).
+- **Stuck players** (`sim/stuck.ts`): whoever tries and does not get out of a small pocket is fetched, after 2.6 s beside the road and 5 s on it. Kitten School and While You Were Out have more patience. The pause menu can do it at once (“Carry me back”).
 - **A lost graphics card** (`blackout.ts`): the race is paused, a line says so, and when the card is back whatever was made on the card itself is made again (`fillTiles`: whoever builds a `TrackView` of their own adds it to `tracks`
   in the constructor of `Game`). If it stays away, or has forgotten what was painted on the canvases, the page loads itself again; three times in a row at most. `run()` survives a picture that throws, and leaves a race in which all of them do.
 - **Save** (`core/save.ts`) is one JSON in localStorage; everything in it is optional, so older files keep working.

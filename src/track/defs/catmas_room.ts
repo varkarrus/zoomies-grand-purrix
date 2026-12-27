@@ -67,7 +67,10 @@ export function sofa(k: TrackKit): void {
   if (!k.hasMat('clawed')) k.mat('clawed', { tex: 'clawmarks', color: '#2f5a8c', color2: '#efe2c6', scale: 10 }); k.box(27, 20.8, 0.8, { mat: 'sisal', at: [-131.5, 0, z1 + 10.2] }); k.deco(() => { k.box(33, 15, 0.3, { mat: 'clawed', at: [-162, 2.4, z1 + 10] }); for (const s of [-1, 1]) k.box(0.7, 20.9, 1.1, { mat: 'felt', at: [-131.5 + s * 13.4, 0, z1 + 10.2] }); });
   k.sign({ at: [-131.5, 15.5, z1 + 10.8], rot: [0, 0, -3], size: [15, 6], text: 'SCRATCH THIS.\nNot the sofa.', font: 'hand', fg: C.ink, bg: C.cream, border: C.red });
   strip(k, [{ p: [x1 - 1, y, -112.8], w: 8 }, ...CUSHIONS], 'throw', { lights: false }); /* it begins at the very edge: this is what one aims at from the shelf */ k.cyl(12.6, 14, { mat: '', only: 'collision', at: [-140, y, -87], sides: 14, surf: 'slick' }); dozer(k, 'snooze', [-140, y, -87], 45, 1, '#e8944a', '#b9571f', { hat: C.red, foot: [-4.4, 1.4, -10.4] });
-  for (const [m, px, pz, r, s] of [['plaid', -171, -112, 38, 15], ['wrap4', -173.4, -99, 74, 12], ['throw', -171.4, -61, 128, 15], ['wrap1', -173.6, -73.6, 100, 11.5], ['scarf', -156.6, -117.6, 12, 13]] as [string, number, number, number, number][]) k.box(s, s, 4.6, { mat: m, at: [px, y - 0.4, pz], rot: [-13, r, 0], round: 1.9, surf: 'slick' }); // cushions, all of them scratched
+  // cushions, all of them scratched. Each leans on a stuffed corner that slopes down to the runner: whatever comes down behind a cushion comes out again
+  for (const [m, px, pz, r, s, w, deep] of [['plaid', -169.6, -110.3, 44, 15, 25, 15], ['wrap4', -173.4, -99, 74, 12, 11.6, 7], ['throw', -170.2, -61.9, 128, 15, 14.6, 15], ['wrap1', -173.6, -73.6, 100, 11.5, 11, 6], ['scarf', -156.6, -117.6, 12, 13, 12.6, 5]] as [string, number, number, number, number, number, number][]) {
+    k.box(s, s, 4.6, { mat: m, at: [px, y - 0.4, pz], rot: [-13, r, 0], round: 1.9, surf: 'slick' }); const h0 = s * 0.98; k.group({ at: [px, y, pz], rot: r + 180 }, () => k.wedge(w, h0 + deep * 0.6, deep, { h0, mat: 'sofa', at: [0, 0, 1.6 + deep / 2] }));
+  }
 }
 /** High-backed fireside settle: its seat catches everybody who comes down from the stockings. */
 export function settle(k: TrackKit): void {

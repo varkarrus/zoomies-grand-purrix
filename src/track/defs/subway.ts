@@ -14,6 +14,7 @@
 //   roof (2, 2.5 s)     the golden handrail throws you onto line A, leap across to line B, hop the brushes, into The Tube, out in the works
 //   canyon (2, 1.3 s)   a tap to the right off line A's roof instead: the walkway between two moving trains, three drifts to hop, on with the rats
 //   carriage (1, 1.2 s) step aboard at platform 1, run through, step off at platform 2
+//   ginger (1, 1.2 s)   stay on line A's roof instead of leaping, and hop off to the left where the ramp of the junction is as high as the train
 //   missed (3, 1.4 s)   stay on: you are sorted, and handed out again by Lost Property, past the clock and over the gap
 //   ratrun (3, 1.6 s)   the slope at the platform's end, a cable along the track bed and under line A, the rats' station, up the sisal
 //   scratch (1, 1.0 s)  the Scratch Line: run along the wall where the floor ends, kick off, onto number nine        card (1, 0.4 s) the same along a scratch card, and down the stairs
@@ -77,6 +78,8 @@ function course(k: TrackKit): void {
   k.flyover({ from: [-57, 46, 49], to: [-46, 7.6, -17], lookFrom: [-42, 35, -15], lookTo: [-34, 6, -120], dur: 3.6 }, { from: [-15, 24, -331], to: [2, 33, -414], lookFrom: [14, 22, -452], lookTo: [44, 21, -450], dur: 3.6 }, { from: [36, 72, -205], to: [-11.5, 61, -130], lookFrom: [4, 56, -160], lookTo: [0, 60.5, -52], dur: 3.8 });
 }
 
+/** Height of the ramp of the junction. It climbs past the roofs of the trains. */
+const RAMP = (z: number): number => (DECK * (F.KJ.ramp0 - z)) / (F.KJ.ramp0 - F.KJ.ramp1);
 const N = (p: V3, w: number, extra: Partial<RouteNode> = {}): RouteNode => ({ p, w, ...extra });
 const nodes = (pts: V3[], w: number, extra: Partial<RouteNode> = {}): RouteNode[] => pts.map((p) => N(p, w, extra));
 
@@ -92,7 +95,7 @@ function routes(k: TrackKit): void {
     // tunnel, Litter Square, tunnel
     N(line(132, S.mainOff(132)), 6), N(line(HOLE[0] - 2.5, S.mainOff(145)), 5.6, { jump: 'hold' }), N(line(HOLE[1] + 9, S.mainOff(173)), 6), N(line(187, S.mainOff(187)), 6.3, { tag: 'sand' }), ...nodes(along(197, 246, S.mainOff, 0, 10), 6.5), N(line(HUMP.u0, S.mainOff(HUMP.u0)), 6), N(line(HUMP.u1 - 1.2, S.mainOff(HUMP.u1 - 1), HUMP.h - 0.3), 5.2, { jump: 'tap' }), N(line(289, S.mainOff(289)), 6.3), N(line(296, S.mainOff(296)), 6.3, { tag: 'sandEnd' }), ...nodes(along(306, uz(-322), S.mainOff, 0, 12), 6),
     // Kneading Junction, the gap
-    N([-13.5, 0, -336], 7.5), N([X + 1, 0, -355], 8, { tag: 'alight' }), N([X, 0, F.KJ.ramp0], 8), N([X, 5.85, -395], 8), N([X, 11.7, -415], 8), ...nodes(B.a.slice(1, -2), 8), N([F.KJ.gap[0] - 2.5, DECK, zb], 7.5, { jump: 'hold', tag: 'gap' }), N([39, DECK, zb], 8), ...nodes(B.b.slice(3, 7), 8), N(B.b[7], 8, { tag: 'office' }),
+    N([-13.5, 0, -336], 7.5), N([X + 1, 0, -355], 8, { tag: 'alight' }), N([X, 0, F.KJ.ramp0], 8), N([X, 5.85, -395], 8), N([X, 11.7, -415], 8, { tag: 'ramp' }), ...nodes(B.a.slice(1, -2), 8), N([F.KJ.gap[0] - 2.5, DECK, zb], 7.5, { jump: 'hold', tag: 'gap' }), N([39, DECK, zb], 8), ...nodes(B.b.slice(3, 7), 8), N(B.b[7], 8, { tag: 'office' }),
     // the works
     N(sl[0], 7.5), N(sl[1], 7.5, { tag: 'tubeEnd' }), N(sl[2], 7.5, { tag: 'slalom' }), N(sl[3], 7), N(sl[4], 7, { tag: 'corridor' }), ...nodes(sl.slice(5, 9), 7), N(sl[9], 7.5, { tag: 'fan' }), N([RX, DECK, -297], 7, { air: true }), ...F.FAN.path.slice(0, -1).map((p) => N(p, 4, { air: true })),
     // Tabby Road and back down
@@ -129,6 +132,9 @@ function routes(k: TrackKit): void {
 
   // ---- last lap: in at the sphinx, out at the pharaohs' door
   k.alt('sphinx', { from: 'sand', to: 'alight', when: 'final', settle: PASSAGE.open, weight: 0.6, skill: 0.1 }, [N(line(196, -24.5), 5), ...[29, 20, 11.5].map((z, i) => N([sph(0, 0, z)[0], 0, sph(0, 0, z)[2]], 3.4 - i * 0.5)), ...PASSAGE.path.map((p) => N(p, 2.4, { air: true })), N([-22, 0, -347], 5)]);
+
+  // ---- stay on the Ginger Line: whoever does not dare the leap rides on, and steps off to the left where the ramp of the junction is as high as the roof
+  k.alt('ginger', { from: 'turn', to: 'ramp', weight: 0.12, skill: 0.1 }, [...rail, N(line(60, -0.15, ROOF), 3), ...nodes(along(74, uz(-358), 0, ROOF, 13), 3), N([4.7, ROOF, -369], 3), N([2.2, ROOF, -379.5], 3, { jump: 'tap' }), N([-2.4, 8.6, -390], 3.5, { air: true }), N([-6.6, RAMP(-401), -401], 5), N([-11, RAMP(-412), -412], 6)]);
 
   // ---- pipes over the machines
   k.alt('pipes', { from: 'slalom', to: 'fan', weight: 0.4, skill: 0.3 }, [N([RX + 10.4, DECK, -370], 3.2), N([RX + 13.6, DECK, -360], 2.6), N([RX + 14.4, DECK + 3.4, -350], 2.2), N([RX + 14.4, DECK + 3.4, -346.4], 1, { rail: true }), ...nodes(F.PIPES.slice(1, -1), 1, { rail: true }), N(F.PIPES[F.PIPES.length - 1], 1, { air: true })]);

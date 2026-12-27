@@ -1,6 +1,8 @@
 // The front door. With ?race=<track> it goes straight to a race, which is how the screenshots and automated tests drive it.
+import { fetched } from '../core/fetched.ts';
 import { SaveStore } from '../core/save.ts';
 import type { CC } from '../core/types.ts';
+import { updates } from '../core/updates.ts';
 import { naps } from './blackout.ts';
 import { Game, type Shell } from './game.ts';
 import { Silence, type Sound } from './sound.ts';
@@ -16,7 +18,7 @@ function works(): boolean { try { return !!document.createElement('canvas').getC
 async function sound(): Promise<Sound> {
   if (q.has('mute')) return new Silence();
   const film = Number(q.get('film') ?? 0); // tools/film.mjs: so many seconds of sound, computed frame by frame together with the pictures
-  try { const { AudioEngine } = await import('../audio/audio.ts'); return new AudioEngine(film ? { context: new OfflineAudioContext(2, film * 48000, 48000) } : {}); } catch (e) { console.warn('No sound:', e); return new Silence(); }
+  try { const { AudioEngine } = await fetched(() => import('../audio/audio.ts')); return new AudioEngine(film ? { context: new OfflineAudioContext(2, film * 48000, 48000) } : {}); } catch (e) { console.warn('No sound:', e); return new Silence(); }
 }
 
 async function main(): Promise<void> {
@@ -38,7 +40,7 @@ async function main(): Promise<void> {
   } else { await game.boot(progress); if (naps()) game.ui.toast('Somebody sat on the graphics card. Everything you have won is still here.', 'alert'); }
   document.getElementById('boot')?.classList.add('gone'); setTimeout(() => document.getElementById('boot')?.remove(), 600);
   if (!q.has('step')) game.run(); // with ?step the test drives the frames itself
-  (window as unknown as { __ready: boolean }).__ready = true;
+  (window as unknown as { __ready: boolean }).__ready = true; updates.alive();
 }
 
-main().catch((e: unknown) => { console.error(e); say('Something fell off a shelf while loading. Reloading usually helps.'); document.getElementById('boot')?.classList.add('stuck'); });
+main().catch((e: unknown) => { console.error(e); say('Something fell off a shelf while loading. Reloading usually helps.'); document.getElementById('boot')?.classList.add('stuck'); updates.failed(); });

@@ -1,11 +1,14 @@
 // Builds the game.
 //   node tools/build.mjs              dist/zoomies.html (one file, opens with a double-click) and dist/web/ (the same as a website)
+//                                     dist/update.json belongs into a release beside zoomies.html: downloaded games look there for something newer (desktop/update.cjs)
 //   node tools/build.mjs --desktop    and release/ZOOMIES-<system>/ with a real program in it (--platform darwin|linux|win32, --arch x64|arm64)
 //   node tools/build.mjs --site       and the trailer with its page in dist/web/trailer/: what .github/workflows/publish.yml puts online
 //   --zip                             with --desktop on Windows: release/ZOOMIES-Grand-Purrix-Windows.zip, to give away
 //   --no-check, --no-test             skip the type check, or the race that the finished program has to run
 import { spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -20,13 +23,17 @@ await Promise.all(jobs);
 const theirs = ['three', '@fontsource/bagel-fat-one', '@fontsource/nunito'].map((p) => { const at = join(root, 'node_modules', p), { version } = JSON.parse(readFileSync(join(at, 'package.json'), 'utf8')); return `${p} ${version}\n${'='.repeat(60)}\n\n${readFileSync(join(at, 'LICENSE'), 'utf8').trim()}\n`; }).join('\n\n');
 const notes = `ZOOMIES! Grand Purrix contains work by other people, with thanks:\n\n${theirs}`; writeFileSync(join(root, 'dist/web/licences.txt'), notes);
 appendFileSync(join(root, 'dist/zoomies.html'), `\n<!--\n${notes.replace(/--+/g, (x) => '='.repeat(x.length))}-->\n`);
+const pack = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')), game = readFileSync(join(root, 'dist/zoomies.html')), { SHELL } = createRequire(import.meta.url)('../desktop/update.cjs');
+writeFileSync(join(root, 'dist/update.json'), JSON.stringify({ version: pack.version, size: game.length, sha256: createHash('sha256').update(game).digest('hex'), shell: SHELL }));
 if (flag('site')) cpSync(join(root, 'trailer'), join(root, 'dist/web/trailer'), { recursive: true });
 console.log(`dist/zoomies.html  ${size(join(root, 'dist/zoomies.html'))}\ndist/web/          a folder for any web server`);
 
 if (flag('desktop')) {
-  const { packager } = await import('@electron/packager'), pack = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')), stage = join(root, 'dist/desktop'), platform = opt('platform', process.platform), arch = opt('arch', process.arch);
-  rmSync(stage, { recursive: true, force: true }); mkdirSync(stage, { recursive: true }); for (const f of ['main.cjs', 'preload.cjs', 'icon.png']) copyFileSync(join(root, 'desktop', f), join(stage, f)); cpSync(join(root, 'dist/zoomies.html'), join(stage, 'zoomies.html'));
-  writeFileSync(join(stage, 'package.json'), JSON.stringify({ name: 'zoomies', productName: 'ZOOMIES', version: pack.version, description: pack.description, main: 'main.cjs' }, null, 2));
+  const { packager } = await import('@electron/packager'), stage = join(root, 'dist/desktop'), platform = opt('platform', process.platform), arch = opt('arch', process.arch);
+  rmSync(stage, { recursive: true, force: true }); mkdirSync(stage, { recursive: true }); for (const f of ['main.cjs', 'preload.cjs', 'update.cjs', 'icon.png']) copyFileSync(join(root, 'desktop', f), join(stage, f)); cpSync(join(root, 'dist/zoomies.html'), join(stage, 'zoomies.html'));
+  // a program looks for newer versions where it was built: on GitHub that is the repository doing it, so a fork renews itself from the fork
+  const updates = `${process.env.GITHUB_REPOSITORY ? `https://github.com/${process.env.GITHUB_REPOSITORY}` : pack.repository}/releases`;
+  writeFileSync(join(stage, 'package.json'), JSON.stringify({ name: 'zoomies', productName: 'ZOOMIES', version: pack.version, description: pack.description, main: 'main.cjs', updates }, null, 2));
   const electron = JSON.parse(readFileSync(join(root, 'node_modules/electron/package.json'), 'utf8')).version;
   const [out] = await packager({ dir: stage, out: join(root, 'release'), name: 'ZOOMIES', platform, arch, electronVersion: electron, asar: true, overwrite: true, prune: false, icon: join(root, 'desktop/icon'), quiet: true, win32metadata: { CompanyName: '', FileDescription: 'ZOOMIES! Grand Purrix', ProductName: 'ZOOMIES! Grand Purrix' } });
   writeFileSync(join(out, 'licences.txt'), notes); if (platform === 'win32') writeFileSync(join(out, 'How to play.txt'), readFileSync(join(root, 'desktop/How to play.txt'), 'utf8').replace(/\r?\n/g, '\r\n'));

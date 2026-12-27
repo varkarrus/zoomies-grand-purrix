@@ -82,6 +82,8 @@ export interface UiHost {
   unlockAudio?(): void;
   /** Optional: shows the last race again behind the results. */
   projector?: Projector;
+  /** Optional: puts somebody (an index into `players`, -1 = whoever comes first) back on the road. */
+  carry?(who: number): void;
   /** Optional: a camera to walk about with while the world stands still. */
   camera?: CameraBag;
   /** Optional: the last scene once more, for those who have been there. */

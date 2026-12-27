@@ -6,7 +6,7 @@ export const WAYS: Record<string, number> = {
   harbor: 8,
   alley: 9,
   library: 8,
-  subway: 11,
+  subway: 12,
   scaffold: 8,
   dojo: 13,
   tomb: 6,

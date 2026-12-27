@@ -27,6 +27,7 @@ export function kneading(k: TrackKit): void {
   framed(k, [X + 0.1, 17.6, -389.8], 90, 15, 15, YELLOW, NAVY, 'MIND THE CAT', 'cat', INK); framed(k, [X + 0.1, 2.4, -353.6], 90, 7, 7.4, RED, '#fff8e6', 'DOUGH.\nDO NOT ASK', 'heart', INK); framed(k, [X + 0.1, 17.4, -346.8], 90, 14, 12, TEAL, '#fff8e6', 'CRUMBS ARE\nLOST PROPERTY', 'fish', INK);
   roundel(k, [55, 34.5, KJ.z1 + 0.5], 0, 4.6, 'KNEADING JCT', { ring: GREEN, bar: NAVY }); machine(k); cabin(k); below(k);
   clock(k, [-29.6, 13.6, KJ.z0 - 0.4], 180, 2.1, { rim: GREEN }); for (const z of [-346, -368]) globe(k, [-28.6, 21, z], 22, 1.1);
+  hanging(k, [4.6, 19.6, -349], 0, 17, 2.7, 'ROOF PASSENGERS: PLEASE HOP OFF HERE', { bg: GREEN, rod: 23 }); hanging(k, [-1.2, 16.9, -349], 0, 5, 2.7, '', { bg: GREEN, icon: 'arrowL' }); // the way that ends on the ramp
 }
 
 /** The Kneader. Nobody built it, it moved in. */
