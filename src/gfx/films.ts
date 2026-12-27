@@ -4,7 +4,8 @@
 //
 // Films that draw lines of their own ask the inker for glowing lines in a very dark picture: whatever is brighter than half is then a line, and what is
 // below that is the paint, one tenth as bright (see drawn()).
-import type { StyleSpec } from '../core/types.ts';
+import type { DeepPartial, StyleSpec } from '../core/types.ts';
+import { makeStyle } from './style.ts';
 
 export interface Film { id: string; name: string; note: string; style: (s: StyleSpec) => StyleSpec; glsl?: string; /** Snow, flicker and rain: redrawn this many times a second. */ alive?: number }
 
@@ -12,6 +13,7 @@ type Tweak = { [K in keyof StyleSpec]?: Partial<StyleSpec[K]> };
 /** The same track with some of its numbers changed. The hooks of the track (sky and grading) stay, or their shaders would have to be built anew. */
 function tweak(s: StyleSpec, t: Tweak): StyleSpec {
   const o = { ...s } as Record<string, unknown>; for (const [k, v] of Object.entries(t)) o[k] = { ...(s as unknown as Record<string, object>)[k], ...(v as object) };
+  if (s.cel) o.cel = { ...s.cel, line: 1, brush: 1, swell: 0, edge: 0, glow: 0, film: 0 }; // it prints itself, and a film wants to do that
   return o as unknown as StyleSpec;
 }
 const PLAIN: Partial<StyleSpec['grade']> = { contrast: 1, saturation: 1, temperature: 0, tint: '#ffffff', vignette: 0, paper: 0, grain: 0, chroma: 0, posterize: 0 };
@@ -192,4 +194,9 @@ export const FILMS: readonly Film[] = [
       o_ = mix(o_, o_*.62, (1. - smoothstep(.215, .32, down))*A); return mix(o_, c*(.84 + .26*twistB)*(1.06 - .32*smoothstep(.08, .215, down)), B);`,
   },
 ];
+/** A style on film. If the track wears several looks, each of them is filmed as if it were the whole track: otherwise it would put its own light and ink over those of the film. */
+export function onFilm(f: Film, s: StyleSpec): StyleSpec {
+  const o = f.style(s); if (o === s || !s.looks) return o;
+  return { ...o, looks: Object.fromEntries(Object.entries(s.looks).map(([k, l]) => { const { sun, ambient, shade, ink, bloom, grade, cel } = f.style(makeStyle(s as DeepPartial<StyleSpec>, l)); return [k, { ...l, sun, ambient, shade, ink, bloom, grade, ...(cel ? { cel } : {}) }]; })) };
+}
 export const filmById = (id: string): Film => FILMS.find((f) => f.id === id) ?? FILMS[0];

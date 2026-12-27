@@ -34,28 +34,36 @@ function walked(T: number): number {
 
 // ---------------------------------------------------------------------------------------------------- his bones
 
-interface Bones { base: Matrix4; turn: Quaternion; /** 0 lying .. 1 standing */ up: number; /** 0 .. 1 head lifted */ awake: number; /** legs: phase of the trot, how much of it */ phase: number; go: number; /** 0 .. 1 in the middle of a leap */ leap: number; shake: number; t: number; T: number }
+export interface Bones { base: Matrix4; turn: Quaternion; /** 0 lying .. 1 standing */ up: number; /** 0 .. 1 head lifted */ awake: number; /** legs: phase of the trot, how much of it */ phase: number; go: number; /** 0 .. 1 in the middle of a leap */ leap: number; shake: number; t: number; T: number }
 const E = new Euler(), Q = new Quaternion(), ONE = new Vector3(1, 1, 1), pos = new Vector3(), S: Bones = { base: new Matrix4(), turn: new Quaternion(), up: 0, awake: 0, phase: 0, go: 0, leap: 0, shake: 0, t: -1, T: -9 };
 const STAND = 13.5, LIE = 5.4;
 
+/** What he does all day. The Backside has another play for him: it fills in the same bones. */
+export type Play = (t: number, T: number, b: Bones) => void;
+let play: Play = nap, asked: Play | null = null;
 /** Where he is and what he is doing. Remembered, because a dozen parts ask for the same moment. */
-function bones(t: number, T: number): Bones {
-  if (S.t === t && S.T === T) return S; S.t = t; S.T = T; const rounding = T > OFF, d = walked(T), more = rounding ? TROT * (T - OFF - 1.2 * (1 - Math.exp(-(T - OFF) / 1.2))) : 0; let { x, z, yaw } = rounding ? rounds.at(more) : first.at(d);
+function bones(t: number, T: number, how: Play = nap): Bones { if (S.t !== t || S.T !== T || asked !== how) { S.t = t; S.T = T; asked = how; how(t, T, S); } return S; }
+function nap(t: number, T: number): void {
+  const rounding = T > OFF, d = walked(T), more = rounding ? TROT * (T - OFF - 1.2 * (1 - Math.exp(-(T - OFF) / 1.2))) : 0; let { x, z, yaw } = rounding ? rounds.at(more) : first.at(d);
   if (T > SHED && !rounding) { const to = rounds.at(0).yaw, dy = mod(to - yaw + Math.PI, 2 * Math.PI) - Math.PI; yaw += dy * ease(T, SHED, OFF); }
   S.up = ease(T, RISE, UP); S.awake = ease(T, 0.2, 0.9); S.go = T < GO ? 0 : T > STOP && !rounding ? 0 : Math.min(1, ease(T, GO, GO + 0.8) * (T < STOP ? 1 - ease(T, STOP - 0.7, STOP) : ease(T, OFF, OFF + 1))); S.phase = ((rounding ? more : d) / 21) * 2 * Math.PI;
   S.shake = ease(T, UP, UP + 0.2) * (1 - ease(T, GO - 0.4, GO)) + ease(T, STOP, STOP + 0.3) * (1 - ease(T, SHED + 0.2, SHED + 0.8));
   let y = (ground(x + 7 * Math.sin(yaw), z + 7 * Math.cos(yaw)) + ground(x - 7 * Math.sin(yaw), z - 7 * Math.cos(yaw))) / 2, pitch = 0; S.leap = 0;
   const leap = (a: number, b: number, h: number) => { const u = (d - a) / (b - a); if (u <= 0 || u >= 1) return; y = lerp(ground(...at2(a)), ground(...at2(b)), u) + h * 4 * u * (1 - u); pitch = -0.6 * Math.min(1, h / 10) * (1 - 2 * u); S.leap = Math.min(1, h / 10) * Math.sin(Math.PI * u); }; leap(D_HOP, D_LAND, 16); leap(D_BURST - 12, D_BURST + 14, 3);
+  stand(t, x, y, z, yaw, pitch);
+}
+/** Puts his middle where it belongs: `y` is the ground under him. */
+export function stand(t: number, x: number, y: number, z: number, yaw: number, pitch = 0): void {
   const wobble = S.shake * Math.sin(t * 34), breath = (1 - S.up) * Math.sin(t * 1.8), bob = S.go * Math.abs(Math.sin(S.phase));
-  E.set(pitch + breath * 0.012, yaw, 0.24 * wobble + 0.04 * S.go * Math.sin(S.phase), 'YXZ'); S.turn.setFromEuler(E); pos.set(x, y + lerp(LIE, STAND, S.up) + breath * 0.35 + bob * 0.7, z); S.base.compose(pos, S.turn, ONE); return S;
+  E.set(pitch + breath * 0.012, yaw, 0.24 * wobble + 0.04 * S.go * Math.sin(S.phase), 'YXZ'); S.turn.setFromEuler(E); pos.set(x, y + lerp(LIE, STAND, S.up) + breath * 0.35 + bob * 0.7, z); S.base.compose(pos, S.turn, ONE);
 }
 const at2 = (d: number): P2 => { const q = first.at(d); return [q.x, q.z]; };
 
 /** One part of him: `where` it is joined on, `how` it is turned there (pitch, yaw, roll in degrees), both seen from the middle of his body. */
 function part(k: TrackKit, name: string, joint: (b: Bones) => Joint | null, build: () => void, o: { solid?: boolean; avoid?: number; hazard?: { kind: StunKind; radius: number; offset: V3; when: (b: Bones) => boolean } } = {}): void {
-  const hz = o.hazard; k.mover(`dog ${name}`, {
+  const hz = o.hazard, how = play; k.mover(`dog ${name}`, {
     solid: o.solid, avoid: o.avoid, ...(hz ? { hazard: { kind: hz.kind, radius: hz.radius, offset: hz.offset, when: () => hz.when(S) } } : {}), build,
-    motion: (t, p, q, c) => { const b = bones(t, c.finalT), j = joint(b); if (!j) { p.set(NAP.x, GONE, NAP.z); q.identity(); return; } E.set(j.how[0] * RAD, j.how[1] * RAD, j.how[2] * RAD, 'YXZ'); Q.setFromEuler(E); q.copy(b.turn).multiply(Q); p.set(...j.where).applyMatrix4(b.base); },
+    motion: (t, p, q, c) => { const b = bones(t, c.finalT, how), j = joint(b); if (!j) { p.set(NAP.x, GONE, NAP.z); q.identity(); return; } E.set(j.how[0] * RAD, j.how[1] * RAD, j.how[2] * RAD, 'YXZ'); Q.setFromEuler(E); q.copy(b.turn).multiply(Q); p.set(...j.where).applyMatrix4(b.base); },
   });
 }
 const mix = (a: V3, b: V3, u: number): V3 => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
@@ -67,6 +75,17 @@ const onHead = (b: Bones, at: V3, more: [number, number]): Joint => { const h = 
 const COAT = '#dd9a52', DARK = '#9a5f36', MILK = '#fff1d6', NOSE = '#46344a';
 
 export function dog(k: TrackKit): void {
+  hound(k); dreams(k); hayFever(k); hedgeCat(k);
+  // and one hears him before one sees him: on the patio when he wakes, at the arch when he lands in the lane, in the yard when he goes through the hedge, and whenever somebody passes him later
+  const bark = (s: number, a: number, b: number, size: V3 = [20, 14, 26]) => { const q = here(s); k.zone('trigger', [q.x, heightAt(s) + 5, q.z], size, { rot: q.yaw, name: 'sfx:dogBark', when: (_t, c) => c.finalT > a && c.finalT < b }); };
+  bark(14, 0.25, 5); bark(442, HOP - 1.5, LAND + 2); bark(690, BURST - 1, BURST + 3); bark(976, OFF, 1e9);
+}
+
+/** All of him, from nose to tail. `walks`: up and down the road, among the cats. */
+export function hound(k: TrackKit, his: Play = nap, walks = false): void {
+  play = his;
+  // nothing to see: tells the bots to go round his legs, not into them
+  if (walks) for (const z of [9, -9]) part(k, `berth ${z}`, (b) => (b.up < 0.5 ? null : { where: [0, 1 - STAND, z], how: [0, 0, 0] }), () => {}, { solid: false, avoid: 7 });
   const fur = (tint: string, at: V3, o: object = {}) => ({ mat: 'fur', tint, at, seg: 22, ...o });
   part(k, 'body', () => ({ where: [0, 0, 0], how: [0, 0, 0] }), () => {
     k.ball(7.1, fur(COAT, [0, 0, 0], { scale: [1, 0.87, 2.1], seg: 30, surf: { type: 'bounce', power: 38, foot: 'carpet' } })); k.ball(7.2, fur(COAT, [0, 0.5, 8])); k.ball(6.8, fur(COAT, [0, 0.4, -8.6]));
@@ -80,26 +99,22 @@ export function dog(k: TrackKit): void {
     k.ball(2.8, fur(DARK, [2.9, 6.3, 9.1], { scale: [1, 1.15, 0.7], solid: false })); k.torus(4.5, 0.75, { ...gloss('#e04a44', [0, 0.6, 1]), rot: [42, 0, 0], seg: 24, sides: 8, solid: false }); k.cyl(1.5, 0.3, { ...gloss('#ffd35a', [0, -3.4, 5.4]), rot: [96, 0, 0], sides: 16, solid: false });
   }, { solid: true });
   for (const q of [-1, 1]) part(k, `ear ${q}`, (b) => onHead(b, [q * 5.2, 8.4, 4.4], [0, q * (12 + 9 * b.go * Math.abs(Math.sin(b.phase)) + 60 * b.leap + 75 * b.shake * (0.5 + 0.5 * Math.sin(b.t * 34 - 0.9)) + 110 * Math.max(0, -air(b)))]), () => { k.ball(3.2, fur(DARK, [q * 0.7, -4, 0], { scale: [0.36, 1.5, 0.95] })); k.ball(1.8, fur(DARK, [0, -0.6, 0])); }, { solid: false });
-  const face = (open: boolean) => (b: Bones) => ((b.T > 0.35) === open ? head(b) : null);
+  const face = (open: boolean) => (b: Bones) => ((b.awake > 0.12) === open ? head(b) : null);
   part(k, 'asleep', face(false), () => { for (const q of [-1, 1]) k.tube([[q * 1.3, 6.4, 11.4], [q * 2.7, 5.6, 11.6], [q * 4, 6.3, 10.6]], 0.3, { ...flat(NOSE), sides: 6 }); k.tube([[-1.9, 1.7, 15], [0, 2.6, 15.8], [1.9, 1.7, 15]], 0.24, { ...flat(NOSE), sides: 6 }); }, { solid: false });
   part(k, 'awake', face(true), () => { for (const q of [-1, 1]) { k.ball(1.55, gloss('#ffffff', [q * 2.6, 6.7, 10.6], { scale: [0.95, 1.2, 0.6] })); k.ball(0.95, gloss('#2c2036', [q * 2.4, 6.6, 11.4], { scale: [1, 1.2, 0.5] })); k.tube([[q * 1.6, 9.1, 9.3], [q * 3, 9.3, 8.9], [q * 4.2, 8.5, 8.6]], 0.42, { ...flat(DARK), sides: 6 }); } k.ball(1.75, gloss('#ff8fa0', [1.3, -0.7, 13.4], { rot: [64, 8, 0], scale: [0.85, 0.26, 1.7] })); }, { solid: false });
   part(k, 'jaw', (b) => onHead(b, [0, 1.7, 7], [gape(b), 0]), () => { k.ball(3.5, fur(MILK, [0, -0.7, 4], { scale: [0.86, 0.42, 1.2], seg: 14 })); k.ball(3, gloss('#d0566e', [0, 0.1, 4.2], { scale: [0.84, 0.34, 1.14], seg: 12 })); }, { solid: false });
   // the tail: a wrecking ball. It hangs low on purpose
   part(k, 'tail', (b) => ({ where: [0, 3.2, -13.4], how: [lerp(19, 6, b.up) + 30 * b.leap, lerp(12 + 14 * Math.max(0, Math.sin(b.t * 0.9)) ** 6 * Math.sin(b.t * 9), 50 * Math.sin((b.t * 2 * Math.PI) / 1.9), b.up), 0] }), () => { k.tube([[0, 0.4, 2], [0, 0, -1], [0, -2.6, -7], [0, -8.4, -12.6], [0, -12.6, -16.4]], (u) => 2 - 0.8 * u, { mat: 'fur', tint: COAT, sides: 12, step: 1.5 }); k.ball(3, fur(MILK, [0, -12.9, -17.4], { scale: [1, 0.95, 1.25] })); },
-    { solid: false, hazard: { kind: 'launch', radius: 2.7, offset: [0, -12.9, -17.4], when: (b) => b.T > UP } });
+    { solid: false, hazard: { kind: 'launch', radius: 2.7, offset: [0, -12.9, -17.4], when: (b) => b.up > 0.999 } });
   const leg = (name: string, x: number, front: boolean, beat: number) => {
     const ph = (b: Bones) => b.phase + beat, lift = (b: Bones) => b.go * Math.max(0, Math.cos(ph(b)));
     part(k, name, (b) => {
       const twitch = (1 - b.up) * (name === 'fore 1' ? 16 * Math.max(0, Math.sin(b.t * 0.8)) ** 4 * Math.abs(Math.sin(b.t * 13)) : 0), swing = -30 * b.go * (1 - b.leap) * Math.sin(ph(b)) + b.leap * (front ? -62 : 58); // minus = forward
       return { where: mix(front ? [x * 1.12, -2.4, 14] : [x * 1.42, -2.4, -7.4], [x, -3 + 1.7 * lift(b), front ? 9 : -9], b.up), how: [lerp(front ? -84 : -78, swing, b.up) - twitch, (1 - b.up) * (front ? x * 1.5 : x * 3), 0] };
-    }, () => { k.tube([[0, 1.4, 0], [0, -4, 0.3], [0, -8.4, 0]], (u) => (front ? 2.6 : 3) - 0.75 * u, { mat: 'fur', tint: COAT, sides: 12, step: 1.6 }); k.ball(2.7, fur(MILK, [0, -9, 1], { scale: [1, 0.6, 1.3], seg: 18 })); for (const q of [-1, 0, 1]) k.ball(1, fur(MILK, [q * 1.5, -9.3, 3.9 - Math.abs(q) * 0.5], { seg: 10, solid: false })); },
-      { hazard: { kind: 'squash', radius: 2.4, offset: [0, -9.4, 1.4], when: (b) => { const c = Math.cos(ph(b)); return b.T > GO && b.go > 0.5 && c > -0.1 && c < 0.75 && Math.sin(ph(b)) > 0; } } });
+    }, () => { k.tube([[0, 1.4, 0], [0, -4, 0.3], [0, -8.4, 0]], (u) => (front ? 2.6 : 3) - 0.75 * u, { mat: 'fur', tint: COAT, sides: 12, step: 1.6, ...(walks ? { surf: 'slick' as const } : {}) }); k.ball(2.7, fur(MILK, [0, -9, 1], { scale: [1, 0.6, 1.3], seg: 18, solid: !walks })); for (const q of [-1, 0, 1]) k.ball(1, fur(MILK, [q * 1.5, -9.3, 3.9 - Math.abs(q) * 0.5], { seg: 10, solid: false })); },
+      { hazard: { kind: 'squash', radius: 2.4, offset: [0, -9.4, 1.4], when: (b) => { const c = Math.cos(ph(b)); return b.go > 0.5 && c > -0.1 && c < 0.75 && Math.sin(ph(b)) > 0; } } });
   };
   leg('fore 1', 4.7, true, 0); leg('fore -1', -4.7, true, Math.PI); leg('hind 1', 4.9, false, Math.PI); leg('hind -1', -4.9, false, 0);
-  dreams(k); hayFever(k); hedgeCat(k);
-  // and one hears him before one sees him: on the patio when he wakes, at the arch when he lands in the lane, in the yard when he goes through the hedge, and whenever somebody passes him later
-  const bark = (s: number, a: number, b: number, size: V3 = [20, 14, 26]) => { const q = here(s); k.zone('trigger', [q.x, heightAt(s) + 5, q.z], size, { rot: q.yaw, name: 'sfx:dogBark', when: (_t, c) => c.finalT > a && c.finalT < b }); };
-  bark(14, 0.25, 5); bark(442, HOP - 1.5, LAND + 2); bark(690, BURST - 1, BURST + 3); bark(976, OFF, 1e9);
 }
 
 /** Letters of the size of his dreams, 4.4 high. */
@@ -160,7 +175,8 @@ const wag = (o: P2[]): P2[] => { const i = o.findIndex(([x, y]) => x === 8 && y 
 function eyelid(k: TrackKit, at: V3): void { k.tube([[-2.3, 0.7, 0], [-1.3, -0.35, 0.25], [0, -0.7, 0.35], [1.3, -0.35, 0.25], [2.3, 0.7, 0]], 0.3, { ...flat('#ffe9b8', at), sides: 6, step: 1.2 }); }
 
 /** The tall piece of hedge at the end of the lane, clipped in the shape of a cat, until the dog comes. */
-function hedgeCat(k: TrackKit): void {
+/** `shut`: nobody comes through him, whatever happens. */
+export function hedgeCat(k: TrackKit, shut = false): void {
   const w = HOLE.w / 2, y = 4, out: P2[] = [[-w, -6], [w, -6], [w, 21], [w - 2, 23], [w - 1, 32], [w - 10, 25.5], [-w + 10, 25.5], [-w + 1, 32], [-w + 2, 23], [-w, 21]], hole = wag(DOG), T = 7.4;
   k.group({ at: [HOLE.x, y, HEDGE_Z], rot: 180 }, () => { k.extrude(out, T, { mat: 'hedge', holes: [hole.map(([a, b]): P2 => [a, Math.max(0, b)])] }); k.deco(() => { // a rim that hides how square he is
     const rim: V3[] = [[-w + 0.6, -5], [-w + 0.3, 8], [-w + 0.6, 20.6], [-w + 2.2, 24], [-w + 2.4, 30.6], [-w + 9.6, 25.4], [0, 24.7], [w - 9.6, 25.4], [w - 2.4, 30.6], [w - 2.2, 24], [w - 0.6, 20.6], [w - 0.3, 8], [w - 0.6, -5]].map(([a, b]): V3 => [a, b, 0]), F = curve(rim.map((q) => ({ p: q, up: [0, 0, 1] as V3 })), { step: 2.4 }); k.add(leafy(sweep(F, (f) => Array.from({ length: 11 }, (_, i): [number, number] => { const a = (i / 10) * Math.PI * 2, e = 1 + 0.07 * Math.sin(f.s * 0.7 + (i % 10) * 1.9); return [Math.sin(a) * 1.9 * e, Math.cos(a) * 4.5 * e]; }), { smooth: true })), { mat: 'hedge' });
@@ -169,14 +185,14 @@ function hedgeCat(k: TrackKit): void {
   }); });
   const panel = () => { k.extrude(hole.map(([a, b]): P2 => [a * 0.985, Math.max(0, b * 0.985)]), 1.2, { mat: 'hedge', surf: 'rough' }); };
   // lawn side: falls flat on its face like a drawbridge, a dog-shaped doormat down to the lawn
-  k.mover('hedge falls', { motion: (_t, p, q, c) => { const u = clamp01((c.finalT - BURST) / 0.55); p.set(HOLE.x, y - 0.55 * u, HEDGE_Z - T / 2 + 0.62 - 0.3 * u); q.setFromEuler(E.set(99.6 * u * u * RAD, Math.PI, 0, 'YXZ')); }, build: panel });
+  k.mover('hedge falls', { motion: (_t, p, q, c) => { const u = shut ? 0 : clamp01((c.finalT - BURST) / 0.55); p.set(HOLE.x, y - 0.55 * u, HEDGE_Z - T / 2 + 0.62 - 0.3 * u); q.setFromEuler(E.set(99.6 * u * u * RAD, Math.PI, 0, 'YXZ')); }, build: panel });
   // lane side: sticks to his face until he shakes it off
   k.mover('hedge sticks', {
     motion: (t, p, q, c) => {
-      const T0 = c.finalT; if (T0 < BURST - 0.12) { p.set(HOLE.x, 4, HEDGE_Z + T / 2 - 0.6); q.setFromEuler(E.set(0, Math.PI, 0)); return; }
+      const T0 = shut ? -1 : c.finalT; if (T0 < BURST - 0.12) { p.set(HOLE.x, 4, HEDGE_Z + T / 2 - 0.6); q.setFromEuler(E.set(0, Math.PI, 0)); return; }
       const free = SHED - 0.5, b = bones(t, Math.min(T0, free)), h = head(b); p.set(h.where[0], h.where[1] - 9, h.where[2] + 13).applyMatrix4(b.base); q.copy(b.turn).multiply(Q.setFromEuler(E.set(h.how[0] * RAD, 0, h.how[2] * RAD, 'YXZ')));
       if (T0 > free) { const s = Math.min(T0 - free, 1.55), y0 = p.y; p.x -= 17 * s; p.z += 9 * s; p.y = Math.max(0.5, y0 + 34 * s - 28 * s * s); q.multiply(Q.setFromEuler(E.set((s / 1.55) * -4.5 * Math.PI, 0, 0))); }
     }, build: panel, solid: false,
   });
-  for (let i = 0; i < 9; i++) { const vx = k.rng.range(-9, 9), vz = k.rng.range(-30, -8), vy = k.rng.range(14, 30), y0 = k.rng.range(6, 20), r = k.rng.range(0.8, 1.7), x0 = k.rng.range(-7, 7), end = (vy + Math.sqrt(vy * vy + 112 * (y0 + 0.2))) / 56; k.mover(`leaves ${i}`, { solid: false, motion: (_t, p, q, c) => { const s = c.finalT - BURST; if (s < 0) { p.set(HOLE.x, GONE, HEDGE_Z); return; } const u = Math.min(s, end); p.set(HOLE.x + x0 + vx * u, y0 + vy * u - 28 * u * u, HEDGE_Z - 4 + vz * u); q.setFromEuler(E.set(u * 5, i, u * 3)); }, build: () => { k.ball(r, { mat: 'hedge', seg: 8, squash: 0.8 }); } }); }
+  for (let i = 0; i < 9; i++) { const vx = k.rng.range(-9, 9), vz = k.rng.range(-30, -8), vy = k.rng.range(14, 30), y0 = k.rng.range(6, 20), r = k.rng.range(0.8, 1.7), x0 = k.rng.range(-7, 7), end = (vy + Math.sqrt(vy * vy + 112 * (y0 + 0.2))) / 56; k.mover(`leaves ${i}`, { solid: false, motion: (_t, p, q, c) => { const s = c.finalT - BURST; if (s < 0 || shut) { p.set(HOLE.x, GONE, HEDGE_Z); return; } const u = Math.min(s, end); p.set(HOLE.x + x0 + vx * u, y0 + vy * u - 28 * u * u, HEDGE_Z - 4 + vz * u); q.setFromEuler(E.set(u * 5, i, u * 3)); }, build: () => { k.ball(r, { mat: 'hedge', seg: 8, squash: 0.8 }); } }); }
 }

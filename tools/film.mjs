@@ -9,8 +9,9 @@
 //     from: second of the race where the shot begins    take: length in seconds    star: stay with this cat (tv)    js: runs before the shot
 //     at: [lap, distance]: instead of `from`, begins when the cat `star` (or the player) comes past there; for 'fly', `from` = seconds into the opening film
 //     way: the player takes this side route, and the distance in `at` is counted along it
+//     small: true: the words of `say` like a name tag, not like a headline
 //     near: [right, up, ahead, fov, turn, aim]: a camera of our own beside the cat `star` (0 = the player), turning round it by `turn` degrees a second and looking at the height `aim`
-//   { black: true, take, say, logo }                    a card (logo: with the name of the game)
+//   { black: true, take, say, logo, under }             a card (logo: with the name of the game; under: a ribbon with these words below it)
 // `music.cuts` = [[from, to], ...] in seconds of the song: plays these pieces one after the other.
 // Needs the dev server (or ZOOMIES_URL) and ffmpeg.
 import { spawn, spawnSync } from 'node:child_process';
@@ -32,9 +33,9 @@ if (A.music) { A.music.play = () => {}; A.music.finalLap = () => {}; } A.unlock 
 const css = document.createElement('style'); css.textContent = \`
   #film { position: fixed; inset: 0; z-index: 99; pointer-events: none; display: grid; place-items: center; font-family: 'Bagel Fat One', sans-serif; }
   #film.black { background: #171021; } #film .t { font-size: 13.5vh; line-height: .98; color: #fff6e4; text-align: center; white-space: pre-line; -webkit-text-stroke: 2.6vh #2a1f3d; paint-order: stroke fill; filter: drop-shadow(.7vh .9vh 0 rgba(42,31,61,.9)); rotate: -2.2deg; }
-  #film.low { place-items: end start; padding: 0 0 7vh 6vw; } #film.low .t { font-size: 15vh; text-align: left; } #film.black .t { font-size: 11vh; -webkit-text-stroke: 0; filter: none; rotate: 0deg; }\`; document.head.append(css);
+  #film.low { place-items: end start; padding: 0 0 7vh 6vw; } #film.low .t { font-size: 15vh; text-align: left; } #film.small .t { font-size: 8.6vh; -webkit-text-stroke: 1.7vh #2a1f3d; } #film.black .t { font-size: 11vh; -webkit-text-stroke: 0; filter: none; rotate: 0deg; }\`; document.head.append(css);
 const card = document.createElement('div'); card.id = 'film'; document.body.append(card);
-let k = 0, now = null, age = 0, ended = null, logo = null;
+let k = 0, now = null, age = 0, ended = null, logo = null, ribbon = null;
 const roll = async (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { G.frame(dt); if (i % 4 === 0) await sleep(0); } };
 let lens = null; const close = ([right, up, ahead, fov = 38, turn = 0, aim = 0.95], i) => { /* beside a cat */
   const S = G.session, c = S.race.cats[i], p = c.visPos ?? c.pos, a = turn * Math.PI / 180 * age, h = c.h, r = { x: -h.z, z: h.x }, ca = Math.cos(a), sa = Math.sin(a), R = right * ca - ahead * sa, F = right * sa + ahead * ca; lens ??= S.views[0].camera.clone();
@@ -43,7 +44,7 @@ const seeded = (s) => { let a = s * 2654435761 >>> 0; Math.random = () => { a = 
 window.__film = {
   /** Gets everybody in place, a moment before the shot begins. */
   async set(s) {
-    live.on = false; now = s; age = 0; document.body.classList.remove('old-tv'); if (s.black) { if (s.logo) { const { Logo } = await import('/src/ui/logo.ts'); logo = new Logo(); logo.root.style.cssText = 'width:74vw;max-width:none;position:static'; } return 'card'; }
+    live.on = false; now = s; age = 0; document.body.classList.remove('old-tv'); if (s.black) { if (s.logo) { const { Logo } = await import('/src/ui/logo.ts'); logo = new Logo(); logo.root.style.cssText = 'width:74vw;max-width:none;position:static'; ribbon = null; if (s.under) { const { el } = await import('/src/ui/dom.ts'), { plate } = await import('/src/ui/plate.ts'); ribbon = plate(el('div.d', null, s.under), { seed: 15, cut: 0.34, r: 0.5, ink: 0.34, torn: ['l', 'r'] }); ribbon.style.cssText += ';--fill:#7b5cff;--tone:rgba(40,10,110,.5);position:absolute;left:50%;top:68%;translate:-50% 0;width:max-content;padding:.75rem 3.2rem .95rem;font-size:3.9rem;line-height:1;color:#fff6e4;rotate:-2.2deg'; } } return 'card'; }
     G.save.data.sardines = { all: Array.from({ length: 200 }, (_, i) => 'r' + i) }; G.save.data.silly = s.silly ?? []; G.robots = s.skill ?? 0.95; G.seed = s.seed ?? 7; seeded(s.seed ?? 7);
     G.start({ mode: 'versus', trackId: s.track, cc: s.cc ?? 150, laps: 3, mirror: !!s.mirror, items: s.items ?? 'normal', players: [{ cat: s.cat ?? 'biscuit', device: { kind: 'keyboard', layout: 0 } }] });
     const t0 = performance.now(); while (!(G.scene === 'race' && !G.busy) && performance.now() - t0 < 120000) { G.frame(1 / 30); await sleep(8); } Math.random = dice;
@@ -60,7 +61,7 @@ window.__film = {
   async frame(first) {
     if (first) { const at = C.suspend(0); ended = C.startRendering(); await at; }
     live.on = !now.black; A.touched = performance.now(); if (!now.black) G.frame(1 / ${fps}); if (now.near) close(now.near, now.star ?? 0); if (k % ${Math.max(1, Math.round(fps / 5))} === 0) A.tick?.();
-    ui.style.display = now.hud ? '' : 'none'; if (now.logo) { if (logo.root.parentNode !== card) { card.replaceChildren(logo.root); card.dataset.say = ''; } card.className = 'black'; const v = Math.min(1, age / 0.16); logo.root.style.scale = String(v < 1 ? 1.5 - 0.55 * v : 1 - 0.05 * Math.exp(-(age - 0.16) * 14)); logo.root.style.opacity = String(Math.min(1, v * 2)); logo.update?.(1 / ${fps}); } const say = now.say && age >= (now.sayAt ?? 0.15) ? now.say : ''; card.className = now.black ? 'black' : 'low'; if (card.dataset.say !== say) { card.dataset.say = say; card.replaceChildren(); if (say) { const t = document.createElement('div'); t.className = 't'; t.textContent = say; card.append(t); } }
+    ui.style.display = now.hud ? '' : 'none'; if (now.logo) { if (logo.root.parentNode !== card) { card.replaceChildren(logo.root, ...(ribbon ? [ribbon] : [])); card.dataset.say = ''; } card.className = 'black'; const v = Math.min(1, age / 0.16); logo.root.style.scale = String(v < 1 ? 1.5 - 0.55 * v : 1 - 0.05 * Math.exp(-(age - 0.16) * 14)); logo.root.style.opacity = String(Math.min(1, v * 2)); logo.update?.(1 / ${fps}); if (ribbon) { const w = Math.max(0, Math.min(1, (age - 0.35) / 0.14)); ribbon.style.scale = String(w < 1 ? 0.4 + 0.68 * w : 1 + 0.08 * Math.exp(-(age - 0.49) * 16)); ribbon.style.opacity = String(Math.min(1, w * 3)); } } const say = now.say && age >= (now.sayAt ?? 0.15) ? now.say : ''; card.className = now.black ? 'black' : now.small ? 'low small' : 'low'; if (card.dataset.say !== say) { card.dataset.say = say; card.replaceChildren(); if (say) { const t = document.createElement('div'); t.className = 't'; t.textContent = say; card.append(t); } }
     const pop = card.firstElementChild, u = age - (now.sayAt ?? 0.15); if (pop && !now.black) pop.style.scale = String(u < 0.12 ? 0.6 + 0.5 * (u / 0.12) : u < 0.2 ? 1.1 - 0.1 * ((u - 0.12) / 0.08) : 1); if (pop && now.black) pop.style.opacity = String(Math.min(1, u / 0.25));
     age += 1 / ${fps}; k++; const at = C.suspend(k / ${fps}); void C.resume(); await at;
   },

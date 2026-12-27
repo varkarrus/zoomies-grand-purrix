@@ -29,9 +29,9 @@ export function band(w: number, h: number, t: number, d: number, n: number): Sha
 }
 
 /** Two pointed ears, `gap` apart, pink inside. The skyline of this place is made of them. */
-export function ears(k: TrackKit, at: V3, size: number, gap: number, mat: string, inner = 'roseW'): void {
+export function ears(k: TrackKit, at: V3, size: number, gap: number, mat: string, inner = 'roseW', foot = 0): void {
   k.deco(() => { for (const q of [-1, 1]) k.group({ at: [at[0] + q * gap * 0.5, at[1], at[2]], rot: [0, q * 14, q * -11] }, () => {
-    k.cone(size * 0.5, size * 1.04, { mat, scale: [1, 1, 0.62], sides: size > 1.2 ? 14 : 8 }); if (inner !== mat && size > 0.5) k.cone(size * 0.32, size * 0.8, { mat: inner, at: [0, 0, size * 0.115], scale: [1, 1, 0.62], sides: 8 });
+    k.cone(size * 0.5, size * 1.04, { mat, scale: [1, 1, 0.62], sides: size > 1.2 ? 14 : 8 }); if (inner !== mat && size > 0.5) k.cone(size * 0.32, size * 0.8, { mat: inner, at: [0, foot, size * 0.115], scale: [1, 1, 0.62], sides: 8 });
   }); });
 }
 /** Half a ball with ears on a ring. `sleep` = it has a face, and its eyes are closed. */
@@ -124,7 +124,7 @@ const BLOOM = ['leafRose', 'leafMint', 'leafGold'] as const;
 /** A clean block with a cornice, windows on all sides, and one of a few roofs. Slick walls, roofs to run on. `face` = its front looks back at you; `far` = too far away for details. */
 export function house(k: TrackKit, w: number, d: number, h: number, mat: Pastel, o: House = {}): void {
   const roof = o.roof ?? 'flat', side = `${mat}W`, trim = o.trim ? `${o.trim}W` : 'milkW', R = k.rng, near = !o.far; k.box(w, h, d, { mat: side, top: mat });
-  if (near) k.deco(() => { k.box(w + 0.3, 0.45, d + 0.3, { mat: 'milkW' }); if (h > 6) k.box(w + 0.24, 0.22, d + 0.24, { mat: 'milkW', at: [0, h * 0.52, 0] }); });
+  if (near) k.deco(() => { k.box(w + 0.3, 0.5, d + 0.3, { mat: 'milkW', at: [0, -0.05, 0] }); if (h > 6) k.box(w + 0.24, 0.22, d + 0.24, { mat: 'milkW', at: [0, h * 0.52, 0] }); });
   for (const [L, D, rot] of [[w, d, 0], [d, w, 90], [w, d, 180], [d, w, 270]] as const) k.group({ rot }, () => {
     if (o.face && rot === 0) { portrait(k, L, h, D / 2, trim); return; }
     const n = Math.max(1, Math.floor(L / 3.2)), rows = o.rows ?? Math.max(1, Math.floor(h / 3.4)), front = !!o.door && rot === 0;
@@ -145,7 +145,7 @@ export function house(k: TrackKit, w: number, d: number, h: number, mat: Pastel,
   }
   if (roof === 'step') {
     k.box(w * 0.66, h * 0.25, d * 0.66, { mat: side, top: mat, at: [0, h, 0] }); k.box(w * 0.36, h * 0.2, d * 0.36, { mat: side, top: mat, at: [0, h * 1.25, 0] }); ears(k, [0, h * 1.45, 0], w * 0.17, w * 0.24, mat);
-    k.deco(() => { k.box(w + 0.35, 0.24, d + 0.35, { mat: trim, at: [0, h - 0.24, 0] }); k.box(w * 0.66 + 0.25, 0.2, d * 0.66 + 0.25, { mat: trim, at: [0, h * 1.25 - 0.2, 0] }); if (!near) return; for (const q of [0, 90, 180, 270]) k.group({ rot: q }, () => { const D = q % 180 ? w : d; steps(k, D * 0.16, h * 0.25, 1.1, 4, 'milkW', { at: [0, h, D * 0.49], rot: 90 }); opening(k, [0, h * 1.25, D * 0.18], 0.6, h * 0.16); }); }); return;
+    k.deco(() => { k.box(w + 0.35, 0.24, d + 0.35, { mat: trim, at: [0, h - 0.29, 0] }); k.box(w * 0.66 + 0.25, 0.2, d * 0.66 + 0.25, { mat: trim, at: [0, h * 1.25 - 0.25, 0] }); if (!near) return; for (const q of [0, 90, 180, 270]) k.group({ rot: q }, () => { const D = q % 180 ? w : d; steps(k, D * 0.16, h * 0.25, 1.1, 4, 'milkW', { at: [0, h, D * 0.49], rot: 90 }); opening(k, [0, h * 1.25, D * 0.18], 0.6, h * 0.16); }); }); return;
   }
   const b = 0.5, e = 0.7; for (const q of [-1, 1]) { k.box(w + b, e, b, { mat: trim, at: [0, h, q * (d / 2)] }); k.box(b, e, d - b, { mat: trim, at: [q * (w / 2), h, 0] }); }
   if (near) k.deco(() => { for (const x of [-1, 1]) for (const z of [-1, 1]) ears(k, [x * (w / 2), h + e - 0.05, z * (d / 2)], 0.6, 0.55, trim, 'roseW'); });
@@ -172,6 +172,11 @@ export function tower(k: TrackKit, r: number, h: number, mat: Pastel, o: { cap?:
   if (o.gallery) k.deco(() => { const y = h * o.gallery!, R = r * 1.42, m = Math.round(R * (o.far ? 1.6 : 5)), thick = o.far ? 2.4 : 1; k.cyl(r, r * 0.3, { mat: t, r2: R, at: [0, y - r * 0.3, 0], sides: n }); k.cyl(R, 0.16, { mat: t, at: [0, y, 0], sides: n }); for (let i = 0; i < m; i++) { const a = (i / m) * Math.PI * 2; k.cyl(0.055 * thick, 0.7 * thick, { mat: t, at: [Math.sin(a) * R * 0.95, y + 0.16, Math.cos(a) * R * 0.95], sides: 4, open: true }); } k.torus(R * 0.95, 0.08 * thick, { mat: t, at: [0, y + 0.18 + 0.7 * thick, 0], seg: n, sides: 4 }); for (const a of [40, 220]) k.group({ rot: a }, () => opening(k, [0, y + 0.16, r - 0.06], r * 0.5, r * 1.05)); });
   if (o.spiral) k.deco(() => { const [y0, y1] = o.spiral!, dy = o.far ? 1.5 : 0.62, m = Math.round((y1 - y0) / dy), w = r * 0.62; for (let i = 0; i < m; i++) k.group({ at: [0, y0 + i * dy, 0], rot: (i * 74 * dy) / Math.max(1.6, r) }, () => k.box(1.85 * dy, dy, w, { mat: t, at: [0, 0, r + w * 0.42] })); });
   if (o.cap === 'point') { k.cone(r * 1.25, r * 2.6, { mat: o.trim ?? mat, at: [0, h, 0], sides: n, ...s }); k.deco(() => { k.ball(r * 0.16, { mat: 'milkW', at: [0, h + r * 2.62, 0], seg: 10 }); ears(k, [0, h + r * 0.75, 0], r * 0.62, r * 1.36, o.trim ?? mat, 'milkW'); }); } else if (o.cap !== 'none') dome(k, [0, h, 0], r * 1.02, o.trim ?? mat, { ...s, ring: o.far ? undefined : 'milkW', far: o.far });
+}
+
+/** A hedge along x, too high and too smooth to get over, for places where nobody should go on. The gardener has made neighbours of it. */
+export function highHedge(k: TrackKit, L: number, h: number, mat: string, heads = 1): void {
+  k.box(L, h, 1.7, { mat }); const n = Math.max(1, Math.round(L / 4.5)); for (let i = 0; i < n; i++) { const x = ((i + 0.5) / n - 0.5) * L, r = heads * (i % 2 ? 1.7 : 1.35); k.ball(r, { mat, at: [x, h + 0.35 * r, 0], seg: 12, squash: 0.92 }); ears(k, [x, h + r * 0.9, 0], r * 0.78, r, mat, mat); }
 }
 
 /** One tree. That is all a courtyard needs. Most of them have ears, some are cypresses, some clipped into balls. */
@@ -201,10 +206,10 @@ export function kitty(k: TrackKit, pose: 'curl' | 'loaf' | 'sit' | 'hang', mat: 
 }
 
 /** On the last lap the lamps go on, house by house. The panes wait inside the walls and come out as the moon opens: one set for every way a wall can face. */
-export function evening(k: TrackKit): void {
+export function evening(k: TrackKit, lit = false): void {
   const sets = new Map<string, Pane[]>(); PANES.forEach((x, i) => { const key = `${x.n.map((c) => c.toFixed(1)).join()} ${i % 2}`; sets.set(key, [...(sets.get(key) ?? []), x]); }); let id = 0;
   for (const S of [...sets.values()].filter((x) => x.length > 2)) {
     const n = S[0].n, wait = 1 + (id % 9) * 0.55, s = G.shape(); for (const { p, r, u, w, h } of S) { const P = portal(w, h, bow(w)), b = s.p.length / 3; for (const [x, y] of P) G.vert(s, p[0] + r[0] * x + u[0] * y, p[1] + r[1] * x + u[1] * y, p[2] + r[2] * x + u[2] * y, ...n, x, y); for (let i = 1; i < P.length - 1; i++) s.i.push(b, b + i, b + i + 1); }
-    k.mover(`evening ${id++}`, { solid: false, castShadow: false, motion: (_t, pos, q, ctx) => { const x = Math.min(1, Math.max(0, (ctx.finalT - wait) / 0.5)), d = ctx.finalT < 0 ? -0.4 : 0.4 * (x - 1); pos.set(n[0] * d, n[1] * d, n[2] * d); q.identity(); }, build: () => k.add(s, { mat: 'evening', solid: false }) });
+    k.mover(`evening ${id++}`, { solid: false, castShadow: false, motion: (_t, pos, q, ctx) => { const x = lit ? 1 : Math.min(1, Math.max(0, (ctx.finalT - wait) / 0.5)), d = !lit && ctx.finalT < 0 ? -0.4 : 0.4 * (x - 1); pos.set(n[0] * d, n[1] * d, n[2] * d); q.identity(); }, build: () => k.add(s, { mat: 'evening', solid: false }) });
   }
 }

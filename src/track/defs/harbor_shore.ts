@@ -90,7 +90,8 @@ export const PIER = { x0: 64, x1: -50, z0: 202, z1: 234, y: 11 } as const;
 export function stage(k: TrackKit): void {
   const y = -3; for (const [x, z, w, d] of [[106, 171, 32, 27], [106, 198.5, 32, 25], [106, 223.5, 32, 24], [76, 218.5, 27.4, 32]]) { k.box(w, 1.3, d, { mat: 'timber', at: [x, y - 1.3, z], world: true }); k.box(w - 2, 1.4, d - 2, flat('#c9553f', [x, y - 2.7, z], ghost)); }
   k.box(9, 1.2, 9, { mat: 'timber', at: [88.8, y - 1.25, 201], rot: 45 }); // softens the inside corner
-  k.road(STAGE.pts, { mat: 'plank', side: 'edge', thick: 0.2, curb: 'edge', curbH: 0.05, curbW: 0.7 });
+  // drawn a finger's breadth lower at its end, where a corner of it lies in the plane of the next road
+  const road = { mat: 'plank', side: 'edge', thick: 0.2 } as const, n = STAGE.pts.length - 1; k.road(STAGE.pts, { ...road, only: 'collision', curb: 'edge', curbH: 0.05, curbW: 0.7 }); k.road(STAGE.pts.map((b, i) => (i < n ? b : { ...b, p: [b.p[0], b.p[1] - 0.05, b.p[2]] as V3 })), { ...road, only: 'visual' });
   boards(k, [77, y, 190], 40.5, [-12, -30, -48, -66]);
   for (const [x, z, rot] of [[117.5, 172, -90], [117.5, 184, -90], [98, 231, 180]] as const) S.fishingNet(k, [x, y, z], { kind: 'rack', scale: 0.42, rot }); for (const [x, z] of [[92.4, 161], [119.4, 233], [62.8, 203.6]]) S.streetLamp(k, [x, y, z], { scale: 0.36 }); S.barrel(k, [118, y, 165.5], { scale: 0.42 }); S.crate(k, [118.4, y, 191.4], { scale: 0.42, fill: 'fish', rot: 9 }); S.ropeCoil(k, [93.2, y, 164.6], { scale: 0.42 });
   // a gate of flags over the landing: from the bow you see nothing else of what is to come
@@ -100,7 +101,8 @@ export function stage(k: TrackKit): void {
   for (let i = 0; i < 9; i++) k.torus(1.5, 0.65, { ...flat('#4a4560', [122.3, y - 0.6, 164 + i * 8]), rot: [0, 0, 90], solid: false, seg: 13, sides: 5 }); k.box(1, 1.9, 74, flat(C.white, [121.6, y, 198])); k.box(60, 1.9, 1, flat(C.white, [92, y, 235.2]));
 }
 
-export function pier(k: TrackKit): void {
+/** `dock` = where the boats land. At low tide (the Backside) none do. */
+export function pier(k: TrackKit, o: { dock?: boolean } = {}): void {
   const { x0, x1, z0, z1, y } = PIER, L = x0 - x1, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, r = k.rng;
   k.box(L, 1.2, z1 - z0, { mat: 'timber', at: [cx, y - 1.2, cz], world: true }); k.deco(() => {
     k.box(L - 0.6, 0.2, z1 - z0 - 0.6, { mat: 'gloom', at: [cx, y - 1.42, cz], world: true }); for (const z of [205, 212, 224, 231]) k.box(L, 1.1, 0.9, flat('#46374a', [cx, y - 2.5, z]));
@@ -113,7 +115,7 @@ export function pier(k: TrackKit): void {
   k.prop('pile', () => { k.cyl(1.15, 17, { mat: 'timber', at: [0, 0, 0], sides: 9 }); k.cyl(1.4, 6.2, { ...flat('#8f8a86', [0, 0, 0]), r2: 1.22, sides: 9, solid: false }); k.torus(1.25, 0.2, { ...flat('#6f8f5f', [0, 6.2, 0]), seg: 9, sides: 3, solid: false }); for (let i = 0; i < 7; i++) { const a = i * 2.4; k.cyl(0.32, 0.3, { ...flat('#e9dccb', [Math.sin(a) * 1.3, 1.6 + i * 0.7, Math.cos(a) * 1.3]), r2: 0.14, sides: 4, open: true, rot: [90, (a * 180) / Math.PI, 0], solid: false }); } });
   for (let x = x0 - 2, i = 0; x >= x1; x -= 12.4, i++) for (const z of [204.6, 231.4]) { if (z < 210 && [4, 5, 6, 9].includes(i)) continue; k.place('pile', { at: [x, -7, z], rot: r.range(0, 360) }); }
   for (const x of [43, 31, 19]) k.place('pile', { at: [x, -7, 226], rot: x * 9 });
-  dock(k); crabs(k);
+  if (o.dock ?? true) dock(k); crabs(k);
   // sun through the boards: it comes in low from behind and points the way
   k.deco(() => { for (let i = 0; i < 13; i++) { const x = 66 - i * 8.2, z = 214 + ((i * 7) % 16), a: V3 = [x, y - 1.5, z], d: V3 = [-16.8, -10, -10.2]; for (const e of [[0, 0, 2], [0, 2, 0]] as V3[]) k.quad(a, [a[0] + e[0], a[1] - e[1], a[2] + e[2]], [a[0] + e[0] + d[0], a[1] - e[1] + d[1], a[2] + e[2] + d[2]], [a[0] + d[0], a[1] + d[1], a[2] + d[2]], { mat: 'shaft' }); } });
   for (const x of [40, 4, -30]) { k.light([x, 6.4, 218], '#ffb870', { radius: 19, intensity: 0.9 }); k.deco(() => { k.cyl(0.08, 2, flat(C.dark, [x, 6.8, 218], { sides: 4 })); k.cyl(1.1, 0.7, flat(C.red, [x, 6.6, 218], { r2: 0.3, sides: 12 })); k.ball(0.55, { mat: 'lamp', tint: '#ffd08a', at: [x, 6.4, 218] }); }); }
@@ -125,7 +127,7 @@ function dock(k: TrackKit): void {
   const y = -1.8; k.box(42, 1, 9, { mat: 'plank', at: [-4, y - 1, 210.4], world: true }); k.box(42.6, 0.5, 0.6, flat(C.rope, [-4, y - 0.52, 205.8], ghost));
   const [b, yaw] = BOATS[2]; k.group({ at: [b[0], 0, b[2]], rot: yaw }, () => { const z = BOAT.L / 2; k.wedge(8.6, 1.2, 3.6, { mat: 'plank', at: [0, -2.92, z - 0.7] }); k.box(8.6, 1.2, 7, { mat: 'plank', at: [0, -2.92, z + 4.6] }); k.box(9.2, 0.9, 11, { mat: 'timber', at: [0, -3.85, z + 3], solid: false }); }); // a float slides in under the last bow: no step, no gap
   for (const x of [17.6, -24.8]) { k.cyl(1.5, 17, { ...flat(C.white, [x, -6.6, 204]), sides: 12 }); k.cyl(1.7, 3, { ...flat(C.red, [x, -1.4, 204]), sides: 12, solid: false }); k.ball(1.3, { mat: 'lamp', tint: '#ffd98a', at: [x, 6.4, 202.2] }); k.light([x, 6, 200.6], '#ffc27a', { radius: 14, intensity: 0.9 }); }
-  k.box(43, 2.4, 1.2, flat(C.red, [-3.6, 8.3, 202.9], ghost)); k.sign({ at: [-3.6, 9.5, 202.2], rot: 180, size: [34, 2.1], text: 'BOATS LAND HERE. SO DO CATS', fg: C.cream });
+  k.box(43, 2.4, 1.3, flat(C.red, [-3.6, 8.3, 202.9], ghost)); k.sign({ at: [-3.6, 9.5, 202.2], rot: 180, size: [34, 2.1], text: 'BOATS LAND HERE. SO DO CATS', fg: C.cream });
 }
 
 /** The middle of the walk at this x. */
@@ -193,9 +195,11 @@ export const STACKS = { a: [-73, 4.7, 204.5] as V3, b: [-99, 9.4, 204.5] as V3, 
 export const HOPS = [{ at: [-51.6, 0.05, 208] as V3, power: 25.5 }, { at: [-76.4, 4.7, 204.5] as V3, power: 27 }];
 export const HOIST: V3[] = [[-160, 14.25, 191.2], [-168.5, 14.2, 190.7], [-176, 14.35, 190.1], [-191, 16.3, 189], [-216, 19.5, 186.6], [-247, 21.7, 184.4]]; // level where it leaves the box: cats catch it by running off the edge
 
-export function yard(k: TrackKit): void {
+/** `hoist` = the rail between the hall's upper window and the third stack; `hops` = with the two bounces up the giant's stairs. */
+export function yard(k: TrackKit, { hoist = HOIST, hops = true }: { hoist?: V3[]; hops?: boolean } = {}): void {
   containerProps(k); const box = (kind: 'full' | 'low' | 'long', x: number, y: number, z: number, c: number, rot = 90) => k.place(kind, { at: [x, y, z], rot, tint: PAINT[((c % 7) + 7) % 7] });
-  k.box(144, 12, 88, { mat: 'quay', top: 'yard', at: [-121, -12, 211], world: true }); // x -49..-193, z 167..255
+  const quay = { mat: 'quay', top: 'yard', world: true } as const, end = WALK.pts[WALK.pts.length - 1].p[0]; k.box(144, 12, 88, { ...quay, at: [-121, -12, 211], only: 'collision' }); // x -49..-193, z 167..255
+  k.box(end + 193, 12, 88, { ...quay, at: [(end - 193) / 2, -12, 211], only: 'visual' }); k.box(-49 - end, 11.95, 88, { ...quay, at: [(end - 49) / 2, -12, 211], only: 'visual' }); // a finger's breadth lower where the walk from under the pier runs out onto it
   // main road: up, over, down, S
   k.road(STEP.pts, { mat: 'concrete', side: 'edgeRed', thick: 0.6, curb: 'edge', curbH: 0.06, curbW: 0.6 }); k.road(YARD.pts, { mat: 'concrete', side: 'edge', thick: 0.2, curb: 'edge', curbH: 0.05, curbW: 0.7 }); k.road(RISE.pts, { mat: 'concrete', side: 'quay', thick: 18, curb: 'paint', curbH: 1.5, curbW: 1.2 });
   for (const x of [-94, -116 + 11]) for (const q of LR) k.place('low', { at: [x + 0.4, 0, 218 + q * 4.5], rot: 90, scale: [1, 1.17, 1], tint: PAINT[x === -94 ? (q > 0 ? 0 : 1) : q > 0 ? 3 : 2] });
@@ -203,14 +207,14 @@ export function yard(k: TrackKit): void {
   // giant stairs beside it
   k.place('low', { at: STACKS.a.map((v, i) => (i === 1 ? 0 : v)) as V3, rot: 90, tint: PAINT[2] }); box('full', STACKS.b[0] + 1, 0, STACKS.b[2], 3); box('full', STACKS.c[0], 0, STACKS.c[2], 5); k.place('low', { at: [STACKS.c[0], 9.4, STACKS.c[2]], rot: 90, tint: PAINT[0] }); box('full', STACKS.c[0] + 0, 0, STACKS.c[2] - 9.2, 1); box('full', STACKS.c[0] - 4, 9.4, STACKS.c[2] - 9.2, 6);
   // boing, boing: ship's fenders with a cloth over them, so that the giant's stairs are climbed without a stop. Boxes fill the crack between the steps
-  for (const { at, power } of HOPS) { k.bouncePad(at, { r: 3.8, power }); k.torus(4.05, 0.6, { ...flat(C.iron, [at[0], at[1] + 0.2, at[2]]), seg: 24, sides: 8, solid: false }); for (let i = 0; i < 6; i++) k.group({ at, rot: i * 60 }, () => k.torus(0.72, 0.13, { mat: 'sisal', at: [0, 0.2, 4.05], rot: [90, 90, 0], seg: 10, sides: 5, solid: false })); }
+  if (hops) for (const { at, power } of HOPS) { k.bouncePad(at, { r: 3.8, power }); k.torus(4.05, 0.6, { ...flat(C.iron, [at[0], at[1] + 0.2, at[2]]), seg: 24, sides: 8, solid: false }); for (let i = 0; i < 6; i++) k.group({ at, rot: i * 60 }, () => k.torus(0.72, 0.13, { mat: 'sisal', at: [0, 0.2, 4.05], rot: [90, 90, 0], seg: 10, sides: 5, solid: false })); }
   for (const z of [202.4, 206.6]) k.box(2.8, 4.3, 4, { mat: 'timber', at: [-85.5, 0, z] });
   // a cargo net over the face of the third stack: whoever leaps short climbs the rest
   const [cx, cy, cz] = STACKS.c; k.box(0.5, cy - 0.3, 8.4, { mat: 'sisal', at: [cx + 11.1, 0, cz] }); k.deco(() => { for (const z of LR) k.box(0.7, cy, 0.5, flat(C.red, [cx + 11.15, 0, cz + z * 4.35])); k.tube([[cx + 11.3, cy + 0.1, cz - 4.4], [cx + 11.5, cy - 0.35, cz], [cx + 11.3, cy + 0.1, cz + 4.4]], 0.32, { mat: 'sisal', sides: 6 }); });
   // walls of boxes round the yard
   const r = k.rng; for (let i = 0; i < 6; i++) { const x = -64 - i * 23, n = [1, 2, 3, 2, 3, 2][i]; for (let j = 0; j < n; j++) box('full', x + r.range(-0.6, 0.6), j * 9.4, 247 + r.range(-0.4, 0.4), i * 3 + j * 2); if (i < 5) for (const j of [0, 1]) box('full', x, j * 9.4, 237.6, j ? i : i + 4); }
   k.blocker(114, 18.8, 0.6, { at: [-110, 0, 233.4] }); // flush with their fronts: no nose fits between two boxes
-  fenders(k); crane(k);
+  fenders(k); crane(k, hoist);
 }
 /** Loading platform in the outer corner of the S, its edge hung with old tyres: whoever is late for the bend slides along them and is back on the road. */
 function fenders(k: TrackKit): void {
@@ -225,10 +229,10 @@ function fenders(k: TrackKit): void {
 /** Fills the triangle under the first ramp, so that nothing wedges there. */
 function wedgeFill() { const s = { p: [] as number[], n: [] as number[], uv: [] as number[], i: [] as number[] }; const N = 8; for (const q of LR) for (let i = 0; i < N; i++) { const a = -56 - (27 * i) / N, b = -56 - (27 * (i + 1)) / N, ya = 6 * hill(i / N, 0.3), yb = 6 * hill((i + 1) / N, 0.3), z = 218 + q * 8.8, o = s.p.length / 3; s.p.push(a, 0, z, b, 0, z, b, yb, z, a, ya, z); for (let j = 0; j < 4; j++) s.n.push(0, 0, q); s.uv.push(0, 0, 3, 0, 3, yb, 0, ya); if (q > 0) s.i.push(o, o + 2, o + 1, o, o + 3, o + 2); else s.i.push(o, o + 1, o + 2, o, o + 2, o + 3); } return s; }
 
-function crane(k: TrackKit): void {
+function crane(k: TrackKit, hoist: V3[]): void {
   const X = PALLET[0], y = 36; k.deco(() => { // a portal on four legs over the leap, rails along the beam for the trolley
-    for (const z of [184, 242.3]) for (const x of [-7, 7]) { k.box(2, y, 2, { mat: 'girder', at: [X + x, 0, z], uvRot: 90 }); if (z < 200) k.box(3.4, 1.6, 5, flat(C.iron, [X + x, 0, z])); } for (const z of [184, 242.3]) { k.box(16, 2, 1.8, { mat: 'girder', at: [X, 20, z] }); k.box(16, 2, 1.8, { mat: 'girder', at: [X, y - 2, z] }); }
-    for (const x of [-7, 7]) k.box(2, 3.4, 78, { mat: 'girder', at: [X + x, y, 209.5], uvRot: 90 }); for (const z of [172, 247]) k.box(16, 3, 2, { mat: 'girder', at: [X, y, z] }); k.box(12, 8, 11, flat(C.red, [X, y + 3.4, 229])); k.box(12.4, 3, 7, shiny('#5f93a6', [X, y + 6, 226.6])); k.box(13, 0.8, 12, flat(C.white, [X, y + 11.4, 229]));
+    for (const z of [184, 242.3]) for (const x of [-7, 7]) { k.box(2, y, 2, { mat: 'girder', at: [X + x, 0, z], uvRot: 90 }); if (z < 200) k.box(3.4, 1.6, 5, flat(C.iron, [X + x, 0, z])); } for (const z of [184, 242.3]) { k.box(15.9, 2, 1.8, { mat: 'girder', at: [X, 20, z] }); k.box(15.9, 2, 1.8, { mat: 'girder', at: [X, y - 2, z] }); }
+    for (const x of [-7, 7]) k.box(2, 3.4, 78, { mat: 'girder', at: [X + x, y, 209.5], uvRot: 90 }); for (const z of [172, 247]) k.box(15.9, 3, 2, { mat: 'girder', at: [X, y + 0.05, z] }); k.box(12, 8, 11, flat(C.red, [X, y + 3.4, 229])); k.box(12.4, 3, 7, shiny('#5f93a6', [X, y + 6, 226.6])); k.box(13, 0.8, 12, flat(C.white, [X, y + 11.4, 229]));
   });
   for (const z of [184, 242.3]) for (const x of [-7, 7]) k.blocker(3, 24, 4, { at: [X + x, 0, z], surf: 'road' });
   for (const q of LR) { k.box(0.4, 4.4, 32, flat(C.red, [X + q * 8.2, y - 0.5, 209])); k.sign({ at: [X + q * 8.45, y + 1.7, 209], rot: q * 90, size: [31, 3.8], text: 'MIND YOUR TAIL', fg: C.cream }); }
@@ -236,5 +240,5 @@ function crane(k: TrackKit): void {
     const { L, w } = LOAD; k.box(L, 1.2, w, { mat: 'plank', at: [0, -1.2, 0] }); k.box(L + 0.2, 0.5, w + 0.2, flat(C.red, [0, -1.3, 0], ghost)); k.deco(() => { for (const x of LR) for (const z of LR) k.tube([[x * (L / 2 - 0.3), -0.4, z * (w / 2 - 0.2)], [x * 1.2, 17, z * 1.2]], 0.13, flat(C.dark, [0, 0, 0], { sides: 4, straight: true })); k.box(3.6, 1.2, 3.6, shiny(C.rope, [0, 16.6, 0])); k.cyl(0.2, 9, flat(C.dark, [0, 17.6, 0], { sides: 5 })); k.box(11, 1.6, 4, flat(C.iron, [0, 25.6, 0])); });
   } });
   // the hoist rail to the hall
-  k.rail(HOIST, { mat: 'edge', r: 0.3, sides: 6 }); k.deco(() => { for (const i of [3, 4]) { const [x, h, z] = HOIST[i]; k.box(1, h + 2, 1, { mat: 'girder', at: [x, W - 1, z - 3.4], uvRot: 90 }); k.box(1, 1, 4.4, flat(C.rope, [x, h - 0.9, z - 1.8])); } });
+  k.rail(hoist, { mat: 'edge', r: 0.3, sides: 6 }); k.deco(() => { for (const i of [3, 4]) { const [x, h, z] = hoist[i]; k.box(1, h + 2, 1, { mat: 'girder', at: [x, W - 1, z - 3.4], uvRot: 90 }); k.box(1, 1, 4.4, flat(C.rope, [x, h - 0.9, z - 1.8])); } });
 }

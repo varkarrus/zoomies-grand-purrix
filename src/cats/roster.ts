@@ -3,6 +3,43 @@ import type { CatDef } from '../core/types.ts';
 
 export const ROSTER: CatDef[] = [
   {
+    id: 'bilbo', name: 'Bilbo', breed: 'Golden Gormless', tagline: 'All lights on. Nobody home.',
+    stats: { speed: 3, accel: 2.5, handling: 2.5, leap: 2.5, weight: 4.5 }, voice: { pitch: 0.95, formant: 0.94, rasp: 0.05 },
+    look: {
+      size: 1.02, chonk: 1.34, legs: 0.84, head: 1.2, ears: 0.88, earFold: 0, snout: 0.8, tail: 0.92, tailFluff: 1.2, carry: [0.28, 0.20, 1.75], fluff: 0.06,
+      coat: { pattern: 'ticked', base: '#c39a68', second: '#3f2c24', third: '#8a5230', belly: '#fdf4e6', socks: '#f8ead6' },
+      eyes: { left: '#8fc2a0', angry: -0.9 }, nose: '#9c4b3c',
+    },
+  },
+  {
+    id: 'sashimi', name: 'Sashimi', breed: 'Ragdoll', tagline: 'Dressed as a burglar. Forgot to take off the mittens.',
+    stats: { speed: 3, accel: 2.5, handling: 3, leap: 3, weight: 3.5 }, voice: { pitch: 1.02, formant: 0.98, rasp: 0.1 },
+    look: {
+      size: 1.08, chonk: 1.12, legs: 0.96, head: 1.06, ears: 1.08, earFold: 0, snout: 0.98, tail: 1.05, tailFluff: 1.95, carry: [0.30, 1.45, 1.10], fluff: 1,
+      coat: { pattern: 'mitted', base: '#efe4d3', second: '#241a18', third: '#957860', belly: '#fffaf0', socks: '#ffffff' },
+      eyes: { left: '#a9d3f2' }, nose: '#3a2726', quirks: ['lynx'],
+    },
+  },
+  {
+    id: 'ceviche', name: 'Ceviche', breed: 'Ragdoll', tagline: 'A little princess. Most of the time.', win: 'princess',
+    stats: { speed: 3, accel: 3, handling: 3, leap: 3.5, weight: 2.5 }, voice: { pitch: 1.12, formant: 1.04, rasp: 0.03 },
+    look: {
+      size: 1.03, chonk: 1.1, legs: 0.94, head: 1.08, ears: 0.94, earFold: 0, snout: 0.92, tail: 1.12, tailFluff: 2.25, fluff: 0.95,
+      coat: { pattern: 'princess', base: '#f8ead6', second: '#574a4c', third: '#d4b491', belly: '#fffaf2', socks: '#ffffff' },
+      eyes: { left: '#5f9be0' }, nose: '#43363a', accessory: 'angel', accessoryColor: '#fffaf0', accessoryColor2: '#8d7d7b',
+    },
+  },
+  {
+    id: 'meowna', name: 'Meowna', breed: 'Definitely a Cat', tagline: '"Meow", as they say.', win: 'caught',
+    stats: { speed: 2.5, accel: 3, handling: 2, leap: 4, weight: 3.5 }, voice: { pitch: 1.0, formant: 0.88, rasp: 0 },
+    look: {
+      size: 0.98, chonk: 1, legs: 1, head: 1.10, ears: 1.12, earFold: 0, snout: 0.9, tail: 0.86, tailFluff: 0.72, fluff: 0,
+      coat: { pattern: 'costume', base: '#ebe7dc', second: '#2f6fa6', third: '#bcd8ea', belly: '#fffdf6', socks: '#e0553a' },
+      eyes: { left: '#6b4526', sleepy: 0.52, aside: 0.55 }, nose: '#e79a7a', accessory: 'costume', accessoryColor: '#2f6fa6', accessoryColor2: '#8cc4dc', quirks: ['biped'],
+    },
+    unlock: 'gp-new-shelf', unlockHint: 'Win a trophy in any of the four new cups. Nobody is asking you to.',
+  },
+  {
     id: 'biscuit', name: 'Biscuit', breed: 'Orange Tabby',
     tagline: 'One brain cell. It is also racing.',
     stats: { speed: 3, accel: 3, handling: 3, leap: 3, weight: 3 },
@@ -180,11 +217,11 @@ export const ROSTER: CatDef[] = [
       coat: { pattern: 'cosmic', base: '#2a1458', second: '#ff6fd8', third: '#4de1ff', belly: '#5a2ca0' },
       eyes: { left: '#fff6a9', right: '#a9f7ff' }, nose: '#ff9de2', accessory: 'ring', accessoryColor: '#ffe066', accessoryColor2: '#ff6fd8',
     },
-    unlock: 'gp-gold-4', unlockHint: 'Win gold in all four cups.',
+    unlock: 'gp-gold-4', unlockHint: 'Win gold in four different cups.',
   },
 ];
 
-/** Cats the player has made. They race like everybody else, but are not part of the cast (bots, unlocks, 'all sixteen'). */
+/** Cats the player has made. They race like everybody else, but are not part of the cast (bots, unlocks, 'all twenty'). */
 const GUESTS = new Map<string, CatDef>();
 export const guests = (): CatDef[] => [...GUESTS.values()];
 /** Lets a cat in, or replaces the one with the same id. */

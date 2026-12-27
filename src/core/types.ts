@@ -46,7 +46,7 @@ export interface CatStats {
 
 export type CoatPattern =
   | 'solid' | 'tabby' | 'spotted' | 'rosettes' | 'tuxedo' | 'calico' | 'tortie' | 'points' | 'bicolor' | 'hairless'
-  | 'cosmic' | 'gold' | 'cardboard';
+  | 'cosmic' | 'gold' | 'cardboard' | 'ticked' | 'mitted' | 'princess' | 'costume';
 
 /** Everything the procedural cat builder needs. Multipliers are around 1. */
 export interface CatLook {
@@ -59,16 +59,18 @@ export interface CatLook {
   snout: number; // 0.6 flat-faced .. 1.3 long-faced
   tail: number; // length
   tailFluff: number; // thickness
+  /** How this one carries its tail, on top of what everybody does: higher, rolled up more, the tip hooked forward. */
+  carry?: [number, number, number];
   fluff: number; // 0 hairless/sleek .. 1 magnificent ruff, cheeks and trousers
   coat: { pattern: CoatPattern; base: Hex; second: Hex; third?: Hex; belly?: Hex; socks?: Hex };
-  eyes: { left: Hex; right?: Hex; sleepy?: number; angry?: number };
+  eyes: { left: Hex; right?: Hex; sleepy?: number; angry?: number; /** Looks out of the corner of its eyes: + = to its left. */ aside?: number };
   nose: Hex;
   accessory?: string; // 'scarf' | 'bowtie' | 'goggles' | ... see src/cats/accessories.ts
   accessoryColor?: Hex;
   accessoryColor2?: Hex;
   scar?: boolean;
   /** Small one-off touches that make a face a character (see src/cats/). */
-  quirks?: ('cowlick' | 'tornear' | 'kink' | 'lynx' | 'lashes' | 'liner' | 'smile' | 'paper' | 'googly' | 'sock' | 'locket' | 'tip')[]; // the last three: one paw, a spot on the chest, the end of the tail in another colour
+  quirks?: ('cowlick' | 'tornear' | 'kink' | 'lynx' | 'lashes' | 'liner' | 'smile' | 'paper' | 'googly' | 'biped' | 'sock' | 'locket' | 'tip' | 'upright' | 'fins')[]; // sock, locket, tip: one paw, a spot on the chest, the end of the tail in another colour; upright, fins: stands on two legs, has a fish's tail (src/cats/stars.ts)
 }
 
 export interface CatVoice {
@@ -88,6 +90,8 @@ export interface CatDef {
   /** Absent = available from the start; otherwise the id of the unlock condition (see save.ts). */
   unlock?: string;
   unlockHint?: string;
+  /** An act of its own (anim.ts) instead of the winner's dance. */
+  win?: string;
 }
 
 /** What a cat is doing. Exactly one at a time. */
@@ -132,8 +136,12 @@ export interface CatAnimInput {
   look: Vector3 | null;
   mood: 'neutral' | 'happy' | 'angry' | 'smug' | 'sad' | 'panic' | 'sleepy';
   /** Set on podiums, menus and the start grid instead of racing states. */
-  pose?: 'idle' | 'sit' | 'loaf' | 'wiggle' | 'win' | 'lose' | 'groom' | 'sleep' | 'wave';
+  pose?: 'idle' | 'sit' | 'loaf' | 'wiggle' | 'win' | 'lose' | 'groom' | 'sleep' | 'wave' | 'cuddle' | 'boxed' | StarAct;
+  /** For characters who sing and dance (k.star): beats of the music, and how far the mouth is open and drawn wide. */
+  beat?: number; voice?: { open: number; wide: number };
 }
+/** What only characters on stage do (src/cats/staracts.ts); they can do all the poses above as well. */
+export type StarAct = 'stand' | 'walk' | 'run' | 'dance' | 'sing' | 'talk' | 'shout' | 'point' | 'bow' | 'tiphat' | 'eat' | 'rise' | 'float' | 'swoop' | 'swim' | 'frozen' | 'whip' | 'juggle' | 'hang' | 'robot';
 
 /** Visible statuses layered over the animation. */
 export interface CatStatus {
@@ -150,7 +158,7 @@ export interface CatStatus {
 // ------------------------------------------------------------------------------------------------ items
 
 export type ItemId =
-  | 'kibble' // +2 kibble (what leaders mostly get)
+  | 'kibble' // +3 kibble (what leaders mostly get)
   | 'catnip' // one speed burst
   | 'catnip3' // three speed bursts
   | 'hairball' // straight bouncing projectile, or dropped behind
@@ -209,8 +217,10 @@ export type SimEvent =
   | { t: 'bump'; cat: number; other: number; force: number }
   | { t: 'hit'; cat: number; kind: StunKind; by: ItemId | 'hazard' | 'bump'; from: number }
   | { t: 'block'; cat: number } // the cardboard box took it
+  | { t: 'portal'; cat: number; from: Vector3; to: Vector3; turn: Quaternion } // went in at `from`, came out at `to`, turned by `turn`
+  | { t: 'carried'; cat: number; mover: number } // set down on something that takes it along
   | { t: 'splash'; cat: number; pos: Vector3 }
-  | { t: 'fall'; cat: number }
+  | { t: 'fall'; cat: number; cut?: boolean } // cut: fetched because of a short cut that is none
   | { t: 'respawn'; cat: number }
   | { t: 'item-box'; cat: number; box: number }
   | { t: 'item-get'; cat: number; item: ItemId }
@@ -230,7 +240,7 @@ export type SimEvent =
 // ----------------------------------------------------------------------------------- surfaces & materials
 
 export type FootSound = 'wood' | 'tile' | 'stone' | 'grass' | 'dirt' | 'sand' | 'metal' | 'carpet' | 'paper' | 'glass'
-  | 'snow' | 'water' | 'cloth' | 'yarn' | 'leaves' | 'neon';
+  | 'snow' | 'water' | 'cloth' | 'yarn' | 'leaves' | 'neon' | 'keys'; // keys: of a piano. Every three units there is another one, and all of them go with what the band is playing
 
 export type SurfType =
   | 'road' // default for everything solid: run, wall-run, climb, grab
@@ -254,6 +264,8 @@ export interface SurfSpec {
   foot?: FootSound;
   oneWay?: boolean; // can be jumped through from below (shelves, branches, awnings)
   push?: V3; // conveyor belts, escalators, currents: carries whoever stands on it along at this velocity (world space, units/s)
+  kick?: boolean; // a wall for kick turns: whoever leaps off it soon after touching it flies on like a ball off a cushion, as fast as before
+  vein?: boolean; // type 'boost' on a wall: works for whoever runs along it
 }
 
 /** Painted, seamlessly tiling, procedurally generated textures (src/gfx/textures.ts). */
@@ -301,6 +313,8 @@ export interface MatSpec {
    * Provide only the function BODY. `uv` is in tiles, helpers hash21/noise/fbm/hsv2rgb are available.
    */
   glsl?: string;
+  /** Functions and constants of its own that `glsl` calls. */
+  pars?: string;
 }
 
 // ------------------------------------------------------------------------------------------------ style
@@ -310,7 +324,7 @@ export interface StyleSpec {
   sky: {
     top: Hex; mid: Hex; bottom: Hex; // vertical gradient, `mid` sits at the horizon
     /** Optional features painted on the dome. */
-    clouds?: { color: Hex; shadow: Hex; amount: number; speed?: number; style?: 'puffy' | 'streaks' | 'ukiyoe' | 'scribble' };
+    clouds?: { color: Hex; shadow: Hex; amount: number; speed?: number; style?: 'puffy' | 'streaks' | 'ukiyoe' | 'scribble' | 'painted' };
     stars?: { amount: number; color?: Hex; twinkle?: number };
     disc?: { dir: V3; size: number; color: Hex; glow: number; kind?: 'sun' | 'moon' | 'cateye' }; // size in radians
     /** Body of `vec3 sky(vec3 dir, vec3 base, float time)`; must `return` a colour. `base` is the result so far. */
@@ -347,14 +361,50 @@ export interface StyleSpec {
     /** Body of `vec3 post(vec3 col, vec2 uv, float time)`; must `return` a colour. */
     glsl?: string;
   };
-  /** Particles that always float around the camera. */
-  ambientFx?: { kind: 'dust' | 'pollen' | 'leaves' | 'petals' | 'rain' | 'snow' | 'embers' | 'bubbles' | 'stars' | 'fireflies' | 'confetti' | 'glyphs' | 'yarnfluff'; amount: number; color?: Hex }[];
+  /** Fog that lies in the valley, that cats part and that closes behind them (src/gfx/fog.ts): `floor` = height of the ground, `top` = how high it stands, `density` 0.03, colours `lit`, `shade`, `glow`. */
+  mist?: Partial<FogNumbers>;
+  /** Up to four other looks of this track, as changes to this one, and which one is worn when. They melt into each other within `fade` (2.5) seconds. */
+  looks?: Record<string, DeepPartial<Omit<StyleSpec, 'looks' | 'wear' | 'fade' | 'ambientFx' | 'onTwos'>>>;
+  /** The name of a look, '' for the style itself; or [from, to, share 0..1] to be exactly between two of them. */
+  wear?: (c: WearContext) => string | [from: string, to: string, share: number];
+  fade?: number;
+  /** Particles that always float around the camera. `look`: only while that look is worn ('' = the style itself). */
+  ambientFx?: { kind: 'dust' | 'pollen' | 'leaves' | 'petals' | 'rain' | 'snow' | 'embers' | 'bubbles' | 'stars' | 'fireflies' | 'confetti' | 'glyphs' | 'yarnfluff'; amount: number; color?: Hex; look?: string }[];
   wind?: { dir: V3; strength: number };
+  /** Drawn like television animation: whatever moves is a flat cel, the world behind it is a painting. Absent = off, and then no shader knows of it. With `onTwos` everything drawn by hand holds its drawings. */
+  cel?: CelSpec;
   /** Stop-motion: animate cats and movers at this many poses per second (0 / absent = smooth). */
   onTwos?: number;
+  /** The racers are giants, 0..1: the ground shakes and dust rises where they come down, windows light up, and paints may ask who is where (`uPaws`, `uSteps`). Absent = off. */
+  giants?: number;
 }
 
-export type DeepPartial<T> = T extends (infer U)[] ? U[] : T extends object ? { [K in keyof T]?: DeepPartial<T[K]> } : T;
+/** The numbers of the animated look. All of them melt from one look of a style into another. */
+export interface CelSpec {
+  world: Hex; fur: Hex; cloth: Hex; // what the paint is multiplied by where it lies in the shade: a colour, never grey
+  deep: number; // how much more saturated paint gets in the shade, 0..1
+  gloss: number; // strength of the hard highlights, 0..1
+  paint: number; // how plainly the world shows the brush, 0..1
+  edge: number; // width of the light along the edge of cats and things that faces the sun, 0..1
+  dots: number; // how strongly the edge of a cast shadow near the camera breaks up into printed dots, 0..1
+  line: number; // how much bolder racers and things are outlined than the scenery (ink.width)
+  brush: number; // size of the brush the lines are drawn with: 1 = the usual fine pen, a line of 2 pixels and more wants 1.4 and up
+  swell: number; // how much a line swells and tapers, 0..1
+  glow: number; // light that shines through the cel: a warm halo round everything bright, 0..1
+  film: number; // grain and the colours of a print, 0..1
+  streaks: number; // the background turns into streaks at top speed, 0..1
+  rays: number; // flat rays round the sun's disc (sky.disc) in a painted sky, 0..1
+  stretch: number; // how far a drawing of a cat is stretched when it takes off, lands or is hit, 0..1. The one number that does not melt: it belongs to the race, not to a view
+}
+
+/** What a look may depend on. Every view has its own: `lap` and `s` belong to the cat it shows. */
+export interface WearContext { t: number; /** The lap of the cat in this view, from 1. */ lap: number; laps: number; /** The leader's lap. */ lead: number; /** Seconds since the leader began the final lap, or -1. */ finalT: number; /** Units this cat has come in its lap. */ s: number; /** How much of the race the leader has behind him, 0..1. */ race: number }
+export interface FogNumbers {
+  floor: number; low: number; top: number; density: number; foot: number; swell: number; swellSize: number; wisp: number; wispSize: number; patch: number; bank: number; box: [x: number, z: number, w: number, d: number];
+  close: number; reach: number; vault: number; drift: number; fray: number; lit: string; shade: string; glow: string; shafts: number; far: number; steps: number; grain: number; clear: number;
+}
+
+export type DeepPartial<T> = T extends (infer U)[] ? U[] : T extends (...a: never[]) => unknown ? T : T extends object ? { [K in keyof T]?: DeepPartial<T[K]> } : T;
 
 // ---------------------------------------------------------------------------------------------- geometry
 
@@ -383,6 +433,7 @@ export interface LightData {
   pos: V3; color: Hex; intensity: number; radius: number;
   flicker?: 'candle' | 'neon' | 'pulse' | 'disco'; phase?: number;
   mover?: number; // attached to this mover (pos is then local)
+  look?: string; // burns only while this look of the style is worn
 }
 
 /** Text or a picture painted at runtime on a canvas and stuck in the world. */
@@ -398,12 +449,29 @@ export interface SignData {
   mover?: number;
 }
 
+/** What a board says at a moment: a large line and a small one below it. `plain` = instead of `big` on computers without Japanese letters. */
+export interface BoardWords { big: string; small?: string; plain?: string }
+/** A surface whose words change during the race (k.board, src/gfx/boards.ts). Asked in every frame, painted again only when it says something else. */
+export interface BoardData {
+  pos: V3; quat: [number, number, number, number]; size: [number, number]; // its middle, world units
+  /** 'song' = the line Catsune Myew sings at this moment, with its meaning below; or any words of your own (return the same object as long as they stay the same). */
+  words: 'song' | ((t: number, ctx: MotionContext) => BoardWords);
+  /** What a 'song' board says while nobody sings. */
+  idle?: (t: number, ctx: MotionContext) => BoardWords;
+  fg: Hex; bg: Hex; small?: Hex; /** Colour of what has been sung already. */ sung?: Hex; glow?: number;
+  mover?: number;
+}
+
 /** What a moving thing may react to besides the clock. */
 export interface MotionContext {
   leaderLap: number; // 1-based lap of whoever is winning
   finalT: number; // seconds since the leader started the final lap, or -1 before that
   /** Race time at which a trigger zone of this name was first entered during the final lap: for set pieces that begin when somebody gets there. */
   fired?: Record<string, number>;
+  /** Top speed of this class against 150 cc (0.75 .. 1.22), for things somebody has to outrun. Absent = 1. */
+  pace?: number;
+  /** How far along the lap each chaser (k.chaser) is, by name. */
+  chase?: Record<string, number>;
 }
 
 export interface Motion {
@@ -421,6 +489,8 @@ export interface MoverData {
   hazard?: { kind: StunKind; radius: number; offset?: V3; when?: (t: number, ctx: MotionContext) => boolean };
   /** Bots steer around it (or wait for it) as if it were a ball of this size. Hazards are avoided anyway. */
   avoid?: number;
+  /** Whoever comes within `radius` of `offset` is picked up, set on `seat` and taken along for `hold` seconds (or until they leap off). Not a punishment: they leave at full speed. */
+  carry?: { seat: V3; hold: number; radius: number; offset?: V3; when?: (t: number, ctx: MotionContext) => boolean };
   radius: number; // bounding radius around the local origin
   castShadow?: boolean;
 }
@@ -451,6 +521,8 @@ export interface RouteNode {
   air?: boolean; // the stretch AFTER this node is airborne (set automatically after `jump`)
   slow?: number; // bots aim for this fraction of top speed here
   tag?: string; // name to attach alternative routes, cameras, etc.
+  portal?: boolean; // the next node is on the other side of a portal: what lies between them is no road
+  kick?: boolean; // a kick turn: straight into the wall here, and off it to the next node
 }
 
 export interface RouteSample {
@@ -478,6 +550,10 @@ export interface RouteData {
   needs?: ItemId; // e.g. only reachable with a feather
   /** Only open before / during the final lap (things that topple, wake up, flood). `settle` = seconds into the final lap until a 'final' route is ready. */
   when?: 'early' | 'final'; settle?: number;
+  /** While it is open, the main road between `from` and `to` is closed and everybody comes this way. */
+  instead?: boolean;
+  /** Samples after which a portal comes: the next one is somewhere else altogether. */
+  gates?: number[];
 }
 
 export interface RailData {
@@ -492,20 +568,57 @@ export interface RailData {
 
 /** Box-shaped regions with special behaviour. */
 export interface ZoneData {
-  kind: 'wind' | 'gravity' | 'cannon' | 'trigger' | 'camera' | 'reverb' | 'slowmo';
+  kind: 'wind' | 'gravity' | 'cannon' | 'trigger' | 'camera' | 'reverb' | 'slowmo' | 'portal' | 'current' | 'size';
   center: V3; half: V3; quat: [number, number, number, number];
-  dir?: V3; // wind force (units/s^2), gravity "up", cannon launch velocity
-  power?: number;
+  dir?: V3; // wind force (units/s^2), gravity "up", current (units/s)
+  /** wind: most lift, cannon: seconds, slowmo: share of the usual speed, gravity: share of the usual weight (1), size: of the cat (1), current along a path: units/s */
+  power?: number | ((ctx: MotionContext) => number);
+  /** gravity: everything falls towards this point (a round planet). `out`: away from it (the inside of a hollow ball). */
+  at?: V3;
+  /** gravity: everything falls away from this line, so one runs on the inside of a pipe or a shaft, all the way round. `out: false`: towards it (the outside of a pole). */
+  axis?: V3[]; out?: boolean;
+  /** portal: where one comes out. Its +z is the way out, as the zone's +z is the way in. */
+  to?: { pos: V3; quat: [number, number, number, number] };
+  /** Only counts below this height: water that rises. */
+  level?: (t: number, ctx: MotionContext) => number;
+  /** trigger: remembered in `ctx.fired` from any lap on, not only from the final one. */
+  keep?: boolean;
   name?: string;
   /** Only works while this says so (race time, and the race's leader lap and final lap clock): vents that puff, gusts from passing trains, a tree that falls. */
   when?: (t: number, ctx: MotionContext) => boolean;
-  /** cannon: scripted flight along these points, `power` = seconds */
+  /** cannon: scripted flight along these points, `power` = seconds. current: it flows along them. */
   path?: V3[];
   /** camera: distance / height / fov multipliers while the cat is inside */
   cam?: { dist?: number; height?: number; fov?: number; pitch?: number };
 }
 
 export interface SpectatorData { pos: V3; yaw: number; coat: number; pose: 'sit' | 'loaf' | 'sleep' | 'wave' }
+/** A character: a real cat of the game's own making that belongs to a track and does not race (k.star). */
+export interface StarData {
+  name: string;
+  /** Id from src/cats/stars.ts or of a cat of the roster, or a look made up on the spot. */
+  who: string | CatLook;
+  pos: V3; quat: [number, number, number, number]; scale: number;
+  /** Stands on this mover: `pos` and `quat` are in its space. */
+  mover?: number;
+  /** Absent = what this one is best at (stars.ts). */
+  act?: StarPose | ((t: number, ctx: MotionContext) => StarPose);
+  /** Finds `pos` and `quat` as above and changes what it likes. World coordinates, unless on a mover. */
+  motion?: Motion;
+  /** Race time of the first entrance, and when else to be there. */
+  from?: number; when?: (t: number, ctx: MotionContext) => boolean;
+  /** 0 = solid .. 1 = hardly there. */
+  ghost?: number | ((t: number, ctx: MotionContext) => number);
+  /** Units per second for those who run on the spot. Absent = as fast as they move. */
+  pace?: number;
+  /** Beats per minute for dancing where there is no music to listen to. */
+  bpm?: number;
+  mood?: CatAnimInput['mood'];
+  /** Follows the racers with its eyes. Absent = yes. */
+  watch?: boolean;
+  lod?: 0 | 1;
+}
+export type StarPose = NonNullable<CatAnimInput['pose']>;
 
 export interface FlyoverShot { from: V3; to: V3; lookFrom: V3; lookTo: V3; dur: number }
 
@@ -519,13 +632,17 @@ export interface TrackInfo {
   cup: CupId;
   order: number; // 0..3 within the cup
   music: string; // song id
-  ambience: 'kitchen' | 'garden' | 'town' | 'harbor' | 'alley' | 'library' | 'subway' | 'heights' | 'dojo' | 'tomb' | 'aquarium' | 'livingroom' | 'paper' | 'void' | 'dream' | 'space';
+  ambience: 'kitchen' | 'garden' | 'town' | 'harbor' | 'alley' | 'library' | 'subway' | 'heights' | 'dojo' | 'tomb' | 'aquarium' | 'livingroom' | 'paper' | 'void' | 'dream' | 'space'
+    | 'second' | 'burrow' | 'homeroom' | 'cloud' | 'catlantis' | 'west' | 'barley' | 'ice'
+    | 'circus' | 'noir' | 'needle' | 'kaiju' | 'time' | 'vet' | 'mewton' | 'manors' | 'noir-b'; // see ambience.ts
   difficulty: 1 | 2 | 3 | 4 | 5;
   colors: [Hex, Hex, Hex]; // for the menu card
   laps?: number; // default 3
+  back?: string; // the Backside of this track: it runs the other way and is a track of its own
+  rev?: number; // goes up when the layout of a finished track changes: a ghost of the old one would run through the new hedges
 }
 
-export type CupId = 'saucer' | 'alley' | 'ninelives' | 'catnip' | 'school';
+export type CupId = 'saucer' | 'alley' | 'ninelives' | 'catnip' | 'sunbeam' | 'reddot' | 'spotlight' | 'moonbeam' | 'school';
 
 /** The finished product of a track definition: plain data, no DOM, no GPU objects. */
 export interface TrackData {
@@ -552,9 +669,32 @@ export interface TrackData {
   flyover: FlyoverShot[];
   killY: number;
   bounds: { min: V3; max: V3 };
+  /** A road that is a different one on every lap: the main route holds them all one after the other, and these are the distances at which a lap ends. The race is over at the last one. Absent = a lap is once round. */
+  laps?: number[];
+  floods?: FloodData[]; chasers?: ChaserData[]; mirrors?: MirrorData[]; stars?: StarData[]; boards?: BoardData[];
 }
 
-export interface TrackDef { info: TrackInfo; build: () => TrackData }
+/** A wave down a road in the final lap (k.flood, src/sim/flood.ts). Whoever it catches is set on something that floats. */
+export interface FloodData {
+  name: string; path: Vector3[]; spacing: number; length: number; // the bed, evenly spaced
+  half: number; depth: number; // half the width of the water, and how deep it gets
+  start: number; speed: number; // seconds into the final lap; units/s at 150 cc, other classes in proportion
+  floats: number[]; gap: number; seat: number; // movers, how far they are apart, and how high above their origin one sits
+}
+
+/** Something big that runs along the main road after the cats (k.chaser). */
+export interface ChaserData { name: string; who: 'leader' | 'last'; lead: number; speed: number; den: number; when?: (t: number, ctx: MotionContext) => boolean }
+
+/** A mirror cats run past (k.mirror): their doubles run on the other side. */
+export interface MirrorData { at: V3; quat: [number, number, number, number]; half: [number, number]; stretch: V3; lead: number }
+
+export interface TrackDef {
+  info: TrackInfo; build: () => TrackData;
+  /** It brings a gate of its own over the finish line, or none at all and wants the banner only ('line'). Left out: it gets the usual one. */
+  gate?: 'own' | 'line';
+  /** Not finished: the page server offers it, a build leaves it out (vite.config.ts looks for these very words, `draft: true`). */
+  draft?: true;
+}
 
 // ------------------------------------------------------------------------------------------- game session
 
@@ -604,7 +744,7 @@ export interface HudState {
   lap: number; laps: number;
   time: number; lapTimes: number[]; bestLap: number | null;
   speed: number; speed01: number;
-  kibble: number; // 0..10
+  kibble: number; // 0..20
   item: ItemId | null; itemCount: number;
   rolling: number; // > 0 while the item roulette spins
   zoomies: number; // meter 0..1

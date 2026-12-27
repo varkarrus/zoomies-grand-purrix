@@ -75,17 +75,17 @@ export function pompom(k: TrackKit): void {
 }
 
 /** Four sheets of printed cloth in front of the works: what the neighbours have been told. They come down when the lights go on. */
-export function wrap(k: TrackKit): void {
+export function wrap(k: TrackKit, flat = false): void { // `flat`: without the bulge for the hoist
   const panel = (name: string, at: V3, rot: number, w: number, y1: number, u0: number, delay: number, extra: () => void): void => { const y0 = 12; k.mover(name, { solid: false, motion: (_t, p, q, c) => { const u = c.finalT - delay; p.set(at[0], 0, at[2]); q.setFromAxisAngle(Y, rot * RAD); if (u > 0) { p.y = -30 * u * u; if (p.y < -120) p.y = AWAY; q.multiply(q1.setFromAxisAngle(X, 0.1 * Math.min(1, u))); } }, build: () => { k.cloth([-w / 2, y1, 0], [w / 2, y1, 0], [w / 2, y0, 0], [-w / 2, y0, 0], { mat: 'poster', uvAt: [u0, 0], wave: 0.5, folds: 2, seg: 14 }); extra(); } }); };
   // seen from the south the picture runs from left (west) to right (east), so every sheet looks along -z. The second one bulges out over the hoist
-  const S: [number, number, number][] = [[-36, 70, -32.6], [4, 79, -38.8], [44, 84, -32.6], [84, 88, -32.6]]; S.forEach(([x, top, z], i) => panel(`wrap${i}`, [x, 0, z], 180, 39.4, top, (3 - i) * 40, 0.25 + 0.3 * (3 - i), () => {
+  const S: [number, number, number][] = [[-36, 70, -32.6], [4, 79, flat ? -32.6 : -38.8], [44, 84, -32.6], [84, 88, -32.6]]; S.forEach(([x, top, z], i) => panel(`wrap${i}`, [x, 0, z], 180, 39.4, top, (3 - i) * 40, 0.25 + 0.3 * (3 - i), () => {
     stencils(k, i);
     if (i === 2) k.sign({ at: [0, 66, 0.8], size: [36, 13], text: 'PURR TOWER', fg: '#fff6e6', bg: '#d9627f', font: 'display', shape: 'round' }); if (i === 3) k.sign({ at: [0, 40, 0.8], size: [33, 17], text: '40 STOREYS\n1 RESIDENT', fg: '#4b3a72', bg: '#fff0d2', font: 'display', shape: 'round' }); if (i === 3) k.sign({ at: [-7, 13.5, 0.8], size: [22, 2], text: "ARTIST'S IMPRESSION (ARTIST: ASLEEP)", fg: '#fff6e6', font: 'display' });
-    if (i === 1) { k.sign({ at: [0, 46, 0.8], size: [30, 9], text: 'COMING SOON', fg: '#fff6e6', bg: '#ff7a24', font: 'display', shape: 'round' }); for (const q of [-1, 1]) k.cloth([q * 19.8, top, -6.2], [q * 19.8, top, 0], [q * 19.8, 12, 0], [q * 19.8, 12, -6.2], { mat: 'poster', uvAt: [74, 0], wave: 0.2, folds: 1, seg: 6 }); }
+    if (i === 1) { k.sign({ at: [0, 46, 0.8], size: [30, 9], text: 'COMING SOON', fg: '#fff6e6', bg: '#ff7a24', font: 'display', shape: 'round' }); if (!flat) for (const q of [-1, 1]) k.cloth([q * 19.8, top, -6.2], [q * 19.8, top, 0], [q * 19.8, 12, 0], [q * 19.8, 12, -6.2], { mat: 'poster', uvAt: [74, 0], wave: 0.2, folds: 1, seg: 6 }); }
   }));
   panel('wrapE', [105, 0, 2], 90, 64, 88, 160, 0.05, () => { stencils(k, 4); k.sign({ at: [16, 13.5, 0.8], size: [22, 2], text: "ARTIST'S IMPRESSION (ARTIST: ASLEEP)", fg: '#fff6e6', font: 'display' }); k.sign({ at: [0, 64, 0.8], size: [46, 15], text: 'PURR TOWER', fg: '#fff6e6', bg: '#d9627f', font: 'display', shape: 'round' }); });
-  const T = new Sticks(), post = (x: number, z: number, h: number): void => { T.add([x, 0, z], [x, h, z], 0.35); }; for (const [x, z, h] of [[-56, -32, 71], [-16, -32, 71], [-16, -38.2, 79], [24, -38.2, 79], [24, -32, 85], [64, -32, 88], [104, -32, 88], [104.4, 2, 88], [104.4, 34, 88]] as const) post(x, z, h);
-  for (const y of [12, 40, 68]) { T.line([[-56, y, -32], [-16, y, -32], [-16, y, -38.2], [24, y, -38.2], [24, y, -32], [104.4, y, -32], [104.4, y, 34]], 0.2); } T.add([104.4, 88, -32], [104.4, 88, 34], 0.2); T.done(k, 'tube');
+  const out = flat ? -32 : -38.2, T = new Sticks(), post = (x: number, z: number, h: number): void => { T.add([x, 0, z], [x, h, z], 0.35); }; for (const [x, z, h] of [[-56, -32, 71], [-16, -32, 71], [-16, out, 79], [24, out, 79], [24, -32, 85], [64, -32, 88], [104, -32, 88], [104.4, 2, 88], [104.4, 34, 88]] as const) post(x, z, h);
+  for (const y of [12, 40, 68]) { T.line([[-56, y, -32], [-16, y, -32], [-16, y, out], [24, y, out], [24, y, -32], [104.4, y, -32], [104.4, y, 34]], 0.2); } T.add([104.4, 88, -32], [104.4, 88, 34], 0.2); T.done(k, 'tube');
 }
 const Y = new Vector3(0, 1, 0);
 

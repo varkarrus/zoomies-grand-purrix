@@ -4,6 +4,7 @@ import './boxes.css';
 import { catById } from '../cats/roster.ts';
 import type { Trophy } from '../core/save.ts';
 import type { CatLook, HudState, ItemId, RaceMode, SimEvent } from '../core/types.ts';
+import { T } from '../sim/tuning.ts';
 import { BOOST_CALLOUT, CALLOUT, ITEM_LINES, KNOCK_MILESTONES, SOFA_HIT, type CalloutKind } from './copy.ts';
 import { clock, el, ordinal, pic, replay, suffix, TextSlot } from './dom.ts';
 import { actionGlyph } from './glyphs.ts';
@@ -44,10 +45,10 @@ const TAIL = 'M-58 52C-34 50 -8 32 12 42C54 62 92 24 138 38S212 58 238 16';
 /** The Zoomies meter is the cat's own tail. It comes out from behind the place (or, in a time trial, from behind the edge of the screen). */
 function tailArt(look: CatLook, part: 'empty' | 'full' | 'puff'): string {
   // A dark tail fills a pale one, a pale tail fills a dark one: black cats need to see how far they are, too.
-  const C = look.coat, fur0 = C.pattern === 'points' ? C.second : C.base, dark = luma(fur0) < 0.42, open = '<svg viewBox="0 0 260 64">', S = (c: string, w: number, more = ''): string => `<path d="${TAIL}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${more}/>`;
+  const C = look.coat, point = C.pattern === 'points' || C.pattern === 'mitted' || C.pattern === 'princess', fur0 = point ? C.second : C.base, dark = luma(fur0) < 0.42, open = '<svg viewBox="0 0 260 64">', S = (c: string, w: number, more = ''): string => `<path d="${TAIL}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${more}/>`;
   if (part === 'empty') return `${open}${S('rgba(20,12,36,.4)', 29, 'transform="translate(3 6)"')}${S(INK, 29)}${S(dark ? '#cfc2f0' : '#54457d', 18)}</svg>`;
-  const striped = C.pattern === 'tabby' || C.pattern === 'spotted' || C.pattern === 'rosettes' || C.pattern === 'calico' || C.pattern === 'tortie' || C.pattern === 'cosmic';
-  const base = luma(fur0) < 0.25 ? mix(fur0, '#b9a5ff', part === 'puff' ? 0.3 : 0.14) : fur0, tip = C.socks ?? (C.pattern === 'tuxedo' ? '#ffffff' : mix(base, '#fff6e4', 0.35));
+  const striped = C.pattern === 'tabby' || C.pattern === 'spotted' || C.pattern === 'rosettes' || C.pattern === 'calico' || C.pattern === 'tortie' || C.pattern === 'cosmic' || C.pattern === 'ticked';
+  const base = luma(fur0) < 0.25 ? mix(fur0, '#b9a5ff', part === 'puff' ? 0.3 : 0.14) : fur0, tip = C.pattern === 'ticked' ? C.second : point && C.pattern !== 'points' ? base : C.socks ?? (C.pattern === 'tuxedo' ? '#ffffff' : mix(base, '#fff6e4', 0.35));
   const fur = (w: number): string => S(base, w) + (striped ? S(C.second, w, 'stroke-dasharray="8 15" style="stroke-linecap:butt"') : '') + `<path d="M229 31L238 16" stroke="${tip}" stroke-width="${w}" stroke-linecap="round" fill="none"/>` + `<path d="M-30 41C-16 35 0 29 14 36C54 55 92 18 138 32S208 50 230 18" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="${w * 0.16}" stroke-linecap="round"/>`;
   if (part === 'full') return `${open}${fur(18)}</svg>`;
   // The same tail after it has seen the hoover.
@@ -79,6 +80,8 @@ class Digits {
 export class HudView {
   /** Set by UI.setMinimap, shared by all views. */
   static route: MapRoute | null = null;
+  /** This view's own map, where laps are different roads. */
+  own: MapRoute | null = null;
 
   readonly el: HTMLElement;
   private ui: UI;
@@ -125,6 +128,9 @@ export class HudView {
   private what = el('div.h-what'); private whatFor = 0; private now = 0;
   /** With three players the first view also furnishes the empty quarter, where the game shows its television camera. */
   readonly quarter: HTMLElement | null = null;
+
+  /** Words are sung here: whoever is at the bottom of the window leaves room for them (singalong.ts). */
+  words = false;
 
   // last written values
   private s = { place: 0, lap: 0, zoom: -1, ready: false, mad: false, item: '' as ItemId | '' | 'roll', count: -1, reelY: '', tier: -1, charge: -1, timed: true, claw: false, wrong: false, wrongFor: 0, threat: false, threatK: -1, done: false, knocks: 0, time: '', kibble: -1, racers: -1 };
@@ -181,12 +187,13 @@ export class HudView {
   /** Where this view sits; also sets the size of everything in it. */
   place(v: Viewport): void {
     const w = innerWidth * v.w, h = innerHeight * v.h, st = this.el.style;
-    st.left = `${v.x * 100}%`; st.top = `${v.y * 100}%`; st.width = `${v.w * 100}%`; st.height = `${v.h * 100}%`;
+    st.left = `${v.x * 100}%`; st.top = `${v.y * 100}%`; st.width = `${v.w * 100}%`;
+    const low = this.words && v.y + v.h > 0.99; this.el.classList.toggle('sung', low); st.height = low && !this.solo ? `calc(${v.h * 100}% - 4.8rem)` : `${v.h * 100}%`;
     st.fontSize = `${(this.solo ? Math.min(h / 60, w / 84) : Math.min(h / 43, w / 60)).toFixed(2)}px`;
     if (this.quarter) this.quarter.style.fontSize = st.fontSize;
     this.redrawMap();
   }
-  redrawMap(): void { this.map?.draw(HudView.route); }
+  redrawMap(): void { this.map?.draw(this.own ?? HudView.route); }
   /** Ghosts on the little map. */
   phantoms(list: Parameters<MiniMap['phantoms']>[0]): void { this.map?.phantoms(list); }
   device(): void {
@@ -248,7 +255,7 @@ export class HudView {
     }
     const count = h.item && !rolling ? h.itemCount : 0;
     if (count !== s.count) { s.count = count; this.pips.forEach((p, i) => p.classList.toggle('on', count > 1 && i < count)); }
-    if (h.kibble !== s.kibble) { if (s.kibble >= 0 && h.kibble > s.kibble) replay(this.kibbleBox, 'bump'); s.kibble = h.kibble; this.kibble.set(String(h.kibble)); this.kibbleBox.classList.toggle('max', h.kibble >= 10); }
+    if (h.kibble !== s.kibble) { if (s.kibble >= 0 && h.kibble > s.kibble) replay(this.kibbleBox, 'bump'); s.kibble = h.kibble; this.kibble.set(String(h.kibble)); this.kibbleBox.classList.toggle('max', h.kibble >= T.kibbleMost); }
 
     // --- drift claws
     const claw = h.driftTier > 0 || h.driftCharge > 0.04;
@@ -321,7 +328,8 @@ export class HudView {
       case 'block': this.say('blocked'); break;
       case 'hit': { if (e.kind === 'splat' && e.by === 'hazard' && this.now < 0.1) { this.text('TOO EARLY', '#ff8f8f', 'hit'); break; } const what = e.by === 'bump' || e.by === 'hazard' ? null : e.by; if (e.by === 'cone') this.shout('CONE OF SHAME', 'bad'); if (what && !this.friend(e.from, 'by', what) && what !== 'cone') this.say('hit', 5, what); else if (e.by === 'hazard') this.say('hit'); break; }
       case 'splash': this.say('splash'); break;
-      case 'fall': this.say('fall'); break;
+      case 'fall': this.say(e.cut ? 'cut' : 'fall'); break;
+      case 'kibble': if (this.s.kibble >= T.kibbleMost) replay(this.kibbleBox, 'bump'); break; // the number stays, the crunch counts
       case 'knock': {
         const n = ++this.s.knocks;
         this.knock.set(String(n));
@@ -356,7 +364,7 @@ export class HudView {
     this.seen[k] = this.clockT;
     const list = CALLOUT[k], i = (this.turn[k] ?? Math.floor(Math.random() * list.length)) % list.length;
     this.turn[k] = i + 1;
-    this.text(list[i], { hit: '#ff8f8f', flat: '#c9b8f0', flop: '#c9b8f0', splash: '#8fdcff', fall: '#c9b8f0', wall: '#ffb52e', trick: '#ffd23f', kick: '#7ff0c0', rail: '#b4f06a', climb: '#ffb52e', air: '#9adcf8', slip: '#9adcf8', start: '#7ff0c0', blocked: '#f3c98b', revenge: '#ff7eb6', drift: '#ff9a2b', purrfect: '#ff7eb6' }[k], k, what);
+    this.text(list[i], { hit: '#ff8f8f', flat: '#c9b8f0', flop: '#c9b8f0', splash: '#8fdcff', fall: '#c9b8f0', cut: '#c9b8f0', wall: '#ffb52e', trick: '#ffd23f', kick: '#7ff0c0', rail: '#b4f06a', climb: '#ffb52e', air: '#9adcf8', slip: '#9adcf8', start: '#7ff0c0', blocked: '#f3c98b', revenge: '#ff7eb6', drift: '#ff9a2b', purrfect: '#ff7eb6' }[k], k, what);
   }
   /** `what`: the thing that did it, as a picture. */
   private text(s: string, color: string, kind: string, what?: ItemId): void {

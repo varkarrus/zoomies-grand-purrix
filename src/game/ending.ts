@@ -8,7 +8,7 @@
 //   44     back, until everybody is in the picture, and the last words have gone (45). Gold everywhere. The calmest moment there is
 //   48     a key in the door. It comes where the lullaby has left out a note, and nothing makes a sound after it. Ears; then all eyes at once
 //   49.9   the lock. Smash cut: full daylight, one row, tails round the paws. Nobody has ever done anything
-//   52.2   a mug, all by itself. Sixteen pairs of eyes go with it; no head does
+//   52.2   a mug, all by itself. Twenty pairs of eyes go with it; no head does
 //   55.3   the floor
 //   55.8   now the heads: everybody looks at the player's cat
 //   57.3   which blinks, slowly
@@ -21,6 +21,7 @@ import { CatVisual } from '../cats/visual.ts';
 import type { FxSystem } from '../gfx/fx.ts';
 import type { GfxRenderer, RenderView } from '../gfx/renderer.ts';
 import { makeStyle } from '../gfx/style.ts';
+import { madeFor } from '../gfx/toon.ts';
 import { TrackView } from '../gfx/trackview.ts';
 import { clamp, clamp01 } from '../core/math.ts';
 import { AWAY, Beams, CLOCK, DAY, Outside, room, SEAT, type Prize, type Room } from './dawn.ts';
@@ -31,7 +32,7 @@ export const CUE = { open: 3, song: 6.86, key: 48, cut: 49.9, slide: 52.2, drop:
 /** In the lullaby the key comes here: on this beat of the loop, at so many a second. */
 const REST = 42, TEMPO = 70 / 60;
 
-export interface Night { cats: string[]; /** Everybody else who lives here now and is not one of the sixteen. */ guests: string[]; prize: Prize; /** The colours of the cup that has been won. */ main: Hex; deep: Hex; /** How much the picture may shake, 0..1. */ shake: number; /** The song has the hole for the key in it. */ lullaby: boolean; song: string }
+export interface Night { cats: string[]; /** Everybody else who lives here now and is not one of the twenty. */ guests: string[]; prize: Prize; /** The colours of the cup that has been won. */ main: Hex; deep: Hex; /** How much the picture may shake, 0..1. */ shake: number; /** The song has the hole for the key in it. */ lullaby: boolean; song: string }
 
 /** Where the row sits. */
 const ROW = -1.6;
@@ -53,12 +54,12 @@ function along(t: number, i: number): number {
 
 export class Ending {
   readonly views: RenderView[]; clock = 0; /** The time of the scene. */ t = 0; style: StyleSpec;
-  private gfx: GfxRenderer; private fx: FxSystem; private audio: Sound; private o: Night; private camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.3, 400); private room: Room; private view: TrackView; private lights: LightData[]; private out = new Outside(); private beams: Beams; private root = new THREE.Group();
+  private gfx: GfxRenderer; private fx: FxSystem; private audio: Sound; private o: Night; private camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.3, 400); private room: Room; private view: TrackView; private lights: LightData[]; private out = madeFor({}, () => new Outside()); private beams: Beams; private root = new THREE.Group();
   private heap: Sleeper[] = []; private row: Sitter[] = []; private night: StyleSpec; private day: StyleSpec; private on = false; private wide = 17.5; private end = -8.7; /** Half the picture's width where the shelf is. */ private edge = 8; private ready = false; private heard = 0;
 
   constructor(gfx: GfxRenderer, fx: FxSystem, audio: Sound, o: Night) {
     this.gfx = gfx; this.fx = fx; this.audio = audio; this.o = o; this.room = room(o.prize, o.main, o.deep); this.night = this.style = makeStyle(this.room.data.style); this.day = makeStyle(DAY);
-    const other = gfx.lights; this.view = new TrackView(gfx, this.room.data); this.lights = gfx.lights; gfx.lights = other; this.beams = new Beams(gfx); this.root.add(this.out.mesh); gfx.scene.add(this.root); this.view.root.visible = this.root.visible = this.beams.mesh.visible = false;
+    const other = gfx.lights; this.view = madeFor(this.style, () => new TrackView(gfx, this.room.data)); this.lights = gfx.lights; gfx.lights = other; this.beams = new Beams(gfx); this.root.add(this.out.mesh); gfx.scene.add(this.root); this.view.root.visible = this.root.visible = this.beams.mesh.visible = false;
     this.views = [{ camera: this.camera, x: 0, y: 0, w: 1, h: 1, focus: new THREE.Vector3(0, SEAT, -2), fx: {} }];
   }
 
@@ -70,12 +71,12 @@ export class Ending {
     const turned = Q.setFromEuler(E.set(-0.44, 0, Math.PI / 2, 'YXZ')).clone(), bowl = P.set(0, r.size * 0.68, 0).applyQuaternion(turned).clone(), points: number[] = [], cup = new Relief(); for (const p of part('prize')) for (let i = 0; i < p.geo.position.length; i += 9) { A.fromArray(p.geo.position, i).applyQuaternion(turned).sub(bowl); points.push(A.x, A.y, A.z); }
     ground.settle(new Float32Array(points), PILLOW.x, PILLOW.z, 0.05, m, false, 0.1); r.prize.q.setFromRotationMatrix(m).multiply(turned); r.prize.p.copy(bowl).negate().applyMatrix4(m); m.compose(r.prize.p, r.prize.q, A.set(1, 1, 1)); for (const p of part('prize')) cup.add(p.geo, m, 9);
     const places = tonight(this.o.cats, this.o.guests);
-    for (const [i, p] of places.entries()) { await breathe(); const v = new CatVisual(catById(p.who), { lod: 0 }); root.add(v.root); this.heap.push(putToBed(p, i, v, ground, this.heap, cup)); if (i === 0) for (const q of part('prize')) ground.add(q.geo, m, 9); }
+    for (const [i, p] of places.entries()) { await breathe(); const v = madeFor(this.style, () => new CatVisual(catById(p.who), { lod: 0 })); root.add(v.root); this.heap.push(putToBed(p, i, v, ground, this.heap, cup)); if (i === 0) for (const q of part('prize')) ground.add(q.geo, m, 9); }
     await this.lineUp(places.map((p) => p.who), breathe);
   }
   /** The other picture: everybody a second time, sitting, the tallest in the middle, as on a photograph from school. */
   private async lineUp(all: string[], breathe: () => Promise<void>): Promise<void> {
-    const { cats } = this.o, made: CatVisual[] = []; for (const id of [...cats, ...all.filter((who) => !cats.includes(who))]) { await breathe(); made.push(new CatVisual(catById(id), { lod: 0 })); }
+    const { cats } = this.o, made: CatVisual[] = []; for (const id of [...cats, ...all.filter((who) => !cats.includes(who))]) { await breathe(); made.push(madeFor(this.style, () => new CatVisual(catById(id), { lod: 0 }))); }
     const stars = made.splice(0, cats.length), rest = made.sort((a, b) => b.rig.anatomy.head[1] * b.rig.size - a.rig.anatomy.head[1] * a.rig.size), left: CatVisual[] = [], right: CatVisual[] = []; rest.forEach((v, i) => (i % 2 ? right : left).push(v));
     const list = [...left.reverse(), ...stars, ...right], half = list.map((v) => (0.33 * v.rig.anatomy.width + 0.11) * v.rig.size); let x = 0; const at = list.map((_, i) => { x += half[i]; const here = x; x += half[i]; return here; }), mid = (at[left.length] + at[left.length + stars.length - 1]) / 2; this.wide = 2 * Math.max(mid, x - mid); this.end = -mid;
     for (const [i, v] of list.entries()) { await breathe(); this.root.add(v.root); this.row.push(new Sitter(v, at[i] - mid, SEAT, ROW, i >= left.length && i < left.length + stars.length)); v.root.visible = false; }

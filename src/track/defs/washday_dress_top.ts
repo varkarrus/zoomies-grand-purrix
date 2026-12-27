@@ -19,7 +19,7 @@ const spot = (az: number, r: number, y: number): V3 => polar(TOWER, az, r, y);
 
 // ------------------------------------------------------------------------------------------------------------- gardens
 
-function gardens(k: TrackKit): void {
+export function gardens(k: TrackKit): void {
   k.prop('salad', () => { k.ball(0.78, { mat: 'leafy', tint: '#d8ffb0', at: [0, 0.3, 0], seg: 6, scale: [1, 0.72, 1] }); k.ball(0.42, { mat: 'leafy', tint: '#ffffc8', at: [0.05, 0.72, 0], seg: 5 }); }, { shadow: false });
   k.prop('radicchio', () => { k.ball(0.78, { mat: 'boug', tint: '#b478d8', at: [0, 0.3, 0], seg: 6, scale: [1, 0.72, 1] }); k.ball(0.42, { mat: 'boug', tint: '#ffc8ff', at: [0.05, 0.72, 0], seg: 5 }); }, { shadow: false });
   k.prop('sunny', () => { k.cone(0.13, 4.4, { ...flat('#5f9f4a', [0, 0, 0]), sides: 3 }); for (const q of [-1, 1]) k.quad([0, 1.5, 0], [q * 1.1, 2, 0.3], [q * 1.3, 2.6, 0.2], [0, 2.1, 0], { mat: 'feather', tint: '#6fb455' }); k.group({ at: [0, 4.5, 0.1], rot: [-8, 0, 0] }, () => { k.extrude(Array.from({ length: 16 }, (_, i): [number, number] => { const a = (i * Math.PI) / 8, r = i % 2 ? 0.86 : 1.3; return [Math.cos(a) * r, Math.sin(a) * r]; }), 0.12, flat('#ffc62e', [0, 0, 0])); k.cyl(0.62, 0.16, { ...flat('#6a4028', [0, 0, 0.02], { rot: [90, 0, 0] }), sides: 9 }); for (const q of [-0.2, 0.2]) k.ball(0.09, { ...flat(INK, [q, 0.12, 0.2]), seg: 5 }); }); }, { shadow: false });
@@ -45,7 +45,7 @@ function gardens(k: TrackKit): void {
 const hat = (k: TrackKit, y: number, s = 1): void => { k.cyl(1.2 * s, 0.14 * s, { ...flat(INK, [0, y, 0]), sides: 14 }); k.cyl(0.74 * s, 1.5 * s, { ...flat(INK, [0, y, 0]), r2: 0.84 * s, sides: 12 }); k.cyl(0.8 * s, 0.34 * s, { ...flat(RED, [0, y + 0.13 * s, 0]), sides: 12 }); };
 
 /** Goes up the mule track with the washing, and down with the washing. Has been overtaken by everything there is. */
-function donkey(k: TrackKit): void {
+export function donkey(k: TrackKit): void {
   k.mover('donkey', { solid: false, motion: (t, p, q) => {
     const c = (((t + 14) % 84) + 84) % 84, up = c < 42, u = (up ? c : c - 42) / 38, s = Math.min(1, u), d = up ? 86 + 48 * s : 134 - 48 * s, w = u > 1 ? smooth((u - 1) * 9.5) * 180 : 0, walk = u < 1 ? 1 : 0, P = onRidge(d, lev(d, true) + 0.12 * walk * Math.abs(Math.sin(t * 4.4)), 110.8), a = (d + (up ? 0 : 180) + w) * RAD;
     p.set(P[0], P[1], P[2]); pose(q, a, 0, 0.07 * walk * Math.sin(t * 4.4));
@@ -61,7 +61,7 @@ function donkey(k: TrackKit): void {
 
 // --------------------------------------------------------------------------------------------------------------- tower
 
-function outside(k: TrackKit): void {
+export function outside(k: TrackKit): void {
   const y0 = FORE - 0.8; // skin panels stand every 15 degrees, their faces at 24.2
   for (const [a, c] of [[307.5, RED], [337.5, COBALT], [7.5, RED], [37.5, COBALT]] as [number, Hex][]) k.group({ at: spot(a, 24.3, 0), rot: a }, () => { // flags of the two parts of the town: those who wash and those who are washed
     k.cyl(0.13, 5.4, { mat: 'metal', tint: GOLD, at: [-2.7, BELFRY - 1.7, 0.4], rot: [0, 0, -90], sides: 6 }); k.cloth([-2.3, BELFRY - 1.8, 0.36], [2.3, BELFRY - 1.8, 0.36], [2.3, BELFRY - 7.4, 0.36], [-2.3, BELFRY - 7.4, 0.36], { mat: 'linen', tint: c, wave: 0.12, folds: 2, seg: 5 }); for (const q of [-1.15, 1.15]) k.extrude([[-1.15, 0], [1.15, 0], [0, -1.6]], 0.06, flat(c, [q, BELFRY - 7.38, 0.36])); k.box(4.6, 0.4, 0.08, { mat: 'metal', tint: GOLD, at: [0, BELFRY - 7, 0.42] });
@@ -78,7 +78,7 @@ function outside(k: TrackKit): void {
 }
 
 /** What the ramp climbs through: the chronicle of the town in four tiles, fish all the way up, and the bell-ringer at his rope. */
-function inside(k: TrackKit): void {
+export function inside(k: TrackKit): void {
   const H0 = BELFRY - FORE, yRoad = (yaw: number): number => FORE + (H0 * (145 - yaw)) / 285;
   frieze(k, arc(TOWER, 17, 139, -30, yRoad(139), yRoad(-30), 5.4, 7), -1, 5.9, 0.4, 1.9); frieze(k, arc(TOWER, 17, -21, -108, yRoad(-21), yRoad(-108), 5.4, 7), -1, 5.94, 0.25, 1.5); frieze(k, [...arc(TOWER, 17, -108, -140, yRoad(-108), BELFRY, 5.4, 7), ...arc(TOWER, 17, -140, -180, BELFRY, BELFRY, 5.4, 7).slice(1)], -1, 6.1, 0.25, 1.5);
   (['1311:\nIT RAINED FISH', '1312:\nIT DID NOT', '1313:\nIT DID NOT', 'TODAY:\nSUNNY SPELLS'] as const).forEach((text, i) => { const a = 202.5 - i * 15, y = 56.75 + i * 0.22; k.sign({ at: spot(a, 22.86, y), rot: a + 180, size: [5.5, 2.7], text, fg: '#2a5cc0', bg: '#fffaf0', border: '#2a5cc0', font: 'serif' }); });
@@ -94,7 +94,7 @@ function inside(k: TrackKit): void {
   } });
 }
 
-function belfry(k: TrackKit): void {
+export function belfry(k: TrackKit, back = false): void { // `back`: everybody arrives here
   // columns get heads, and arches between them: it was a petrol station
   for (const a of [20, 60, 100, 140, 180, 340, 250]) k.lathe([[1.25, 0], [1.5, 0.3], [1.35, 0.7], [2.1, 2], [2.1, 2.7], [1.2, 2.7]], { mat: 'curb', at: spot(a, a === 250 ? 25.3 : 24.8, BELFRY + 6.2), sides: 10 });
   const span = (a: number, b: number, rise: number): void => { const m = (a + b) / 2, h = ((b - a) / 2) * RAD, r = 24.9 * Math.cos(h), w = 24.9 * Math.sin(h) - 0.9, y = BELFRY + 8.7, o: [number, number][] = [[w, y], [w, BELFRY + 12.4], [-w, BELFRY + 12.4], [-w, y]]; for (let i = 1; i < 14; i++) { const t = Math.PI * (1 - i / 14); o.push([Math.cos(t) * w, y + Math.sin(t) * rise]); } k.extrude(o, 1.1, { mat: 'wall', tint: CREAM, at: spot(m, r, 0), rot: m }); };
@@ -104,8 +104,8 @@ function belfry(k: TrackKit): void {
   for (const [a, n] of [[80, 'geranium'], [48, 'testa'], [32, 'geranium pink'], [6, 'daisies'], [-8, 'testa blue'], [-32, 'geranium'], [-56, 'geranium pink'], [112, 'daisies']] as [number, string][]) k.place(n, { at: spot(a, 23.9, BELFRY + (a > 70 ? 1.4 : a > 40 ? 1.75 : 2.12)), rot: a + 180, scale: 0.62, solid: false });
   { const L: V3[] = [20, 60, 100, 140].map((a) => spot(a, 23.4, BELFRY + 8)); for (let i = 0; i < 3; i++) S.bunting(k, L[i], L[i + 1], { scale: 0.42, kind: (['fish', 'flags', 'cats'] as const)[i], sag: 1.2 }); S.bunting(k, spot(-20, 23.4, BELFRY + 8), spot(20, 23.4, BELFRY + 8), { scale: 0.42, kind: 'flags', sag: 1.2 }); }
   // departures
-  k.group({ at: [-15.4, BELFRY, 152.4], rot: 14 }, () => { for (const q of [-1, 1]) k.box(0.36, 7.4, 0.36, { mat: 'metal', tint: IRON, at: [q * 3.4, 0, -0.3] }); k.box(8.6, 4.6, 0.4, { mat: 'metal', tint: IRON, at: [0, 2.9, -0.2] }); k.sign({ at: [0, 5.2, 0.05], size: [8, 4], text: 'DEPARTURES\n11:55  CATS\n11:55  MORE CATS\n11:55  LAUNDRY (LATE)', fg: '#ffd84a', bg: '#2a2440', font: 'display' }); });
-  N.seagull(k, [-12.4, BELFRY + 7.6, 152.8], { scale: 0.3, rot: 30 });
+  k.group(back ? { at: [-18.4, BELFRY, 152.6], rot: 180 } : { at: [-15.4, BELFRY, 152.4], rot: 14 }, () => { for (const q of [-1, 1]) k.box(0.36, 7.4, 0.36, { mat: 'metal', tint: IRON, at: [q * 3.4, 0, -0.3] }); k.box(8.6, 4.6, 0.4, { mat: 'metal', tint: IRON, at: [0, 2.9, -0.2] }); k.sign({ at: [0, 5.2, 0.05], size: [8, 4], text: back ? 'ARRIVALS\n11:55  CATS\n11:55  MORE CATS\n11:55  SOMEBODY\'S SHEETS' : 'DEPARTURES\n11:55  CATS\n11:55  MORE CATS\n11:55  LAUNDRY (LATE)', fg: '#ffd84a', bg: '#2a2440', font: 'display' }); });
+  N.seagull(k, [back ? -16.2 : -12.4, BELFRY + 7.6, 152.8], { scale: 0.3, rot: 30 });
 }
 
 // ------------------------------------------------------------------------------------------------------------ in the air

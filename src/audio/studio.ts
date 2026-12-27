@@ -7,10 +7,12 @@ interface Task { id: number; job: Job; urgency: number; long: boolean; done: (r:
 interface Hand { worker: Worker; task: Task | null }
 
 const LONG = new Set<Job['kind']>(['stem', 'master', 'bed']);
+/** The further versions of a song are rendered during the race: too much work for the thread that draws it. */
+const further = ({ job }: Task): boolean => (job.kind === 'stem' || job.kind === 'master') && job.version !== undefined;
 
 export class Studio {
   private hands: Hand[] | null = null; private queue: Task[] = []; private count = 0;
-  private alone = false; // no workers here (a very old browser, a strict page): the main thread does it all, in small slices
+  alone = false; // no workers here (a very old browser, a strict page): the main thread does it all, in small slices
 
   /** Queues a job. Urgency 0 = somebody is waiting for it, 9 = whenever there is time. */
   render(job: Job, urgency = 5): Promise<Rendered> {
@@ -45,7 +47,9 @@ export class Studio {
   private dismiss(): void {
     const left = (this.hands ?? []).flatMap((h) => { h.worker.terminate(); return h.task ? [h.task] : []; });
     this.hands = null; this.alone = true;
-    for (const t of left) if (t.job.kind === 'master') t.fail(new Error('A worker stopped with a song in its hands')); else this.queue.unshift(t); // the stems of a song left with it
+    const spare = [...left, ...this.queue].filter(further); this.queue = this.queue.filter((t) => !further(t));
+    for (const t of spare) t.fail(new Error('There are no workers left for them'));
+    for (const t of left) if (further(t)) continue; else if (t.job.kind === 'master') t.fail(new Error('A worker stopped with a song in its hands')); else this.queue.unshift(t); // the stems of a song left with it
     void this.toil();
   }
 

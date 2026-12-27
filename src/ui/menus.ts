@@ -3,11 +3,12 @@ import { festive } from '../core/calendar.ts';
 import type { SfxName } from '../audio/sfx.ts';
 import { patchOf } from '../cats/adopted.ts';
 import { catById } from '../cats/roster.ts';
+import { BOXED } from '../core/save.ts';
 import type { CC, CatLook, RaceMode, TrackInfo } from '../core/types.ts';
-import { updates } from '../core/updates.ts';
+import { updates, VERSION } from '../core/updates.ts';
 import { MENU, PAUSED, raceOf, TIPS, type Tip } from './copy.ts';
 import { el, pic, replay, thousands } from './dom.ts';
-import { cupEmblem, CUP_LOOK, INK, itemIcon, sign, trophy } from './icons.ts';
+import { CUP_LOOK, cupEmblem, INK, itemIcon, lastOfAll, sign, trophy } from './icons.ts';
 import { big, button, footer, hint, Screen, tape } from './kit.ts';
 import { Logo } from './logo.ts';
 import { lies, type NavEvent } from './nav.ts';
@@ -42,14 +43,14 @@ function advice(ui: UI): Tip {
 
 /** A foreleg reaching in from the left, in the coat of the given cat. */
 export function arm(look: CatLook): string {
-  const C = look.coat, sock = look.quirks?.includes('sock') ? patchOf(look, 'sock') : C.socks ?? (C.pattern === 'points' ? C.second : C.pattern === 'tuxedo' || C.pattern === 'bicolor' ? '#fff7ea' : mix(C.base, '#ffffff', luma(C.base) < 0.3 ? 0.06 : 0.22));
-  const d = 'M-60 16C80 12 180 19 252 15C278 6 318 4 330 24C340 40 336 66 316 76C296 84 270 80 254 74C180 74 80 80-60 78Z', dark = mix(C.base, '#7a4fc0', 0.3);
+  const C = look.coat, sock = C.pattern === 'costume' ? C.third! /* that is a hand */ : look.quirks?.includes('sock') ? patchOf(look, 'sock') : C.socks ?? (C.pattern === 'points' ? C.second : C.pattern === 'tuxedo' || C.pattern === 'bicolor' ? '#fff7ea' : mix(C.base, '#ffffff', luma(C.base) < 0.3 ? 0.06 : 0.22));
+  const d = 'M-60 16C80 12 180 19 252 15C278 6 318 4 330 24C340 40 336 66 316 76C296 84 270 80 254 74C180 74 80 80-60 78Z', fur = C.pattern === 'mitted' || C.pattern === 'princess' ? C.second : C.base, dark = mix(fur, '#7a4fc0', 0.3);
   const band = (x: number, w: number, c: string): string => `<path d="M${x} 0Q${x + 13} 45 ${x - 4} 90H${x + w - 4}Q${x + w + 13} 45 ${x + w} 0Z" fill="${c}"/>`;
-  const p = C.pattern, stripes = p === 'tabby' || p === 'spotted' || p === 'rosettes' ? [20, 66, 112, 158, 200].map((x) => band(x, 17, C.second)).join('')
+  const p = C.pattern, stripes = p === 'tabby' || p === 'ticked' || p === 'spotted' || p === 'rosettes' ? [20, 66, 112, 158, 200].map((x) => band(x, 17, C.second)).join('')
     : p === 'calico' || p === 'tortie' ? band(30, 60, C.second) + band(150, 46, C.third ?? INK) : p === 'cosmic' ? [40, 90, 130, 175, 215].map((x, i) => `<circle cx="${x}" cy="${26 + (i % 3) * 16}" r="${2 + (i % 2) * 2}" fill="${i % 2 ? '#fff' : C.third}"/>`).join('')
       : p === 'cardboard' ? `<path d="M-60 45H240M60 14V78M150 14V78" stroke="${C.second}" stroke-width="4" stroke-dasharray="9 7"/>` : '';
   return `<svg viewBox="0 0 340 90"><path d="${d}" fill="${INK}" transform="translate(5 9)" opacity=".5"/><clipPath id="armc"><path d="${d}"/></clipPath>
-    <g clip-path="url(#armc)"><path d="${d}" fill="${C.base}"/>${stripes}<path d="M234 0Q222 22 236 44T230 92H345V0Z" fill="${sock}"/><path d="M-60 80C80 80 180 70 252 72C284 82 330 78 338 44L345 95H-60Z" fill="${dark}" opacity=".45"/></g>
+    <g clip-path="url(#armc)"><path d="${d}" fill="${fur}"/>${stripes}<path d="M234 0Q222 22 236 44T230 92H345V0Z" fill="${sock}"/><path d="M-60 80C80 80 180 70 252 72C284 82 330 78 338 44L345 95H-60Z" fill="${dark}" opacity=".45"/></g>
     <path d="${d}" fill="none" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/><path d="M334 33Q318 32 306 37M336 53Q318 50 304 53" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"/></svg>`;
 }
 
@@ -75,9 +76,9 @@ export class Title extends Screen {
   private gaze = new Gaze();
   constructor(ui: UI) {
     super(ui, 'title');
-    this.el.append(this.gaze.logo.root,
+    this.el.append(el('div.crest', null, this.gaze.logo.root, plate(el('div.again.d', null, 'There and Cat Again'), { seed: 15, cut: 0.34, r: 0.5, ink: 0.34, torn: ['l', 'r'] })),
       el('div.press.pulse', null, plate(el('div.sticker', null, el('span.d.keys', null, 'Press any button'), el('span.d.tap', null, 'Tap the cat')), { seed: 12, r: 1.4, cut: 0.4 })),
-      turnMe(), el('div.small.o', null, festive() ? 'Merry Catmas. All rights reserved by the cat.' : 'All rights reserved by the cat.'));
+      turnMe(), el('div.small.o', null, festive() ? 'Merry Catmas. All rights reserved by the cat.' : 'All rights reserved by the cat.'), VERSION ? el('div.small.o.ver', null, `Version ${VERSION}`) : el('span'));
   }
   shown(): void {
     this.ui.host.backdrop({ kind: 'title' });
@@ -149,8 +150,8 @@ export class MainMenu extends Screen {
     this.tally.classList.toggle('none', !knocked);
     this.newHere.style.display = data.stats.races || data.seen.includes('school') ? 'none' : '';
     // Earned, but the game was closed before anybody could be told.
-    const due = data.unlocks.filter((id) => !data.seen.includes(id));
-    if (due.length) void this.ui.unlocks(due);
+    const due = data.unlocks.filter((id) => !data.seen.includes(id)), { host } = this.ui, box = due.includes(BOXED) && !!host.unbox;
+    if (due.length) void this.ui.unlocks(box ? due.filter((id) => id !== BOXED) : due).then(() => { if (box) host.unbox!(true); });
     // The downloaded game has renewed itself since the last time
     const v = updates.now && `v${updates.now.version}`, old = data.seen.filter((id) => /^v\d/.test(id));
     if (v && !old.includes(v)) { data.seen = [...data.seen.filter((id) => !old.includes(id)), v]; this.ui.save.touch(); if (old.length) this.ui.toast(`This is version ${updates.now!.version} now. What is new in it: under Options.`, 'tick'); }
@@ -235,7 +236,7 @@ export class Loading extends Screen {
       plate(el('div.band.au'), { seed: 8, ink: 0, r: 0, torn: ['t'], core: '#8d7cc8', drop: null }),
       el('div.nameplate.al', { style: '--i:3' }, pic(cupEmblem(t.cup)), el('div', null, title, el('div', null, tape(t.tagline, 14)))),
       el('div.tip', null, tape(tip.head, 23), el('span.a', { style: '--i:6' }, tip.text)), this.cover, this.lead,
-      el('div.chips.ar', null, ...[d.race ? raceOf(d.race, d.races ?? 4, t.cup === 'catnip') : null, d.cc ? `${d.cc}cc` : null, d.mirror ? 'Mirror' : null].filter((s) => s !== null).map((s, i) => plate(el('div.chip', null, s), { seed: 30 + i, cut: 0.2, r: 0.6 }))));
+      el('div.chips.ar', null, ...[d.race ? raceOf(d.race, d.races ?? 4, lastOfAll(t.cup)) : null, t.back ? 'Backside' : null, d.cc ? `${d.cc}cc` : null, d.mirror ? 'Mirror' : null].filter((s) => s !== null).map((s, i) => plate(el('div.chip', null, s), { seed: 30 + i, cut: 0.2, r: 0.6 }))));
     this.reach(0.03, 0);
   }
   shown(): void { requestAnimationFrame(() => this.progress(0)); }

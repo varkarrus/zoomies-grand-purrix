@@ -10,10 +10,11 @@ const DECK = 37.5, LANE = -90, FAST = 62, LOOP = 900; // top of the viaduct; the
 /** How far along its way the train is: at -50 its nose passes the hatch, at 143 the finish line. */
 const way = (t: number): number => ((((t * FAST + 260) % LOOP) + LOOP) % LOOP) - 200;
 
-export function train(k: TrackKit): void {
-  k.mover('train', { solid: false, castShadow: false, motion: (t, p, q) => { const c = way(t); p.set(150 - c, DECK + 0.05 * Math.sin(t * 23), LANE); q.identity(); }, build: () => {
+/** `at`: where it is instead, for a night on which it does not run (`t` and seconds into the last lap). */
+export function train(k: TrackKit, at?: (t: number, finalT: number) => number): void {
+  k.mover('train', { solid: false, castShadow: false, motion: (t, p, q, x) => { const c = at ? at(t, x.finalT) : way(t); p.set(150 - c, DECK + 0.05 * Math.sin(t * 23), LANE); q.identity(); }, build: () => {
     for (let i = 0; i < 4; i++) k.group({ at: [i * 31, 0, 0] }, () => {
-      k.box(28.4, 1.2, 7, { mat: 'dark', at: [0, 0.9, 0] }); for (const x of [-9.5, 9.5]) { k.box(6.4, 0.9, 6.6, { mat: 'iron', at: [x, 0.6, 0] }); for (const w of [-2, 2]) k.cyl(0.8, 7, { mat: 'iron', at: [x + w, 0.8, -3.5], rot: [90, 0, 0], sides: 8 }); }
+      k.box(28.4, 1.2, 7, { mat: 'dark', at: [0, 0.9, 0] }); for (const x of [-9.5, 9.5]) { k.box(6.4, 0.9, 6.6, { mat: 'iron', at: [x, 0.6, 0] }); for (const w of [-2, 2]) k.cyl(0.8, 7.12, { mat: 'iron', at: [x + w, 0.8, -3.56], rot: [90, 0, 0], sides: 8 }); }
       k.box(29.4, 7.5, 8.8, { mat: 'steelTrain', at: [0, 1.8, 0], round: 0.9 }); k.box(29.44, 0.5, 8.9, { mat: 'violet', at: [0, 3.05, 0] }); k.box(26.4, 2.9, 8.96, { mat: 'trainRow', at: [0, 4.4, 0], uvAt: [i * 26.5, 0] }); k.box(27.6, 0.5, 7, { mat: 'plain', at: [0, 9.2, 0] });
       for (const x of [-7, 6]) k.box(5.4, 0.9, 4, { mat: 'steelTrain', tint: 0.75, at: [x, 9.6, 0] }); if (i < 3) k.box(2, 6.2, 5, { mat: 'dark', at: [15.5, 2.2, 0] });
       if (i % 2) { k.tube([[-1.5, 9.6, 0], [0.8, 11.4, 0], [-1.2, 13, 0]], 0.13, { mat: 'iron', straight: true, sides: 5, step: 3 }); k.box(0.3, 0.2, 5, { mat: 'iron', at: [-1.2, 13, 0] }); }
@@ -32,7 +33,7 @@ export function train(k: TrackKit): void {
   } });
   // a signal for the birds: it only winks when the train is coming
   k.deco(() => { k.box(0.35, 9, 0.35, { mat: 'iron', at: P(-209, DECK, -84.6) }); k.box(3.6, 1.6, 0.6, { mat: 'signBox', at: P(-209, DECK + 6.6, -84.4), round: 0.2 }); for (const q of [-0.95, 0.95]) { k.ball(0.55, { mat: 'dark', at: P(-209 + q, DECK + 7.4, -84), scale: [1, 1, 0.5], seg: 10 }); k.cone(0.4, 0.8, { mat: 'signBox', at: P(-209 + q, DECK + 8.1, -84.4), sides: 5 }); } });
-  for (const q of [0, 1]) k.mover(`signal${q}`, { solid: false, castShadow: false, motion: (t, p, r) => { const c = way(t); p.set(209 - (q * 2 - 1) * 0.95, c > -198 && c < 46 && Math.floor(t * 5) % 2 === q ? DECK + 7.4 : -900, -83.86); r.identity(); }, build: () => { k.ball(0.62, { mat: 'lamp', tint: '#ff2f55', scale: [1, 1, 0.55], seg: 10 }); } });
+  for (const q of [0, 1]) k.mover(`signal${q}`, { solid: false, castShadow: false, motion: (t, p, r, x) => { const c = at ? at(t, x.finalT) : way(t); p.set(209 - (q * 2 - 1) * 0.95, c > -198 && c < 46 && Math.floor(t * 5) % 2 === q ? DECK + 7.4 : -900, -83.86); r.identity(); }, build: () => { k.ball(0.62, { mat: 'lamp', tint: '#ff2f55', scale: [1, 1, 0.55], seg: 10 }); } });
   // the rest of the line, as far as the eye goes: sleepers, rails, the wire, and its lamps
   k.deco(() => {
     for (let u = -118.5; u < 20; u += 3) block(k, u - 0.5, u + 0.5, DECK, DECK + 0.18, LANE - 4.5, LANE + 4.5, { mat: 'dark' }); for (const v of [-93, -87]) block(k, -120, 20, DECK, DECK + 0.45, v - 0.17, v + 0.17, { mat: 'iron' });

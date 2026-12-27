@@ -18,7 +18,7 @@ function shop(k: TrackKit, at: V3, rot: number, w: number, c: Hex, name: string,
   const H = 10, dw = 3.7, ww = w - dw - 1.6, wx = -w / 2 + 0.7 + ww / 2, dx = w / 2 - 0.7 - dw / 2, G = { mat: 'gloss', tint: c };
   k.deco(() => k.group({ at, rot }, () => {
     k.box(w, H, 0.5, { ...P('#4a3444'), at: [0, 0, 0.2] }); k.box(ww, 5.2, 0.2, { mat: 'glow', tint: '#ffdf9a', at: [wx, 2.5, 0.42] }); k.box(ww + 0.2, 2.2, 1, { ...G, at: [wx, 0.2, 0.6] }); k.box(w + 0.3, 0.4, 1.3, { ...P(INK), at: [0, 0, 0.6] }); for (let i = 0; i < 3; i++) k.box(ww / 3 - 0.5, 1.3, 0.12, { ...P(CREAM), at: [wx + (i - 1) * (ww / 3), 0.75, 1.1] });
-    for (const x of [-w / 2 + 0.4, w / 2 - 0.4, dx - dw / 2 - 0.1]) { k.box(0.8, H - 2, 1.2, { ...G, at: [x, 0, 0.6] }); k.box(1.05, 0.5, 1.5, { ...P(CREAM), at: [x, H - 2.6, 0.7] }); } for (let i = 1; i < 3; i++) k.box(0.18, 5.4, 0.3, { ...P(CREAM), at: [wx - ww / 2 + (i * ww) / 3, 2.4, 0.95] }); k.box(ww, 0.2, 0.3, { ...P(CREAM), at: [wx, 6, 0.95] }); k.box(ww, 0.3, 1.1, { ...P(CREAM), at: [wx, 2.35, 0.7] });
+    for (const x of [-w / 2 + 0.4, w / 2 - 0.4, dx - dw / 2 - 0.1]) { k.box(0.9, H - 2, 1.2, { ...G, at: [x, 0, 0.6] }); k.box(1.05, 0.5, 1.5, { ...P(CREAM), at: [x, H - 2.6, 0.7] }); } for (let i = 1; i < 3; i++) k.box(0.18, 5.4, 0.3, { ...P(CREAM), at: [wx - ww / 2 + (i * ww) / 3, 2.4, 0.95] }); k.box(ww, 0.2, 0.3, { ...P(CREAM), at: [wx, 6, 0.95] }); k.box(ww, 0.3, 1.1, { ...P(CREAM), at: [wx, 2.35, 0.7] });
     k.box(dw - 0.9, 7.2, 0.3, { ...G, at: [dx, 0.3, 0.6] }); k.box(dw - 1.7, 3.2, 0.14, { mat: 'glow', tint: '#ffe9b8', at: [dx, 3.6, 0.78] }); k.cyl(0.72, 0.1, { ...P(INK), at: [dx, 1.5, 0.75], rot: [90, 0, 0], sides: 14 }); k.torus(0.76, 0.1, { mat: 'gloss', tint: BRASS, at: [dx, 1.5, 0.82], rot: [90, 0, 0], seg: 16, sides: 5 }); k.ball(0.16, { mat: 'gloss', tint: BRASS, at: [dx - 1, 3.4, 0.9], seg: 6 });
     k.box(w + 0.2, 2.1, 1.3, { ...G, at: [0, H - 2.1, 0.7] }); k.box(w + 0.8, 0.4, 1.9, { ...P(CREAM), at: [0, H, 0.8] });
     if (reach > 0) { const n = Math.round(w / 1.7), p = (w - 0.4) / n, a = 27, l = reach / Math.cos((a * Math.PI) / 180); for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * p, col = P(blind[i % 2]); k.box(p, 0.14, l, { ...col, at: [x, H - 2.35 - (reach / 2) * Math.tan((a * Math.PI) / 180), 1.2 + reach / 2], rot: [a, 0, 0] }); k.cyl(p / 2, 0.13, { ...col, at: [x, H - 2.5 - reach * Math.tan((a * Math.PI) / 180), 1.14 + reach], rot: [90, 0, 0], sides: 10 }); } }
@@ -43,13 +43,14 @@ function tubTree(k: TrackKit, x: number, z: number, face: number, s = 1): void {
   }));
 }
 
-export function tabbyRoad(k: TrackKit): void {
+/** `way`: the houses at the right have a way through where the fish is sold. */
+export function tabbyRoad(k: TrackKit, way = false): void {
   stop(k, [62, Y + 0.02, -232.5], 0, 5, 'TABBY ROAD', GINGER);
-  shop(k, [25.5, Y, -160], 180, 15.5, '#b8433f', 'CAT CAFE', [RED, CREAM], 'cups'); shop(k, [42.5, Y, -160], 180, 14.5, '#2f7f55', 'BOX SHOP', [GREEN, CREAM], 'boxes'); shop(k, [60, Y, -160], 180, 16, '#2d5fb8', 'FISH AND NAPS', [BLUE, CREAM], 'fish');
+  shop(k, [25.5, Y, -160], 180, 15.5, '#b8433f', 'CAT CAFE', [RED, CREAM], 'cups'); shop(k, [42.5, Y, -160], 180, 14.5, '#2f7f55', 'BOX SHOP', [GREEN, CREAM], 'boxes'); if (!way) shop(k, [60, Y, -160], 180, 16, '#2d5fb8', 'FISH AND NAPS', [BLUE, CREAM], 'fish');
   shop(k, [35, Y, -207], 0, 17, PLUM, 'WOOL AND PREJUDICE', [PLUM, CREAM], 'yarn'); shop(k, [16.4, Y, -207], 0, 14.5, '#3a4478', 'HATS (HUMAN)', [YELLOW, NAVY], 'hats'); shop(k, [-2, Y, -207], 0, 15, '#2c8a88', 'MILK, AND MILK', [TEAL, CREAM], 'milk'); shop(k, [-22, Y, -207], 0, 18, '#c9602a', "THE CAT'S PYJAMAS", [GINGER, CREAM], 'beds');
   shop(k, [79, Y, -194], -90, 15, '#a34a7a', 'CLAWS AND EFFECT', [PINK, CREAM], 'claws', 3);
   cinema(k); fountain(k, [40, Y, -169]);
-  for (const [x, z, w, d] of [[47.5, -160.7, 61, 1.5], [0, -206.3, 92, 1.5], [78.3, -207, 1.5, 62], [-16.4, -169, 1.2, 27]]) k.blocker(w, 10.4, d, { at: [x, Y, z], surf: 'slick' }); // shop fronts: one smooth wall each, no niches
+  for (const [x, z, w, d] of [way ? [33.5, -160.7, 33, 1.5] : [47.5, -160.7, 61, 1.5], [0, -206.3, 92, 1.5], [78.3, -207, 1.5, 62], [-16.4, -169, 1.2, 27]]) k.blocker(w, 10.4, d, { at: [x, Y, z], surf: 'slick' }); // shop fronts: one smooth wall each, no niches
   for (const [x, z, r] of [[23.4, -170.6, 20], [29.4, -169.8, 60]] as [number, number, number][]) { SP.cafeTable(k, [x, Y, z], { scale: 0.42, rot: r, solid: false }); for (const a of [0, 180]) { const t = ((r + a) * Math.PI) / 180, px = x + Math.sin(t) * 2.7, pz = z + Math.cos(t) * 2.7; SP.cafeChair(k, [px, Y, pz], { scale: 0.42, rot: r + a + 180, solid: false }); k.place(a ? 'patron1' : 'patron0', { at: [px, Y + 1.75, pz], rot: r + a + 180, solid: false }); } }
   for (const [x, z, a] of [[52, -176.5, 150], [18.4, -176, 130], [72.4, -178.6, 215], [7.6, -203.2, 20]]) tubTree(k, x, z, a);
   for (const [a, b] of [[[46.2, Y + 21, -207], [50, Y + 19, -160]], [[12, Y + 21, -207], [17, Y + 19, -160]], [[79, Y + 20, -214], [46, Y + 20, -216]], [[-17, Y + 21, -141], [17, Y + 20, -138]]] as [V3, V3][]) SP.bunting(k, a, b, { scale: 0.62, kind: 'fish', colors: [RED, YELLOW, BLUE, CREAM, GREEN] });
@@ -57,7 +58,7 @@ export function tabbyRoad(k: TrackKit): void {
   street2(k);
   k.place('commuter6', { at: [53.6, Y, -166.6], rot: 200 }); k.place('commuter2', { at: [34.4, Y, -166.4], rot: 150 }); k.place('commuter7', { at: [25, Y, -202.8], rot: 20 });
   // pavements: a pale border along the houses, so that the cobbles end somewhere
-  k.deco(() => { block(k, 17, 78, Y, Y + 0.12, -164.8, -160.4, { mat: 'walk' }); block(k, -46, 46, Y, Y + 0.12, -206.6, -202.4, { mat: 'walk' }); block(k, 74.4, 78.6, Y, Y + 0.12, -224, -176, { mat: 'walk' }); });
+  k.deco(() => { for (const [a, b] of way ? [[17, 55.8], [74.2, 78]] : [[17, 78]]) block(k, a, b, Y, Y + 0.12, -164.8, -160.4, { mat: 'walk' }); block(k, -46, 46, Y, Y + 0.12, -206.6, -202.4, { mat: 'walk' }); block(k, 74.4, 78.6, Y, Y + 0.12, -224, -176, { mat: 'walk' }); });
   // round and round over the roofs
   k.mover('flock', { solid: false, motion: (t, p, q) => { p.set(18, Y + 34 + Math.sin(t * 0.7) * 3, -186); const a = -t * 0.24; q.set(0, Math.sin(a), 0, Math.cos(a)); }, build: () => { for (let i = 0; i < 6; i++) k.group({ rot: i * 13, at: [0, (i % 3) * 1.4, 0] }, () => k.group({ at: [26 + (i % 2) * 3, 0, 0] }, () => { k.ball(0.55, { ...P('#fffaf0'), scale: [0.8, 0.7, 1.9], seg: 7 }); for (const s of [-1, 1]) k.box(2, 0.1, 0.9, { ...P('#e4e9f5'), at: [s * 1.1, 0.35, 0], rot: [0, 0, s * 26] }); })); } });
 }
@@ -79,7 +80,7 @@ function street2(k: TrackKit): void {
 function cinema(k: TrackKit): void {
   const at: V3 = [-17, Y, -169]; k.group({ at, rot: 90 }, () => {
     k.deco(() => {
-      k.box(25, 11, 0.6, { ...P('#7a2f4a'), at: [0, 0, 0.2] }); k.box(25.4, 0.5, 0.9, { ...P(INK), at: [0, 0, 0.3] }); for (const x of [-4.4, -1.5, 1.5, 4.4]) { k.box(2.5, 7, 0.3, { mat: 'gloss', tint: '#c98a3c', at: [x, 0.2, 0.6] }); k.box(1.7, 4.6, 0.12, { mat: 'glow', tint: '#ffd98a', at: [x, 2, 0.74] }); }
+      k.box(24.9, 10.95, 0.6, { ...P('#7a2f4a'), at: [0, 0, 0.2] }); k.box(25.4, 0.5, 0.8, { ...P(INK), at: [0, 0, 0.25] }); for (const x of [-4.4, -1.5, 1.5, 4.4]) { k.box(2.5, 7, 0.3, { mat: 'gloss', tint: '#c98a3c', at: [x, 0.2, 0.6] }); k.box(1.7, 4.6, 0.12, { mat: 'glow', tint: '#ffd98a', at: [x, 2, 0.74] }); }
       for (const x of [-12, -6.4, 6.4, 12]) { k.box(1, 11, 0.9, { mat: 'gloss', tint: BRASS, at: [x, 0, 0.5] }); }
       // marquee, and a blade sign with ears
       k.box(27, 3.8, 3.4, { mat: 'gloss', tint: RED, at: [0, 11, 1.8], round: 0.3 }); k.box(25.4, 2.7, 0.2, { mat: 'glow', tint: '#fff3cf', at: [0, 11.55, 3.5] }); for (let i = 0; i < 17; i++) for (const y of [11.2, 14.5]) k.ball(0.24, { mat: 'glow', tint: i % 2 ? '#ffe08a' : '#ff9a6a', at: [-12.8 + i * 1.6, y, 3.6], seg: 6 });
@@ -110,7 +111,7 @@ export function patrons(k: TrackKit): void {
 /** The bus: everybody inside looks up when somebody runs over the roof. So: always. */
 export function busBody(k: TrackKit): void {
   const { x, z0, z1, h, taxi } = BUS, L = z1 - z0, zc = (z0 + z1) / 2, W = 9.4; k.deco(() => {
-    const G = { mat: 'gloss', tint: RED }; k.box(W, 3.5, L, { ...G, at: [x, Y + 1.2, zc], round: 0.5 }); k.box(W, 1.7, L, { ...G, at: [x, Y + h - 1.75, zc], round: 0.5 }); k.box(W + 0.16, 0.5, L - 0.8, { ...P(CREAM), at: [x, Y + 4.2, zc] }); k.box(W - 0.8, 0.3, L - 0.8, { ...P('#ffe6bd'), at: [x, Y + 8.1, zc] }); k.box(W - 0.8, 0.2, L - 0.8, { ...P('#8a5038'), at: [x, Y + 3, zc] });
+    const G = { mat: 'gloss', tint: RED }; k.box(W, 3.5, L, { ...G, at: [x, Y + 1.2, zc], round: 0.5 }); k.box(W, 1.7, L, { ...G, at: [x, Y + h - 1.75, zc], round: 0.5 }); k.box(W + 0.16, 0.5, L - 0.8, { ...P(CREAM), at: [x, Y + 4.14, zc] }); k.box(W - 0.8, 0.3, L - 0.8, { ...P('#ffe6bd'), at: [x, Y + 8.1, zc] }); k.box(W - 0.8, 0.2, L - 0.8, { ...P('#8a5038'), at: [x, Y + 3, zc] });
     for (const s of [-1, 1]) { for (let i = 0; i < 7; i++) k.box(0.5, 4.2, 0.7, { ...G, at: [x + s * (W / 2 - 0.26), Y + 4.5, z0 + 0.5 + (i * (L - 1)) / 6] }); for (const z of [z0 + 6, z1 - 6]) { k.cyl(1.85, 0.5, { ...P(INK), at: [x + s * (W / 2 - 0.2), Y + 1.7, z], rot: [0, 0, -s * 90], sides: 18 }); k.cyl(0.95, 0.56, { mat: 'steel', tint: '#dfe5ee', at: [x + s * (W / 2 - 0.2), Y + 1.7, z], rot: [0, 0, -s * 90], sides: 12 }); } }
     for (const z of [z0, z1]) { const f = z === z0 ? -1 : 1; k.box(W - 1, 0.9, 0.3, { ...P('#d9dee8'), at: [x, Y + 1.3, z + f * 0.1] }); for (const s of [-1, 1]) k.cyl(0.52, 0.2, { mat: 'glow', tint: z === z0 ? '#fff0b0' : '#ff6a4a', at: [x + s * 3.4, Y + 3, z], rot: [f * 90, 0, 0], sides: 12 }); k.box(0.3, 3.9, 0.3, { ...G, at: [x, Y + 4.5, z - f * 0.2] }); }
     // passengers: two rows of faces turned to the ceiling

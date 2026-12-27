@@ -4,7 +4,7 @@
 //   node tools/build.mjs --desktop    and release/ZOOMIES-<system>/ with a real program in it (--platform darwin|linux|win32, --arch x64|arm64)
 //   node tools/build.mjs --site       and the trailer with its page in dist/web/trailer/: what .github/workflows/publish.yml puts online
 //   --zip                             with --desktop on Windows: release/ZOOMIES-Grand-Purrix-Windows.zip, to give away
-//   --no-check, --no-test             skip the type check, or the race that the finished program has to run
+//   --no-check, --no-test             skip the type check and the count of the golden sardines, or the race that the finished program has to run
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -15,9 +15,10 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url)), args = process.argv.slice(2), flag = (n) => args.includes(`--${n}`), opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
 const node = (script, ...a) => new Promise((ok, no) => { const p = spawn(process.execPath, [join(root, script), ...a], { cwd: root, stdio: 'inherit' }); p.on('exit', (c) => (c ? no(new Error(`${script} stopped with code ${c}`)) : ok())); });
 const size = (f) => `${(statSync(f).size / 1e6).toFixed(1)} MB`;
+const move = async (from, to) => { for (let i = 0; ; i++) { try { renameSync(from, to); return; } catch (e) { if (i > 40) throw e; await new Promise((r) => setTimeout(r, 250)); } } }; // Windows lets go of a folder a moment after the program in it has ended
 
 const jobs = [node('node_modules/vite/bin/vite.js', 'build', '--logLevel', 'warn'), node('node_modules/vite/bin/vite.js', 'build', '--mode', 'single', '--logLevel', 'error')];
-if (!flag('no-check')) jobs.push(node('node_modules/typescript/bin/tsc', '--noEmit'));
+if (!flag('no-check')) jobs.push(node('node_modules/typescript/bin/tsc', '--noEmit'), node('tools/ways.ts', '--check'));
 await Promise.all(jobs);
 // What is not ours, and the words that have to travel with it: three.js draws the triangles, two fonts do the talking.
 const theirs = ['three', '@fontsource/bagel-fat-one', '@fontsource/nunito'].map((p) => { const at = join(root, 'node_modules', p), { version } = JSON.parse(readFileSync(join(at, 'package.json'), 'utf8')); return `${p} ${version}\n${'='.repeat(60)}\n\n${readFileSync(join(at, 'LICENSE'), 'utf8').trim()}\n`; }).join('\n\n');
@@ -43,8 +44,8 @@ if (flag('desktop')) {
   }
   console.log(exe); if (!flag('no-test') && platform === process.platform && platform !== 'darwin') { const p = spawn(exe, [], { env: { ...process.env, ZOOMIES_TEST: join(root, 'dist/desktop.png') }, stdio: 'inherit' }), code = await new Promise((r) => p.on('exit', r)); console.log(code ? 'The program did NOT pass its self-test' : 'The program passed its self-test (picture: dist/desktop.png)'); process.exitCode = code; }
   if (flag('zip') && platform === 'win32' && process.platform === 'win32' && !process.exitCode) { // everything in one folder with the name of the game; Windows brings a tar that can write zips
-    const top = join(root, 'release/ZOOMIES Grand Purrix'), zip = join(root, 'release/ZOOMIES-Grand-Purrix-Windows.zip'); rmSync(zip, { force: true }); renameSync(out, top);
-    try { const r = spawnSync(join(process.env.SystemRoot, 'System32/tar.exe'), ['-a', '-c', '-f', zip, '-C', join(root, 'release'), 'ZOOMIES Grand Purrix'], { encoding: 'utf8' }); if (r.status) throw new Error(`tar: ${r.error ?? r.stderr}`); } finally { renameSync(top, out); }
+    const top = join(root, 'release/ZOOMIES Grand Purrix'), zip = join(root, 'release/ZOOMIES-Grand-Purrix-Windows.zip'); rmSync(zip, { force: true }); await move(out, top);
+    try { const r = spawnSync(join(process.env.SystemRoot, 'System32/tar.exe'), ['-a', '-c', '-f', zip, '-C', join(root, 'release'), 'ZOOMIES Grand Purrix'], { encoding: 'utf8' }); if (r.status) throw new Error(`tar: ${r.error ?? r.stderr}`); } finally { await move(top, out); }
     console.log(`release/ZOOMIES-Grand-Purrix-Windows.zip  ${size(zip)}`);
   }
 }

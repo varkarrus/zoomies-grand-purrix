@@ -35,7 +35,7 @@ export function hall(k: TrackKit): void {
   k.wall([x1, z1], [x0, z1], wall); k.wall([x1, z0], [x1, z1], { ...wall, openings: [0, 1, 2, 3, 4].map((i) => ({ at: 24 + i * 22, w: 12, y: 11, h: 6, frame: 'white', frameW: 0.6 })) }); k.wall([x0, zm], [xb, zm], wall);
   k.wall([xb, zm], [xb, z0], { ...wall, openings: [0, 1, 2, 3].map((i) => ({ at: 12 + i * 22, w: 12, y: 13, h: 5, frame: 'white', frameW: 0.6 })) }); k.wall([xb, z0], [x1, z0], { ...wall, openings: [{ at: -290 - xb === 0 ? 28 : xb + 290, w: 17, y: loft - y, h: 12.6, frame: 'edge', frameW: 1 }] });
   // roof: sheds with a skylight each
-  k.box(x0 - x1 + 2, 1, z1 - zm + 2, { mat: 'hall', at: [(x0 + x1) / 2, top, (z1 + zm) / 2], world: true }); k.box(xb - x1 + 2, 1, zm - z0 + 2, { mat: 'hall', at: [(xb + x1) / 2, top, (zm + z0) / 2], world: true });
+  k.box(x0 - x1 + 2, 1, z1 - zm + 2, { mat: 'hall', id: 0.37, at: [(x0 + x1) / 2, top, (z1 + zm) / 2], world: true }); k.box(xb - x1 + 2, 1, zm - z0 + 2, { mat: 'hall', id: 0.37, at: [(xb + x1) / 2, top, (zm + z0) / 2], world: true });
   k.deco(() => {
     for (let i = 0; i < 6; i++) { const z = 72 + i * 28, X0 = z > zm - 6 ? x0 : xb, w = X0 - x1; k.add({ ...saw(w, 9, 24) }, { mat: 'hall', at: [(X0 + x1) / 2, top + 1, z], world: true }); k.box(w - 4, 6.4, 0.4, { mat: 'lamp', tint: '#bfe9ff', at: [(X0 + x1) / 2, top + 2.2, z - 11.6] }); }
     for (let z = z0 + 14; z < z1; z += 22) { const X0 = z > zm ? x0 : xb; for (const h of [0, 1.5]) k.box(X0 - x1, 0.3, 0.7, flat('#6f93ab', [(X0 + x1) / 2, top - 1.8 + h, z])); for (let x = x1 + 2.4, i = 0; x < X0; x += 4.8, i++) k.box(0.24, 4.8, 0.3, flat('#6f93ab', [x, top - 1.65, z], { rot: [0, 0, i & 1 ? 71 : -71] })); } // roof beams
@@ -139,7 +139,8 @@ export const ZIP: V3[] = [[-188.5, 35.2, 14.2], [-175, 35.1, 14.2], [-160, 31.4,
 /** Floor of the upper gallery, height of the lamp, and how steeply the low beam looks down. */
 const TOP = 64, LAMP = 71, LOW = 28;
 
-export function lighthouse(k: TrackKit): void {
+/** `zip` = with the keeper's wires down to the quay. */
+export function lighthouse(k: TrackKit, o: { zip?: boolean } = {}): void {
   const { x, z, r } = TOWER;
   // the rock: a flat top the road crosses, too steep everywhere else
   k.add(island(-206, -20, 47, 44, 2), { mat: 'crag', top: 'stoneway', world: true });
@@ -161,8 +162,8 @@ export function lighthouse(k: TrackKit): void {
   k.mover('beam', { solid: false, motion: (t, p, q) => { p.set(x, LAMP, z); q.setFromAxisAngle(UP, -t * 0.8); }, build: () => { for (const [turn, down] of [[0, 3], [180, LOW]]) k.group({ rot: [down, turn, 0] }, () => { k.cyl(17, 210, { mat: 'beam', at: [0, 0, 210], rot: [-90, 0, 0], r2: 2.2, open: true, sides: 20 }); k.cyl(9, 210, { mat: 'beam', at: [0, 0, 210], rot: [-90, 0, 0], r2: 1.4, open: true, sides: 14 }); }); for (const q of LR) k.ball(1, flat('#3a2450', [0, -0.6, q * 2.7], { scale: [0.5, 2.3, 0.34], seg: 10 })); /* it is an eye */ const far = (LAMP - W) / Math.tan((LOW * Math.PI) / 180); k.cyl(12, 0.1, { mat: 'beam', at: [0, W + 0.4 - LAMP, -far], scale: [1, 1, 2], sides: 28 }); } });
   // the keeper's toy, swinging from the gallery
   k.mover('pompom', { solid: false, castShadow: false, motion: (t, p, q) => { const a = Math.sin(t * 1.3) * 0.16; p.set(x + 14.8, TOP + 1.4, z + 11.6); q.set(0, 0, Math.sin(a / 2), Math.cos(a / 2)); }, build: () => { k.cyl(0.14, 17, flat(C.dark, [0, -17, 0], { sides: 5 })); k.ball(2.3, flat(C.coral, [0, -18.8, 0], { squash: 1 } as object)); k.ball(2.36, { mat: 'cloth', tint: C.red, at: [0, -18.8, 0], scale: [1, 0.55, 1] }); for (const q of LR) k.tube([[0, -20.6, 0], [q * 0.8, -22.4, 0.3], [q * 0.5, -24, 0]], 0.22, flat(C.rope, [0, 0, 0], { sides: 5 })); } });
-  gallery(k); posts(k); stacks(k); for (const q of [-1, 0, 1]) k.rail(ZIP.map(([x, y, z], i): V3 => [x, y, z + q * lerp(1.9, 1.2, i / 6)]), { mat: 'edge', r: 0.17, sides: 5 }); // three wires side by side: whoever runs off the edge catches one
-  const e = ZIP[ZIP.length - 1]; k.deco(() => { k.box(1, 9, 1, flat(C.red, [e[0], 0, 13])); k.box(0.8, 0.8, 6.4, flat(C.red, [e[0], e[1] - 0.8, 10.2])); for (const i of [2, 3, 4, 5]) k.box(0.3, 0.3, 3.4, flat(C.iron, [ZIP[i][0], ZIP[i][1] - 0.45, ZIP[i][2]])); for (const q of LR) k.box(0.6, 4.6, 0.6, flat(C.red, [ZIP[0][0] + 1.8, 35, ZIP[0][2] + q * 3.4])); k.box(0.6, 0.6, 7.4, flat(C.red, [ZIP[0][0] + 1.8, 39.2, ZIP[0][2]])); });
+  gallery(k); posts(k); stacks(k); if (o.zip === false) return; for (const q of [-1, 0, 1]) k.rail(ZIP.map(([x, y, z], i): V3 => [x, y, z + q * lerp(1.9, 1.2, i / 6)]), { mat: 'edge', r: 0.17, sides: 5 }); // three wires side by side: whoever runs off the edge catches one
+  const e = ZIP[ZIP.length - 1]; k.deco(() => { k.box(1, 9, 1, flat(C.red, [e[0], 0, 13])); k.box(0.8, 0.8, 6.4, flat(C.red, [e[0], e[1] - 0.8, 10.2])); for (const i of [2, 3, 4, 5]) k.box(0.3, 0.3, 3.4, flat(C.iron, [ZIP[i][0], ZIP[i][1] - 0.45, ZIP[i][2]])); for (const q of LR) k.box(0.6, 4.6, 0.6, flat(C.red, [ZIP[0][0] + 1.8, 35, ZIP[0][2] + q * 3.4], { id: 0.38 })); k.box(0.6, 0.6, 7.4, flat(C.red, [ZIP[0][0] + 1.8, 39.2, ZIP[0][2]], { id: 0.38 })); });
 }
 
 /** The keeper's house winds round the foot of the tower: the first half of the climb is indoors, with windows. */
@@ -190,7 +191,7 @@ function posts(k: TrackKit): void {
   k.group({ at: [a.x, 0, a.z], rot: -24 }, () => { k.box(8, h, 11.3, { mat: 'sisal', at: [4.05, 2, -0.75] }); k.box(9.4, 1, 11.7, { mat: 'carpet', at: [4.7, a.y - 1.02, -0.75] }); k.sign({ at: [-0.1, 12.4, -0.75], rot: -90, size: [6, 2], text: 'KEEPER ONLY', fg: C.cream, bg: C.red, border: C.cream, shape: 'round' }); });
   slab(a.x + 3.4, b.x + 0.5, a.y, 14, 10.6); for (const [z, x0] of [[8.4, a.x + 5.4], [19.6, a.x + 5.4]]) { k.box(b.x - x0, 1.6, 0.6, { ...flat(C.white, [(b.x + x0) / 2, a.y, z]), surf: 'slick' }); k.box(b.x - x0 + 0.4, 0.4, 0.9, flat(C.rope, [(b.x + x0) / 2, a.y + 1.6, z], ghost));
     // a balcony with a cat net, as every keeper of cats knows it. Without it they glide from here over the rocks and miss the best part
-    k.box(b.x - x0, 10, 0.12, { mat: 'net', at: [(b.x + x0) / 2, a.y + 2, z], solid: false }); k.box(0.5, 12.4, 0.5, flat(C.red, [x0, a.y, z], ghost)); k.ball(0.55, flat(C.red, [x0, a.y + 12.7, z], ghost)); k.box(b.x - x0, 0.3, 0.3, flat(C.rope, [(b.x + x0) / 2, a.y + 12, z], ghost)); k.blocker(b.x - x0 + 0.6, 18, 0.6, { at: [(b.x + x0) / 2, a.y, z] }); body(z < 14 ? [[b.x - 0.9, 8.1], [b.x - 0.9, 8.6], [b.x + 0.2, 9.7], [b.x + 0.9, 9.7], [b.x + 0.9, 8.1]] : [[b.x - 0.8, 19.9], [b.x - 0.8, 19.4], [b.x + 0.2, 18.6], [b.x + 0.9, 18.6], [b.x + 0.9, 19.9]], a.y, b.y - 1, { mat: 'paint', tint: C.white }); } // slanted corners turn a cat towards the post; no bigger, or whoever comes up the first post at full speed runs into them
+    k.box(b.x - x0, 10.2, 0.12, { mat: 'net', at: [(b.x + x0) / 2, a.y + 1.9, z], solid: false }); k.box(0.7, 12.4, 0.7, flat(C.red, [x0, a.y, z], ghost)); k.ball(0.55, flat(C.red, [x0, a.y + 12.7, z], ghost)); k.box(b.x - x0, 0.3, 0.3, flat(C.rope, [(b.x + x0) / 2, a.y + 12, z], ghost)); k.blocker(b.x - x0 + 0.6, 18, 0.6, { at: [(b.x + x0) / 2, a.y, z] }); body(z < 14 ? [[b.x - 0.9, 8.1], [b.x - 0.9, 8.6], [b.x + 0.2, 9.7], [b.x + 0.9, 9.7], [b.x + 0.9, 8.1]] : [[b.x - 0.8, 19.9], [b.x - 0.8, 19.4], [b.x + 0.2, 18.6], [b.x + 0.9, 18.6], [b.x + 0.9, 19.9]], a.y, b.y - 1, { mat: 'paint', tint: C.white }); } // slanted corners turn a cat towards the post; no bigger, or whoever comes up the first post at full speed runs into them
   k.box(8, b.y - a.y - 1, 9.6, { mat: 'sisal', at: [b.x + 4.1, a.y, b.z] }); k.box(8, h, 9.6, { mat: 'plaster', tint: C.cream, at: [b.x + 4.1, 2, b.z], surf: 'slick' }); slab(b.x, b.x + 13.6, b.y, b.z - 0.7, 11.4); k.box(2, b.y - 3, 2, flat(C.honey, [b.x + 12.4, 2, b.z + 3]));
   k.deco(() => { k.tube([[a.x + 9, a.y - 0.6, 7.9], [a.x + 9, a.y - 7, 7.9]], 0.09, flat(C.dark, [0, 0, 0], { sides: 4 })); k.ball(1.1, shiny(C.red, [a.x + 9, a.y - 8, 7.9])); });
   // whoever misses the post slides along the wall of the shed under the balcony and a low garden wall, back on to the ramp: no pocket to get caught in
@@ -201,16 +202,16 @@ function posts(k: TrackKit): void {
   k.box(3.6, 0.3, 12, flat('#8a6248', [-189.4, 4.86, 12.8], ghost)); for (const [x, z, h] of [[-190.9, 8.9, 1.9], [-187.7, 7.3, 1.7], [-187.8, 9.8, 2.6], [-190.7, 11.6, 2.4], [-188.2, 12.6, 2.8], [-190.4, 14.6, 2.6], [-188.6, 16.4, 2.4], [-190.6, 17.6, 2.8]]) grassTuft(k, [x, 5, z], { h, color: '#8dbf74' });
   k.sign({ at: [-188.9, 7.9, 8.6], rot: -114, size: [4, 2.2], text: 'DO NOT ROLL\nIN THE CATNIP', fg: C.navy, bg: C.cream, border: C.moss }); k.box(0.4, 3, 0.3, flat(C.wood, [-188.7, 5, 8.7], ghost)); fence(k, [[-192, 19.4], [-187.4, 20.4]], 5, 8);
   // the open side of the balcony, and a rope along the rim of the rock: it leads whoever comes off the ice too wide to the post
-  fence(k, [[-209.1, 19.6], [-216.3, 18.1]], a.y, 8); fence(k, [[-247, 10.9], [-238.5, 10.6], [-231, 15.4], [-222.5, 18.8], [-216.3, 18.1]], 2, 5, W - 1);
+  fence(k, [[-209.1, 19.6], [-216.3, 18.1]], a.y, 8, a.y, true); fence(k, [[-247, 10.9], [-238.5, 10.6], [-231, 15.4], [-222.5, 18.8], [-216.3, 18.1]], 2, 5, W - 1);
 }
 /** Road side of the keeper's garden wall: from the first post to the gate, hidden behind the ramp's curb. */
 const WALL: [number, number][] = [[-211.6, 7.85], [-204.9, 7.9], [-200, 7.57], [-195, 6.8], [-190.03, 6.32], [-185.2, 5], [-182, 3.52]];
-/** White posts and yellow ropes with an invisible wall `h` high. `foot` = where the posts begin. */
-function fence(k: TrackKit, P: [number, number][], y: number, h: number, foot = y): void {
+/** White posts and yellow ropes with an invisible wall `h` high. `foot` = where the posts begin; `tied` = the ropes start at a post that is there already. */
+function fence(k: TrackKit, P: [number, number][], y: number, h: number, foot = y, tied = false): void {
   const post = (x: number, z: number): void => { k.box(0.5, y + 2.6 - foot, 0.5, flat(C.white, [x, foot, z], ghost)); k.ball(0.42, flat(C.red, [x, y + 2.75, z], ghost)); };
   for (let i = 0; i + 1 < P.length; i++) { const [[x0, z0], [x1, z1]] = [P[i], P[i + 1]], L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 4.2)), at = (u: number, up: number): V3 => [lerp(x0, x1, u), y + up, lerp(z0, z1, u)];
     k.blocker(L + 0.3, h, 0.3, { at: at(0.5, 0), rot: (Math.atan2(z0 - z1, x1 - x0) * 180) / Math.PI });
-    k.deco(() => { for (let j = 0; j < n; j++) { post(at(j / n, 0)[0], at(j / n, 0)[2]); for (const up of [1.1, 2.2]) k.tube([at(j / n, up), at((j + 0.5) / n, up - 0.28), at((j + 1) / n, up)], 0.13, flat(C.rope, [0, 0, 0], { sides: 5 })); } if (i + 2 === P.length) post(x1, z1); }); }
+    k.deco(() => { for (let j = 0; j < n; j++) { if (i + j || !tied) post(at(j / n, 0)[0], at(j / n, 0)[2]); for (const up of [1.1, 2.2]) k.tube([at(j / n, up), at((j + 0.5) / n, up - 0.28), at((j + 1) / n, up)], 0.13, flat(C.rope, [0, 0, 0], { sides: 5 })); } if (i + 2 === P.length) post(x1, z1); }); }
 }
 
 /** Sea stacks on both sides of the tower: nobody walks past the lighthouse. Slick, too tall to climb (a leap from the ramp reaches y 16), and touching each other and the keeper's house. */

@@ -28,7 +28,7 @@ export const TIPS: Tip[] = [
   { head: 'Hot tip', text: 'Run right behind somebody for a slipstream. Personal space is for dogs.' },
   { head: 'Hot tip', text: 'A cardboard box blocks one hit. It is also a box, which is its own reward.' },
   { head: 'Hot tip', text: 'Hold brake while using an item to drop it behind you. Then look innocent.' },
-  { head: 'Hot tip', text: 'Every kibble makes you a little faster, up to ten. An eleventh would be greedy.' },
+  { head: 'Hot tip', text: 'Every kibble makes you a little faster, up to twenty. After that you only eat for the crunch, which also helps.' },
   { head: 'Hot tip', text: 'Kick off one wall towards the next to climb a chimney. Santa does it the other way round.' },
   { head: 'Hot tip', text: 'The high road is faster if you keep your speed on the way up. If you do not, it still has the better view.' },
   { head: 'Hot tip', text: 'The Zoomies ignore rugs, lawns and other opinions about where you should run.' },
@@ -151,6 +151,7 @@ export const UNLOCK_TEXT: Record<string, { head: string; line: string; cat?: str
   'gp-catnip': { head: 'Boxcar joins the race', line: 'Some assembly was required.', cat: 'boxcar' },
   'knock-250': { head: 'Schr\u00f6dinger joins the race', line: '250 things knocked over. The box was one of them.', cat: 'schrody' },
   'gp-gold-4': { head: 'Nebula joins the race', line: 'Four golds can be seen from space. She came to look.', cat: 'nebula' },
+  'gp-new-shelf': { head: 'Meowna joins the race', line: 'She let herself out.', cat: 'meowna' }, // with a scene of her own (game/unboxing.ts), and a line that depends on how it went (ui/unboxing.ts)
   cc200: { head: '200cc', line: 'A new speed. The upholstery has been notified.' },
   mirror: { head: 'Mirror mode', line: 'Everything you know is now on the other side.' },
 };
@@ -175,6 +176,7 @@ export const CALLOUT = {
   hit: ['HEY!', 'RUDE.', 'UNACCEPTABLE', 'FUR EVERYWHERE'],
   splash: ['WET. WET. WET.', 'HOW DARE IT', 'UNPLANNED BATH'],
   fall: ['EIGHT LIVES LEFT', 'WHOOPS', 'NOBODY SAW THAT'],
+  cut: ['SOMEBODY SAW THAT', 'NICE TRY', 'THE ROAD GOES ROUND'],
   revenge: ['GOTCHA', 'SO SORRY', 'WAS THAT YOU?'],
 } as const;
 export type CalloutKind = keyof typeof CALLOUT;
@@ -183,7 +185,7 @@ export const BOOST_CALLOUT: Partial<Record<BoostKind, CalloutKind>> = { slipstre
 export const KNOCK_MILESTONES: Record<number, string> = { 5: 'MENACE', 10: 'PUBLIC MENACE', 20: 'NATURAL DISASTER', 35: 'INSURANCE CLAIM', 50: 'LEGEND OF THE SHELF' };
 
 export const ITEM_LINES: Record<ItemId, string> = {
-  kibble: 'Two extra kibble. Every crunch makes you a little faster.', catnip: 'One burst of speed.', catnip3: 'Three bursts of speed. Pace yourself. Or do not.', hairball: 'Bounces straight ahead. Hold brake to leave it behind.',
+  kibble: 'Three extra kibble and a small burst of speed. Chewing is optional.', catnip: 'One burst of speed.', catnip3: 'Three bursts of speed. Pace yourself. Or do not.', hairball: 'Bounces straight ahead. Hold brake to leave it behind.',
   yarn: 'Rolls after the cat in front and ties it up.', cucumber: 'Leave it on the ground. Wait. Cherish the moment.', box: 'Wear it. Blocks one hit.', feather: 'One enormous leap, over things best left unleapt.',
   hiss: 'Shoves everybody away and pops anything thrown at you.', tuna: 'Invincible, fast, and smelling of fish.', cone: 'All cats ahead must wear it. They know what they did.', reddot: 'Hunts the leader. Everyone near it has to pounce.',
   roomba: 'Ride the robot vacuum. It is fast, and it knows the way.',

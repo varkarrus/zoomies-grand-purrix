@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- All the travel posters, as they hang on the shelves: a row for every cup, the strip that small cards show under each.
+     ?side=front|back|both     &only=kitchen,kitchen-b     &wide=460 the width of one     &strip=0 without the strips
+     A Backside without a file of its own (src/ui/posters/<id>-b.ts) shows its front turned over, and says so. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>ZOOMIES! posters</title>
+  <link rel="icon" href="data:,">
+  <style>
+    body { margin: 0; padding: 18px; background: #2a1f3d; color: #fff6e4; font: 700 17px/1.25 Nunito, system-ui, sans-serif; }
+    #all { display: grid; gap: 20px 16px; justify-content: center; }
+    figure { margin: 0; } figcaption { padding: 5px 2px 0; } figcaption i { opacity: .65; font-weight: 500; }
+    .page { aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; border: 4px solid #1a1228; }
+    .strip { margin-top: 6px; aspect-ratio: 320 / 82; border-radius: 10px; overflow: hidden; border: 3px solid #1a1228; }
+    svg { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <div id="all"></div>
+  <script type="module">
+    import { poster } from '/src/ui/posters.ts';
+    import { INFO, TRACK_IDS } from '/src/track/infos.ts';
+    const q = new URLSearchParams(location.search), side = q.get('side') ?? 'both', only = q.get('only')?.split(','), wide = Number(q.get('wide') ?? 460), all = document.getElementById('all');
+    const own = import.meta.glob('/src/ui/posters/*.ts'), ids = only ?? TRACK_IDS.filter((id) => side === 'both' || (side === 'back') === !!INFO[id].back); document.body.style.overflow = 'auto';
+    all.style.gridTemplateColumns = `repeat(${Math.min(ids.length, side === 'both' && !only ? 8 : 4)}, ${wide}px)`;
+    for (const id of ids) {
+      const t = INFO[id], f = document.createElement('figure'); f.innerHTML = `<div class="page">${poster(t)}</div>${q.get('strip') === '0' ? '' : `<div class="strip">${poster(t, true)}</div>`}<figcaption></figcaption>`;
+      f.lastElementChild.append(`${t.name} `, Object.assign(document.createElement('i'), { textContent: `${id}${t.back && !own[`/src/ui/posters/${id}.ts`] ? ' (its front, turned over)' : ''}` })); all.append(f);
+    }
+    await document.fonts.ready; window.__ready = true;
+  </script>
+</body>
+</html>

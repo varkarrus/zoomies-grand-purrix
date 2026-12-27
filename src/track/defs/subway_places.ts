@@ -18,7 +18,7 @@ export function lane(k: TrackKit, pts: V3[], w: number, o: { id?: number; solid?
 }
 /** The road through a tunnel. Follows the rails, not itself, so that the light on it stays under the lamps on the wall. */
 export function laneAlong(k: TrackKit, u0: number, u1: number, off: (u: number) => number, start: number): void {
-  const w = LINES[2].w, pts = along(u0, u1, 0, 0.05, 10).map((p) => ({ p })), at = (s: number) => off(u0 + s), mid = off(u0); k.sweep(pts, (f) => [[at(f.s) - w, 0], [at(f.s) + w, 0]], { mat: 'road', solid: false, step: 2.5, uvAt: [128 - mid, u0 - start] });
+  const w = LINES[2].w, pts = along(u0, u1, 0, 0.09, 10).map((p) => ({ p })), at = (s: number) => off(u0 + s), mid = off(u0); k.sweep(pts, (f) => [[at(f.s) - w, 0], [at(f.s) + w, 0]], { mat: 'road', solid: false, step: 2.5, uvAt: [128 - mid, u0 - start] });
   for (const q of [-1, 1]) k.sweep(pts, (f) => { const a = at(f.s) + q * w, b = a + q * 0.28; return q < 0 ? [[b, -0.02], [a, -0.02]] : [[a, -0.02], [b, -0.02]]; }, { mat: 'paint', tint: NAVY, solid: false, step: 2.5 });
 }
 /** A surface over part of the railway's own (u, off) space, with any height: platforms, dunes, ramps. */
@@ -40,6 +40,11 @@ export function roundel(k: TrackKit, at: V3, rot: number, r: number, text: strin
 export const row = (a: number, b: number, n: number, fn: (x: number, i: number) => void): void => { for (let i = 0; i < n; i++) fn(n === 1 ? (a + b) / 2 : a + ((b - a) * i) / (n - 1), i); };
 /** Axis-aligned box from corner to corner. */
 export const block = (k: TrackKit, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, o: Prim): void => void k.box(x1 - x0, y1 - y0, z1 - z0, { ...o, at: [(x0 + x1) / 2, y0, (z0 + z1) / 2], world: o.world ?? true });
+type Faces = Partial<Record<'x0' | 'x1' | 'y0' | 'y1' | 'z0' | 'z1', number>>;
+/** A solid block of which some faces are drawn elsewhere (`to`: by how much), because another surface lies in the same plane and the two would flicker. */
+export const blockBut = (k: TrackKit, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, o: Prim, to: Faces): void => {
+  block(k, x0, x1, y0, y1, z0, z1, { ...o, only: 'collision' }); block(k, x0 + (to.x0 ?? 0), x1 + (to.x1 ?? 0), y0 + (to.y0 ?? 0), y1 + (to.y1 ?? 0), z0 + (to.z0 ?? 0), z1 + (to.z1 ?? 0), { ...o, only: 'visual' });
+};
 
 // -------------------------------------------------------------------------------------------------- 1 ticket hall (y 40)
 
@@ -136,7 +141,7 @@ export function bigHall(k: TrackKit): void {
   block(k, -70, -15, 30, GLASS_Y, -17, -14.96, { mat: 'mural', surf: 'slick' }); // the wall over the platform's vault, seen all the way down
   // platform 1: floor, white edge, tactile strip, and the slope down to the tracks at its far end
   block(k, -70, -41.5, BED, 0, -118, -10, { mat: 'floor' }); block(k, -41.5, -36.7, BED, 0, -100, -10, { mat: 'floor' }); k.wedge(4.8, -BED, 18, { mat: 'boards', at: [-39.1, BED, -109] });
-  k.deco(() => { block(k, -37.3, -36.7, 0, 0.05, -100, -10, P('#ffffff')); block(k, -38.7, -37.5, 0, 0.06, -100, -10, { mat: 'tactile' }); block(k, -41.9, -41.5, 0, 0.5, -118, -100, P(YELLOW)); });
+  k.deco(() => { block(k, -37.3, -36.7, 0, 0.05, -100, -10, P('#ffffff')); block(k, -38.7, -37.5, 0, 0.06, -100, -10, { mat: 'tactile' }); });
   k.box(0.6, 0.7, 18, { mat: 'hazard', at: [-41.8, 0, -109] }); block(k, -36.72, -36.06, -0.4, -0.02, -100, -10, P(NAVY)); // a rubber lip: nobody has to mind this gap
   // the vault over the platform: ribs, lamps, line colours
   const arch: [number, number][] = [[63.5, 14], [62.6, 20], [58, 25.5], [50, 28.8], [31, 30.4], [12, 28.8], [4, 25.5], [-0.6, 20], [-1.5, 14]]; // offsets from x = -70, seen from below
@@ -148,9 +153,9 @@ export function bigHall(k: TrackKit): void {
   k.deco(() => block(k, -68.5, -68.3, 0, 0.8, -118, -10, P(NAVY)));
   // end wall with the ways into the tunnel
   for (const c of [[[-56, 11.4], [-47.4, 20], [-56, 20]], [[-4.8, 11], [-4.8, 20], [-14.2, 20]]] as [number, number][][]) k.extrude(c, 0.3, { mat: 'metro', surf: 'slick', at: [0, 0, -117.85] }); // the corners the tunnel's arch leaves open
-  block(k, -72, -55.4, BED, 31, -120, -118, W); block(k, -55.4, -5, TOP, 31, -120, -118, { ...W, surf: 'slick' }); block(k, -56, -7, TOP - 0.6, TOP + 0.4, -117.9, -117.6, P(YELLOW));
+  block(k, -72, -55.4, BED, 31, -120, -118, W); blockBut(k, -55.4, -5, TOP, 31, -120, -118, { ...W, surf: 'slick' }, { y0: -0.06 }); block(k, -56, -7, TOP - 0.6, TOP + 0.4, -117.9, -117.6, P(YELLOW));
   // track bed under the whole hall, and on behind the start portal
-  block(k, -41.5, -5, BED - 1, BED, -118, 100, { mat: 'ballast' }); k.deco(() => { rails(k, -100, U1); });
+  blockBut(k, -41.5, -5, BED - 1, BED, -118, 100, { mat: 'ballast' }, { y1: -0.05 }); /* under the ballast of the tunnel, where the two overlap at the bend */ k.deco(() => { rails(k, -100, U1); });
 }
 
 /** Rails and sleepers of both tracks between two places. */
@@ -163,11 +168,11 @@ export function rails(k: TrackKit, u0: number, u1: number): void {
 
 /** Underside of the tunnel roofs: high enough to leap from train to train below it. */
 export const TOP = 19.5;
-/** A length of tunnel: service walkway on the left at platform height, the two tracks 4.6 lower. In the `hole` there is no floor, only planks that lead out of it again. */
-export function tunnel(k: TrackKit, u0: number, u1: number, walk: [number, number], hole?: readonly [number, number]): void {
+/** A length of tunnel: service walkway on the left at platform height, the two tracks 4.6 lower. In the `hole` there is no floor, only planks that lead out of it again (`back`: for those who run the other way). */
+export function tunnel(k: TrackKit, u0: number, u1: number, walk: [number, number], hole?: readonly [number, number], back = false): void {
   const run = (from: number, to: number) => along(from, to, 0, 0, 10).map((p) => ({ p })), pts = run(u0, u1); const [a, b] = walk, shell = (d: number): [number, number][] => [[EDGE - d, BED], [EDGE - d, 12 - d * 0.5], [EDGE - 7.5 - d * 0.5, TOP - d], [a + 7.5 + d * 0.5, TOP - d], [a + d, 12 - d * 0.5], [a + d, 0]];
   for (const q of hole ? [run(u0, hole[0]), run(hole[1], u1)] : [pts]) { k.sweep(q, [[a, 0], [b, 0]], { mat: 'walk', tint: '#5267cc', step: 6 }); k.sweep(q, [[b, 0], [b, BED]], { mat: 'tunnel', step: 6, uvRot: 90 }); } k.sweep(pts, [[b, BED], [EDGE, BED]], { mat: 'ballast', step: 6 });
-  if (hole) { const [h0, h1] = hole, q = run(h0, h1), up = h1 - 7.6; k.sweep(q, [[a, 0], [a, BED], [b, BED]], { mat: 'tunnel', step: 6, uvRot: 90, smooth: false }); onLine(k, h0, () => block(k, -b, -a, BED, -0.03, -1, 0, { mat: 'tunnel', world: false })); sheet(k, up, h1 + 0.2, a + 0.05, b - 0.05, 4, 5, (u) => BED + ((u - up) / (h1 + 0.2 - up)) * -BED, { mat: 'boards' }); k.quad(line(up, b - 0.05, BED), line(h1 + 0.2, b - 0.05, BED), line(h1 + 0.2, b - 0.05, 0), line(h1 + 0.2, b - 0.05, 0), { mat: 'wood' }); }
+  if (hole) { const [h0, h1] = hole, q = run(h0, h1), up = h1 - 7.6; k.sweep(q, [[a, 0], [a, BED], [b, BED]], { mat: 'tunnel', step: 6, uvRot: 90, smooth: false }); if (back) { const lo = h0 + 7.6; onLine(k, h1, () => block(k, -b, -a, BED, -0.03, 0, 1, { mat: 'tunnel', world: false })); sheet(k, h0 - 0.2, lo, a + 0.05, b - 0.05, 4, 5, (u) => BED + ((lo - u) / 7.8) * -BED, { mat: 'boards' }); k.quad(line(h0 - 0.2, b - 0.05, BED), line(lo, b - 0.05, BED), line(h0 - 0.2, b - 0.05, 0), line(h0 - 0.2, b - 0.05, 0), { mat: 'wood' }); } else { onLine(k, h0, () => block(k, -b, -a, BED, -0.03, -1, 0, { mat: 'tunnel', world: false })); sheet(k, up, h1 + 0.2, a + 0.05, b - 0.05, 4, 5, (u) => BED + ((u - up) / (h1 + 0.2 - up)) * -BED, { mat: 'boards' }); k.quad(line(up, b - 0.05, BED), line(h1 + 0.2, b - 0.05, BED), line(h1 + 0.2, b - 0.05, 0), line(h1 + 0.2, b - 0.05, 0), { mat: 'wood' }); } }
   const S = shell(0); k.sweep(pts, S.slice(0, 3), { mat: 'tunnel', surf: 'slick', step: 6, uvRot: 90 }); k.sweep(pts, S.slice(2), { mat: 'tunnel', step: 6, uvRot: 90 }); k.deco(() => { rails(k, u0, u1); });
   k.deco(() => { for (let u = u0 + 8; u < u1 - 2; u += 16) { k.sweep(along(u - 0.7, u + 0.7, 0, 0, 1).map((p) => ({ p })), shell(0.4), { mat: 'paint', tint: '#262c5c', step: 1 }); } });
 }
@@ -188,7 +193,7 @@ export const sandY = (u: number, off: number): number => {
 export function litterSquare(k: TrackKit): void {
   const { u0, u1 } = SQ; sheet(k, u0, u1, -64, -11, 56, 53, sandY, { mat: 'sand' }); const pts = along(u0, u1, 0, 0, 10).map((p) => ({ p }));
   k.sweep(pts, [[-11, 0], [-11, BED]], { mat: 'tunnel', step: 6, uvRot: 90 }); k.sweep(pts, [[-11, BED], [EDGE, BED]], { mat: 'ballast', step: 6 }); k.sweep(pts, [[EDGE, BED], [EDGE, 12], [EDGE - 7.5, TOP]], { mat: 'ghost', surf: 'slick', step: 6, uvRot: 90 }); k.sweep(pts, [[EDGE - 7.5, TOP], [2, 22], [-14, 27], [-44, 28], [-60, 20], [-64, 6], [-64, -1]], { mat: 'ghost', step: 6, uvRot: 90 }); k.deco(() => { rails(k, u0, u1); });
-  for (const [u, s] of [[u0, 1], [u1, -1]]) onLine(k, u, () => { block(k, 25, 66, -1, 28, s > 0 ? -1.5 : 0, s > 0 ? 0 : 1.5, { mat: 'ghost', world: false }); block(k, -24, 25, TOP, 28, s > 0 ? -1.5 : 0, s > 0 ? 0 : 1.5, { mat: 'ghost', world: false, surf: 'slick' }); });
+  for (const [u, s] of [[u0, 1], [u1, -1]]) onLine(k, u, () => { block(k, 25, 66, -1, 28, s > 0 ? -1.5 : 0, s > 0 ? 0 : 1.5, { mat: 'ghost', world: false }); blockBut(k, -24, 25, TOP, 28, s > 0 ? -1.5 : 0, s > 0 ? 0 : 1.5, { mat: 'ghost', world: false, surf: 'slick' }, { y0: -0.06 }); });
   k.road([line(SQ.wagon - 38, SQ.off, 0), line(SQ.wagon - 17.3, SQ.off, SQ.roof)].map((p) => ({ p, w: 4.4 })), { mat: 'boards', thick: 0.35, side: 'wood', straight: true, step: 4 });
   // old number nine
   onLine(k, SQ.wagon, () => k.group({ at: [-SQ.off, 0, 0] }, () => {
@@ -206,7 +211,7 @@ export function ratRun(k: TrackKit): void { k.rail(CABLE(), { mat: 'gloss', tint
 export const CAN = { u1: uz(-378), len: 17, w: 2.75 }, DRIFTS = [206, 240, 274];
 export function canyon(k: TrackKit): void {
   const w = CAN.w, a = along(-60, CAN.u1, CANYON, 0, 10).map((p) => ({ p })), b = [line(CAN.u1, CANYON, 0), line(CAN.u1 + CAN.len, CANYON, BED)].map((p) => ({ p }));
-  for (const [pts, straight] of [[a, false], [b, true]] as const) { k.sweep(pts, [[-w, 0], [w, 0]], { mat: 'walk', step: 5, straight }); k.sweep(pts, [[w, 0], [w, BED]], { mat: 'tunnel', step: 6, straight, uvRot: 90, uvAt: [2, 0] }); k.sweep(pts, [[-w, BED], [-w, 0]], { mat: 'tunnel', step: 6, straight, uvRot: 90, uvAt: [2, 0] }); for (const x of [-1, 1]) k.sweep(pts, x < 0 ? [[-w, 0.03], [-w + 0.5, 0.03]] : [[w - 0.5, 0.03], [w, 0.03]], { ...P(YELLOW), solid: false, step: 5, straight }); }
+  for (const [pts, straight] of [[a, false], [b, true]] as const) { k.sweep(pts, [[-w, 0], [w, 0]], { mat: 'walk', step: 5, straight }); k.sweep(pts, [[w, 0], [w, BED]], { mat: 'tunnel', step: 6, straight, uvRot: 90, uvAt: [2, 0] }); { const side: [number, number][] = [[-w, BED], [-w, 0]], o = { mat: 'tunnel', step: 6, straight, uvRot: 90, uvAt: [2, 0] as [number, number] }; if (straight) { k.sweep(pts, side, { ...o, only: 'collision' }); k.sweep(pts, side.map(([x, y]) => [x + 0.06, y]), { ...o, only: 'visual' }); } else k.sweep(pts, side, o); } /* at the kink the ramp's side hides behind the canyon's */ for (const x of [-1, 1]) k.sweep(pts, x < 0 ? [[-w, 0.03], [-w + 0.5, 0.03]] : [[w - 0.5, 0.03], [w, 0.03]], { ...P(YELLOW), solid: false, step: 5, straight }); }
   // sand from Litter Square has drifted in: hop over the three drifts, or wade through
   for (const u of DRIFTS) k.sweep(along(u - 6.5, u + 6.5, CANYON, (x) => 0.04 + 1.3 * Math.cos((((x - u) / 6.5) * Math.PI) / 2) ** 2, 1.3).map((p) => ({ p })), [[-w, 0], [w, 0]], { mat: 'sand', surf: { type: 'rough', foot: 'grass' }, step: 1.3 });
 }

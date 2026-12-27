@@ -733,7 +733,7 @@ export function cerealBox(k: TrackKit, at: V3, o: PropOpts & { brand?: string; c
 export function milkCarton(k: TrackKit, at: V3, o: PropOpts & { text?: string; color?: Hex } = {}): void {
   const c = o.color ?? vary(['#4f9fe0', RED, LEAF], seedOf(k, at, o));
   put(k, `carton|${c}`, at, o, () => {
-    k.box(1.3, 1.75, 1.3, paint(WHITE)); k.box(1.32, 0.36, 1.32, paint(c)); k.prism(1.3, 0.64, 1.3, paint(c, [0, 1.75, 0], { rot: 90 })); k.box(1.3, 0.28, 0.1, paint(WHITE, [0, 2.32, 0])); for (const q of [-1, 1]) k.add(flat([[-0.6, 0], [0.6, 0], [0, 0.6]]), paint(WHITE, [q * 0.66, 1.75, 0], { rot: q * 90 }));
+    k.box(1.3, 1.75, 1.3, paint(WHITE)); k.box(1.32, 0.37, 1.32, paint(c, [0, -0.01, 0])); k.prism(1.3, 0.64, 1.3, paint(c, [0, 1.75, 0], { rot: 90 })); k.box(1.3, 0.28, 0.1, paint(WHITE, [0, 2.32, 0])); for (const q of [-1, 1]) k.add(flat([[-0.6, 0], [0.6, 0], [0, 0.6]]), paint(WHITE, [q * 0.66, 1.75, 0], { rot: q * 90 }));
     k.cyl(0.2, 0.16, gloss(c === RED ? MUSTARD : RED, [0.02, 2.0, 0.37], { rot: [45, 0, 0], sides: 10 })); // the cap
     // patches of the cow it came from
     const patch = (r: number, seed: number): Shape => flat(Array.from({ length: 12 }, (_, i): P2 => { const a = (i / 12) * TAU, q = r * (1 + 0.24 * Math.sin(a * 2 + seed) + 0.14 * Math.sin(a * 3 + seed * 2)); return [Math.cos(a) * q * 1.25, Math.sin(a) * q]; }));
@@ -1192,7 +1192,7 @@ export function pictureFrame(k: TrackKit, at: V3, o: PropOpts & { w?: number; h?
     const a = art(kind), c = { gold: GOLD, wood: WALNUT, white: CREAM }[fr], f = Math.min(w, h) * 0.11, mat = fr === 'gold' ? metal : paint, iw = w - 2 * f, ih = h - 2 * f, z = long ? Math.min(iw / 9.4, ih / 3.4) : Math.min(iw / 3, ih / 4);
     k.extrude(roundRect(w, h, 0.02, 1), 0.34, mat(c, [0, 0, 0.17], { holes: [roundRect(iw + 0.1, ih + 0.1, 0.02, 1)] })); k.extrude(roundRect(iw + 0.16, ih + 0.16, 0.02, 1), 0.2, paint(fr === 'gold' ? '#a8652c' : CREAM, [0, 0, 0.17], { holes: [roundRect(iw - 0.16, ih - 0.16, 0.02, 1)] })); if (fr === 'gold') for (const x of [-1, 1]) for (const y of [-1, 1]) k.ball(f * 0.85, metal(GOLD, [x * (w / 2 - f * 0.5), y * (h / 2 - f * 0.5), 0.24], { seg: 8, squash: 0.9 }));
     k.add(flat(roundRect(iw, ih, 0.02, 1)), paint(a.bg, [0, 0, 0.07])); const bx = iw / 2 / z, by = ih / 2 / z; a.d.forEach(([q, tint, id], i) => k.add(clip(q, bx, by), paint(tint, [0, 0, 0.082 + i * 0.009], { scale: z, id })));
-    k.box(w, h, 0.04, paint(COCOA, [0, -h / 2, 0.02])); for (const q of [-1, 1]) k.add(bar([q * w * 0.3, h / 2 - 0.1, 0.05], [0, h / 2 + 0.75, 0.03], 0.025, 0.025, 4), paint(INK)); k.ball(0.09, metal(GOLD, [0, h / 2 + 0.76, 0.05], { seg: 6 }));
+    k.box(w - 0.1, h - 0.1, 0.025, paint(COCOA, [0, 0.05 - h / 2, 0.04])); for (const q of [-1, 1]) k.add(bar([q * w * 0.3, h / 2 - 0.1, 0.05], [0, h / 2 + 0.75, 0.03], 0.025, 0.025, 4), paint(INK)); k.ball(0.09, metal(GOLD, [0, h / 2 + 0.76, 0.05], { seg: 6 }));
   }));
 }
 /** Cuts a flat shape off at the edges of a canvas of half size bx, by. */

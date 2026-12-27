@@ -43,28 +43,31 @@ const wiggle = (t: number, ctx: MotionContext): number => (ctx.finalT < 0 ? Math
 /** Domed eye with uv 0..1, facing +Z. */
 function eye(r: number): G.Shape { const s = G.shape(), n = 14; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = (i / n) * 2 - 1, y = (j / n) * 2 - 1, d = x * x + y * y, l = Math.hypot(x * 0.28, y * 0.28, 1); G.vert(s, x * r, y * r, -d * r * 0.14, (x * 0.28) / l, (y * 0.28) / l, 1 / l, i / n, j / n); if (i < n && j < n) { const a = j * (n + 1) + i; s.i.push(a, a + 1, a + n + 2, a, a + n + 2, a + n + 1); } } return s; }
 
-function kitten(k: TrackKit): void {
+/** The kitten around the middle of its head, looking along +Z; its radius is 60. */
+export function kittenHead(k: TrackKit): void {
   const rx = R * 1.1, ry = R * 0.92, rz = R * 0.96, on = (x: number, y: number, lift = 0.8): V3 => [x, y, rz * Math.sqrt(Math.max(0.02, 1 - (x / rx) ** 2 - (y / ry) ** 2)) + lift];
   const star = (p: V3, r = 1.5): void => { k.ball(r, { mat: 'thread', tint: '#fff3d0', at: p, seg: 8 }); }, join = (p: V3[], c: Hex): void => { k.tube(p, 0.42, { mat: 'thread', tint: c, sides: 5, step: 3 }); p.forEach((x) => star(x)); };
+  k.ball(R, { mat: 'starfur', scale: [1.1, 0.92, 0.96], seg: 56 });
+  for (const s of [-1, 1]) {
+    k.ball(19, { mat: 'starfur', at: [s * 12, -22, 46], scale: [1, 0.78, 0.74], seg: 26 });
+    k.cone(23, 47, { mat: 'starfur', at: [s * 37, 34, -4], rot: [-6, 0, -s * 21], scale: [1, 1, 0.55], sides: 24 }); k.cone(14, 33, { mat: 'bean', at: [s * 38.5, 39, 5.5], rot: [-9, 0, -s * 21], scale: [1, 1, 0.4], sides: 20 });
+    k.add(eye(17.5), { mat: 'eye', at: on(s * 26, 5, 1.4), rot: [-5, s * 21, 0] });
+    k.tube([[0, -15, 62.5], [s * 2, -21, 62.5], [s * 9, -25.5, 61], [s * 17, -22, 57]], 0.85, { mat: 'thread', tint: '#ffc2e0', sides: 6 });
+    for (let i = 0; i < 3; i++) k.tube([on(s * 27, -17 - i * 5), [s * 64, -13 - i * 11, 56], [s * 112, -4 - i * 20, 38]], (t) => mix(0.9, 0.15, t), { mat: 'thread', tint: '#fff3d6', sides: 5 });
+    join([on(s * 44, 10), on(s * 52, 2), on(s * 58, -8)], '#8fd8ff'); join([on(s * 42, -6), on(s * 50, -14)], '#8fd8ff');
+  }
+  k.ball(15, { mat: 'starfur', at: [0, -35, 42], scale: [1.1, 0.7, 0.8] }); k.ball(6, { mat: 'bean', at: [0, -10, 60.5], scale: [1.4, 0.85, 0.6] });
+  join([on(-21, 26), on(-14, 42), on(0, 29), on(14, 42), on(21, 26)], '#ffd98a'); // the M every tabby wears
+}
+export function kittenBody(k: TrackKit): void {
+  k.ball(54, { mat: 'starfur', at: [0, -66, -46], seg: 30 }); k.ball(64, { mat: 'starfur', at: [0, -52, -112], scale: [1, 0.95, 1.4], seg: 34 }); k.ball(62, { mat: 'starfur', at: [0, 14, -196], scale: [1.08, 1.05, 1], seg: 34 });
+}
+function kitten(k: TrackKit): void {
   k.mover('kitten head', { solid: false, motion: (t, pos, quat, ctx) => {
     far(t, ctx, pos).add(v.set(...HEAD)); const T = ctx.finalT, s = T < 0 ? 0 : leader(t, ctx), q = at(s % LAP), w = T < 0 ? 0 : ease((T - 1.2) / 0.8), tx = mix(PLANET[0], q.x, w), ty = mix(PLANET[1] + 20, height(s % LAP), w), tz = mix(PLANET[2], q.z, w); // it watches the leader
     const yaw = Math.atan2(-(tx - pos.x), -(tz - pos.z)) * RAD, dist = Math.hypot(tx - pos.x, tz - pos.z), pitch = Math.atan2(pos.y - ty, dist) * RAD; rotQuat([clamp(pitch, -10, 20) * 0.8 + 1.5 * Math.sin(t * 1.3), 180 + clamp(yaw, -42, 42) * 0.8, 5 * Math.sin(t * 0.7) + 4 * wiggle(t, ctx)], quat);
-  }, build: () => {
-    k.ball(R, { mat: 'starfur', scale: [1.1, 0.92, 0.96], seg: 56 });
-    for (const s of [-1, 1]) {
-      k.ball(19, { mat: 'starfur', at: [s * 12, -22, 46], scale: [1, 0.78, 0.74], seg: 26 });
-      k.cone(23, 47, { mat: 'starfur', at: [s * 37, 34, -4], rot: [-6, 0, -s * 21], scale: [1, 1, 0.55], sides: 24 }); k.cone(14, 33, { mat: 'bean', at: [s * 38.5, 39, 5.5], rot: [-9, 0, -s * 21], scale: [1, 1, 0.4], sides: 20 });
-      k.add(eye(17.5), { mat: 'eye', at: on(s * 26, 5, 1.4), rot: [-5, s * 21, 0] });
-      k.tube([[0, -15, 62.5], [s * 2, -21, 62.5], [s * 9, -25.5, 61], [s * 17, -22, 57]], 0.85, { mat: 'thread', tint: '#ffc2e0', sides: 6 });
-      for (let i = 0; i < 3; i++) k.tube([on(s * 27, -17 - i * 5), [s * 64, -13 - i * 11, 56], [s * 112, -4 - i * 20, 38]], (t) => mix(0.9, 0.15, t), { mat: 'thread', tint: '#fff3d6', sides: 5 });
-      join([on(s * 44, 10), on(s * 52, 2), on(s * 58, -8)], '#8fd8ff'); join([on(s * 42, -6), on(s * 50, -14)], '#8fd8ff');
-    }
-    k.ball(15, { mat: 'starfur', at: [0, -35, 42], scale: [1.1, 0.7, 0.8] }); k.ball(6, { mat: 'bean', at: [0, -10, 60.5], scale: [1.4, 0.85, 0.6] });
-    join([on(-21, 26), on(-14, 42), on(0, 29), on(14, 42), on(21, 26)], '#ffd98a'); // the M every tabby wears
-  } });
-  k.mover('kitten body', { solid: false, motion: (t, pos, quat, ctx) => { far(t, ctx, pos).add(v.set(...HEAD)); const w = wiggle(t, ctx); pos.x += w * 9; rotQuat([0, 180 + w * 3, w * 3], quat); }, build: () => {
-    k.ball(54, { mat: 'starfur', at: [0, -66, -46], seg: 30 }); k.ball(64, { mat: 'starfur', at: [0, -52, -112], scale: [1, 0.95, 1.4], seg: 34 }); k.ball(62, { mat: 'starfur', at: [0, 14, -196], scale: [1.08, 1.05, 1], seg: 34 });
-  } });
+  }, build: () => kittenHead(k) });
+  k.mover('kitten body', { solid: false, motion: (t, pos, quat, ctx) => { far(t, ctx, pos).add(v.set(...HEAD)); const w = wiggle(t, ctx); pos.x += w * 9; rotQuat([0, 180 + w * 3, w * 3], quat); }, build: () => kittenBody(k) });
   k.mover('kitten tail', { solid: false, motion: (t, pos, quat, ctx) => { far(t, ctx, pos).add(v.set(...HEAD)); pos.y += 46; pos.z += 236; rotQuat([0, 180, 24 * Math.sin(t * 1.9) + 6 * Math.sin(t * 4.4)], quat); }, build: () => {
     k.tube([[0, -20, 10], [0, 24, -14], [6, 66, -18], [20, 104, -12], [44, 124, -4], [60, 112, 0]], (t) => mix(16, 9, t), { mat: 'starfur', sides: 16, step: 6 }); k.ball(9, { mat: 'starfur', at: [60, 112, 0] });
   } });
@@ -115,7 +118,7 @@ function flick(k: TrackKit, alts: Alt[]): void {
 // ----------------------------------------------------------------------------------------------------- cats drawn in stars
 /** Where the constellations sit while they still sit: place, width, the spot on the road they look good from (plan distance). */
 const SEATS: [V3, number, number][] = [[[236, 92, 196], 62, 20], [[-168, 96, 214], 66, 350], [[-232, 122, -84], 56, 500], [[-262, 92, -246], 66, 690], [[252, 98, -300], 64, 1090], [[292, 110, 66], 62, 1250]];
-const starQuad = (k: TrackKit, w: number, id: number, mat: string): void => { const h = (w * 2.05) / 2.7, s = G.shape(); G.quad(s, [-w / 2, -h * 0.42, 0], [w / 2, -h * 0.42, 0], [w / 2, h * 0.58, 0], [-w / 2, h * 0.58, 0], [id + 0.001, 0, id + 0.999, 1]); k.add(s, { mat, solid: false }); };
+export const starQuad = (k: TrackKit, w: number, id: number, mat: string): void => { const h = (w * 2.05) / 2.7, s = G.shape(); G.quad(s, [-w / 2, -h * 0.42, 0], [w / 2, -h * 0.42, 0], [w / 2, h * 0.58, 0], [-w / 2, h * 0.58, 0], [id + 0.001, 0, id + 0.999, 1]); k.add(s, { mat, solid: false }); };
 /** Before the final lap they take turns: one after the other gets up, gallops once around the lap, faster than any racer, and sits down again in its old place. Seconds for the round, seconds until its next one. */
 const ROUND = 27, AGAIN = 94;
 /** Where each of them overtakes somebody who needs 47 s for a lap, in laps since the start: where there is not much else to look at, and only after it has been seen sitting. The last one sits down next to the finish. */

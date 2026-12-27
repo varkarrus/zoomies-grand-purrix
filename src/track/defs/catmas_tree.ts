@@ -26,13 +26,13 @@ function leaf(s: G.Shape, a: V3, b: V3, c: V3, ua: [number, number], ub: [number
 }
 const n0 = new Vector3(), n1 = new Vector3();
 /** `inner`: short, close to the trunk; when the tree goes, it closes like an umbrella. */
-interface Bough { a: number; h: number; L: number; W: number; drop: number; ball: number; inner?: boolean }
+export interface Bough { a: number; h: number; L: number; W: number; drop: number; ball: number; inner?: boolean }
 /** A pointed twig from B in the direction `yaw`, folded along the middle, `l` long, `hw` to either side. `u` is how far out on the bough. */
 interface Spray { B: V3; yaw: number; l: number; hw: number; sag: number; deep: boolean }
 /** No twigs inside the trunk: they would come out on the other side, where the ribbon is. */
 const ROOT = 5;
 /** All the twigs of a fir bough along +z: on both sides of a drooping spine, a dark layer below to give it depth, one at the end. */
-function sprays(b: Bough, r: { range(a: number, b: number): number }): Spray[] {
+export function sprays(b: Bough, r: { range(a: number, b: number): number }): Spray[] {
   const { L, W, drop } = b, n = Math.max(3, Math.round((L - ROOT) / 4.2)), hw = (L / n) * 0.62, out: Spray[] = [], spine = (u: number): V3 => [0, -drop * u ** 1.7, u * L];
   for (const q of [-1, 1]) for (let i = 0; i < n; i++) {
     const u = ROOT / L + (1 - ROOT / L) * ((i + 0.3) / n), B = spine(u), l = W * Math.max(0, Math.sin(Math.PI * Math.min(1, 0.2 + Math.min(1, u + 0.12) * 0.8))) ** 0.75 * r.range(1.12, 1.4), yaw = q * (62 - 26 * u + r.range(-5, 5)) * RAD;
@@ -43,9 +43,10 @@ function sprays(b: Bough, r: { range(a: number, b: number): number }): Spray[] {
 /** A place on a twig: t along it, x across, y above. */
 const onSpray = (s: Spray, t: number, x: number, y: number): V3 => { const dx = Math.sin(s.yaw), dz = Math.cos(s.yaw); return [s.B[0] + dx * s.l * t + dz * x, s.B[1] - s.sag * s.l * t * t + y, s.B[2] + dz * s.l * t - dx * x]; };
 /** Builds them, with this year's bright tips. Returns where lights may hang. */
-function bough(k: TrackKit, S: Spray[], tint: Hex): V3[] {
+export function bough(k: TrackKit, S: Spray[], tint: Hex): V3[] {
   const tips: V3[] = [], old = G.shape(), fresh = G.shape(), deep = G.shape();
   S.forEach((e, i) => {
+    if (e.l < 0.3) return; // the last pair has no length left: folded flat, all its leaves would lie in one plane
     const { l, hw } = e, s = e.deep ? deep : old, tip = e.deep ? deep : fresh, T = onSpray(e, 1.04, 0, 0), M = onSpray(e, 0.6, 0, 0.16 * hw);
     for (const q of [-1, 1]) { const b = onSpray(e, -0.04, q * hw * 0.5, -0.2 * hw), m = onSpray(e, 0.52, q * hw, -0.42 * hw); leaf(s, e.B, b, m, [0, 0], [q * hw * 0.5, 0], [q * hw, -0.52 * l]); leaf(s, e.B, m, M, [0, 0], [q * hw, -0.52 * l], [0, -0.6 * l]); leaf(tip, M, m, T, [0, -0.6 * l], [q * hw, -0.52 * l], [0, -l]); }
     if (i % 4 === 2 && i < S.length - 1 && l > 1) tips.push([T[0], T[1] - 0.5, T[2]]);
@@ -54,21 +55,25 @@ function bough(k: TrackKit, S: Spray[], tint: Hex): V3[] {
   return tips;
 }
 
+type Run = (P: { p: V3; w?: number }[], w?: number) => void;
+/** The ways of the lap on which it falls. */
+function front(run: Run): void {
+  const L = lap(), i0 = L.findIndex((q) => q.tag === 'table'), i1 = L.findIndex((q) => q.tag === 'guards'); run(L.slice(i0, i1 + 1)); run(L.slice(0, 7)); run([{ p: [6, 0, -8.6] }, { p: [26, 0, -14.6] }, { p: [45, 0, -22] }], 4.4); run(FAIRY.map((p) => ({ p })), 1.6); run([...KNIT, { p: [58, 21.4, -94], w: 2 }, { p: [-30, 21, -94.6], w: 2 }]);
+  run([{ p: [-3, 13, 12.4] }, { p: [23, 13, 13] }, { p: [39, 13, 6.6] }, { p: [46.6, 13, -0.5] }], 5); run([4, 40, 80, 122].map((h) => ({ p: fallen(ribbon(h)) })), 4.2);
+}
 /** A map of all the ways that must be free once the tree lies, in patches of two by two: how high somebody runs there. */
 const X0 = -200, Z0 = -150, COLS = 210;
-function ways(): number[][] {
-  const M: number[][] = [], L = lap(), run = (P: { p: V3; w?: number }[], w?: number): void => { for (let i = 0; i < P.length - 1; i++) { const a = P[i].p, b = P[i + 1].p, n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2)), r = (w ?? P[i].w!) + 1.4; for (let j = 0; j < n; j++) {
+export function ways(mark: (run: Run) => void = front): number[][] {
+  const M: number[][] = [], run: Run = (P, w) => { for (let i = 0; i < P.length - 1; i++) { const a = P[i].p, b = P[i + 1].p, n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2)), r = (w ?? P[i].w!) + 1.4; for (let j = 0; j < n; j++) {
     const x = a[0] + ((b[0] - a[0]) * j) / n - X0, y = a[1] + ((b[1] - a[1]) * j) / n, z = a[2] + ((b[2] - a[2]) * j) / n - Z0;
     for (let c = Math.floor((x - r) / 2); c <= (x + r) / 2; c++) for (let d = Math.floor((z - r) / 2); d <= (z + r) / 2; d++) if (Math.hypot(c * 2 + 1 - x, d * 2 + 1 - z) < r) { const H = (M[c + d * COLS] ??= []); if (!H.some((h) => Math.abs(h - y) < 0.8)) H.push(y); }
   } } };
-  const i0 = L.findIndex((q) => q.tag === 'table'), i1 = L.findIndex((q) => q.tag === 'guards'); run(L.slice(i0, i1 + 1)); run(L.slice(0, 7)); run([{ p: [6, 0, -8.6] }, { p: [26, 0, -14.6] }, { p: [45, 0, -22] }], 4.4); run(FAIRY.map((p) => ({ p })), 1.6); run([...KNIT, { p: [58, 21.4, -94], w: 2 }, { p: [-30, 21, -94.6], w: 2 }]);
-  run([{ p: [-3, 13, 12.4] }, { p: [23, 13, 13] }, { p: [39, 13, 6.6] }, { p: [46.6, 13, -0.5] }], 5); run([4, 40, 80, 122].map((h) => ({ p: fallen(ribbon(h)) })), 4.2);
-  return M;
+  mark(run); return M;
 }
 /** Where a bough ends up when the tree lies. It tries every way of being bent and takes the one that keeps out of everybody's way. If there is none it is `lost`: it goes through the floor. */
-function rest(b: Bough, S: Spray[], M: number[][], at: Vector3, o: Quaternion): { a: number; f: number; lost: boolean } {
+export function rest(b: Bough, S: Spray[], M: number[][], at: Vector3, o: Quaternion, RIB = RIBBON): { a: number; f: number; lost: boolean } {
   const P = S.flatMap((s) => [onSpray(s, 1.04, 0, 0), onSpray(s, 0.78, 0, 0), onSpray(s, 0.52, -s.hw, -0.42 * s.hw), onSpray(s, 0.52, s.hw, -0.42 * s.hw), s.B]); if (b.ball) for (const [x, y, z] of [[0, 0, 0], [3, 0, 0], [-3, 0, 0], [0, 3, 0], [0, -3, 0], [0, 0, 3], [0, 0, -3]]) P.push([x, y - b.drop - 4.5, z + b.L * 0.97]);
-  const root = new Vector3(0, b.h, 0).applyQuaternion(o).add(at), p = new Vector3(), turn = new Quaternion(), beside = wrap(b.a - RIBBON), from = b.inner ? RIBBON + Math.sign(beside || 1) * Math.max(84, Math.abs(beside)) : b.a, natural = b.inner ? -80 : 0; let best = 1e9, pick = { a: b.a, f: 0 };
+  const root = new Vector3(0, b.h, 0).applyQuaternion(o).add(at), p = new Vector3(), turn = new Quaternion(), beside = wrap(b.a - RIB), from = b.inner ? RIB + Math.sign(beside || 1) * Math.max(84, Math.abs(beside)) : b.a, natural = b.inner ? -80 : 0; let best = 1e9, pick = { a: b.a, f: 0 };
   const attempt = (a: number, f: number): void => {
     let cost = Math.abs(wrap(a - from)) * 0.05 + Math.abs(f - natural) * 0.04; turn.copy(o).multiply(q.setFromAxisAngle(Y, -a * RAD)).multiply(q.setFromAxisAngle(X, f * RAD));
     for (const c of P) { if (cost >= best) return; p.set(...c).applyQuaternion(turn).add(root); if (p.y < 0) continue; const H = M[Math.floor((p.x - X0) / 2) + Math.floor((p.z - Z0) / 2) * COLS]; if (H) for (const h of H) { const y = p.y - h; if (y > -0.5 && y < 9.5) { cost += y < 7 ? 8 : 3; break; } } }
@@ -78,7 +83,7 @@ function rest(b: Bough, S: Spray[], M: number[][], at: Vector3, o: Quaternion): 
   return { ...pick, lost: best >= 11 };
 }
 
-function boughs(): Bough[] {
+export function boughs(): Bough[] {
   const out: Bough[] = []; let s = 0;
   // one under the road every fifteen steps
   for (let a = 20; a < TURNS; a += (15 / garlandR(a)) / RAD) {
@@ -112,7 +117,7 @@ export const LEAVE: Pt[] = [{ p: exit(5), w: 4.1 }, { p: exit(10), w: 4 }, { p: 
 const local = (P: Pt[]): Pt[] => P.map((e) => ({ p: [e.p[0] - T[0], e.p[1] - T[1], e.p[2] - T[2]], w: e.w }));
 /** Outside, the climb is closed by a net of fairy lights (one could glide off anywhere otherwise), with streets of gingerbread houses in it. The top is open. */
 const netted = (a: number): boolean => a > 96 && a < 1000, STREETS: [number, number][] = [[148, 214], [440, 612], [790, 905]], street = (a: number): boolean => STREETS.some(([p, q]) => a > p - 6 && a < q + 6);
-function rims(k: TrackKit, P: Pt[]): void {
+export function rims(k: TrackKit, P: Pt[]): void {
   const F = k.curve(P.map((p) => ({ ...p, bank: 5 }))).frames, s = G.shape(), cone = (p: Vector3): number => Math.atan2(-p.x, p.z) / RAD; let last = cone(F[0].pos), a = last;
   const edge = F.map((f) => { const c = cone(f.pos); a += wrap(c - last); last = c; return [a, f] as const; });
   for (let i = 0; i < edge.length - 1; i++) for (const q of [-1, 1]) { // right of the road (1) is the side of the trunk, left (-1) the drop
@@ -122,7 +127,7 @@ function rims(k: TrackKit, P: Pt[]): void {
   }
   k.add(s, { mat: 'gold', surf: 'slick', only: 'collision' });
 }
-function garlandRoad(k: TrackKit, P: Pt[], look: boolean, near = false): void {
+export function garlandRoad(k: TrackKit, P: Pt[], look: boolean, near = false): void {
   const road = P.map((p) => ({ ...p, bank: 5 })); if (!look) { k.road(road, { mat: 'tinsel', thick: 0.9, only: 'collision' }); return; }
   k.road(road, { mat: 'tinsel', side: 'needles', thick: 0.9, solid: false }); const F = k.curve(road).frames, side = (x: (w: number) => number, y: number, every: number): V3[] => F.filter((_, i) => i % every === 0 || i === F.length - 1).map((f): V3 => [f.pos.x + f.right.x * x(f.w) + f.up.x * y, f.pos.y + f.right.y * x(f.w) + f.up.y * y, f.pos.z + f.right.z * x(f.w) + f.up.z * y]);
   for (const q of [-1, 1]) { // two fat ropes of fir carry it, two of tinsel lie on its edges, and there are lights on everything
@@ -162,7 +167,7 @@ function man(k: TrackKit, i: number): void {
 /** Two candy canes leaning towards each other over the road, with mistletoe where they meet. */
 function canes(k: TrackKit, a: number): void { const w = garlandW(a) + 0.9; for (const s of [-1, 1]) spot(k, a, s * w, 0, () => { cane(k, [[0, 0, 0], [0, 6, 0], [0, 9.4, -s * 0.8], [0, 11, -s * 3], [0, 9.8, -s * 5]], 0.75, 3.4); k.group({ at: [0, 6.2, 0] }, () => bow(k, [0, -0.6, 0], 2.1, C.red)); }); }
 /** What hangs and stands along the way up: only to look at, the edges do the holding. */
-function treats(k: TrackKit, from: number, to: number): void {
+export function treats(k: TrackKit, from: number, to: number): void {
   const here = (a: number): boolean => a >= from && a < to; for (const [a0, a1] of STREETS) for (let a = a0 - 1.8; a <= a1 + 2; a += 15.2 / garlandR(a) / RAD) if (here(a)) spot(k, a + 3.8 / garlandR(a) / RAD, garlandW(a) + 1.6, 0, () => { cane(k, [[0, -0.5, 0], [0, 4.4, 0]], 0.2, 0.8); k.ball(0.85, { mat: 'lamp', tint: '#ffd68a', at: [0, 5, 0], seg: 7 }); k.cone(0.9, 0.7, paint(C.icing, { at: [0, 5.6, 0], sides: 6 })); }); let i = 0; for (const [a0, a1] of STREETS) for (let a = a0; a <= a1; a += 7.6 / garlandR(a) / RAD) { i++; if (here(a)) spot(k, a, garlandW(a) + 4.2, 0, () => house(k, i)); }
   for (const a of [28, 345, 640, 760, 1012]) if (here(a)) canes(k, a); for (let a = 100, j = 0; a < 1000; a += 5.2 / garlandR(a) / RAD, j++) if (here(a) && !street(a) && !(a > 284 && a < 330)) spot(k, a, garlandW(a) + 1.3, 1.6, () => strand(k, j)); for (let a = 287, j = 0; a < 328; a += 8.6, j++) if (here(a)) spot(k, a, garlandW(a) + 2.6, 0.2, () => man(k, j));
 }

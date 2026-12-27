@@ -1,11 +1,13 @@
 // The frame: shadows -> scene (colours, multisampled; normals, ids and ink, sharp) -> ambient occlusion -> ink -> effects -> bloom -> grade -> FXAA.
 // Works per view, so split screen is just more views.
 import * as THREE from 'three';
-import { G, infoMaterial, SHADOW_LAYER, dropInfo, useBlock } from './toon.ts';
+import { G, infoMaterial, SHADOW_LAYER, dropInfo, setCels, useBlock } from './toon.ts';
 import { HATCHES, hatchMap } from './hatch.ts';
-import { DEPTH_LIB, EDGE_FRAG, INK_FRAG, setPens } from './ink.ts';
+import { DEPTH_LIB, EDGE_FRAG, INK_FRAG, INK_OF, setPens } from './ink.ts';
 import { GLSL_NOISE, GLSL_OCT, MAX_LIGHTS } from './shaderlib.ts';
 import { Sight, type Bunches } from './bunches.ts';
+import { COARSE, FOG, Fog } from './fog.ts';
+import { Wardrobe, type Worn } from './looks.ts';
 import { DEFAULT_STYLE } from './style.ts';
 import { Sky } from './sky.ts';
 import type { Lab } from './lab.ts';
@@ -30,6 +32,8 @@ export interface ViewFx {
   flash?: number; flashColor?: THREE.Color;
   fade?: number; // 0..1 to black
   desat?: number; // 0..1
+  hit?: number; // 0..1 the animated look: wedges that point at what has just happened
+  held?: number; // 0..1 the animated look: a drawing held on a painted sky, as on a postcard
 }
 
 export interface RenderView {
@@ -41,6 +45,8 @@ export interface RenderView {
   /** What the near shadow map follows (usually the cat). Default: a point ahead of the camera. */
   focus?: THREE.Vector3;
   fx?: ViewFx;
+  /** Which look of the style this view wears. */
+  worn?: Worn;
 }
 
 interface Program { usedTimes: number }
@@ -114,15 +120,25 @@ void main(){ vec2 t = uTexel; vec3 c = texture(tSrc,vUv).rgb*4.;
   c += texture(tSrc,vUv+t).rgb+texture(tSrc,vUv-t).rgb+texture(tSrc,vUv+vec2(t.x,-t.y)).rgb+texture(tSrc,vUv+vec2(-t.x,t.y)).rgb;
   o = vec4(c/16.*uK, 1.); }`;
 
-const gradeFrag = (hook: string) => /* glsl */ `
+/** The animated look at work on the finished picture: streaks, wedges, light in the film, the postcard. `cast` = 1 on racers and things. */
+const CEL_GRADE = /* glsl */ `
+uniform sampler2D tInfo; uniform vec4 uCelB, uFxC; uniform float uNow, uTwos, uMarks; uniform vec3 uCelWorld; // uCelB: line, glow, film, streaks; uFxC: hit, held
+${INK_OF}
+float castAt(vec2 uv){ return step(.92, inkOf(textureLod(tInfo, uv, 0.).w)); }
+/** Tapered strokes round the middle: how solid they are at angle an and distance r, if n of them reach in to \`to\`. */
+float wedge(float an, float r, float n, float to, float thin, float seed){
+  float a = an/6.2831853*n, i = floor(a), h = hash21(vec2(mod(i, n), seed)), h2 = hash21(vec2(mod(i, n) + 77., seed)), tip = to + .30*h2; if(h < thin) return 0.;
+  float wide = (.10 + .38*h)*clamp((r - tip)/.42, 0., 1.), e = fwidth(r)*n*.22/max(r, .1) + .004; return smoothstep(e, -e, abs(fract(a) - .5 + (h2 - .5)*.3) - wide)*step(tip, r);
+}`;
+const gradeFrag = (hook: string, cel = false) => /* glsl */ `
 uniform sampler2D tHdr, tBloom, tDepth; uniform vec2 uRes; uniform float uPx, uTime, uBloom;
 uniform vec4 uGradeA; // exposure, contrast, saturation, temperature
 uniform vec4 uGradeB; // vignette, paper, grain, chroma
 uniform vec3 uTint; uniform float uPosterize;
 uniform vec4 uFxA; // speed, boost, zoomies, cone
 uniform vec4 uFxB; // wet, flash, fade, desat
-uniform vec3 uFlashColor;
-${GLSL_NOISE}
+uniform vec3 uFlashColor; uniform vec4 uWear;
+${GLSL_NOISE}${cel ? CEL_GRADE : ''}
 vec3 toSrgb(vec3 c){ return mix(c*12.92, 1.055*pow(max(c,0.),vec3(1./2.4))-.055, step(.0031308,c)); }
 vec3 shoulder(vec3 c){ // linear up to .75, then a soft roll-off that keeps hues
   float m = max(c.r,max(c.g,c.b)); if(m <= .75) return c; float n = .75 + .25*(1.-exp(-(m-.75)/.25*.8)); return mix(c*(n/m), vec3(n), clamp((m-1.)*.12,0.,.6)); }
@@ -130,7 +146,7 @@ vec3 post(vec3 col, vec2 uv, float time){ ${hook || 'return col;'} }
 void main(){
   vec2 uv = vUv, q = uv - .5; float asp = uRes.x/uRes.y; vec2 qa = q*vec2(asp,1.); float rad = length(qa);
   if(uFxB.x > 0.){ vec2 g = floor(uv*vec2(asp,1.)*9.), f = fract(uv*vec2(asp,1.)*9.)-.5; float h = hash21(g+3.); vec2 off = (hash22(g)-.5)*.5; float dr = length((f-off)*vec2(1.,.7+.3*sin(uTime*2.+h*6.))); float inD = smoothstep(.30*h*uFxB.x, .0, dr)*step(.45,h); uv += (f-off)*inD*.09; }
-  if(uFxA.z > 0.){ uv += sin(vec2(uv.y,uv.x)*vec2(17.,13.) + uTime*vec2(5.,6.3))*.0032*uFxA.z*smoothstep(.15,.7,rad); }
+  ${cel ? CEL_PIC : `if(uFxA.z > 0.){ uv += sin(vec2(uv.y,uv.x)*vec2(17.,13.) + uTime*vec2(5.,6.3))*.0032*uFxA.z*smoothstep(.15,.7,rad); }
   // speed smears the edge of the picture; a cheap lens (and the zoomies) spread its colours: red ahead, blue behind
   vec3 col = texture(tHdr, uv).rgb; float blur = (uFxA.x*.5 + uFxA.y)*smoothstep(.18,.75,rad), ca = uGradeB.w + uFxA.z*.35;
   if(blur > .01){
@@ -138,16 +154,16 @@ void main(){
     float n = floor(clamp(length(dir*uRes)*.4, 6., 16.)); // looks close together, or small bright things would leave dots instead of streaks
     for(float i=0.;i<n;i++){ float t = (i + jitter)/n; col += textureLod(tHdr, uv - dir*(t - .3*s), 0.).rgb*vec3(1. + s*(1. - 2.*t), 1., 1. - s*(1. - 2.*t)); }
     col /= n;
-  } else if(ca > 0.){ vec2 d = q*rad*.012*ca; col.r = texture(tHdr, uv + d).r; col.b = texture(tHdr, uv - d).b; }
-  col += texture(tBloom, uv).rgb * uBloom;
+  } else if(ca > 0.){ vec2 d = q*rad*.012*ca; col.r = texture(tHdr, uv + d).r; col.b = texture(tHdr, uv - d).b; }`}
+  col += texture(tBloom, uv).rgb * uBloom${cel ? '*mix(vec3(1.), vec3(1.75, .95, .62), uCelB.y)' : ''};
   // speed lines: ink strokes at the edge of vision
-  float sp = uFxA.x; if(sp > .02){ float an = atan(qa.y, qa.x); float fr = floor(uTime*18.); float n = noise(vec2(an*26., fr*3.7)); float n2 = noise(vec2(an*61., fr*5.1)); float k = smoothstep(.62,.8, n*.65+n2*.45) * smoothstep(.62 - .22*sp, .95, rad); col = mix(col, vec3(1.02), k*.42*sp); }
+  ${cel ? CEL_LINES : `float sp = uFxA.x; if(sp > .02){ float an = atan(qa.y, qa.x); float fr = floor(uTime*18.); float n = noise(vec2(an*26., fr*3.7)); float n2 = noise(vec2(an*61., fr*5.1)); float k = smoothstep(.62,.8, n*.65+n2*.45) * smoothstep(.62 - .22*sp, .95, rad); col = mix(col, vec3(1.02), k*.42*sp); }`}
   col *= uGradeA.x; col *= mix(vec3(1.), vec3(1.+.10*uGradeA.w, 1., 1.-.12*uGradeA.w), 1.); col *= uTint;
   float l = luma(col); col = mix(vec3(l), col, uGradeA.z*(1.-uFxB.w));
   col = shoulder(max(col,0.));
   col = toSrgb(col); col = (col-.5)*uGradeA.y + .5;
   if(uPosterize > 0.) col = floor(col*uPosterize + .5)/uPosterize;
-  col = post(col, vUv, uTime);
+  col = post(col, vUv, uTime);${cel ? CEL_PRINT : ''}
   // paper tooth and grain
   if(uGradeB.y > 0.){ vec2 pp = vUv*uRes/uPx; float pap = noise(pp*.55)*.5 + noise(pp*.21+7.)*.3 + noise(vec2(pp.x*.07,pp.y*.6))*.2; col *= 1. - (pap-.42)*.13*uGradeB.y; }
   if(uGradeB.z > 0.) col += (hash21(vUv*uRes + fract(uTime)*91.) - .5)*uGradeB.z;
@@ -156,6 +172,25 @@ void main(){
   col = mix(col, uFlashColor, clamp(uFxB.y,0.,1.)); col *= 1. - uFxB.z;
   o = vec4(clamp(col,0.,1.), 1.);
 }`;
+
+/** Cats and things stay sharp. Behind them the painting is pulled out into streaks that run away from where one is going, and drawn anew with every drawing. */
+const CEL_PIC = /* glsl */ `vec3 col = texture(tHdr, uv).rgb; float actor = castAt(uv), an0 = atan(qa.y - .03, qa.x), beat0 = floor(uNow*uTwos), far0 = length(qa - vec2(0., .03)), rush = clamp(uFxA.y*1.25*uFxA.x + uFxA.z, 0., 1.)*uCelB.w;
+  if(rush > .02 && actor < .5){
+    float n = 150., a = an0/6.2831853*n, i = floor(a), h = hash21(vec2(mod(i, n), mod(beat0, 64.))), s = 0.; float inner = mix(.62, .30, rush) + .16*h, m = smoothstep(inner, inner + .05, rad)*rush; // the road ahead stays as it is
+    if(m > .01){
+      float b = (i + .5)/n*6.2831853; vec2 dir = vec2(cos(b), sin(b)); vec3 sum = vec3(0.); float w = 1e-4;
+      for(int k = 0; k < 9; k++){ float r = inner + .02 + .085*(float(k) + h) /* the same all along the streak */; vec2 p = (dir*r + vec2(0., .03))/vec2(asp, 1.) + .5; if(abs(p.x - .5) > .499 || abs(p.y - .5) > .499) continue; float on = 1. - castAt(p); sum += textureLod(tHdr, p, 1.).rgb*on; w += on; }
+      vec3 streak = sum/w; streak *= .84 + .34*h; if(w > .5) col = mix(col, streak, m*.92);
+    }
+  }`;
+const CEL_LINES = /* glsl */ `float sp = uFxA.x*uCelB.w, seed = mod(beat0, 61.); vec3 paper = vec3(1.04, 1.02, .97);
+  if(sp > .05) col = mix(col, paper, wedge(an0, rad, 96., mix(1.02, .56, sp), .72 - .22*sp, seed)*(.45 + .45*sp)*(1. - actor));
+  if(uFxC.x > .01){ float r = rad, far = mix(.95, .40, uFxC.x), ink = wedge(an0, r, 40., far - .012, .12, floor(uNow*uTwos)), in_ = wedge(an0, r - .02, 40., far, .12, floor(uNow*uTwos)); col = mix(col, uCelWorld*.10, ink*(1. - actor)*.85); col = mix(col, paper, in_*(1. - actor)); }`;
+/** The print: blacks go a little blue and whites a little cream, grain that lives as long as a drawing, and round a held drawing the edge of a postcard. */
+const CEL_PRINT = /* glsl */ `
+  { float f = uCelB.z; vec3 c = clamp(col, 0., 1.), p = c*c*(3. - 2.*c); c = mix(c, p, .30*f); c = mix(c, mix(vec3(.030, .020, .075), vec3(1., .992, .955), c), f);
+    vec2 g = vUv*uRes/uPx; float t = mod(floor(uTime*24.), 97.), gr = noise(g*.62 + t*vec2(17.3, 9.1)) + .6*noise(g*.27 - t*vec2(5.7, 23.9)) - .8; c += gr*.030*f*(1. - .5*luma(c)); col = c;
+    if(uFxC.y > .001){ vec2 b = abs(q)*vec2(asp, 1.) - vec2(asp, 1.)*.5 + mix(-.02, .034, uFxC.y); float d = length(max(b + .03, 0.)) - .03 + min(max(b.x + .03, b.y + .03), 0.), e = 1.2/uRes.y; col = mix(col, vec3(.995, .975, .925)*(1. - .03*noise(g*.3)), smoothstep(-e, e, d)); col = mix(col, vec3(.36, .27, .50), smoothstep(e*1.6, 0., abs(d))*.7*uFxC.y); } }`;
 
 export const FXAA_FRAG = /* glsl */ `
 uniform sampler2D tSrc; uniform vec2 uTexel; uniform float uOn; // 0 no, 1 the picture is stretched to the screen, 2 pixel for pixel
@@ -229,9 +264,13 @@ export class GfxRenderer {
   private close!: ShadowMap; private near!: ShadowMap; private far: ShadowMap[] = [];
   private shadowCam = new THREE.OrthographicCamera();
   private pAO; private pAOBlur; private pEdge; private pInk; private pDown; private pUp; private pFXAA;
+  /** The inker of the animated look: the same numbers, another hand. Made when it is first wanted. */
+  private pCelInk: Pass | null = null; private twos = 0;
   private pGrade!: Pass; private gradeSrc = '';
   private lightPool: { d: number; p: THREE.Vector3; c: THREE.Color; r: number }[] = [];
 
+  /** The fog in the valley, where a track has it. */
+  mist: Fog | null = null; private wardrobe: Wardrobe | null = null; private worn: Worn = { a: 0, b: 0, k: 0 };
   readonly canvas: HTMLCanvasElement;
   constructor(canvas: HTMLCanvasElement, quality: QualityLevel = 'high') {
     this.canvas = canvas;
@@ -249,7 +288,7 @@ export class GfxRenderer {
     this.pAOBlur = new Pass(AO_BLUR, { ...u({ tAO: null, uTexel: new THREE.Vector2() }), ...solid });
     this.pEdge = new Pass(EDGE_FRAG, { ...u({ tInfo: null }), uMarks: G.uMarks, ...pens, ...solid });
     this.pInk = new Pass(INK_FRAG, {
-      ...u({ tColor: null, tInfo: null, tAO: null, tEdge: null, uInkColor: new THREE.Color(), uInkA: new THREE.Vector4(), uPen: new THREE.Vector4(), uBell: new THREE.Vector4(), uSun: new THREE.Vector2(), uAoStrength: 0, uAoColor: new THREE.Color(), uMarkColors: MARKS.map((c) => new THREE.Color(c)) }),
+      ...u({ tColor: null, tInfo: null, tAO: null, tEdge: null, uInkColor: new THREE.Color(), uInkA: new THREE.Vector4(), uCelB: new THREE.Vector4(1), uCelC: new THREE.Vector3(1), uPen: new THREE.Vector4(), uBell: new THREE.Vector4(), uSun: new THREE.Vector2(), uAoStrength: 0, uAoColor: new THREE.Color(), uMarkColors: MARKS.map((c) => new THREE.Color(c)) }),
       uMarks: G.uMarks, uRes: G.uRes, uPx: G.uPx, uTime: G.uTime, uNoise: G.uNoise, uFog: G.uFog, uFogColor: G.uFogColor, ...pens, ...solid,
     });
     this.pDown = new Pass(BLOOM_DOWN, u({ tSrc: null, uTexel: new THREE.Vector2(), uThreshold: 1 }));
@@ -261,7 +300,7 @@ export class GfxRenderer {
   }
 
   setQuality(q: QualityLevel): void {
-    this.quality = q; this.q = QUALITY[q];
+    const coarse = (q === 'low') !== (this.quality === 'low'); this.quality = q; this.q = QUALITY[q]; if (coarse && this.mist) this.layMist(true);
     this.dropShadows(); this.near = this.shadowMap(); this.close = this.shadowMap(Math.min(2048, this.q.shadow)); G.uShadow0.value = G.uShadow1.value = this.near.rt.depthTexture; G.uShadow2.value = this.close.rt.depthTexture;
     this.clearTargets();
   }
@@ -270,8 +309,14 @@ export class GfxRenderer {
   setMarks(friends: readonly string[] = []): void { const c = this.pInk.mat.uniforms.uMarkColors.value as THREE.Color[]; MARKS.forEach((m, i) => { if (i) c[i].set(friends.length > 1 ? friends[i - 1] ?? '#ffffff' : m); }); }
 
   /** Safe to call again with the same style: only what changed is built anew. */
-  setStyle(s: StyleSpec): void {
-    const same = s === this.style && !!this.pGrade; this.style = s;
+  setStyle(asked: StyleSpec): void {
+    const same = asked === this.style && !!this.pGrade; this.style = asked; if (!same) this.wardrobe = asked.looks ? new Wardrobe(asked) : null; const s = this.wardrobe?.style ?? asked;
+    setCels(!!s.cel); this.twos = s.cel ? s.onTwos ?? 0 : 0;
+    if (s.cel) { // (with several looks the wardrobe writes these)
+      const c = s.cel; G.uCel.value.set(c.deep, c.gloss, c.paint, c.edge); G.uCelWorld.value.set(c.world); G.uCelFur.value.set(c.fur); G.uCelCloth.value.set(c.cloth); this.pInk.mat.uniforms.uCelB.value.set(c.line, c.glow, c.film, c.streaks);
+      this.pInk.mat.uniforms.uCelC.value.set(c.brush, c.swell, c.edge); G.uCelDots.value = c.dots;
+      this.pCelInk ??= new Pass(`#define CEL\n${INK_FRAG}`, this.pInk.mat.uniforms);
+    }
     const C = (c: THREE.Color, hex: string, k = 1) => c.set(hex).multiplyScalar(k);
     G.uSunDir.value.fromArray(s.sun.dir).normalize();
     C(G.uSunColor.value, s.sun.color, s.sun.intensity); C(G.uShadowColor.value, s.sun.shadow); G.uShadowStrength.value = s.sun.shadowStrength;
@@ -286,18 +331,25 @@ export class GfxRenderer {
     i.uInkFade.value.set(k.fadeNear ?? 90, k.fadeFar ?? 420); i.uAoColor.value.set(s.sun.shadow).lerp(new THREE.Color(0, 0, 0), 0.25);
     for (const m of this.far) m.drawn = -Infinity; // the sun may have moved
     if (same) return; // shaders are dear, and a volume slider comes past here with every step
-    const g = s.grade, src = gradeFrag(g.glsl ?? '');
+    const g = s.grade, src = gradeFrag(g.glsl ?? '', !!s.cel);
     if (!this.pGrade || src !== this.gradeSrc) {
       this.pGrade?.mat.dispose(); this.gradeSrc = src;
       this.pGrade = new Pass(src, {
-        tHdr: { value: null }, tBloom: { value: null }, tDepth: { value: null }, uRes: G.uRes, uPx: G.uPx, uTime: G.uTime, uBloom: { value: 0 },
+        tHdr: { value: null }, tBloom: { value: null }, tDepth: { value: null }, uRes: G.uRes, uPx: G.uPx, uTime: G.uTime, uWear: G.uWear, uBloom: { value: 0 },
         uGradeA: { value: new THREE.Vector4() }, uGradeB: { value: new THREE.Vector4() }, uTint: { value: new THREE.Color() }, uPosterize: { value: 0 },
         uFxA: { value: new THREE.Vector4() }, uFxB: { value: new THREE.Vector4() }, uFlashColor: { value: new THREE.Color(1, 1, 1) },
+        ...(s.cel ? { tInfo: { value: null }, uCelB: this.pInk.mat.uniforms.uCelB, uCelWorld: G.uCelWorld, uMarks: G.uMarks, uFxC: { value: new THREE.Vector4() }, uNow: G.uNow, uTwos: { value: 12 } } : null),
       });
     }
     const U = this.pGrade.mat.uniforms; U.uBloom.value = s.bloom.strength; U.uGradeA.value.set(g.exposure, g.contrast, g.saturation, g.temperature); U.uGradeB.value.set(g.vignette, g.paper, g.grain, g.chroma);
     U.uTint.value.set(g.tint ?? '#ffffff'); U.uPosterize.value = g.posterize ?? 0;
-    this.sky.setStyle(s);
+    this.sky.setStyle(s); this.layMist();
+  }
+  /** At low quality the fog is worked out more coarsely. */
+  private layMist(anew = false): void {
+    const want = (this.wardrobe?.style ?? this.style).mist; if (!want || (anew && this.mist)) { this.mist?.dispose(); this.mist = null; } if (!want) return;
+    const spec = { ...want, ...(this.quality === 'low' ? COARSE : {}) }, m = this.mist, fits = m && m.spec.steps === { ...FOG, ...spec }.steps && m.spec.grain === { ...FOG, ...spec }.grain && String(m.spec.box) === String(spec.box ?? FOG.box);
+    if (fits) { Object.assign(m.spec, spec); for (const k of ['lit', 'shade', 'glow'] as const) m.paint[k].set(m.spec[k]); } else { m?.dispose(); this.mist = new Fog(spec); }
   }
 
   /** CSS size of the canvas and device pixel ratio. */
@@ -409,8 +461,12 @@ export class GfxRenderer {
     try { this.render([{ camera, x: 0, y: 0, w: 1, h: 1 }], 0); } finally { this.sight.all = false; for (const o of culled) o.frustumCulled = true; for (const o of hidden) o.visible = false; for (const g of none) g.instanceCount = 0; }
   }
 
+  /** The views of the last frame: for those who want to know from where they are seen. */
+  views: readonly RenderView[] = [];
+
   render(views: RenderView[], time: number): void {
-    this.frame++; this.gl.info.reset(); G.uTime.value = time;
+    this.views = views;
+    this.frame++; this.gl.info.reset(); G.uNow.value = time; if (this.twos) time = Math.floor(time * this.twos + 1e-4) / this.twos; /* a drawing is held: wind, water, clouds and all */ G.uTime.value = time;
     this.scene.updateMatrixWorld(); this.overlay.updateMatrixWorld(); this.collect(this.scene);
     for (let i = 0; i < views.length; i++) this.renderView(views[i], i, time, views.length);
     this.solids.children.length = this.casters.children.length = this.skins.children.length = 0;
@@ -440,7 +496,7 @@ export class GfxRenderer {
   private draw(what: THREE.Scene, camera: THREE.Camera): void { const info = this.gl.info.render, was = info.frame; info.frame = -this.frame - 1; this.sight.blink(); this.gl.render(what, camera); info.frame = was; }
 
   private renderView(v: RenderView, index: number, time: number, nViews: number): void {
-    const gl = this.gl, q = this.q, s = this.style, cam = v.camera;
+    const gl = this.gl, q = this.q, s = this.wardrobe?.style ?? this.style, cam = v.camera; if (v.worn) Object.assign(this.worn, v.worn); /* a photograph shows the hour at which it was taken */ this.wardrobe?.wear(this.worn, { ink: this.pInk.mat.uniforms, grade: this.pGrade.mat.uniforms, sky: this.sky, fog: this.mist }); if (!this.wardrobe) G.uWear.value.set(0, 0, 0, 0);
     const pw = Math.max(2, Math.round(v.w * this.width)), ph = Math.max(2, Math.round(v.h * this.height));
     const scale = nViews > 1 ? Math.min(1, q.scale) : q.scale;
     const w = Math.max(2, Math.round(pw * scale)), h = Math.max(2, Math.round(ph * scale));
@@ -464,11 +520,12 @@ export class GfxRenderer {
       u = this.pAOBlur.mat.uniforms; u.tAO.value = t.ao.texture; u.uTexel.value.set(1 / t.ao.width, 1 / t.ao.height); this.pAOBlur.render(gl, t.aoB);
     }
     if (s.ink.strength > 0) {
-      const sun = _v.copy(G.uSunDir.value).transformDirection(cam.matrixWorldInverse); ui.uSun.value.set(sun.x, sun.y); setPens(s.ink.width, px, ui.uPen.value, ui.uBell.value);
+      const sun = _v.copy(G.uSunDir.value).transformDirection(cam.matrixWorldInverse); ui.uSun.value.set(sun.x, sun.y); const brush = s.cel ? ui.uCelC.value.x : 1; setPens(s.ink.width / brush, px * brush, ui.uPen.value, ui.uBell.value);
       this.pEdge.mat.uniforms.tInfo.value = info; this.pEdge.render(gl, t.edge);
     }
     ui.tColor.value = t.paint.texture; ui.tInfo.value = info; ui.tEdge.value = t.edge.texture; ui.tAO.value = t.aoB.texture; ui.uAoStrength.value = doAO ? s.shade.ao : 0;
-    this.pInk.render(gl, t.hdr);
+    (s.cel ? this.pCelInk! : this.pInk).render(gl, t.hdr);
+    this.mist?.render(gl, t.hdr, depth!, ui.uCam.value, ui.uShift.value, cam, time);
 
     if (this.overlay.children.length) {
       SCENE_DEPTH.uSceneDepth.value = depth; SCENE_DEPTH.uSceneCam.value.copy(ui.uCam.value);
@@ -486,6 +543,7 @@ export class GfxRenderer {
     }
     const ug = this.pGrade.mat.uniforms, f = v.fx ?? NO_FX; ug.tHdr.value = t.hdr.texture; ug.tBloom.value = bloomTex; ug.tDepth.value = depth; ug.uBloom.value = s.bloom.strength;
     ug.uFxA.value.set(f.speed ?? 0, f.boost ?? 0, f.zoomies ?? 0, f.cone ?? 0); ug.uFxB.value.set(f.wet ?? 0, f.flash ?? 0, f.fade ?? 0, f.desat ?? 0); if (f.flashColor) ug.uFlashColor.value.copy(f.flashColor);
+    if (ug.uFxC) { ug.tInfo.value = info; ug.uFxC.value.set(f.hit ?? 0, f.held ?? 0, 0, 0); ug.uTwos.value = this.twos || 12; }
     this.pGrade.render(gl, t.ldr);
 
     const x = Math.round(v.x * this.width), y = Math.round((1 - v.y - v.h) * this.height), lab = this.lab, tray = lab?.tray(w, h) ?? null, last = lab && (tray ?? this.out) ? lab.smooth : this.pFXAA;
@@ -499,7 +557,7 @@ export class GfxRenderer {
   private pickLights(focus: THREE.Vector3): void {
     let n = 0; const time = G.uTime.value;
     for (const l of this.lights) {
-      let k = l.intensity; const ph = l.phase ?? l.pos[0] * 1.7 + l.pos[2];
+      let k = l.intensity; if (l.look !== undefined && this.wardrobe) { const n = this.wardrobe.names.indexOf(l.look), w = G.uWear.value; k *= n > 0 ? w.getComponent(n - 1) : 1 - w.x - w.y - w.z - w.w; } const ph = l.phase ?? l.pos[0] * 1.7 + l.pos[2];
       if (l.flicker === 'candle') k *= 0.82 + 0.18 * Math.sin(time * 9 + ph) * Math.sin(time * 5.3 + ph * 2);
       else if (l.flicker === 'neon') k *= Math.sin(time * 2.1 + ph) > 0.93 ? (Math.sin(time * 61) > 0 ? 0.25 : 0.9) : 1;
       else if (l.flicker === 'pulse') k *= 0.65 + 0.35 * Math.sin(time * 2.4 + ph);
@@ -525,7 +583,7 @@ export class GfxRenderer {
   private dropShadows(): void { for (const m of [this.close, this.near, ...this.far]) if (m) disposeShadow(m); this.far.length = 0; }
 
   private renderShadows(cam: THREE.PerspectiveCamera, focus: THREE.Vector3, view: number, views: number, h: number): void {
-    const on = this.style.sun.intensity > 0.01 && this.style.sun.shadowStrength > 0.01; G.uShadowOn.value = on ? 1 : 0; if (!on) return;
+    const { sun } = this.wardrobe?.style ?? this.style, on = sun.intensity > 0.01 && sun.shadowStrength > 0.01; G.uShadowOn.value = on ? 1 : 0; if (!on) return;
     const { near, close } = this, far = (this.far[view % 4] ??= this.shadowMap()), many = views > 2; far.used = this.frame;
     this.drawShadow(near, focus, many ? NEAR_OF_MANY : NEAR);
     // the close one only while the camera is near enough to tell the difference
@@ -551,10 +609,10 @@ export class GfxRenderer {
   /** Draw calls and triangles of the last frame. */
   get stats(): { calls: number; triangles: number; programs: number } { const i = this.gl.info; return { calls: i.render.calls, triangles: i.render.triangles, programs: i.programs?.length ?? 0 }; }
 
-  private get passes(): Pass[] { return [this.pAO, this.pAOBlur, this.pEdge, this.pInk, this.pDown, this.pUp, this.pGrade, this.pFXAA]; }
+  private get passes(): Pass[] { return [this.pAO, this.pAOBlur, this.pEdge, this.pInk, ...(this.pCelInk ? [this.pCelInk] : []), this.pDown, this.pUp, this.pGrade, this.pFXAA, ...(this.mist?.passes ?? [])]; }
 
   dispose(): void {
-    this.clearTargets(); this.dropShadows(); this.casters.overrideMaterial!.dispose(); this.skins.overrideMaterial!.dispose(); this.sky.dispose(); G.uBrush.value?.dispose(); for (const p of this.passes) p.mat.dispose();
+    this.clearTargets(); this.dropShadows(); this.casters.overrideMaterial!.dispose(); this.skins.overrideMaterial!.dispose(); this.sky.dispose(); this.mist?.dispose(); G.uBrush.value?.dispose(); for (const p of this.passes) p.mat.dispose();
     for (const m of this.kept.values()) THREE.Material.prototype.dispose.call(m); this.kept.clear(); this.gl.dispose();
   }
 }

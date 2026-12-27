@@ -6,6 +6,7 @@
 import type { CatDef, CC, CupId, RaceMode, RacerResult, RacerStats } from './types.ts';
 import { HOUSEFUL, ownId, reviveCats } from '../cats/adopted.ts';
 import { guests, letIn, letOut, ROSTER } from '../cats/roster.ts';
+import { infoOf } from '../track/infos.ts';
 
 // ---------------------------------------------------------------------------------------------- bindings
 
@@ -65,6 +66,7 @@ export interface Settings {
   flashes: boolean; // full-screen flashes allowed
   outlines: boolean; // bright, colour-blind friendly outlines round the racers
   showTimer: boolean;
+  singAlong: boolean; // the words of a sung song at the bottom of the race
   split: 'columns' | 'rows'; // how two players share the screen
   keys: [KeyMap, KeyMap];
 }
@@ -74,6 +76,8 @@ export interface LastChoices {
   menu: string;
   cats: string[]; // per player slot
   cup: CupId; trackId: string;
+  /** The shelf with the tracks is turned over to the Backsides. */
+  back: boolean;
   cc: CC; laps: number; items: ItemRule; mirror: boolean;
   /** Quick races: laps, or musical boxes. */
   rules: 'laps' | 'boxes';
@@ -108,13 +112,15 @@ export interface SaveData {
   cats: CatDef[]; // adopted: they live here
   movedOut: CatDef[]; // adopted, and living somewhere else now. Their records and ghosts still have their name on them
   adopted: number; // how many there have been: the next one gets the next number, so nobody inherits anybody's records
+  boxed: number; // how many times somebody has tried to put Meowna back into her box. It has never worked
 }
 /** So many of those who moved out are remembered. */
 const REMEMBERED = 12;
 
 export const SAVE_VERSION = 1;
 
-export const cupKey = (cup: CupId, cc: CC): string => `${cup}|${cc}`;
+/** A cup's Backsides have trophies of their own. */
+export const cupKey = (cup: CupId, cc: CC, back = false): string => `${cup}${back ? '-b' : ''}|${cc}`;
 export const recordKey = (trackId: string, cc: CC, mirror = false): string => `${trackId}|${cc}${mirror ? '|m' : ''}`;
 
 const cloneKeys = (k: readonly [KeyMap, KeyMap]): [KeyMap, KeyMap] => {
@@ -124,7 +130,7 @@ const cloneKeys = (k: readonly [KeyMap, KeyMap]): [KeyMap, KeyMap] => {
 
 export const defaultSettings = (): Settings => ({
   master: 0.8, music: 0.7, sfx: 0.9, quality: 'auto', shake: 1,
-  autoAccelerate: false, steerAssist: false, flashes: true, outlines: false, showTimer: true, split: 'columns',
+  autoAccelerate: false, steerAssist: false, flashes: true, outlines: false, showTimer: true, singAlong: true, split: 'columns',
   keys: cloneKeys(DEFAULT_KEYS),
 });
 
@@ -137,8 +143,8 @@ const emptyStats = (): Lifetime => ({
 export const newSave = (): SaveData => ({
   version: SAVE_VERSION,
   settings: defaultSettings(),
-  last: { menu: 'gp', cats: ['biscuit', 'domino', 'miso', 'void'], cup: 'saucer', trackId: '', cc: 50, laps: 3, items: 'normal', mirror: false, rules: 'laps', chase: 'both' },
-  cups: {}, records: {}, stats: emptyStats(), unlocks: [], seen: [], sardines: {}, silly: [], chores: {}, cats: [], movedOut: [], adopted: 0,
+  last: { menu: 'gp', cats: ['biscuit', 'domino', 'miso', 'void'], cup: 'saucer', trackId: '', back: false, cc: 50, laps: 3, items: 'normal', mirror: false, rules: 'laps', chase: 'both' },
+  cups: {}, records: {}, stats: emptyStats(), unlocks: [], seen: [], sardines: {}, silly: [], chores: {}, cats: [], movedOut: [], adopted: 0, boxed: 0,
 });
 
 // --------------------------------------------------------------------------------------- reading old data
@@ -181,7 +187,7 @@ export function reviveSave(raw: unknown): SaveData {
     cups: {}, records: {},
     stats: { ...adopt({ ...base.stats, byCat: {} }, raw.stats), byCat: {} },
     unlocks: adopt([] as string[], raw.unlocks), seen: adopt([] as string[], raw.seen), sardines: {}, silly: adopt([] as string[], raw.silly), chores: {},
-    cats: reviveCats(raw.cats, HOUSEFUL), movedOut: reviveCats(raw.movedOut, REMEMBERED), adopted: Math.floor(count(raw.adopted, 1e8)),
+    cats: reviveCats(raw.cats, HOUSEFUL), movedOut: reviveCats(raw.movedOut, REMEMBERED), adopted: Math.floor(count(raw.adopted, 1e8)), boxed: Math.floor(count(raw.boxed, 1e6)),
   };
   out.movedOut = out.movedOut.filter((c) => !out.cats.some((o) => o.id === c.id)); const own = [...out.cats, ...out.movedOut]; for (const c of own) out.adopted = Math.max(out.adopted, Number(c.id.split('-')[1]));
   if (isObj(raw.sardines)) for (const [k, v] of Object.entries(raw.sardines)) { const list = [...new Set(adopt([] as string[], v))]; if (list.length) out.sardines[k] = list; }
@@ -216,19 +222,22 @@ export function reviveSave(raw: unknown): SaveData {
 
 // ----------------------------------------------------------------------------------------------- unlocks
 
-export const CUPS: readonly CupId[] = ['saucer', 'alley', 'ninelives', 'catnip'];
+export const CUPS: readonly CupId[] = ['saucer', 'alley', 'ninelives', 'catnip', 'sunbeam', 'reddot', 'spotlight', 'moonbeam'];
 const RANK: Record<Trophy, number> = { gold: 3, silver: 2, bronze: 1 };
 const ALL_CC: readonly CC[] = [50, 100, 150, 200];
 
+/** The best of both sides: whoever has to win four cups may take any four, turned over or not, but no cup counts twice. */
 const bestTrophy = (d: SaveData, cup: CupId, from: CC = 50): Trophy | null => {
   let best: Trophy | null = null;
-  for (const cc of ALL_CC) {
-    const t = cc >= from ? d.cups[cupKey(cup, cc)]?.trophy : null;
+  for (const cc of ALL_CC) for (const back of [false, true]) {
+    const t = cc >= from ? d.cups[cupKey(cup, cc, back)]?.trophy : null;
     if (t && (!best || RANK[t] > RANK[best])) best = t;
   }
   return best;
 };
 
+/** What Meowna is unlocked by. It has a scene instead of a card (game/unboxing.ts). */
+export const BOXED = 'gp-new-shelf';
 /** Every unlock: how far along the player is. Earned when have >= need. */
 const UNLOCKS: Record<string, { need: number; have: (d: SaveData) => number }> = {
   'gp-trophy-3': { need: 3, have: (d) => CUPS.filter((c) => bestTrophy(d, c)).length },
@@ -237,6 +246,7 @@ const UNLOCKS: Record<string, { need: number; have: (d: SaveData) => number }> =
   'gp-gold-4': { need: 4, have: (d) => CUPS.filter((c) => bestTrophy(d, c) === 'gold').length },
   cc200: { need: 4, have: (d) => CUPS.filter((c) => bestTrophy(d, c, 150) === 'gold').length },
   mirror: { need: 4, have: (d) => CUPS.filter((c) => bestTrophy(d, c, 150)).length },
+  [BOXED]: { need: 1, have: (d) => (['sunbeam', 'reddot', 'spotlight', 'moonbeam'] as const).filter((c) => bestTrophy(d, c)).length },
 };
 export const UNLOCK_IDS: readonly string[] = Object.keys(UNLOCKS);
 
@@ -313,7 +323,7 @@ export function applyRace(before: SaveData, race: FinishedRace): RaceOutcome {
 }
 
 export interface FinishedCup {
-  cup: CupId; cc: CC;
+  cup: CupId; cc: CC; back?: boolean;
   place: number; // best final place among the local players
   points: number; // that player's points
   maxPoints: number; // four wins' worth
@@ -332,7 +342,7 @@ export function cupStars(c: Pick<FinishedCup, 'place' | 'points' | 'maxPoints' |
 
 export function applyCup(before: SaveData, c: FinishedCup): CupOutcome {
   const d: SaveData = { ...before, cups: { ...before.cups }, stats: { ...before.stats, cups: before.stats.cups + 1 } };
-  const key = cupKey(c.cup, c.cc);
+  const key = cupKey(c.cup, c.cc, c.back);
   const old = before.cups[key];
   const trophy = trophyFor(c.place);
   const stars = cupStars(c);
@@ -465,14 +475,14 @@ export class SaveStore {
   /** The engine classes on offer. */
   ccs(): CC[] { return this.isUnlocked('cc200') ? [50, 100, 150, 200] : [50, 100, 150]; }
 
-  cup(cup: CupId, cc: CC): CupResult | null { return this.data.cups[cupKey(cup, cc)] ?? null; }
+  cup(cup: CupId, cc: CC, back = false): CupResult | null { return this.data.cups[cupKey(cup, cc, back)] ?? null; }
   record(trackId: string, cc: CC, mirror = false): TrackRecord | null { return this.data.records[recordKey(trackId, cc, mirror)] ?? null; }
 
-  /** Ghosts are long strings, so each lives under its own key and may be missing if the disk was full. */
+  /** Ghosts are long strings, so each lives under its own key and may be missing if the disk was full. The last field says which layout of the track it ran on; one from another layout is no ghost any more. */
   ghost(trackId: string, cc: CC, mirror = false): string | null {
-    try { return this.shelf.getItem(GHOST + recordKey(trackId, cc, mirror)); } catch { return null; }
+    try { const g = this.shelf.getItem(GHOST + recordKey(trackId, cc, mirror)); return g && Number(g.split('|')[4] ?? 0) === (infoOf(trackId)?.rev ?? 0) ? g : null; } catch { return null; }
   }
-  setGhost(trackId: string, cc: CC, encoded: string, mirror = false): boolean { return this.put(GHOST + recordKey(trackId, cc, mirror), encoded); }
+  setGhost(trackId: string, cc: CC, encoded: string, mirror = false): boolean { return this.put(GHOST + recordKey(trackId, cc, mirror), `${encoded}|${infoOf(trackId)?.rev ?? 0}`); }
 
   resetKeys(): void { this.data.settings.keys = cloneKeys(DEFAULT_KEYS); this.touch(); }
 

@@ -26,10 +26,11 @@ const on = (f: Frame, r: number, u: number): V3 => [f.pos.x + f.right.x * r, f.p
 /** A frame of card standing round the way: `t` thick, open at the bottom. */
 const hoop = (w: number, h: number, t: number, y: number): [number, number][] => [[-w - t, -y], [-w, -y], [-w, h], [w, h], [w, -y], [w + t, -y], [w + t, h + t], [-w - t, h + t]];
 
-export function dragon(k: TrackKit): Road {
+/** `back` = one comes in by the tail and out by the mouth: what is there to read faces that way. */
+export function dragon(k: TrackKit, back = false): Road {
   const F = G.curve(WAY, { step: 1.5 }), way = k.curve(WAY), i0 = Math.round(T0 / F[1].s), n = Math.floor((way.length - 8 - T0) / F[1].s / 6), at = (i: number): Frame => F[i0 + i * 6], tail = F.slice(i0 + n * 6);
   k.road(WAY.slice(0, 5), { mat: 'tongue', side: 'tongue', thick: 0.5 });
-  k.add(G.sweep(F.slice(i0 - 1), (f) => { const w = Math.max(f.w, hollow(f.s)[0]); return [[-w, 0], [w, 0]]; }, { smooth: true }), { mat: 'gullet' });
+  for (const only of ['collision', 'visual'] as const) k.add(G.sweep(F.slice(i0 - 1), (f) => { const w = Math.max(f.w, hollow(f.s)[0]), y = only === 'visual' && f === F[i0 - 1] ? -0.1 : 0; return [[-w, y], [w, y]]; }, { smooth: true }), { mat: 'gullet', only }); // for the eye it begins below the end of the tongue
   k.add(G.sweep(F.slice(6, F.length - 4), () => [[-0.45, 0.03], [0.45, 0.03]]), paint('#c8485a', [0, 0, 0], { solid: false }));
   const big = (i: number): number => (i & 1 ? 0.95 : 0.7); // every other box is a size larger
   for (let i = 0; i < n; i++) { // box after box after box
@@ -43,7 +44,7 @@ export function dragon(k: TrackKit): Road {
     const j = F.indexOf(f), p = brim(j, s), d = brim(j + 1, s).sub(brim(j - 1, s)).setY(0).normalize(); if (s > 0 && Math.hypot(p.x + 82, p.z - 32) < 9) return; // those who come on the wind fly in here
     k.extrude([[-2.1, 0], [2.1, 0], [0.5, 3.6]], 0.35, paint(i & 1 ? YELLOW : ORANGE, [p.x - s * d.z * 0.42, p.y, p.z + s * d.x * 0.42], { rot: Math.atan2(d.x, d.z) / RAD + 90 }));
   };
-  k.add(G.sweep(F.filter((f) => f.s > 96 && f.s < 206), (f) => { const [a, b] = hollow(f.s), o = a + stage(f.s); return [[-o, b + 7], [-o, b + 0.3]]; }), { mat: '', only: 'collision', surf: 'slick' }); k.deco(() => { for (let i = 1; i < n; i++) if (at(i).s > 96 && at(i).s < 206) spike(at(i), -1, i); }); landing(k, F, spike);
+  k.add(G.sweep(F.filter((f) => f.s > 96 && f.s < 206), (f) => { const [a, b] = hollow(f.s), o = a + stage(f.s); return [[-o, b + 7], [-o, b + 0.3]]; }), { mat: '', only: 'collision', surf: 'slick' }); k.deco(() => { for (let i = 1; i < n; i++) if (at(i).s > 96 && at(i).s < 206) spike(at(i), -1, i); }); landing(k, F, spike, back);
   const spots: Torch[] = [];
   k.deco(() => {
     for (let i = 0; i <= n; i++) { // parcel tape over every joint, a paper spike on both shoulders, and inside an egg-box rib
@@ -54,20 +55,20 @@ export function dragon(k: TrackKit): Road {
       if (i % 3 === 1) { const s = i % 2 ? 1 : -1; spots.push({ at: on(f, s * (w - 0.7), 6.6), d: f.right.clone().multiplyScalar(-s * 0.62).addScaledVector(f.tan, 0.75).add(v1.set(0, -0.34, 0)).normalize(), side: f.right.clone() }); }
     }
   });
-  torches(k, spots, way); face(k); heart(k); swallowed(k, way); bruises(k, way); limbs(k);
+  torches(k, spots, way); face(k, back); heart(k); swallowed(k, way, back); bruises(k, way); limbs(k);
   // out through the back door
-  const e = tail[0], h = hollow(e.s)[1]; const x = F[i0 + n * 6 - 5]; k.sign({ at: on(x, 0, hollow(x.s)[1] - 1.7), rot: yawOf(x) + 180, size: [9, 2.8], text: 'EGZIT', icon: 'arrowU', font: 'hand', fg: WHITE, bg: '#2f9a55', glow: 0.7 });
+  const e = tail[0], h = hollow(e.s)[1]; const x = F[i0 + n * 6 - 5]; k.sign({ at: on(x, 0, hollow(x.s)[1] - 1.7), rot: yawOf(x) + (back ? 0 : 180), size: [9, 2.8], text: back ? 'NOT a way in' : 'EGZIT', icon: back ? undefined : 'arrowU', font: 'hand', fg: WHITE, bg: back ? RED : '#2f9a55', glow: 0.7 });
   for (let i = 0; i < 2; i++) k.mover(`crepe${i}`, { solid: false, motion: (t, p, q) => { p.set(e.pos.x + e.tan.x * (0.6 + i * 0.5), e.pos.y + h - 0.2, e.pos.z + e.tan.z * (0.6 + i * 0.5)); q.setFromAxisAngle(Z, 0).setFromAxisAngle(e.right, 0.18 * Math.sin(t * 2.2 + i * 1.7)); }, build: () => { for (let j = 0; j < 8; j++) { const x = (j - 3.5) * 1.8 + i * 0.8; k.box(1.1, 3.6 + ((j * 3 + i) % 3) * 0.5, 0.06, paint([PINK, YELLOW, ORANGE, RED][(j + i) % 4], [e.right.x * x, -3.9, e.right.z * x], { rot: yawOf(e) })); } } });
   k.sign({ at: [-146.5, 6.6, -16.5], rot: 180, size: [9, 4], text: 'sorry about\nthe smell', font: 'hand', fg: INK, bg: CREAM, border: INK, double: true }); strut(k, [-146.5, -0.4, -16.5], [-146.5, 4.9, -16.5]);
   return way;
 }
 
-function landing(k: TrackKit, F: Frame[], spike: (f: Frame, s: number, i: number) => void): void {
+function landing(k: TrackKit, F: Frame[], spike: (f: Frame, s: number, i: number) => void, back: boolean): void {
   const E = F.filter((f) => f.s > 110.5 && f.s < 146.5), m = E[Math.floor(E.length * 0.44)], [w, h] = hollow(m.s);
   k.add(G.sweep(E, (f) => { const [a, b] = hollow(f.s), o = a + stage(f.s) + 0.3; return [[-a + 1, b + 0.5], [-o, b + 0.5], [-o, b + 1], [-a + 1, b + 1]]; }), { mat: 'card' });
   k.deco(() => { E.forEach((f, i) => { const o = stage(f.s); if (i % 4 === 2 && o > 2) strut(k, on(f, -w - 0.9, h - 7), on(f, -w - o + 0.6, h + 0.5), 1.1, 0.5); if (i % 3 === 1 && o > 5) spike(f, -1, i); }); });
   k.sign({ at: on(m, -w - 3.9, h + 1.06), rot: [-90, yawOf(m), 0], size: [9, 9], text: 'H', font: 'hand', fg: WHITE, bg: RED, border: WHITE, shape: 'circle' });
-  const e = on(m, -w - stage(m.s) - 0.6, h + 6); k.sign({ at: e, rot: yawOf(m) - 90, size: [13, 4], text: 'LAND HEER', icon: 'arrowR', font: 'hand', fg: INK, bg: '#ffe27a', border: INK, double: true }); for (const s of [-1, 1]) strut(k, [e[0] + m.tan.x * s * 4, e[1] - 6, e[2] + m.tan.z * s * 4 + 0.3], [e[0] + m.tan.x * s * 4, e[1] + 1.4, e[2] + m.tan.z * s * 4 + 0.3], 0.8, 0.4);
+  const e = on(m, -w - stage(m.s) - 0.6, h + 6); k.sign({ at: e, rot: yawOf(m) - 90, size: [13, 4], text: back ? 'JUMP SOON' : 'LAND HEER', icon: back ? undefined : 'arrowR', font: 'hand', fg: INK, bg: '#ffe27a', border: INK, double: true }); for (const s of [-1, 1]) strut(k, [e[0] + m.tan.x * s * 4, e[1] - 6, e[2] + m.tan.z * s * 4 + 0.3], [e[0] + m.tan.x * s * 4, e[1] + 1.4, e[2] + m.tan.z * s * 4 + 0.3], 0.8, 0.4);
 }
 
 /** Half an egg box, bent up one wall, over the ceiling and down the other. */
@@ -97,9 +98,9 @@ const HINGE = new Vector3(-64, 13.4, -14.5), NECK = new Vector3(0, 0, -13.4), DR
 const chew = (t: number): number => { const u = ((t / 3.6) % 1 + 1) % 1; return u < 0.48 ? -0.02 + 0.015 * Math.sin(u * 26) : u < 0.58 ? mix(-0.02, 0.5, ease((u - 0.48) / 0.1)) : u < 0.86 ? 0.5 + 0.02 * Math.sin(u * 150) : u < 0.91 ? mix(0.5, -0.07, ((u - 0.86) / 0.05) ** 2) : -0.05 + 0.05 * Math.sin((u - 0.91) * 70) * (1 - u) * 9; };
 /** Googly eyes, one bigger than the other: [x, radius] on the end of the snout, and how high. */
 const EYES: [number, number][] = [[-5.1, 3.7], [5, 4.5]], EY = 5.6, EZ = -20.4;
-function face(k: TrackKit): void {
+function face(k: TrackKit, back: boolean): void {
   const skin = SKIN[0], tooth = (x: number, y: number, z: number, s: number, h = 3): void => { k.cone(Math.min(1.15, h * 0.45), h, paint(WHITE, [x, y, z], { rot: s < 0 ? [180, 0, 0] : 0, sides: 6, flat: true })); };
-  k.box(21.6, 2.6, 32, { mat: 'scales', tint: skin, at: [-64, 0, -30] }); for (const s of [-1, 1]) { k.box(1.6, 5.2, 32, { mat: 'scales', tint: skin, at: [-64 + s * 10, 0, -30] }); k.deco(() => { for (let z = -44; z < -18; z += 4.2) tooth(-64 + s * 10, 5.2, z, 1, 2.6); }); }
+  k.box(21.6, 2.6, 32, { mat: 'scales', tint: skin, at: [-64, 0, -30] }); for (const s of [-1, 1]) { k.box(1.6, 5.2, 32, { mat: 'scales', only: 'collision', at: [-64 + s * 10, 0, -30] }); k.box(1.6, 2.6, 32, { mat: 'scales', tint: skin, at: [-64 + s * 10, 2.6, -30], uvAt: [0, 2.6], only: 'visual' }); /* drawn on top of the floor: their sides are flush */ k.deco(() => { for (let z = -44; z < -18; z += 4.2) tooth(-64 + s * 10, 5.2, z, 1, 2.6); }); }
   // the jaw itself stops nobody (it would trap people when it snaps); a slanted ceiling that stands still leads whoever uses a spring in here down into the throat
   k.group({ at: HINGE.toArray() as V3, rot: [14, 0, 0] }, () => { k.box(19, 0.6, 21, { mat: 'scales', only: 'collision', surf: 'slick', at: [0, -0.7, -10.5] }); });
   const disc = (r: number, d: number, tint: string, x: number, y: number, z: number): void => { k.cyl(r, d, paint(tint, [x, y, z], { rot: [90, 0, 0], sides: 26 })); }, snout = (fn: () => void): void => k.group({ at: NECK.toArray() as V3, rot: [-DROOP, 0, 0] }, fn);
@@ -125,12 +126,12 @@ function face(k: TrackKit): void {
   k.mover('blink', { solid: false, motion: (t, p, q) => { const u = ((t / 4.7) % 1 + 1) % 1; if (u < 0.05 || (u > 0.09 && u < 0.125)) { p.copy(HINGE); q.setFromAxisAngle(X, chew(t)); } else p.set(0, -900, 0); }, build: () => snout(() => { for (const [x, r] of EYES) { k.cyl(r + 0.5, 0.3, { mat: 'scales', tint: SKIN[3], at: [x, EY, EZ - 1.2], rot: [90, 0, 0], sides: 26 }); k.box(r * 1.9, 0.35, 0.2, paint(INK, [x, EY - r * 0.35, EZ - 1.3])); } }) });
   k.mover('uvula', { solid: false, motion: (t, p, q) => { p.set(-64, 13.2, -8); q.setFromAxisAngle(Z, 0.5 * Math.sin(t * 2.6)); }, build: () => { k.cyl(0.3, 2.2, { mat: 'tongue', at: [0, -2.2, 0], sides: 6 }); k.ball(1.25, { mat: 'tongue', at: [0, -3, 0], seg: 9, squash: 1.25 }); } });
   k.deco(() => { // a collar of coloured paper: every leaf starts where the neck ends, or one would see it inside
-    for (let i = 0; i < 13; i++) {
+    for (let i = 0; i < (back ? 6 : 13); i++) { // the other way round one flies past here, so that side of the mane has been packed
       const a = -18 + i * 18, s = a > 130 ? 0.62 : 1, c = Math.abs(Math.cos(a * RAD)), h = Math.sin(a * RAD), r = Math.min((10.1 + 3.4 * s * Math.abs(h)) / Math.max(c, 0.05), h > 0.05 ? (4.9 + 3.4 * s * c) / h : 99) / s, tip = Math.max(21.5 - (i % 2) * 2, r + 6);
-      k.group({ at: [-64, 9, -13 + (i % 2) * 0.5], rot: [0, 0, a - 90], scale: s }, () => { k.extrude([[-3.4, r], [3.4, r], [2.2, (r + tip) / 2 + 1], [0, tip], [-2.2, (r + tip) / 2 + 1]], 0.25, paint([ORANGE, YELLOW, RED][i % 3], [0, 0, 0])); k.box(0.5, tip - r - 2, 0.35, { mat: 'stick', at: [0, r + 0.3, 0.25] }); });
+      k.group({ at: [-64, 9, -13 + (i % (back ? 3 : 2)) * 0.5], rot: [0, 0, a - 90], scale: s }, () => { k.extrude([[-3.4, r], [3.4, r], [2.2, (r + tip) / 2 + 1], [0, tip], [-2.2, (r + tip) / 2 + 1]], 0.25, paint([ORANGE, YELLOW, RED][i % 3], [0, 0, 0])); k.box(0.5, tip - r - 2, 0.35, { mat: 'stick', at: [0, r + 0.3, 0.25] }); });
     }
   });
-  k.sign({ at: [-46.4, 7.7, -64], rot: 196, size: [11, 6], text: 'DRAGIN\n(freindly)', font: 'hand', fg: INK, bg: '#ffe27a', border: INK, double: true }); strut(k, [-46.4, -0.4, -63.6], [-46.4, 10.4, -63.6]); k.sign({ at: [-46.4, 3.4, -63.95], rot: 196, size: [8, 2], text: 'go in the mowth', font: 'hand', fg: RED, bg: WHITE, border: INK }); k.sign({ at: [-46.4, 1.2, -63.95], rot: 196, size: [9.4, 1.9], text: 'the flor is LARVA', font: 'hand', fg: '#ffe27a', bg: RED, border: INK });
+  k.sign({ at: [-46.4, 7.7, -64], rot: 196, size: [11, 6], text: 'DRAGIN\n(freindly)', font: 'hand', fg: INK, bg: '#ffe27a', border: INK, double: true }); { const z = back ? -64.5 : -63.6; strut(k, [-46.4, -0.4, z], [-46.4, 10.4, z]); } k.sign({ at: [-46.4, 3.4, -63.95], rot: 196, size: [8, 2], text: 'go in the mowth', font: 'hand', fg: RED, bg: WHITE, border: INK }); k.sign({ at: [-46.4, 1.2, -63.95], rot: 196, size: [9.4, 1.9], text: 'the flor is LARVA', font: 'hand', fg: '#ffe27a', bg: RED, border: INK });
 }
 
 /** A heart of red tissue paper on drinking straws. Lub, dub. */
@@ -142,17 +143,17 @@ function heart(k: TrackKit): void {
 }
 
 /** What was on the menu: along the walls of the heart room, and on strings behind it. */
-function swallowed(k: TrackKit, way: Road): void {
+function swallowed(k: TrackKit, way: Road, back: boolean): void {
   k.sign({ at: [-91.2, 9.4, 58], rot: 180, size: [10.4, 7.4], text: 'MY HOMWORK\n1+1 = 11\n2+2 = 22', font: 'hand', fg: BLUE, bg: WHITE, border: '#c9b48c' });
   k.sign({ at: [-104.1, 10.6, 55.2], rot: 157, size: [10, 4], text: 'sory miss', font: 'hand', fg: RED, bg: CREAM, border: INK });
   // overhead, as on any good motorway
-  for (const [s, text, w, icon] of [[70, 'LUNGS', 8, 'arrowU'], [96, 'STUMAK (no swiming)', 15, undefined], [150, 'BOTTUM', 9, 'arrowU']] as [number, string, number, 'arrowU' | undefined][]) { const f = way.at(s), h = hollow(f.s)[1]; k.sign({ at: on(f, 0, h - 1.75), rot: yawOf(f) + 180, size: [w, 2.4], text, icon, font: 'hand', fg: CREAM, bg: '#2d4a86', border: CREAM }); }
+  for (const [s, text, w, icon] of [[70, 'LUNGS', 8, 'arrowU'], [96, 'STUMAK (no swiming)', 15, undefined], [150, 'BOTTUM', 9, 'arrowU']] as [number, string, number, 'arrowU' | undefined][]) { const f = way.at(s), h = hollow(f.s)[1]; k.sign({ at: on(f, 0, h - 1.75), rot: yawOf(f) + (back ? 0 : 180), size: [w, 2.4], text, icon, font: 'hand', fg: CREAM, bg: '#2d4a86', border: CREAM }); }
   // the bus that never came
   { const f = way.at(99.5), [x, y, z] = on(f, -10.4, 0); k.group({ at: [x, y, z], rot: [0, yawOf(f) + 7, 4], scale: 0.62 }, () => k.deco(() => { k.box(8, 5, 17, { mat: 'match' }); k.box(8.1, 0.4, 17.1, paint(CREAM, [0, 2.3, 0])); for (const q of [-5, 5]) { k.cyl(1.4, 8.6, paint('#4a4038', [-4.3, 1, q], { rot: [0, 0, -90], sides: 12 })); k.cyl(0.6, 8.8, paint(YELLOW, [-4.4, 1, q], { rot: [0, 0, -90], sides: 8 })); } for (let i = 0; i < 4; i++) k.box(0.2, 1.5, 2.6, paint('#bfe4f0', [-4, 3, -5.6 + i * 3.7])); k.box(5, 1.6, 0.2, paint('#bfe4f0', [0, 3, -8.5])); })); const g = on(f, -7.72, 1.05); k.sign({ at: g, rot: yawOf(f) + 97 - 180, size: [4.3, 1.1], text: 'BUS No 2', font: 'hand', fg: WHITE }); }
   // somebody has moved in
   { const f = way.at(139.5), [x, y, z] = on(f, -9.2, 0); k.group({ at: [x, y, z], rot: yawOf(f) + 118 }, () => k.deco(() => { k.prism(4.6, 3.6, 4.6, { mat: 'sheet', tint: '#ffb35c', at: [0, 0, -0.6] }); k.extrude([[-1, 0], [1, 0], [0, 2.4]], 0.06, paint('#5a2c40', [0, 0, 1.76])); k.cyl(0.7, 0.25, paint(INK, [2.9, 0, 2.6], { sides: 8 })); for (let i = 0; i < 3; i++) k.extrude([[-0.4, 0], [0.4, 0], [0.1, 1.5 - i * 0.3]], 0.05, { mat: 'tissue', tint: i ? '#ff8a1c' : '#ffc624', at: [2.9, 0.2, 2.6], rot: i * 60 }); })); const p = on(f, -8, 0); k.spectator([p[0], p[1], p[2]], yawOf(f) + 160, { coat: 4, pose: 'sit' }); k.sign({ at: on(f, -hollow(f.s)[0] + 0.3, 6.4), rot: yawOf(f) + 90, size: [8.6, 4.2], text: 'liveing here now.\nits warm', font: 'hand', fg: INK, bg: '#ffe27a', border: INK }); }
   // a clock that still goes, so you can hear this dragon coming; and the shoe that is missing from the shoe box
-  const hang = (name: string, s: number, side: number, drop: number, beat: number, build: () => void): void => { const f = way.at(s), g = way.at(s - 22), [x, y, z] = on(f, side, hollow(s)[1]), yaw = Math.atan2(g.pos.x - x, g.pos.z - z); k.mover(name, { solid: false, motion: (t, p, q) => { p.set(x, y, z); q.setFromAxisAngle(Y, yaw).multiply(q1.setFromAxisAngle(Z, 0.17 * Math.sin(t * beat))); }, build: () => { k.cyl(0.07, drop, paint(CREAM, [0, -drop, 0], { sides: 4 })); k.group({ at: [0, -drop, 0] }, build); } }); };
+  const hang = (name: string, s: number, side: number, drop: number, beat: number, build: () => void): void => { const f = way.at(s), g = way.at(s + (back ? 22 : -22)), [x, y, z] = on(f, side, hollow(s)[1]), yaw = Math.atan2(g.pos.x - x, g.pos.z - z); k.mover(name, { solid: false, motion: (t, p, q) => { p.set(x, y, z); q.setFromAxisAngle(Y, yaw).multiply(q1.setFromAxisAngle(Z, 0.17 * Math.sin(t * beat))); }, build: () => { k.cyl(0.07, drop, paint(CREAM, [0, -drop, 0], { sides: 4 })); k.group({ at: [0, -drop, 0] }, build); } }); };
   hang('clock', 145, -6.2, 1.8, Math.PI * 2, () => H.alarmClock(k, [0, -4.6, 0], { scale: 2, color: '#3d8fdc' }));
   hang('pin', 118, 4.6, 1.4, 1.9, () => { k.group({ at: [0, -5.6, 0], scale: 1.9 }, () => pin(k)); k.sign({ at: [3.4, -0.9, 0.6], size: [3.6, 1.9], text: 'help', font: 'hand', fg: INK, bg: WHITE, border: INK, shape: 'cloud' }); }); // the tenth
   hang('shoe', 181, 4.4, 0.6, 2.3, () => { k.extrude([[-2.7, -4.6], [3.6, -4.6], [3.8, -3.6], [2.7, -2.6], [0.9, -2.1], [0.2, 0], [-2.7, 0]], 2.4, { mat: 'match', at: [0, 0, 0] }); k.box(6.8, 0.6, 2.8, paint(WHITE, [0.5, -5, 0])); for (const [x, y] of [[0.3, -0.7], [0.8, -1.5], [1.7, -2.1]]) k.box(1.3, 0.24, 2.6, paint(WHITE, [x, y, 0], { rot: [0, 0, -40] })); k.sign({ at: [-0.5, -3.3, 1.26], size: [3.8, 1.9], text: 'Rite', font: 'hand', fg: CREAM }); });
@@ -161,8 +162,8 @@ function swallowed(k: TrackKit, way: Road): void {
 /** What a dragon goes through: a plaster on the tail, stitches, and stickers from the shop. */
 function bruises(k: TrackKit, way: Road): void {
   const side = (s: number, d: number, y: number, fn: () => void): void => { const f = way.at(s), w = hollow(f.s)[0] + 1.12, p = on(f, d * w, 0); k.group({ at: [p[0], y, p[2]], rot: yawOf(f) - d * 90 }, () => k.deco(fn)); };
-  const plaster = (l: number, roll: number): void => k.group({ rot: [0, 0, roll] }, () => { k.add(G.roundBox(l, 3.2, 0.3, 0.14, 1), paint('#f2c496', [0, -1.6, 0])); k.box(l * 0.3, 2.5, 0.36, paint('#fbe3c4', [0, -1.25, 0.03])); for (const x of [-1, 1]) for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) k.cyl(0.16, 0.1, paint('#c58f62', [x * (l * 0.24 + i * 0.75), j * 1.1 - 0.55, 0.12], { rot: [90, 0, 0], sides: 6 })); });
-  side(206, -1, 6.4, () => { plaster(9.6, 34); plaster(9.6, -34); }); side(177, 1, 7, () => plaster(8, 18)); side(69, -1, 9, () => plaster(8, -12));
+  const plaster = (l: number, roll: number, z = 0): void => k.group({ at: [0, 0, z], rot: [0, 0, roll] }, () => { k.add(G.roundBox(l, 3.2, 0.3, 0.14, 1), paint('#f2c496', [0, -1.6, 0])); k.box(l * 0.3, 2.5, 0.3, paint('#fbe3c4', [0, -1.25, 0.06])); for (const x of [-1, 1]) for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) k.cyl(0.16, 0.1, paint('#c58f62', [x * (l * 0.24 + i * 0.75), j * 1.1 - 0.55, 0.12], { rot: [90, 0, 0], sides: 6 })); });
+  side(206, -1, 6.4, () => { plaster(9.6, 34); plaster(9.6, -34, 0.12); }); side(177, 1, 7, () => plaster(8, 18)); side(69, -1, 9, () => plaster(8, -12));
   side(120, -1, 9.4, () => { k.sign({ at: [0, 0, 0.1], size: [10, 6], text: 'DRAGIN\nbox 9 of 31', font: 'hand', fg: INK, bg: CREAM, border: INK }); }); side(97, -1, 8, () => { for (let i = 0; i < 6; i++) k.box(0.24, 1.9, 0.14, paint(INK, [i * 1.15 - 3, (i & 1) * 0.3 - 0.8, 0.05], { rot: [0, 0, i & 1 ? 12 : -9] })); k.box(8, 0.22, 0.14, paint(INK, [-0.2, 0.2, 0.05])); });
 }
 
@@ -180,19 +181,21 @@ function limbs(k: TrackKit): void {
 
 /** The fire is orange tissue paper on a row of fans, and the draught is real: glide into it and land on the dragon's back. Whoever misses is thrown up again. */
 export const FIRE = { x: -81, z0: -57, z1: 4 };
-export function fire(k: TrackKit): void {
+/** `back` = the fans have been turned round: they carry whoever comes off the neck out towards the pond, and nobody is thrown back up out of them. */
+export function fire(k: TrackKit, back = false): void {
   const { x, z0, z1 } = FIRE; k.road([...arc(-101, -91, 20, 90, 0, 0.02, 0.02, 5, 5), { p: [x, 0.02, -78], w: 5 }, { p: [x, 0.02, -66], w: 5 }], { mat: 'road', side: 'flute', thick: 0.32 }); k.sweep([{ p: [x, 0, -66] }, { p: [x, 0, z0] }], (f) => { const h = 0.02 + 0.265 * f.s; return [[-5 - h, -0.4], [-5, h], [5, h], [5 + h, -0.4]]; }, { mat: 'card', surf: 'ramp', step: 3, caps: true });
-  const floor = { type: 'bounce', power: 34 } as const; k.box(12.6, 1, z1 - z0, paint('#5b6b86', [x - 0.6, -0.4, (z0 + z1) / 2], { surf: floor }));
-  k.box(27, 1.6, 30, { mat: 'sponge', at: [x - 6.5, -0.4, 19], surf: { type: 'bounce', power: 48 } }); // the sponge: no way out of this corner but up
-  k.zone('wind', [x, 17, -26], [11, 34, 66], { dir: [0, 95, 16], power: 11.5 });
+  const floor = back ? ('kill' as const) : ({ type: 'bounce', power: 34 } as const); k.box(12.6, 1, z1 - z0, paint('#5b6b86', [x - 0.6, -0.4, (z0 + z1) / 2], { surf: floor }));
+  if (!back) k.box(27, 1.6, 30, { mat: 'sponge', at: [x - 6.5, -0.4, 19], surf: { type: 'bounce', power: 48 } }); // the sponge: no way out of this corner but up
+  k.zone('wind', [x, 17, -26], [11, 34, 66], back ? { dir: [0, 20, -20], power: 5 } : { dir: [0, 95, 16], power: 11.5 });
   for (let i = 0; i < 5; i++) { const z = z0 + 6.6 + i * 12; k.deco(() => { k.torus(5.2, 0.35, paint('#dfe6ef', [x, 0.75, z], { seg: 20, sides: 6 })); k.torus(2.8, 0.2, paint('#dfe6ef', [x, 0.75, z], { seg: 16, sides: 5 })); for (const r of [0, 45, 90, 135]) k.box(10.4, 0.2, 0.2, paint('#dfe6ef', [x, 0.7, z], { rot: r })); }); k.mover(`fan${i}`, { solid: false, motion: (t, p, q) => { p.set(x, 0.64, z); q.setFromAxisAngle(v1.set(0, 1, 0), -t * (17 + i)); }, build: () => { for (let j = 0; j < 4; j++) k.box(4.6, 0.06, 1.7, paint('#8fd0e8', [Math.cos(j * 1.571) * 2.5, 0, -Math.sin(j * 1.571) * 2.5], { rot: j * 90 })); } }); }
   const L: [number, number][][] = [[[-1.5, 0], [1.5, 0], [1.9, 2.6], [0.9, 4.4], [1.5, 6.6], [0.1, 9.6], [-0.7, 6.4], [-2, 4.6], [-1.1, 2.4]], [[-1.5, 0], [1.5, 0], [1, 2.4], [2, 4.6], [0.6, 6.2], [0.5, 9], [-1.2, 6.6], [-0.8, 4.4], [-2, 2.4]], [[-1.5, 0], [1.5, 0], [1.7, 3], [0.4, 5], [0.9, 7.2], [-0.8, 10.4], [-1, 6.8], [-1.9, 5], [-1.3, 2.6]]];
   takes(k, 'fire', 3, (t) => ((Math.floor(t * 9) % 3) + 3) % 3, (i) => { for (let j = 0; j < 26; j++) { const h = (j * 7919 + i * 31) % 13, px = x - 4.4 + ((j * 5) % 9) * 1.1, pz = z0 + 2.4 + j * 2.24; k.extrude(L[(i + j) % 3], 0.05, { mat: 'tissue', tint: ['#ff8a1c', '#ffc624', '#ff3f1c'][(j + (h & 1)) % 3], at: [px, 0.8, pz], rot: j * 53 + i * 9, scale: 0.55 + h * 0.035 }); } });
   k.light([x, 5, -44], '#ff9a3c', { intensity: 1.3, radius: 22, flicker: 'candle' }); k.light([x, 5, -14], '#ff9a3c', { intensity: 1.3, radius: 22, flicker: 'candle' });
-  k.sign({ at: [-90.5, 5.6, -67], rot: 170, size: [9.4, 5], text: 'OR FLY!\n(hold the wind)', font: 'hand', fg: INK, bg: '#ffe27a', border: INK, double: true }); strut(k, [-90.5, -0.4, -67], [-90.5, 3.4, -67]); k.sign({ at: [x - 0.6, 0.3, z0 - 0.06], rot: 180, size: [11, 1], text: 'DANGR FIRE (tishoo)', font: 'hand', fg: WHITE });
+  k.sign({ at: [-90.5, 5.6, -67], rot: 170, size: [9.4, 5], text: back ? 'wind for sale\n(all of it)' : 'OR FLY!\n(hold the wind)', font: 'hand', fg: INK, bg: '#ffe27a', border: INK, double: true }); strut(k, [-90.5, -0.4, -67], [-90.5, 3.4, -67]); k.sign({ at: [x - 0.6, 0.3, z0 - 0.06], rot: 180, size: [11, 1], text: 'DANGR FIRE (tishoo)', font: 'hand', fg: WHITE });
   // the little one is still learning
-  k.group({ at: [-68.6, 14.6, -5], rot: -128, scale: 0.85 }, () => { k.box(4.4, 4, 4.4, { mat: 'scales', tint: SKIN[2] }); k.box(3.8, 3, 4.6, { mat: 'scales', tint: SKIN[0], at: [0, 3.8, 1.6] }); k.box(3, 0.7, 3.4, { mat: 'tongue', at: [0, 3.2, 2.8], solid: false }); for (const s of [-1, 1]) { k.cyl(1.1, 0.4, paint(WHITE, [s * 1.1, 6.9, 3], { rot: [90, 0, 0], sides: 14, solid: false })); k.cyl(0.55, 0.3, paint(INK, [s * 1.1 + 0.2, 6.7, 3.3], { rot: [90, 0, 0], sides: 10, solid: false })); k.extrude([[0, 0], [s * 3.4, 3.4], [s * 2.8, 0.6], [s * 1.4, -0.8]], 0.15, paint(YELLOW, [s * 2.1, 2.4, -0.6], { solid: false })); } });
-  takes(k, 'spark', 2, (t) => { const u = ((t / 2.6) % 1 + 1) % 1; return u < 0.45 ? Math.floor(t * 9) & 1 : -1; }, (i) => { const d = new Vector3(Math.sin(-128 * RAD), -0.35, Math.cos(-128 * RAD)); k.extrude(L[i], 0.05, { mat: 'tissue', tint: '#ff8a1c', at: [-68.6 + d.x * 3.6, 17.4, -5 + d.z * 3.6], rot: lean(d), scale: 0.5 }); });
+  const px = back ? -58.2 : -68.6; // out of the way of whoever jumps
+  k.group({ at: [px, 14.6, -5], rot: -128, scale: 0.85 }, () => { k.box(4.4, 4, 4.4, { mat: 'scales', tint: SKIN[2] }); k.box(3.8, 3, 4.6, { mat: 'scales', tint: SKIN[0], at: [0, 3.8, 1.6] }); k.box(3, 0.7, 3.4, { mat: 'tongue', at: [0, 3.2, 2.8], solid: false }); for (const s of [-1, 1]) { k.cyl(1.1, 0.4, paint(WHITE, [s * 1.1, 6.9, 3], { rot: [90, 0, 0], sides: 14, solid: false })); k.cyl(0.55, 0.3, paint(INK, [s * 1.1 + 0.2, 6.7, 3.3], { rot: [90, 0, 0], sides: 10, solid: false })); k.extrude([[0, 0], [s * 3.4, 3.4], [s * 2.8, 0.6], [s * 1.4, -0.8]], 0.15, paint(YELLOW, [s * 2.1, 2.4, -0.6], { solid: false })); } });
+  takes(k, 'spark', 2, (t) => { const u = ((t / 2.6) % 1 + 1) % 1; return u < 0.45 ? Math.floor(t * 9) & 1 : -1; }, (i) => { const d = new Vector3(Math.sin(-128 * RAD), -0.35, Math.cos(-128 * RAD)); k.extrude(L[i], 0.05, { mat: 'tissue', tint: '#ff8a1c', at: [px + d.x * 3.6, 17.4, -5 + d.z * 3.6], rot: lean(d), scale: 0.5 }); });
 }
 
 /** Everybody knows what the floor is. Whoever falls off the dragon is fished out at once and spared the long way round it. */
@@ -236,11 +239,12 @@ export function moon(k: TrackKit): void {
 // ------------------------------------------------------------------------------------------------------ the rocket
 
 export const PAD = { x: -134.2, y: 2, z: -34 };
-/** Rocket flight: over the pond, through the paper sky, up to the shelf. */
-export const FLIGHT: V3[] = [[-134, 21, -52], [-132, 38, -78], [-125, 48, -106], [-112, 49, -133], [-90, 44.6, -150]];
+/** Rocket flight: over the pond, through the paper sky, up to the shelf, and round towards the runway: not so far that the way into the marble run gets too tight, and not so little that the fast ones slide into the gate. */
+export const FLIGHT: V3[] = [[-134, 21, -52], [-132, 38, -78], [-125, 48, -106], [-112, 49, -133], [-104, 47.5, -145], [-90, 44.6, -152.5]];
 export function rocket(k: TrackKit): void {
   const { x, y, z } = PAD; k.box(20, 2.4, 24, { mat: 'foil', at: [x, -0.4, -36] }); k.zone('cannon', [x, y + 6, z - 2], [18, 14, 4], { path: FLIGHT, power: 2.5 });
   k.zone('cannon', [x, 31, z - 4], [46, 34, 5], { path: FLIGHT.slice(1), power: 2.3 }); // who comes flying off the dragon's back must not miss it
+  k.zone('cannon', [x, y + 6, z + 3.4], [18, 10.2, 5.4], { path: FLIGHT, power: 2.5 }); // and who drops from its tail is taken out of the air: that drop is too short for a trick
   // where one comes out of the tail too wide: a crash barrier, made of matches, beside a rocket
   const way = k.curve(WAY), M: V3[] = [...[[201, 8.15], [204, 7.85], [208, 7.75], [212, 7.75]].map(([s, d]) => on(way.at(s), -d, 0)) /* starts behind the last hoop: no gap to get stuck in */, [-143.1, 2, -26.4], [-143.9, 2, -32], [-143.9, 2, -37.5], [-143.9, 2, -43.4]], edge = G.curve(M.map((p) => ({ p })), { step: 1 }); k.add(G.sweep(edge, () => [[-0.6, -0.6], [-0.6, -0.2], [0.5, 1.7], [0.5, -0.6]], { caps: true }), { mat: '', only: 'collision', surf: 'slick' });
   k.deco(() => [[0.3, 0, 0], [12.2, 0, 0], [24.1, 0, 0], [5.6, 1, 0.25], [17.8, 1, -0.2]].forEach(([s, up, off], i) => { // one of them has been tried

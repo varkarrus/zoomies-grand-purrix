@@ -171,6 +171,9 @@ export function mattress(k: TrackKit, X: Span, Z: Span, y: number, power = 46, t
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) k.box(w - 0.25, thick + ((i * 3 + j) % 3) * 0.12, d - 0.3, { mat: ['bedA', 'bedB', 'bedC'][(i + j * 2) % 3], at: [X[0] + w * (i + 0.5), y, Z[0] + d * (j + 0.5)], round: Math.min(0.5, thick * 0.45), surf: { type: 'bounce', power, foot: 'cloth' } });
 }
 
+/** A box to stand on, drawn a finger's breadth lower than it is: for what ends level with somebody else's floor, or the two would flicker. */
+export function under(k: TrackKit, w: number, h: number, d: number, o: Prim): void { k.box(w, h, d, { ...o, only: 'collision' }); k.box(w, h - 0.05, d, { ...o, only: 'visual' }); }
+
 /** Heading, then pitch, then roll, in radians. Never hand a plain object to `q.multiply`: it answers NaN, and the thing is gone. */
 export const pose = (q: { set: (x: number, y: number, z: number, w: number) => unknown }, yaw: number, pitch = 0, roll = 0): void => { const [a, b, c, d, e, f] = [Math.sin(pitch / 2), Math.cos(pitch / 2), Math.sin(yaw / 2), Math.cos(yaw / 2), Math.sin(roll / 2), Math.cos(roll / 2)]; q.set(a * d * f + b * c * e, b * c * f - a * d * e, b * d * e - a * c * f, b * d * f + a * c * e); };
 

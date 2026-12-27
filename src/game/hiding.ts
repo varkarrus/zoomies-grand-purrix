@@ -8,7 +8,7 @@ export interface HidingPlace { id: string; pos: Vector3; up: Vector3; when?: Rou
 const cache = new WeakMap<TrackData, HidingPlace[]>();
 export function hidingPlaces(track: TrackData): HidingPlace[] {
   const known = cache.get(track); if (known) return known;
-  const main = track.routes[0].samples.filter((_, i) => i % 2 === 0), alts = track.routes.slice(1), out: HidingPlace[] = [], a = new Vector3();
+  const main = track.routes[0].samples.filter((_, i) => i % 2 === 0), alts = track.routes.slice(1).filter((r) => !r.instead), /* those are the main road of another lap */ out: HidingPlace[] = [], a = new Vector3();
   const near = (p: Vector3, list: readonly { pos: Vector3 }[]): number => { let m = Infinity; for (const s of list) { const d = s.pos.distanceToSquared(p); if (d < m) m = d; } return Math.sqrt(m); };
   for (const r of alts) {
     const others = alts.filter((x) => x !== r).map((x) => x.samples.filter((_, i) => i % 2 === 0)); let best = -Infinity, at = -1, off = 0; const n = r.samples.length;

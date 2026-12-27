@@ -104,6 +104,28 @@ export const FENCES: Record<string, V3[]> = {
 const RING: [number, number][] = [...Object.values(FENCES).flat().map(([x, , z]): [number, number] => [x, z]), [137, -45]]; // the house closes it
 /** On our side of the fence? */
 export function inside(x: number, z: number): boolean { let yes = false; for (let i = 0, j = RING.length - 1; i < RING.length; j = i++) { const [a, b] = RING[i], [c, d] = RING[j]; if (b > z !== d > z && x < ((c - a) * (z - b)) / (d - b) + a) yes = !yes; } return yes; }
+/** A stretch of a run, from `a` to `b` along it. */
+export function stretch(run: V3[], a: number, b: number, every = 9): V3[] { const F = path(run.map((p) => ({ p })), { step: 1 }), h = F[1].s - F[0].s, n = Math.max(1, Math.round((b - a) / every)); return Array.from({ length: n + 1 }, (_, i) => { const f = F[Math.min(F.length - 1, Math.max(0, Math.round((a + ((b - a) * i) / n) / h)))]; return [f.pos.x, f.pos.y, f.pos.z] as V3; }); }
+/**
+ * What of the fence can be ridden. No piece is longer than 60: that is a second and a half in which one cannot steer, and after each of them comes a perch, where one chooses again.
+ * The rest is a fence, and a cat who gets up there has to walk.
+ */
+export const RAILS = {
+  heap: stretch(FENCES.north1, 0, 40), beans: stretch(FENCES.north2, 3, 57), // over the compost, behind the sunflowers
+  barrow: stretch(FENCES.north3, 0, 45), corner: stretch(FENCES.north3, 70, 126), station: stretch(FENCES.north3, 150, 205), gnomes: stretch(FENCES.west, 0, 48), house: stretch(FENCES.west, 71, 98),
+};
+/** The landings between them: a deck on top of the fence, as wide as a table. Where the road comes close to the fence (`table`) it hangs over to the other side. */
+export const PERCHES: Record<'arch' | 'table' | 'platform' | 'shelf' | 'post', { p: V3; w: number }[]> = {
+  arch: Array.from({ length: 9 }, (_, i) => ({ p: [-66.5 + 3.125 * i, 12.24 + 0.004 * i * i, 250] as V3, w: 1.3 + 2.3 * smooth(clamp01(Math.min(i, 8 - i) / 2.4)) })), table: perch(FENCES.north3, 45, 70, 3.6, -1), platform: perch(FENCES.north3, 126, 150, 3.4), shelf: perch(FENCES.north3, 205, 228.6, 4), post: perch(FENCES.west, 48, 71, 4),
+};
+function perch(run: V3[], a: number, b: number, W: number, side = 1): { p: V3; w: number }[] {
+  const F = path(run.map((p) => ({ p })), { step: 1 }), h = F[1].s - F[0].s, n = 9; return Array.from({ length: n + 1 }, (_, i) => { const u = i / n, f = F[Math.min(F.length - 1, Math.max(0, Math.round((a - 1.5 + (b - a + 2.5) * u) / h)))], w = 0.85 + (W - 0.85) * smooth(clamp01(Math.min(u * 2.8, (1 - u) * 1.9))), o = side * (w - 1); return { p: [f.pos.x - f.right.x * o, f.pos.y + 0.04 + 0.26 * u * u, f.pos.z - f.right.z * o] as V3, w }; });
+}
+
+/** The neighbours' garden, on the other side of the north fence. Flat, bright, and somebody has hoovered it. */
+export const NEXT = { x0: -138, x1: 38, z0: 250, z1: 296 };
+export const nextDoor = (x: number, z: number): boolean => x > NEXT.x0 && x < NEXT.x1 && z > NEXT.z0 - 4 && z < NEXT.z1;
+
 /** A place on the garden side of a run: `d` along it, `y` below its top edge (negative = down). `rot` looks into the garden. */
 export function onFence(run: V3[], d: number, y: number, out = 0.42): { at: V3; rot: number } { const F = path(run.map((p) => ({ p })), { step: 1 }), f = F[Math.min(F.length - 1, Math.round(d / (F[1].s - F[0].s)))]; return { at: [f.pos.x - f.right.x * out, f.pos.y + y, f.pos.z - f.right.z * out], rot: Math.atan2(-f.right.x, -f.right.z) / RAD }; }
 

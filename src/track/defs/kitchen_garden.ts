@@ -14,13 +14,13 @@ function label(k: TrackKit, at: V3, rot: number, text: string, back: string, w =
   k.group({ at, rot: [-6, rot, (at[0] * 7) % 5] }, () => { k.deco(() => { k.box(0.32, 1.8, 0.16, { mat: 'woodFlat' }); k.box(w, h, 0.2, matte(CREAM, [0, 1.7, 0.04], { round: 0.09 })); }); k.sign({ at: [0, 1.7 + h / 2, 0.16], size: [w - 0.3, h - 0.25], text, fg: INK, font: 'hand' }); k.sign({ at: [0, 1.7 + h / 2, -0.08], rot: 180, size: [w - 0.3, h - 0.25], text: back, fg: INK, font: 'hand' }); });
 }
 
-/** Flower box outside, from one window to the next: a trodden path with herbs on both sides. */
-export function flowerbox(k: TrackKit): void {
+/** Flower box outside, from one window to the next: a trodden path with herbs on both sides. `back`: trodden toward +x. */
+export function flowerbox(k: TrackKit, back = false): void {
   const cx = -74, w = 116; k.box(w, 3, 13, { mat: 'planter', at: [cx, SILL - 4, 109.5] }); k.box(w, 1.05, 12, { mat: 'soil', at: [cx, SILL - 1.05, 109.5], world: true });
   k.box(w + 1, 1.6, 1.2, { mat: 'planter', at: [cx, SILL - 0.4, 116.2] }); for (const x of [cx - w / 2, cx + w / 2]) k.box(1.2, 1.6, 13, { mat: 'planter', at: [x, SILL - 0.4, 109.8] });
-  for (const o of WINDOWS) if (o.open) k.box(o.w, 0.6, 4.4, { mat: 'trim', at: [o.x, SILL - 0.6, 101.4] }); // sills
+  for (const o of WINDOWS) if (o.open) k.box(o.w, 0.6, 4.3, { mat: 'trim', at: [o.x, SILL - 0.6, 101.35] }); // sills
   k.wedge(9.4, SILL - TOP, 16, { mat: 'block', tint: 1.2, at: [-16, TOP, 95.3], rot: -90 }); k.box(25, SILL - TOP, 16, { mat: 'block', tint: 1.2, at: [-36.5, TOP, 92] }); // breadboards up to the sill
-  runnerRug(k, '#ffffff', 4.5, [[-38.4, SILL, 105.6], [-43.6, SILL, 107.2], [-52, SILL, 108.8], [-70, SILL, 109.7], [-88, SILL, 109.2], [-98, SILL, 107.6], [-105.5, SILL, 105], [-109, SILL, 103.8]], { mat: 'trail', fringe: false, lift: 0.04 });
+  const way: V3[] = [[-38.4, SILL, 105.6], [-43.6, SILL, 107.2], [-52, SILL, 108.8], [-70, SILL, 109.7], [-88, SILL, 109.2], [-98, SILL, 107.6], [-105.5, SILL, 105], [-109, SILL, 103.8]]; runnerRug(k, '#ffffff', 4.5, back ? way.reverse() : way, { mat: 'trail', fringe: false, lift: 0.04 });
   k.deco(() => {
     // crumbs, half a loaf and its knife next to the way up
     H.bread(k, [-42.6, SILL, 88.4], { kind: 'round', scale: 2.5, rot: 30 }); H.cutlery(k, [-31, SILL, 86], { kind: 'knife', scale: 3.4, rot: 96 }); for (let i = 0; i < 14; i++) k.ball(0.14 + (i % 4) * 0.07, matte(i % 2 ? '#c98a4a' : '#efc890', [-27 - ((i * 47) % 20), SILL + 0.06, 86.6 + ((i * 31) % 60) / 10], { seg: 5 })); k.torus(1.1, 0.22, matte('#a86b3c', [-46.6, SILL + 0.02, 97.6], { scale: [1, 0.3, 1], seg: 18, sides: 5 })); for (const s of [84.6, 99.4]) k.box(24.4, 0.05, 0.35, matte('#a86b3c', [-36.5, SILL, s])); k.box(0.35, 0.05, 14.8, matte('#a86b3c', [-48.4, SILL, 92]));
@@ -28,7 +28,7 @@ export function flowerbox(k: TrackKit): void {
   });
   k.prop('k-pebble', () => k.ball(0.62, matte('#fff4df', [0, 0.1, 0], { seg: 7, scale: [1, 0.55, 0.8] }))); for (let i = 0; i < 62; i++) { const x = -45 - i * 0.96, mid = 109.7 - ((x + 72) / 30) ** 2 * (x > -72 ? 1.4 : 2); for (const s of [-1, 1]) if ((i + (s > 0 ? 1 : 0)) % 2 && (x > -91 || s > 0)) k.place('k-pebble', { at: [x + s * 0.2, SILL, mid + s * 4.85], rot: i * 67, scale: 0.75 + ((i * 13) % 7) * 0.08, tint: i % 3 ? '#ffffff' : '#dccfd8', solid: false }); }
   k.sign({ at: [-37.6, SILL + 0.06, 90.6], rot: [-90, 90, 0], size: [10, 5], text: 'BREAD', fg: '#a86b3c', font: 'serif' });
-  H.doormat(k, [-34.6, SILL + 0.03, 101], { text: 'WIPE\nALL FOUR', scale: 1.5, rot: 119 }); heights(k); herbs(k); lookouts(k);
+  H.doormat(k, [-34.6, SILL + 0.03, 101], { text: 'WIPE\nALL FOUR', scale: 1.5, rot: back ? 299 : 119 }); heights(k); herbs(k); lookouts(k);
 }
 
 /** Pencil marks on the post of the first window: how tall somebody was, and when. Right behind the lucky cat, where everybody looks. */
@@ -69,7 +69,7 @@ export function facade(k: TrackKit): void {
     for (const o of WINDOWS) {
       pier(o.x + o.w / 2 + 1.2); x = o.x - o.w / 2 - 1.2; k.box(o.w + 2.4, o.y - 1 - y0, 0.5, { mat: 'facade', at: [o.x, y0, z], world: true }); k.box(o.w + 2.4, y1 - o.y - o.h - 1, 0.5, { mat: 'facade', at: [o.x, o.y + o.h + 1, z], world: true });
       k.box(o.w + 5, 2.6, 0.9, { mat: 'trim', at: [o.x, o.y + o.h, z + 0.3] }); for (const s of [-1, 1]) { k.box(1.8, o.h, 0.9, { mat: 'trim', at: [o.x + s * (o.w / 2 + 0.6), o.y, z + 0.3] });
-        const sx = o.x + s * (o.w / 2 + 8.2); k.group({ at: [sx, o.y, z + 0.5], rot: s * 5 }, () => { k.box(12, o.h, 0.7, matte(DUCK, undefined, { round: 0.2 })); k.box(9.4, o.h - 2.8, 0.1, matte('#4f9fa6', [0, 1.4, 0.36])); for (let i = 0; i < Math.floor((o.h - 3) / 1.55); i++) k.box(9.4, 1.45, 0.24, matte(DUCK, [0, 1.55 + i * 1.55, 0.6], { rot: [-30, 0, 0], id: (i % 3) * 0.3 })); }); } // louvres: cameras come very close here
+        const sx = o.x + s * (o.w / 2 + 8.2); k.group({ at: [sx, o.y, z + 0.5], rot: s * 5 }, () => { k.box(12, o.h, 0.7, matte(DUCK, undefined, { round: 0.2 })); k.box(9.3, o.h - 2.8, 0.1, matte('#4f9fa6', [0, 1.4, 0.36])); for (let i = 0; i < Math.floor((o.h - 3) / 1.55); i++) k.box(9.4, 1.45, 0.24, matte(DUCK, [0, 1.55 + i * 1.55, 0.6], { rot: [-30, 0, 0], id: (i % 3) * 0.3 })); }); } // louvres: cameras come very close here
       if (!o.open) { k.box(o.w + 6, 1, 3, { mat: 'trim', at: [o.x, o.y - 1, z + 1.2] }); }
     }
     pier(-153); k.box(312, 2, 9, { mat: 'trim', at: [0, y1, z + 3.5] }); k.add(H.pipe([[-156, y1 + 0.4, z + 8.6], [156, y1 + 0.4, z + 8.6]], 1.3, { sides: 9 }), steel(STEEL)); k.add(H.pipe([[-140, y1, z + 8], [-140, y1 - 3, z + 5], [-140, y1 - 7, z + 1.8], [-140, -6, z + 1.8], [-140, -7.4, z + 5]], 1.1, { sides: 9, step: 2 }), steel(STEEL)); for (const y of [6, 26]) k.torus(1.3, 0.3, steel(BRASS, [-140, y, z + 1.8], { seg: 12, sides: 5 }));
@@ -85,8 +85,8 @@ export function facade(k: TrackKit): void {
 
 // ------------------------------------------------------------------------------------------------ the garden
 
-/** What you see through the windows, painted like the backdrop of a puppet theatre: hills, fence, treehouse, washing on the line. */
-export function garden(k: TrackKit): void {
+/** What you see through the windows, painted like the backdrop of a puppet theatre: hills, fence, treehouse, washing on the line. `evening`: the flowers on the lawn have shut, and there is a trellis in front of them anyway. */
+export function garden(k: TrackKit, evening = false): void {
   k.box(1400, 1, 560, { mat: 'lawn', at: [0, LAWN - 1, 390], world: true }); facade(k);
   k.deco(() => {
     // hills, one behind the other, each a little paler
@@ -101,8 +101,8 @@ export function garden(k: TrackKit): void {
     // trees whose tops look in at the windows
     N.cherryTree(k, [-22, LAWN, 262], { scale: 2.5, seed: 0 }); N.appleTree(k, [72, LAWN, 238], { scale: 2.5, seed: 1 }); N.birch(k, [-108, LAWN, 296], { scale: 2.1, seed: 1 }); N.tree(k, [150, LAWN, 285], { scale: 2.7, seed: 2 }); N.birch(k, [222, LAWN, 240], { scale: 2.2, seed: 0 }); N.tree(k, [-318, LAWN, 285], { scale: 2.2, seed: 0, leaf: '#8ccf5a' }); N.pine(k, [285, LAWN, 300], { scale: 2 });
     S.house(k, [-440, LAWN, 112], { scale: 2.7, w: 96, d: 70, rot: 96, floors: 2, color: '#ffd9a8', roofColor: '#d9604e', roof: 'gable', ridge: 'x', shutters: TEAL }); for (let i = 0; i < 9; i++) N.bush(k, [-316, LAWN, 78 + i * 24], { scale: 1.9, seed: i, bloom: i % 3 ? undefined : '#ffc2d6' });
-    for (const [x, z, s, c] of [[-150, 152, 2.4, '#ff9ec4'], [-176, 140, 2, BUTTER], [20, 146, 2.2, WHITE], [100, 150, 2.4, TOMATO], [130, 140, 2, '#ffb0d0']] as [number, number, number, Hex][]) N.roseBush(k, [x, LAWN, z], { scale: s, color: c });
-    N.meadow(k, [-70, LAWN, 170], { w: 220, d: 70, n: 90, seed: 4, scale: 1.3 }); N.wheelbarrow(k, [-28, LAWN, 160], { scale: 1.7, rot: 60, load: 'flowers', color: TEAL }); N.birdBath(k, [-92, LAWN, 178], { scale: 1.9 }); N.parasol(k, [40, LAWN, 196], { r: 18, h: 26, colors: [TOMATO, CREAM], scale: 1.4 }); N.deckChair(k, [36, LAWN, 190], { scale: 2, rot: 150, seed: 2 }); N.kite(k, [44, 112, 330], { scale: 3.4, rot: 190, colors: [TOMATO, BUTTER], to: [26, -34, 6] });
+    for (const [x, z, s, c] of [[-150, 152, 2.4, '#ff9ec4'], [-176, 140, 2, BUTTER], [20, 146, 2.2, WHITE], [100, 150, 2.4, TOMATO], [130, 140, 2, '#ffb0d0']] as [number, number, number, Hex][]) if (!evening) N.roseBush(k, [x, LAWN, z], { scale: s, color: c });
+    if (!evening) N.meadow(k, [-70, LAWN, 170], { w: 220, d: 70, n: 90, seed: 4, scale: 1.3 }); N.wheelbarrow(k, [-28, LAWN, 160], { scale: 1.7, rot: 60, load: 'flowers', color: TEAL }); N.birdBath(k, [-92, LAWN, 178], { scale: 1.9 }); N.parasol(k, [40, LAWN, 196], { r: 18, h: 26, colors: [TOMATO, CREAM], scale: 1.4 }); N.deckChair(k, [36, LAWN, 190], { scale: 2, rot: 150, seed: 2 }); N.kite(k, [44, 112, 330], { scale: 3.4, rot: 190, colors: [TOMATO, BUTTER], to: [26, -34, 6] });
     // washing: everybody was very wet
     for (const [x, z] of [[-196, 196], [-44, 214]]) { k.cyl(1.6, 58, { mat: 'woodFlat', at: [x, LAWN, z], sides: 9 }); k.box(14, 1.6, 1.6, { mat: 'woodFlat', at: [x, LAWN + 54, z], rot: 90 }); } S.washingLine(k, [-196, LAWN + 55, 196], [-44, LAWN + 55, 214], { scale: 2.1, sag: 6, seed: 3 });
   });
@@ -114,7 +114,7 @@ function treehouse(k: TrackKit): void {
   k.group({ at: [-246, LAWN, 190], rot: 118 }, () => {
     k.deco(() => {
       N.tree(k, [0, 0, -12], { scale: 3, seed: 0, rot: 40 }); k.cyl(8.6, 40, { mat: 'timber', at: [0, 0, -10], r2: 6.6, sides: 12 }); for (const s of [-1, 1]) k.add(H.pipe([[s * 3, 24, -8], [s * 9, 33, 0], [s * 15, 40, 6]], 1.8, { sides: 7 }), { mat: 'timber' });
-      k.box(44, 2.4, 34, { mat: 'timber', at: [0, 38, 4] }); k.box(29, 21, 22, { mat: 'wood', at: [-5, 40.4, 0] }); k.prism(29, 15, 36, matte(TOMATO, [-5, 61.4, 0], { rot: 90 })); k.box(2.4, 17, 0.6, matte(CREAM, [-14, 40.4, 11.2])); k.box(8, 14, 0.8, matte(TEAL, [-12.6, 40.4, 11.1])); k.box(8.4, 8.4, 0.8, matte(CREAM, [1.4, 47, 11])); k.box(6.8, 6.8, 1, lamp('#ffe08a', [1.4, 47.8, 11])); k.box(0.6, 6.8, 1.2, matte(CREAM, [1.4, 47.8, 11])); k.box(6.8, 0.6, 1.2, matte(CREAM, [1.4, 50.9, 11]));
+      k.box(44, 2.4, 34, { mat: 'timber', at: [0, 38, 4] }); k.box(29, 21, 22, { mat: 'wood', at: [-5, 40.4, 0] }); k.prism(29, 15, 36, matte(TOMATO, [-5, 61.4, 0], { rot: 90 })); k.box(2.4, 17, 0.6, matte(CREAM, [-14, 40.4, 11.3])); k.box(8, 14, 0.8, matte(TEAL, [-12.6, 40.4, 11.1])); k.box(8.4, 8.4, 0.8, matte(CREAM, [1.4, 47, 11])); k.box(6.8, 6.8, 1, lamp('#ffe08a', [1.4, 47.8, 11])); k.box(0.6, 6.8, 1.2, matte(CREAM, [1.4, 47.8, 11])); k.box(6.8, 0.6, 1.2, matte(CREAM, [1.4, 50.9, 11]));
       for (let i = 0; i < 9; i++) k.cyl(0.7, 8, matte(i % 2 ? CREAM : BUTTER, [-21 + i * 5.2, 40.4, 20.4], { sides: 6 })); k.box(43, 1, 1.2, matte(CREAM, [0, 47.6, 20.4])); S.ladder(k, [15, 0, 23], { length: 44, lean: 0, scale: 1.05 }); k.cyl(0.5, 20, matte(CREAM, [9, 68, 0], { sides: 6 })); k.add(H.flat([[0, 0], [13, 1.4], [10.4, 4.4], [13, 7.6], [0, 8.4]]), { mat: 'dark', at: [9.4, 79, 0.2] });
     });
     k.sign({ at: [-5, 66.4, 18.12], size: [12, 6], text: 'NO DOGS', fg: CREAM, font: 'display' }); k.sign({ at: [-12.6, 49.6, 11.7], size: [6, 4], icon: 'paw', fg: CREAM });

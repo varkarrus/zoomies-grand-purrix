@@ -52,6 +52,8 @@
   <section class="wide"><h2>Music</h2><div class="keys" id="songs"></div>
     <div class="keys" style="margin-top:10px"><button id="stop">Stop</button><button id="final">Final lap</button><button id="draw">Draw the score</button><span id="beat" style="align-self:center;color:var(--soft)"></span></div>
     <label title="Songs of races only: those of the menus are always played whole">Intensity<input type="range" id="intensity" min="0" max="1" step="0.01" value="1"><output></output></label>
+    <div class="keys" id="versions"></div>
+    <label title="Music only">Filter<input type="range" id="filter" min="0" max="1" step="0.01" value="0"><output></output></label>
     <label>Muffle<input type="range" id="muffle" min="0" max="1" step="0.01" value="0"><output></output></label></section>
   <section><h2>Volume</h2><label>Master<input type="range" id="vMaster" min="0" max="1" step="0.01" value="0.8"><output></output></label><label>Music<input type="range" id="vMusic" min="0" max="1" step="0.01" value="0.7"><output></output></label><label>Sounds<input type="range" id="vSfx" min="0" max="1" step="0.01" value="0.9"><output></output></label>
     <h3>Place</h3><div class="keys" id="places"></div></section>
@@ -79,7 +81,7 @@
     window.__ready = (async () => {
       try {
         if (query.has('read')) print(await window.bench.read(id, query.get('read') || undefined));
-        print(await window.bench.song(id, { section: query.get('section') || undefined, solo: query.get('solo') || undefined, final: query.has('final'), lines: Number(query.get('lines')) || undefined }));
+        print(await window.bench.song(id, { section: query.get('section') || undefined, solo: query.get('solo') || undefined, final: query.has('final'), version: query.get('version') || undefined, lines: Number(query.get('lines')) || undefined }));
       } catch (e) { console.error(e.message); $('say').textContent = e.message; document.body.className = ''; }
       return true;
     })();
@@ -98,9 +100,17 @@
     // music
     let song = 'title';
     for (const id of songIds().sort()) {
-      const b = key($('songs'), id, () => { song = id; press(b); audio.music.play(id, { fade: 0.4 }); });
+      const b = key($('songs'), id, () => { song = id; press(b); audio.music.play(id, { fade: 0.4 }); void loadSong(id).then((d) => mixer(d.build().versions)); });
       loadSong(id).then((d) => { b.textContent = d.title; b.title = id; }, (e) => { b.className = 'bad'; b.title = e.message; });
     }
+    // songs with versions: a launch pad for each layer, and the crossfader to every other version
+    const mixer = (names) => {
+      $('versions').replaceChildren();
+      if (!names) return;
+      for (const layer of ['drums', 'music', 'lead', 'all']) for (const v of ['next', ...names]) key($('versions'), `${layer}: ${v}`, () => audio.music.version(layer, v));
+      key($('versions'), 'the drop', () => audio.music.drop());
+    };
+    slider($('filter'), (x) => audio.music.filter(x));
     $('stop').onclick = () => { audio.music.stop(); for (const x of $('songs').children) x.setAttribute('aria-pressed', false); };
     $('final').onclick = () => { audio.sfx('finalLap'); audio.music.finalLap(); };
     $('draw').onclick = async () => { $('say').textContent = `Rendering ${song} ...`; await new Promise((go) => setTimeout(go, 30)); try { $('say').textContent = await bench.song(song); } catch (e) { $('say').textContent = e.message; } };

@@ -33,8 +33,8 @@ function hedge(k: TrackKit, L: number, mat = 'leafMint'): void {
 /** Everything that has its feet on the ground, or thinks so. (The people of the ceiling are built with it, see `gardenLife`.) */
 export function life(k: TrackKit, L: Plan): void { terraceLife(k); wallLife(k); westLife(k); plazaLife(k, L); fallLife(k, L); eastLife(k, L); doorLife(k, L); skyLife(k); }
 
-function terraceLife(k: TrackKit): void {
-  for (const [x, z] of [[-11.3, -64], [11.3, -64], [-11.3, -7], [11.3, -7], [-11.3, 34], [11.3, 34], [-11.3, 68]] as const) { lamp(k, [x, 0, z], 4.4); }
+export function terraceLife(k: TrackKit, free: (x: number, z: number) => boolean = () => false): void {
+  for (const [x, z] of [[-11.3, -64], [11.3, -64], [-11.3, -7], [11.3, -7], [-11.3, 34], [11.3, 34], [-11.3, 68]] as const) if (!free(x, z)) { lamp(k, [x, 0, z], 4.4); }
   for (const x of [-11.3, 11.3]) { k.light([x, 5, -7], LIGHT, { intensity: 0.9, radius: 13 }); k.light([x, 5, 34], LIGHT, { intensity: 0.9, radius: 13 }); }
   for (const q of [-1, 1]) {
     k.group({ at: [q * 21.6, 0, 16], rot: 90 }, () => hedge(k, 22)); k.group({ at: [q * 21.8, 0, -66], rot: 90 }, () => hedge(k, 11, 'leafRose')); pot(k, [q * 11, 0, 11.4], 1.7, q > 0 ? 'leafRose' : 'leafMint'); pot(k, [q * 11, 0, 0.6], 1.7, q > 0 ? 'leafRose' : 'leafMint');
@@ -50,7 +50,7 @@ function terraceLife(k: TrackKit): void {
   } });
 }
 
-function wallLife(k: TrackKit): void {
+export function wallLife(k: TrackKit): void {
   on(k, 39.5, 174.6, 0, () => washing(k, [-4, 0, 0], [4.4, 0, 0.6], 3.1, 5)); for (const [x, t] of [[30.6, 169.5], [-13.2, 171.6], [-13.4, 193], [50, 189], [25, 211]] as const) on(k, x, t, 0, () => lamp(k, [0, 0, 0], 3.6));
   for (const [x, t, yaw, h] of [[47, 189.5, 220, 0], [-13.6, 180, 60, 0], [31.6, 210, 200, 0], [12.5, 171.5, 250, 0]] as const) on(k, x, t, yaw, () => k.group({ scale: 1.15 }, () => kitty(k, yaw % 40 ? 'curl' : 'sit', yaw % 40 ? 'peachW' : 'milkW')), h);
   on(k, 56, 172.5, 90, () => hedge(k, 9)); on(k, -20.2, 206, 90, () => hedge(k, 9, 'leafRose')); for (const [x, t] of [[33.6, 173.2], [-10.6, 159.8], [12.2, 159.8]] as const) on(k, x, t, 0, () => pot(k, [0, 0, 0], 1.5, x > 20 ? 'leafRose' : 'leafGold'));
@@ -77,7 +77,7 @@ export function gardenLife(k: TrackKit, L: Plan, left: P2[]): void {
   k.deco(() => { k.tube([[p[0] + 0.3, p[1] - 1, p[2] - 0.4], [(p[0] + tip[0]) / 2 + 0.2, 14.6, (p[2] + tip[2]) / 2], tip], (u) => 0.1 - 0.06 * u, { mat: 'trunk', sides: 5, step: 1 }); k.cyl(0.025, 13.6, { mat: 'milkW', at: [tip[0], 0.6, tip[2]], sides: 4 }); k.ball(0.28, { mat: 'coral', at: [tip[0], 0.45, tip[2]], seg: 10 }); });
 }
 
-function westLife(k: TrackKit): void {
+export function westLife(k: TrackKit): void {
   // the west house is a floor while you run on it, so somebody has put things on it
   const wall = (y: number, z: number, yaw: number, fn: () => void) => { const a = yaw * RAD; k.group({ at: [-34.2, y, z], rot: stance([-1, 0, 0], [0, -Math.cos(a), Math.sin(a)]) }, fn); };
   wall(-1, -71.6, 0, () => tree(k, 9, 'leafRose', { solid: false, kind: 'cat' })); wall(-22, -71.8, 0, () => tree(k, 7, 'leafGold', { solid: false, kind: 'flame' })); wall(-12, -44, 0, () => tree(k, 7.5, 'leafMint', { solid: false, kind: 'cloud' }));
@@ -93,7 +93,7 @@ function westLife(k: TrackKit): void {
 }
 
 /** The plaza is the face of a clock. The cat in the middle is the only one who can read it. */
-function plazaLife(k: TrackKit, L: Plan): void {
+export function plazaLife(k: TrackKit, L: Plan): void {
   const [x, y, z] = L.T; k.group({ at: L.T }, () => k.deco(() => {
     for (let i = 0; i < 12; i++) { const a = i * 30 + 15; k.group({ rot: [0, a, 0] }, () => k.group({ at: [0, 0.035, 16.3], rot: [-90, 0, 0] }, () => paw(k, [0, 0, -0.045], i % 3 ? 0.75 : 1.25, i % 3 ? 'mint' : 'lilac'))); }
     for (const [h, r] of [[1.15, 3.05], [7.6, 2.5]] as const) k.torus(r, 0.2, { mat: 'roseW', at: [0, h, 0], seg: 28, sides: 6 }); k.torus(3.05, 0.42, { mat: 'skybW', at: [0, 8.75, 0], seg: 32, sides: 8 }); for (const a of [0, 90, 180, 270]) k.ball(0.62, { mat: 'sand', at: [Math.sin(a * RAD) * 3.4, 8.3, Math.cos(a * RAD) * 3.4], seg: 18 });
@@ -104,21 +104,21 @@ function plazaLife(k: TrackKit, L: Plan): void {
   for (let i = 0; i < 3; i++) for (const q of [-1, 1]) { const g = spotAt(L.quay, 15.5 + i * 13, q * 8.6); k.group({ at: g.at, rot: g.rot[1] }, () => { k.deco(() => k.cyl(0.5, 4, { mat: 'sandW', at: [0, -4, 0], sides: 10 })); lamp(k, [0, 0, 0], 3.4); }); } // between the stone cats
 }
 
-function fallLife(k: TrackKit, L: Plan): void {
+export function fallLife(k: TrackKit, L: Plan, free: (x: number, y: number) => boolean = () => false): void {
   // where the pool turns into the fall the water foams, right across the road
   { const g = spotAt(L.fall, 0, 0), w = L.fall[0].w + 0.05, f = G.shape(), n = 30; for (let i = 0; i <= n; i++) { const x = -w + (2 * w * i) / n, a = 0.62 + 0.3 * Math.sin(i * 1.9) + 0.16 * Math.sin(i * 4.3), b = 0.7 + 0.34 * Math.sin(i * 1.3 + 2) + 0.18 * Math.sin(i * 3.7); G.vert(f, x, 0.06, -a, 0, 1, 0, x, 0); G.vert(f, x, 0.12, b, 0, 1, 0, x, 1); if (i) f.i.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1); } k.group({ at: g.at, rot: g.rot }, () => k.add(f, { mat: 'puff', solid: false })); }
   // people live in the cliffs, on both sides of the noise
-  k.group({ at: [-44, 0, -204.5] }, () => { for (const [x, y, n] of [[-17.4, -27, 0], [-12.6, -23, 1], [-17.4, -15, 2], [-12.6, -9, 3], [-17.4, -2, 4], [-12.6, 5, 5], [-17.4, 13, 6], [-12.6, 19, 7], [12.4, -29, 8], [16.8, -25, 9], [12.6, 10, 2]] as const) win(k, [x, y, 0], 2, 3.8, { lit: n % 3 === 0, cat: n % 4 === 1, box: n % 3 === 1 ? 'leafRose' : undefined, balcony: n % 3 === 2 ? 'milkW' : undefined }); });
+  k.group({ at: [-44, 0, -204.5] }, () => { for (const [x, y, n] of [[-17.4, -27, 0], [-12.6, -23, 1], [-17.4, -15, 2], [-12.6, -9, 3], [-17.4, -2, 4], [-12.6, 5, 5], [-17.4, 13, 6], [-12.6, 19, 7], [12.4, -29, 8], [16.8, -25, 9], [12.6, 10, 2]] as const) if (!free(x - 44, y)) win(k, [x, y, 0], 2, 3.8, { lit: n % 3 === 0, cat: n % 4 === 1, box: n % 3 === 1 ? 'leafRose' : undefined, balcony: n % 3 === 2 ? 'milkW' : undefined }); });
   k.group({ at: [-13, 0, -212] }, () => { for (let i = 0; i < 12; i++) win(k, [-9 + (i % 4) * 6.4, -24 + Math.floor(i / 4) * 11, 0], 2.2, 4.4, { lit: i % 5 === 2, cat: i === 5 || i === 8, balcony: i % 4 === 1 ? 'milkW' : undefined, box: i % 4 === 3 ? 'leafGold' : undefined }); });
   k.deco(() => {
-    k.group({ at: [-63.4, 6, -204.8] }, () => { steps(k, 7, 9, 2.6, 8, 'peachW', { at: [0, 0, 1.4], hang: 2.4 }); }); for (const [x, y, z, s] of [[-31, -32.9, -199, 1.6], [-57.6, -32.9, -199.4, 1.8], [-29.4, -32.9, -194, 1.2], [-59.4, -32.9, -193, 1.3]] as const) pot(k, [x, y, z], s * 1.2, s > 1.5 ? 'leafMint' : 'leafRose');
+    if (!free(-63.4, 14)) k.group({ at: [-63.4, 6, -204.8] }, () => { steps(k, 7, 9, 2.6, 8, 'peachW', { at: [0, 0, 1.4], hang: 2.4 }); }); for (const [x, y, z, s] of [[-31, -32.9, -199, 1.6], [-57.6, -32.9, -199.4, 1.8], [-29.4, -32.9, -194, 1.2], [-59.4, -32.9, -193, 1.3]] as const) pot(k, [x, y, z], s * 1.2, s > 1.5 ? 'leafMint' : 'leafRose');
     for (let i = 0; i < 18; i++) { const q = i % 2 ? 1 : -1, u = Math.floor(i / 2) / 8; k.ball(1.5 - 0.75 * u, { mat: 'puff', at: [-44 + q * (9.6 + (i % 3) * 0.7), -33 + u * 9 * (i % 3 === 1 ? 0.4 : 1), -193.6 - u * 8.6], seg: 20 }); } // foam
   });
   // koi. One day one of them will reach the lake
   for (let i = 0; i < 4; i++) k.mover(`koi ${i}`, { solid: false, motion: (t, p, q) => { const n = t / 3.1 + i * 0.27, u = (n % 1) * 2.2, a = Math.PI / 4, tilt = u < 1 ? (0.5 - u) * 1.1 : 0, up = Math.sin(a), c = Math.cos(a), s2 = Math.sin(tilt / 2), c2 = Math.cos(tilt / 2); p.set(-44 + [5.9, -5.8, 6.4, -6.3][i], -21 + ((Math.floor(n) * 7 + i * 9) % 22) + 11 * Math.min(1, u), u < 1 ? -202.9 + 3.6 * Math.sin(Math.PI * u) : -209); q.set(s2 * c, s2 * up, up * c2, c * c2).normalize(); }, build: () => fish(k, ['coral', 'milk', 'leafGold', 'coral'][i], { rot: [90, 0, 0], scale: 1.15 }) });
 }
 
-function eastLife(k: TrackKit, L: Plan): void {
+export function eastLife(k: TrackKit, L: Plan): void {
   for (const s of [5, 13]) { const g = spotAt(L.hub, s, -7.2, 1.1); k.group({ at: g.at, rot: g.rot[1] }, () => lamp(k, [0, 0, 0], 2.6)); } const h = spotAt(L.hub, 20, 0, 13.4); k.group({ at: h.at, rot: L.inYaw }, () => { for (const r of [0, 180]) k.group({ rot: r }, () => { catWindow(k, [0, 0.35, 1.3], 1.05, 'lit'); for (const x of [-7, 7]) win(k, [x, -0.6, 1.25], 1.1, 2, { frame: 'milkW', cat: x < 0 }); }); });
   // more columns that come up out of the clouds when they hear you. These have ears
   const sides: Pastel[] = ['mint', 'peach', 'lilac', 'sand', 'skyb']; ([[36, -198, 14, 2], [41, -188, 17.5, 1.5], [37, -178, 11, 1.8], [45, -200, 9, 1.6], [48, -181, 13, 1.3], [16, -214, 16, 1.7], [28, -211, 12, 1.4]] as const).forEach(([x, z, y, r], i) => k.deco(() => { const own = (s: G.Shape): G.Shape => { for (let j = 0; j < s.uv.length; j += 2) { s.uv[j] = x; s.uv[j + 1] = z; } return s; }, mat = 'rise', tint = PASTELS[sides[i % 5]]; k.add(own(G.cyl(r, y + 64, { sides: 20 })), { mat, tint, at: [x, -64, z] }); k.add(own(G.sphere(r, { seg: 20, part: 0.5 })), { mat, tint, at: [x, y, z] }); for (const q of [-1, 1]) k.add(own(G.cyl(r * 0.36, r * 0.85, { r2: 0, sides: 10 })), { mat, tint, at: [x + q * r * 0.55, y + r * 0.66, z], rot: [0, 0, q * -12] }); }));
@@ -132,7 +132,7 @@ function eastLife(k: TrackKit, L: Plan): void {
 }
 
 /** The front door in mid-air. Somebody still delivers here. */
-function doorLife(k: TrackKit, L: Plan): void {
+export function doorLife(k: TrackKit, L: Plan): void {
   const e = last(L.brink).p, a = L.outYaw * RAD; k.group({ at: [e[0] + Math.sin(a) * 1.6, 0, e[2] + Math.cos(a) * 1.6], rot: L.outYaw }, () => k.deco(() => {
     for (const z of [-1, 1]) k.group({ rot: z > 0 ? 0 : 180 }, () => {
       for (const q of [-1, 1]) { k.box(7.4, 5.2, 0.12, { mat: 'lilacW', at: [q * 5.6, 30.15, 0.98] }); k.box(0.7, 3.4, 0.5, { mat: 'sand', at: [-11.9, 17.3 + q * 13, 0.9] }); } k.box(5.4, 1.5, 0.3, { mat: 'sand', at: [0, 27.4, 0.95] }); k.box(4.4, 0.55, 0.34, { mat: 'dusk', at: [0, 27.9, 0.96] }); // letterbox, hinges
@@ -147,7 +147,7 @@ function doorLife(k: TrackKit, L: Plan): void {
 }
 
 /** Paper birds. They glide in circles, because nobody has told them which way is south. */
-function skyLife(k: TrackKit): void {
+export function skyLife(k: TrackKit): void {
   const list: [V3, number, number, number][] = [[[-4, 34, -20], 62, 0.12, 5], [[-88, 4, -34], 46, -0.15, 4], [[62, 48, -170], 58, 0.13, 5]];
   list.forEach(([c, r, w, n], i) => k.mover(`birds ${i}`, { solid: false, castShadow: false, motion: (t, p, q) => { const a = t * w * 2 + i * 2, yaw = -a / 2 + (w > 0 ? 0 : Math.PI / 2), roll = w > 0 ? -0.13 : 0.13, s = Math.sin(yaw), d = Math.cos(yaw); p.set(c[0] + Math.cos(a) * r, c[1] + 5 * Math.sin(t * 0.35 + i), c[2] + Math.sin(a) * r); q.set(s * Math.sin(roll), s * Math.cos(roll), d * Math.sin(roll), d * Math.cos(roll)); }, build: () => {
     for (let j = 0; j < n; j++) { const side = j % 2 ? 1 : -1, m = Math.ceil(j / 2), s = G.shape(); for (const e of [-1, 1]) for (const f of [1, -1]) { const A: V3 = [0, 0, 0.9], B: V3 = [e * 1.9, 0.62, -0.5], C: V3 = [0, 0.05, -0.45], T = f * e > 0 ? [A, B, C] : [A, C, B], b = s.p.length / 3; for (const q of T) G.vert(s, q[0], q[1], q[2], -e * 0.3 * f, 0.95 * f, 0, 0, 0); s.i.push(b, b + 1, b + 2); } k.add(s, { mat: 'puff', at: [side * m * 3.1, j * 0.35, -m * 2.6], scale: 1.25 }); }

@@ -27,6 +27,7 @@
 //   moth     1.6 1.4 1.2 1.1   the hole a moth has eaten through the planet, but no box on top of it
 //   string   2.4 1.9 1.6 1.0   the golden string
 //   flick    2.5 1.7 1.5 0.6   FINAL LAP ONLY: leap onto the paw of the cosmic kitten and be flicked over the braid
+//   scenic  -2.1 -1.5 0.6 1.0  follow the ring where the road leaves it: wide, easy, 70 units longer, and the best view of the night sky (yarnbow_scenic.ts)
 //
 // No railings, but where everybody is carried the same way the edge rolls up into a hem: inside the last bend, on blue and indigo, from the loop to the launch, outside the ring, along both threads to the moth hole.
 // Where the strands part and close again, neighbours hang together by a web of wool, so that nobody slips under the edge of the next one.
@@ -43,6 +44,8 @@ import { cradle, dish, gate, moonAndHook, poleSights, saturn, starRings } from '
 import { add, arc, clamp, cos, course, ease, frames, from, hem, kerb, keys, lie, mix, off, pad, path, restart, ribbon, rolled, sin, slim, studs, web } from './yarnbow_shapes.ts';
 import type { Alt, Course, Pt } from './yarnbow_shapes.ts';
 import { show } from './yarnbow_show.ts';
+import { SLEEPER, sleeper } from './yarnbow_night.ts';
+import { scenic } from './yarnbow_scenic.ts';
 import { cradleSpan, loopAndHook, planet, ring } from './yarnbow_space.ts';
 import { lastRow, parcel, starfish } from './yarnbow_surprises.ts';
 import { buttons, moth, prince, station } from './yarnbow_wonders.ts';
@@ -53,19 +56,19 @@ export const track: TrackDef = {
     const k = new TrackKit(INFO.yarnbow, STYLE); materials(k); const alts: Alt[] = []; restart();
     // The pieces of the road in the order in which the lights run along them. `first`: jowl to brow, that is final straight, start, swoop, first ear and the fan where the bands spread out
     const pole = planet(k, alts), web = cradleSpan(k, alts), first = path(k, lane, J, SPLIT, { mat: 'rainbow', under: 'purl' }); rope(k, alts); hem(k, first, 1, M.straight - M.jowl + 6, 1, YARN[6]); // violet yarn is the kerb again
-    const second = path(k, lane, KNIT, M.loop - 5.9, { mat: 'rainbow', under: 'purl', ends: 'start' }), tumble = loopAndHook(k), around = ring(k, alts);
+    const second = path(k, lane, KNIT, M.loop - 5.9, { mat: 'rainbow', under: 'purl', ends: 'start' }), tumble = loopAndHook(k), around = ring(k, alts); scenic(k, alts);
     let start = 0; { let b = 1e9; const q = at(0); for (const f of first.frames) { const d = Math.hypot(f.pos.x - q.x, f.pos.z - q.z); if (d < b) { b = d; start = f.s; } } }
-    gate(k); dish(k); moonAndHook(k); starRings(k); saturn(k); poleSights(k); cradle(k); far(k); crowd(k); show(k, alts); station(k); moth(k); prince(k); buttons(k); parcel(k); starfish(k); lastRow(k); studs(k, alts); clutter(k);
+    gate(k); dish(k); moonAndHook(k); starRings(k); saturn(k); poleSights(k); cradle(k); far(k); crowd(k); show(k, alts); station(k); moth(k); prince(k); buttons(k); parcel(k); starfish(k); lastRow(k); sleeper(k, SLEEPER, 260, [-60, 58, -150], [[-72, 58, -132], [30, 53, -222]]); studs(k, alts); clutter(k);
 
     const tag = (n: RouteNode[], p: V3, t: string): void => { let b = 1e9, r = n[0]; for (const q of n) { const d = Math.hypot(q.p[0] - p[0], q.p[1] - p[1], q.p[2] - p[2]); if (d < b) { b = d; r = q; } } r.tag = t; };
     const A = first.nodes(start, first.length - 2, 9), green = Array.from({ length: 24 }, (_, i): RouteNode => { const u = 6 + ((ROPE - 12) * i) / 23; return { p: strandAt(GREEN, u), w: clamp(strand(GREEN, u).w - 0.8, 2.4, 2.6) }; }) /* never wide enough for a drift: these bends are gentler than any drift */, B = second.nodes(2, second.length - 1, 9), Z = first.nodes(0, start, 11).slice(0, -1);
     // the line narrows into the green lane long before the strands part, and opens again after they are knitted together
     A.forEach((n, i) => { const d = first.length - 2 - i * ((first.length - 2 - start) / (A.length - 1)); n.w = Math.min(n.w! - 1.3, mix(2.4, 6.7, ease(d / 52))); }); B.forEach((n, i) => { n.w = Math.min(n.w! - 1.3, mix(2.4, 7.4, ease((i * 9) / 40))); }); for (const n of Z) n.w! -= 1.4;
     tag(A, spot(M.ear1 - 34), 'swoop'); tag(A, spot(SPLIT - 46), 'split'); tag(B, spot(KNIT + 58), 'knit'); tag(B, spot(M.loop - 14), 'moon');
-    const mark = (n: RouteNode[], s: number, y: number, t: string): void => tag(n, from(at(s), y, 0, 0, 0), t); mark(around, M.pole - 36, CHIN_Y + 1.5, 'ringend'); mark(around, M.pole - 18, CHIN_Y, 'ringout'); mark(web, M.pole + 107, CHIN_Y, 'chin'); mark(Z, M.jowl + 9, 58, 'jowl');
+    const mark = (n: RouteNode[], s: number, y: number, t: string): void => tag(n, from(at(s), y, 0, 0, 0), t); mark(around, M.pole - 36, CHIN_Y + 1.5, 'ringend'); mark(around, M.pole - 18, CHIN_Y, 'ringout'); mark(web, M.pole + 107, CHIN_Y, 'chin'); mark(web, M.cradle + 145, 57, 'pass'); mark(Z, M.jowl + 9, 58, 'jowl');
     k.start(spot(0), at(0).yaw, { width: 10 }); treats(k);
     k.main([...A, ...green, ...B, ...tumble, ...around, ...pole, ...web, ...Z]);
-    const order = ['red', 'orange', 'yellow', 'blue', 'indigo', 'violet', 'catsini', 'moth', 'string', 'flick']; alts.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name)); for (const a of alts) k.alt(a.name, a, a.nodes);
+    const order = ['red', 'orange', 'yellow', 'blue', 'indigo', 'violet', 'catsini', 'moth', 'string', 'flick', 'scenic']; alts.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name)); for (const a of alts) k.alt(a.name, a, a.nodes);
     kills(k);
     return k.killBelow(10).flyover( // from above the lap is a cat's face, clear of the title at the bottom left; past the braid to the moon; from the cradle, under the eye of whoever plays there, along the last straight to the grid
       { from: [40, 560, -314], to: [28, 532, -304], lookFrom: [40, 40, -125], lookTo: [28, 42, -122], dur: 4 },
@@ -110,7 +113,7 @@ function rope(k: TrackKit, alts: Alt[]): void {
     alt('red', 0.16, 0.5, [...fanIn(RED), ...along(RED, 8, 26, 9), { p: strandAt(RED, 33), w: 2.4, jump: 'hold' }, ...Array.from({ length: 10 }, (_, i): RouteNode => ({ p: wallAt(mix(46, WALL.b - 5, i / 9), 0.6, 2.2), w: 1, wall: 'L' })), { p: strandAt(RED, ROPE - 28), w: 2.8 }, ...along(RED, ROPE - 20, ROPE - 6), ...home(RED)]); }
 
   // ORANGE arches over everything, and its top and its way down are elastic: every step is a bounce. (Not the way up: it would rise faster than the bounce.)
-  { const c = S(ORANGE, -1, 90); pad(k, c, 28, 0, { w: 3.6 }); pad(k, c, 78, 0, { w: 4.4, power: 2.4 }); S(ORANGE, 89.6, ROPE - 34, { surf: { type: 'bounce', power: 21 }, mat: 'elastic', repeat: 1 }); S(ORANGE, ROPE - 34.4, ROPE + 1); alt('orange', 0.2, 0.4, [...fanIn(ORANGE), ...along(ORANGE, 6, ROPE - 6), ...home(ORANGE)]); }
+  { const c = S(ORANGE, -1, 90); pad(k, c, 28, 0, { w: 3.6 }); pad(k, c, 78, 0, { w: 4.4, power: 2.4 }); S(ORANGE, 89.6, ROPE - 34, { surf: { type: 'bounce', power: 21 }, mat: 'elastic', repeat: 1 }); S(ORANGE, ROPE - 34.4, ROPE + 1, { tuck: 0.04 }); alt('orange', 0.2, 0.4, [...fanIn(ORANGE), ...along(ORANGE, 6, ROPE - 6), ...home(ORANGE)]); }
 
   // YELLOW is cut at its highest point: glide down to where it goes on
   { const c = S(YELLOW, -1, CUT.lip); pad(k, c, c.length - 26, 0, { w: 3.6, power: 1.7 }); const d = S(YELLOW, CUT.land, ROPE + 1); pad(k, d, 21, 0, { w: 4.4, power: 1.2 }); pad(k, d, 60, 0, { w: 3.6, power: 1.5 }); // no ramp here: the flight has to pass under indigo, which comes over the top 45 units further on
@@ -134,4 +137,4 @@ function rope(k: TrackKit, alts: Alt[]): void {
 
 // ------------------------------------------------------------------------------------------------------------ short falls only
 /** Invisible floors well below the high stretches, so that a slip costs two seconds and not five. */
-function kills(k: TrackKit): void { const f = (x0: number, z0: number, x1: number, z1: number, y: number): void => { k.blocker(x1 - x0, 1, z1 - z0, { at: [(x0 + x1) / 2, y, (z0 + z1) / 2], surf: 'kill' }); }; f(-235, -26, -130, 130, 28); f(-245, -260, -120, -118, 22); f(-245, -118, -212, -26, 22); f(-148, -118, -120, -26, 22); /* none in between: there the geyser throws them back up */ f(-120, -260, 120, -150, 24); f(120, -260, 240, 20, 34); }
+export function kills(k: TrackKit): void { const f = (x0: number, z0: number, x1: number, z1: number, y: number): void => { k.blocker(x1 - x0, 1, z1 - z0, { at: [(x0 + x1) / 2, y, (z0 + z1) / 2], surf: 'kill' }); }; f(-235, -26, -130, 130, 28); f(-245, -260, -120, -118, 22); f(-245, -118, -212, -26, 22); f(-148, -118, -120, -26, 22); /* none in between: there the geyser throws them back up */ f(-120, -260, 120, -150, 24); f(120, -260, 240, 20, 34); }

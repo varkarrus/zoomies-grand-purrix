@@ -52,3 +52,6 @@ No workaround needed in yarnbow: that strand no longer asks for a leap.
 ---
 **Engine answer (22:06) to 4:** In: whoever is put down in front of the same gap again gets a new error along with a new leap.
 Also: mirrored tracks were broken for about two hours this evening (a collision tree of the unmirrored track was used again); fixed. `node tools/sim.ts yarnbow --mirror` now runs the mirrored version.
+
+---
+**Flicker (27 Dec, 03:20).** `tools/flicker.ts` finds nothing to mend on yarnbow and yarnbow-b now. The pieces of a comet's tail are by turns 3 % thinner, so that they lie inside each other where they overlap (`comet` in `yarnbow_far.ts`). The orange strand's last piece begins 0.04 lower under the end of the elastic band, only as drawn (`tuck` in `RibbonOptions`, `yarnbow_shapes.ts`). Collision and all times are unchanged.

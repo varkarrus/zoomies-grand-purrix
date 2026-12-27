@@ -48,7 +48,7 @@ export function station(k: TrackKit): void {
 
 // ------------------------------------------------------------------------------------------------------------------ the moth
 /** It is responsible for the hole, it is not sorry, and there is still a thread hanging out of its mouth. */
-export function moth(k: TrackKit): void {
+export function moth(k: TrackKit, says = 'ALL YOU\nCAN EAT'): void {
   const o = at(M.pole), c = from(o, CHIN_Y, POLE_L / 2, 0, POLE_UP), n = (x: number, y: number): V3 => { const z = -Math.sqrt(POLE_R ** 2 - x * x - y * y), d = turn(o, z, x, y); return [d[0] / POLE_R, d[1] / POLE_R, d[2] / POLE_R]; };
   const N = n(19.4, 1.2), H = n(HOLE.left + 3.4, HOLE.up - POLE_UP + 1.5), p: V3 = [c[0] + N[0] * (POLE_R + 1.6), c[1] + N[1] * (POLE_R + 1.6), c[2] + N[2] * (POLE_R + 1.6)], z = new Vector3(...N), y = new Vector3(N[0] - H[0], N[1] - H[1], N[2] - H[2]); y.addScaledVector(z, -y.dot(z)).normalize(); // head down, towards its dinner; +Z is away from the planet
   const base = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(new Vector3().crossVectors(y, z), y, z)), q = new Quaternion(), S = 1.35, bite = (t: number): number => Math.max(0, Math.sin(t * 7)) * ease(Math.sin(t * 0.8) * 3 + 1.2);
@@ -68,16 +68,16 @@ export function moth(k: TrackKit): void {
   }) });
   // and its cousins are waiting inside: nothing but eyes, high up under the ceiling
   for (const [f, l, u] of [[-19, 1.7, 3.5], [-13, -2.1, 3.3], [3, 0.4, 3.9], [14, 2, 3.3]]) for (const s of [-1, 1]) { const e = from(o, CHIN_Y, POLE_L / 2 + f, HOLE.left + l + s * 0.42, HOLE.up + u); k.ball(0.33, { mat: 'thread', tint: '#ffe27a', at: e, scale: [1, 1.2, 0.6], rot: o.yaw, seg: 8, solid: false }); k.ball(0.14, { mat: 'paint', tint: DARK, at: add(e, turn(o, -0.22, 0, -0.06)), seg: 6, solid: false }); }
-  const b = from(o, CHIN_Y, -7, 14.6, 4.8); for (const x of [-2.6, 2.6]) bar(k, from(o, CHIN_Y, -7, 14.6 + x, -4), from(o, CHIN_Y, -7, 14.6 + x, 2.9), 0.16, 'metal', '#ffd3ea'); k.sign({ at: b, rot: o.yaw + 180, size: [10.4, 4.2], text: 'ALL YOU\nCAN EAT', font: 'display', fg: '#fff6d8', bg: '#7a4fd0', border: '#ffd98a', shape: 'round', double: true });
+  const b = from(o, CHIN_Y, -7, 14.6, 4.8); for (const x of [-2.6, 2.6]) bar(k, from(o, CHIN_Y, -7, 14.6 + x, -4), from(o, CHIN_Y, -7, 14.6 + x, 2.9), 0.16, 'metal', '#ffd3ea'); k.sign({ at: b, rot: o.yaw + 180, size: [10.4, 4.2], text: says, font: 'display', fg: '#fff6d8', bg: '#7a4fd0', border: '#ffd98a', shape: 'round', double: true });
 }
 
 // ----------------------------------------------------------------------------------------------------------------- the prince
 /** On the highest point of the planet, beside the road: one cat, one rose, three volcanoes, a street lamp. */
-export function prince(k: TrackKit): void {
+export function prince(k: TrackKit, back = false): void {
   bare.push([from(at(M.pole), CHIN_Y + POLE_UP + POLE_R, POLE_L / 2, 0, 0), 23]);
   const o = at(M.pole), c = from(o, CHIN_Y, POLE_L / 2, 0, POLE_UP); k.group({ at: c, rot: o.yaw }, () => {
     /** Something that stands on the ball, `x` left of the road and `z` past the top, looking at whoever comes. */
-    const on = (x: number, z: number, build: () => void, face = 180): void => { const y = Math.sqrt(POLE_R ** 2 - x * x - z * z), up = new Vector3(x, y, z).normalize(); k.group({ at: [x - up.x * 0.15, y - up.y * 0.15, z - up.z * 0.15], rot: stand(up, new Vector3(sin(face), 0, cos(face))) }, build); };
+    const on = (x: number, z: number, build: () => void, face = back ? 0 : 180): void => { const y = Math.sqrt(POLE_R ** 2 - x * x - z * z), up = new Vector3(x, y, z).normalize(); k.group({ at: [x - up.x * 0.15, y - up.y * 0.15, z - up.z * 0.15], rot: stand(up, new Vector3(sin(face), 0, cos(face))) }, build); };
     // the rose has caught a cold before: she stands under glass
     on(-11.2, -3.4, () => k.group({ scale: 1.75 }, () => {
       k.lathe([[0, 0], [1.9, 0], [2, 0.3], [1.7, 0.5], [0, 0.5]], { mat: 'paint', tint: '#eebd86', sides: 22, solid: false }); k.lathe([[1.55, 0.5], [1.6, 2.6], [1.3, 3.9], [0.7, 4.6], [0, 4.8]], { mat: 'glass', sides: 22, solid: false }); k.ball(0.26, { mat: 'metal', tint: '#ffd27a', at: [0, 5, 0], seg: 8, solid: false });

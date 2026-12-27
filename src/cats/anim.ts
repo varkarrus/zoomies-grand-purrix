@@ -11,6 +11,10 @@ import type { CatAnimInput } from '../core/types.ts';
 import { ANGRY, Actor, BLINK, BLUSH, CLAWS, FACE, GAZE_X, GAZE_Y, HAPPY, JAW, PUPIL, SLEEPY, TAU, TONGUE, WIDE_EYED, WINK, clamp, clamp01, hump, ramp, smooth } from './actor.ts';
 import { groom, idle, loaf, lose, sit, sleep, wave, wiggle, win } from './acts.ts';
 import type { CoatUniforms } from './coat.ts';
+import { cuddle, princess } from './newacts.ts';
+import { boxed, caught, isBiped, pinned, scuttle, scuttleStride } from './scuttle.ts';
+import * as S from './staracts.ts';
+import { isUpright } from './upright.ts';
 import type { EyeUniforms } from './face.ts';
 import { brake, changeStep, chooseStride, climb, climbStride, rail, railStride, run, skid, slide, wallRun } from './gait.ts';
 import { tailProfile } from './mesh.ts';
@@ -22,16 +26,22 @@ import type { CatVisual, Dangle } from './visual.ts';
 
 type Act = (c: Actor, P: Pose) => void;
 /** Racing on the ground: standing, any gait, brakes and drifts, all at once in the right proportion. */
-const ground: Act = (c, P) => { const still = 1 - ramp(c.v, 0.2, 1.7); if (still < 1) run(c, P); c.blend(P, still, idle); c.blend(P, c.brake * (1 - c.drifting), brake); c.blend(P, c.drifting, skid); };
+const ground: Act = (c, P) => { const still = 1 - ramp(c.v, 0.2, 1.7); if (still < 1) (isBiped(c) ? scuttle : run)(c, P); c.blend(P, still, idle); c.blend(P, c.brake * (1 - c.drifting), brake); c.blend(P, c.drifting, skid); };
 
 /** Every act, and how fast it takes over from the one before (radians/s of a critically damped spring: 5 / this = seconds). */
 const ACTS: Record<string, [Act, number]> = {
   ground: [ground, 20], air: [leap, 24], glide: [glide, 26], trick: [trick, 34], wallrun: [wallRun, 26], climb: [climb, 26], slide: [slide, 18], mantle: [mantle, 32], vault: [vault, 48], rail: [rail, 22], ride: [ride, 14], launch: [fly, 22], lost: [paddle, 20], respawn: [fetched, 16],
   spin: [dizzy, 24], cucumber: [startled, 38], squash: [flattened, 40], tangle: [tangled, 22], pounce: [pouncing, 18], splat: [splat, 34], bonk: [bonked, 34],
   idle: [idle, 9], sit: [sit, 9], loaf: [loaf, 9], wiggle: [wiggle, 10], win: [win, 12], lose: [lose, 14], groom: [groom, 10], sleep: [sleep, 7], wave: [wave, 11],
+  princess: [princess, 8], caught: [caught, 14], boxed: [boxed, 16], cuddle: [cuddle, 7],
+  // characters on stage (staracts.ts)
+  stand: [S.stand, 9], run: [S.jog, 14], dance: [S.dance, 12], sing: [S.sing, 12], talk: [S.talk, 9], shout: [S.shout, 10], point: [S.point, 13], bow: [S.bow, 9], tiphat: [S.tiphat, 9], eat: [S.eat, 9], rise: [S.rise, 9], float: [S.float, 6], swoop: [S.swoop, 9],
+  swim: [S.swim, 9], frozen: [S.frozen, 12], whip: [S.whip, 14], juggle: [S.juggle, 11], hang: [S.hang, 9], robot: [S.robot, 20], greet: [S.greet, 11], mope: [S.mope, 7], perch: [S.perch, 9],
 };
-const AIRBORNE = new Set(['air', 'glide', 'trick', 'launch', 'vault', 'lost', 'respawn']);
-const AFLOAT = new Set([...AIRBORNE, 'mantle', 'wallrun', 'cucumber']); // paws may be lower than the root
+/** What those with two legs do instead when somebody asks for the act of a cat. */
+const ON_TWO: Record<string, string> = { ground: 'run', idle: 'stand', wiggle: 'stand', win: 'dance', lose: 'mope', wave: 'greet', sit: 'perch', groom: 'stand' };
+const AIRBORNE = new Set(['air', 'glide', 'trick', 'launch', 'vault', 'lost', 'respawn']), GHOSTLY = ['rise', 'float', 'swoop', 'swim', 'perch', 'hang'];
+const AFLOAT = new Set([...AIRBORNE, ...GHOSTLY, 'mantle', 'wallrun', 'cucumber']); // paws may be lower than the root
 const BOTTOMLESS = new Set([...AFLOAT, 'climb', 'slide', 'rail']); // nothing there for a tail to lie on
 
 /** The act for an input. */
@@ -83,7 +93,7 @@ export class CatAnimator {
   readonly nature: { angry: number; sleepy: number; blush: number }; private googly: Spring[] | null;
 
   constructor(v: CatVisual) {
-    this.v = v; this.eyes = v.eyes; this.coat = v.coat; const c = this.actor = new Actor(v.rig, v.bones, v.body.geometry, v.def.id), look = v.def.look, segment = new THREE.Vector3(0, 0, -v.rig.tailSeg);
+    this.v = v; this.biped = v.def.look.quirks?.includes('biped') ?? false; this.tall = isUpright(v.def.look); this.eyes = v.eyes; this.coat = v.coat; const c = this.actor = new Actor(v.rig, v.bones, v.body.geometry, v.def.id), look = v.def.look, segment = new THREE.Vector3(0, 0, -v.rig.tailSeg);
     this.nature = { angry: look.eyes.angry ?? 0, sleepy: look.eyes.sleepy ?? 0, blush: v.coat.uCatK.value.z }; this.googly = look.quirks?.includes('googly') ? [new Spring(19, 0.16), new Spring(23, 0.14)] : null;
     const heavy = clamp(look.tailFluff - 0.6, 0, 1.2), pace = 1 / Math.sqrt(Math.max(0.6, look.tail * look.size)); // long and bushy tails swing slower
     const thick = tailProfile(look); this.thick = Float64Array.from({ length: TAIL_BONES }, (_, i) => 0.78 * look.size * thick((i + 1) / TAIL_BONES)); // it sinks in a little, being heavy or fluffy
@@ -97,7 +107,7 @@ export class CatAnimator {
 
   update(dt: number, a: CatAnimInput): void {
     const c = this.actor, { want: P, out } = this, speed = Math.abs(a.speed); dt = Math.min(dt, 0.25); if (this.v.root.position.distanceTo(this.at) > 2 + 130 * dt) this.cut(); // carried off somewhere else
-    const act = actFor(a, this.act), anew = act !== this.act || (act === 'trick' && (a.trickId !== this.trickId || a.trick < this.trickAt)); // bounced in the middle of one trick, straight into the next
+    const asked = actFor(a, this.act), wants = asked === 'win' ? this.v.def.win ?? asked : asked, said = wants === 'walk' || wants === 'run' ? 'ground' : wants, act = this.tall ? ON_TWO[said] ?? said : said, anew = act !== this.act || (act === 'trick' && (a.trickId !== this.trickId || a.trick < this.trickAt)); // bounced in the middle of one trick, straight into the next
     const jolt = Math.abs(speed - this.lastSpeed) > 5 + 70 * dt, thrown = act === 'air' && Math.abs(a.vUp - this.lastUp + 56 * dt) > 2.5 + 60 * dt, other = anew || jolt || thrown; if (this.fresh || jolt) c.snap(a); this.lastSpeed = speed; this.lastUp = a.vUp; this.trickId = a.trickId; this.trickAt = a.trick; c.signals(dt, a); this.stepped = 0;
     if (anew) this.begin(act); this.stride(a, dt, other || this.fresh); const changed = this.place(a, dt, other) || other;
 
@@ -128,7 +138,7 @@ export class CatAnimator {
     } else if (act === 'spin' || act === 'bonk' || act === 'splat') this.squint = 1;
     if (act === 'rail') this.flick.hit(6);
   }
-  private side = 0;
+  private side = 0; private readonly biped: boolean; private readonly tall: boolean;
 
   /**
    * Where the middle of the trunk belongs, and which way is up there. That is simply where the root puts it, except on ledges: there the game lays the root against
@@ -157,7 +167,7 @@ export class CatAnimator {
 
   /** Moves the gait on by the distance covered and notes which paws come down. */
   private stride(a: CatAnimInput, dt: number, atOnce: boolean): void {
-    const c = this.actor, was = c.ph, act = this.act, gait = act === 'ground' || act === 'wallrun'; if (a.wallSide) this.side = a.wallSide; chooseStride(c);
+    const c = this.actor, was = c.ph, act = this.act, gait = act === 'ground' || act === 'wallrun' || act === 'run'; if (a.wallSide) this.side = a.wallSide; chooseStride(c); if (this.biped) scuttleStride(c); if (this.tall) S.uprightStride(c);
     let turns = gait ? (a.speed * dt) / c.stride.length : act === 'climb' ? (Math.abs(a.climbSpeed) * dt) / climbStride(c) + dt * 0.8 : act === 'rail' ? (Math.abs(a.speed) * dt) / railStride(c) : 0; turns = clamp(turns, -0.27, 0.27); changeStep(c, turns, dt, atOnce); c.ph += turns;
     const h = c.scrabble; c.scrabble += Math.min(0.3, dt * (3.4 + 0.7 * c.tier + 1.3 * c.sp)); const skidding = act === 'ground' && c.drifting > 0.5;
     if ((!skidding && (Math.abs(a.speed) < 0.6 || !(gait || act === 'climb' || act === 'rail'))) || (act === 'ground' && c.brake > 0.5)) return;
@@ -178,6 +188,8 @@ export class CatAnimator {
     // ears flick at imaginary flies
     const e = this.twitchIn; for (let i = 0; i < 2; i++) { e[i] -= dt * c.earsFree; if (e[i] < 0) { e[i] = c.rng.range(1.5, 7); this.twitch[i] = 0; } const t = (this.twitch[i] += dt); if (t < 0.34) P[EARL + i] += 0.42 * Math.sin(t * 46) * (1 - t / 0.34) * c.earsFree; }
     P[TT] += this.flick.step(0, dt) * 0.5;
+    const own = this.v.def.look.carry; if (own && (this.act === 'ground' || this.act === 'idle')) { const q = 1 - 0.65 * clamp01(c.sp); P[TP] += own[0] * q; P[TC] += own[1] * q; P[TT] += own[2] * q; }
+    if (this.biped) pinned(c, P);
   }
   /** Knocks from the ground and from walls, taken up by the whole body. */
   private thuds(P: Pose, a: CatAnimInput, dt: number): void {
@@ -198,7 +210,7 @@ export class CatAnimator {
     this.lookW += (w - this.lookW) * k; if (w > 0) { this.lookYaw += (yaw - this.lookYaw) * k; this.lookPitch += (pitch - this.lookPitch) * k; }
     // now and then the eyes wander
     this.glanceIn -= dt; if (this.glanceIn < 0) { this.glanceIn = c.rng.range(0.5, 2.6); const far = c.rng.chance(0.4) ? 0 : 0.5; g[0] = c.rng.range(-far, far); g[1] = c.rng.range(-0.3, 0.3) * (far ? 1 : 0); }
-    const W = this.lookW, idle = (1 - W) * (1 - 0.7 * clamp01(c.sp)) * clamp01(c.attention); f[GAZE_X] += g[0] * idle + W * clamp((yaw - this.lookYaw * 0.72) * 1.7, -1, 1); f[GAZE_Y] += g[1] * idle - W * clamp((pitch - this.lookPitch * 0.7) * 1.9, -1, 1);
+    f[GAZE_X] += (this.v.def.look.eyes.aside ?? 0) * (1 - this.lookW) * clamp01(c.attention); const W = this.lookW, idle = (1 - W) * (1 - 0.7 * clamp01(c.sp)) * clamp01(c.attention); f[GAZE_X] += g[0] * idle + W * clamp((yaw - this.lookYaw * 0.72) * 1.7, -1, 1); f[GAZE_Y] += g[1] * idle - W * clamp((pitch - this.lookPitch * 0.7) * 1.9, -1, 1);
     if (W > 0.001) { P[EW] = P[EW] * (1 - 0.8 * W) + 0.72 * W * this.lookYaw; P[EP] = P[EP] * (1 - 0.5 * W) + 0.70 * W * this.lookPitch; P[ER] -= 0.10 * W * this.lookYaw; P[BEND] += 0.12 * W * this.lookYaw; }
   }
 
@@ -288,6 +300,7 @@ export class CatAnimator {
     one.scale.set(sx, sy, 1); two.scale.set(1 / sx, 1 / sy, 1); two.position.copy(v.rig.restLocal[BONE.spine2]); two.position.x /= sx; two.position.y /= sy;
     const lag = still ? 0 : clamp((this.cheeks.step(head, dt) - head) / s, -0.10, 0.10), k = 0.62, h = B[BONE.head]; h.scale.set(bone.scale.x ** -k * (1 + 0.55 * lag), bone.scale.y ** -k * (1 - 0.8 * lag), bone.scale.z ** -k * (1 + 0.35 * lag));
     if (v.spinner) { const prop = v.spinner.parent === h; v.spinner.rotation.y = (v.spinner.rotation.y + dt * (prop ? 2.5 + 0.95 * c.v + (this.act === 'glide' ? 26 : 0) + 6 * Math.max(0, -c.up) : 0.9 + 0.05 * c.v)) % TAU; }
+    v.puppet?.move(still ? 0 : dt, c, this.act, root.position.y / size + P[LIFT]);
   }
   /** From root bone space to the chains' frame. */
   private toWorld(x: number, y: number, z: number, i: number): void { const b = this.v.bones[0], S = b.scale, p = b.position; qTurn(F, i, this.flip, 0, x * S.x, y * S.y, z * S.z); qTurn(F, i, F, 0, F[i] + p.x, F[i + 1] + p.y, F[i + 2] + p.z); F[i] -= this.offset.x; F[i + 1] -= this.offset.y; F[i + 2] -= this.offset.z; }

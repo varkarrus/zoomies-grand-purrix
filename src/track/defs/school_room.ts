@@ -31,10 +31,10 @@ export function attic(k: TrackKit): void {
     k.deco(() => { for (const [h, d, y] of [[1.7, 1, 0], [1, 1.3, 12]]) k.box(W, h, d, paint(C.cream, [CX, y, s * (Z - d / 2)])); k.box(W, 3.4, 3, { mat: 'timber', at: [CX, LOW - 2, s * (Z - 1.5)], uvRot: 0 }); });
     roof(k, s as 1 | -1);
   }
-  k.deco(() => { k.box(W, 4, 4, { mat: 'timber', at: [CX, TOP - 6, 0] }); for (const x of RAFTERS) { k.box(66, 4.4, 3.4, { mat: 'timber', at: [x, 70, 0], rot: 90 }); k.box(3, 22, 3, { mat: 'timber', at: [x, 74, 0] }); } });
+  k.deco(() => { k.box(W, 4, 4, { mat: 'timber', at: [CX, TOP - 6, 0] }); for (const x of RAFTERS) { k.box(66, 4.4, 3.2, { mat: 'timber', at: [x, 70, 0], rot: 90 }); k.box(3, 22, 3, { mat: 'timber', at: [x, 74, 0] }); } });
 }
 
-const bar = (at: V3): ReturnType<typeof paint> => ({ mat: 'frame', at }); // window frames against the light: flat, no shadow frays on them
+const bar = (at: V3): ReturnType<typeof paint> => ({ mat: 'frame', at, id: 0.41 }); // window frames against the light: flat, no shadow frays on them
 /** One side of the roof: boards with holes for the windows, and the rafters under them. */
 function roof(k: TrackKit, s: 1 | -1): void {
   const mine = PANES.filter((p) => p[1] === s).map(([x]) => (x - CX) * -s).sort((a, b) => a - b), { w, u0, u1 } = PANE;
@@ -69,16 +69,16 @@ export function arch(k: TrackKit): void {
   const say = (q: 1 | -1, big: string, small: string): void => { k.group({ rot: [0, 0, q > 0 ? 0 : 180] }, () => { k.sign({ at: [-0.75, small ? 1.1 : 0, 0], rot: -90, size: [21.5, small ? 5.2 : 7.6], text: big, font: 'hand', fg: C.chalk }); if (small) k.sign({ at: [-0.75, -3, 0], rot: -90, size: [17, 1.9], text: small, font: 'hand', fg: C.sun }); }); };
   // On the back is something for those who glide in from behind. The praise would be upside down for them: it waits under the floor until the board starts to turn, and then they swap.
   const swing = (when: 'always' | 'before' | 'after') => (t: number, p: Vector3, q: Quaternion, ctx: MotionContext): void => { const d = since(t, ctx, 'finale', 25) - 0.85, a = Math.PI * ease(d / 1.3) + 0.03 * Math.sin(t * 1.3) + (d > 1.3 ? 0.16 * Math.exp(-(d - 1.3) * 1.6) * Math.sin((d - 1.3) * 7) : 0); p.set(LINE, when === 'always' || (d < 0.02) === (when === 'before') ? 20.4 : -60, LANE1); q.set(0, 0, Math.sin(a / 2), Math.cos(a / 2)); };
-  k.mover('blackboard', { solid: false, motion: swing('always'), build: () => { k.box(1, 9.4, 24, { mat: 'slate', at: [0, -4.7, 0] }); for (const s of [-1, 1]) { k.box(1.5, 0.9, 25.4, paint(C.timber, [0, s * 4.9 - 0.45, 0])); k.box(1.5, 10.4, 0.9, paint(C.timber, [0, -5.2, s * 12.4])); } say(1, 'KITTEN SCHOOL', 'come in and break something'); } });
+  k.mover('blackboard', { solid: false, motion: swing('always'), build: () => { k.box(1, 9.4, 24, { mat: 'slate', at: [0, -4.7, 0] }); for (const s of [-1, 1]) { k.box(1.5, 0.9, 25.4, paint(C.timber, [0, s * 4.9 - 0.45, 0], { id: 0.41 })); k.box(1.5, 10.4, 0.9, paint(C.timber, [0, -5.2, s * 12.4], { id: 0.41 })); } say(1, 'KITTEN SCHOOL', 'come in and break something'); } });
   k.mover('praise', { solid: false, motion: swing('after'), build: () => say(-1, 'WELL DONE.\nHAVE A NAP.', '') });
   k.mover('small-print', { solid: false, motion: swing('before'), build: () => { k.sign({ at: [0.75, 1, 0], rot: 90, size: [21, 5.2], text: 'If you can read this,\nyou are flying.', font: 'hand', fg: C.chalk }); k.sign({ at: [0.75, -3.1, 0], rot: 90, size: [16, 1.7], text: '(see school rule 3)', font: 'hand', fg: C.sun }); } });
-  k.deco(() => { for (let i = 0; i < 4; i++) for (let j = 0; j < 17; j++) if ((i + j) & 1) k.box(1, 0.05, 1, paint(C.white, [LINE - 1.5 + i, 0.09, LANE1 - 8 + j], { id: 0.33 })); k.box(4, 0.04, 17, paint(C.ink, [LINE, 0.07, LANE1], { id: 0.33 })); });
+  k.deco(() => { for (let i = 0; i < 4; i++) for (let j = 0; j < 17; j++) if ((i + j) & 1) k.box(1, 0.05, 1, paint(C.white, [LINE - 1.5 + i, 0.09, LANE1 - 8 + j], { id: 0.33 })); k.box(4.1, 0.04, 17.1, paint(C.ink, [LINE, 0.07, LANE1], { id: 0.33 })); });
 }
 
 /** The front of the class: the big blackboard, and the teacher, who has seen it all. */
 export function teacher(k: TrackKit): void {
   k.group({ at: [x1 - 0.4, 9, -68], rot: -90 }, () => {
-    k.box(37, 22, 0.8, { mat: 'slate', at: [0, 0, 0], solid: false }); k.deco(() => { for (const [w, h, x, y] of [[39, 1.3, 0, -1], [39, 1.3, 0, 21.8], [1.3, 24, -18.9, -1], [1.3, 24, 18.9, -1]]) k.box(w, h, 1.8, paint(C.timber, [x, y, 0.3])); k.box(30, 0.5, 2.4, paint(C.beech, [0, 0.2, 1.4])); for (const [x, c] of [[-9, C.white], [-6.6, C.sun], [8, '#ff9bb0']] as const) k.cyl(0.28, 1.8, paint(c, [x, 1, 1.8], { rot: [0, 0, 84], sides: 6 })); });
+    k.box(37, 22, 0.8, { mat: 'slate', at: [0, 0, 0], solid: false }); k.deco(() => { for (const [w, h, x, y] of [[39, 1.3, 0, -1], [39, 1.3, 0, 21.8], [1.3, 24, -18.9, -1], [1.3, 24, 18.9, -1]]) k.box(w, h, 1.8, paint(C.timber, [x, y, 0.3], { id: 0.41 })); k.box(30, 0.5, 2.4, paint(C.beech, [0, 0.2, 1.4])); for (const [x, c] of [[-9, C.white], [-6.6, C.sun], [8, '#ff9bb0']] as const) k.cyl(0.28, 1.8, paint(c, [x, 1, 1.8], { rot: [0, 0, 84], sides: 6 })); });
     k.sign({ at: [0, 16.8, 0.5], size: [31, 5.4], text: 'Today: everything', font: 'hand', fg: C.chalk }); k.sign({ at: [8.6, 9.3, 0.5], size: [17, 8.8], text: '1. run\n2. jump\n3. look innocent', font: 'hand', fg: C.sun });
     k.deco(() => k.group({ at: [-11, 7.2, 0.5], scale: [1.7, 1.7, 1] }, () => { const cat: H.P2[] = [[-2.2, -1.5], [-2.6, 0], [-1.7, 1.2], [-1.6, 2.4], [-0.8, 1.7], [0.6, 1.7], [1.4, 2.4], [1.5, 1.1], [2.2, 0], [1.9, -1.5], [-2.2, -1.5]]; line(k, cat, 0.3); for (const s of [-1, 1]) line(k, [[s * 0.9 - 0.4 - 0.1, 0.6], [s * 0.9 - 0.1, 0.35], [s * 0.9 + 0.3, 0.6]], 0.22); line(k, [[-0.5, -0.1], [-0.1, -0.4], [0.3, -0.1]], 0.22); }));
   });

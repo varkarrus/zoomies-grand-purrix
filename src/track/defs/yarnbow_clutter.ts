@@ -10,7 +10,7 @@ import { height } from './yarnbow_show.ts';
 const DARK = '#2a1a4a';
 
 /** All of them stand on their base and stay below 250 triangles. */
-function kinds(k: TrackKit): void {
+export function kinds(k: TrackKit): void {
   const dot = (x: number, y: number, z: number, r: number, tint: Hex): void => { k.ball(r, { mat: 'paint', tint, at: [x, y, z], seg: 6 }); };
   YARN.forEach((c, i) => k.knockKind(`spool ${i}`, { radius: 0.55, height: 1.35, sound: 'wood', build: () => {
     for (const y of [0, 1.13]) k.lathe([[0.6, y], [0.6, y + 0.12], [0.5, y + 0.2], [0.14, y + 0.2]], { mat: 'paint', tint: '#eebd86', sides: 12 }); k.lathe([[0.3, 0.2], [0.52, 0.28], [0.5, 0.68], [0.53, 1.06], [0.3, 1.13]], { mat: 'strand', tint: c, sides: 12 }); k.cyl(0.13, 0.02, { mat: 'paint', tint: DARK, at: [0, 1.32, 0], sides: 8 });

@@ -11,14 +11,14 @@ const MID = 262, HALF = 17, LOW = 39.6, TALL = 17, WALL = -26;
 export function cinema(k: TrackKit): void {
   k.deco(() => {
     block(k, MID - HALF, MID + HALF, LOW, LOW + TALL, WALL, WALL + 0.5, { mat: 'film' });
-    for (const y of [LOW - 1.2, LOW + TALL]) block(k, MID - HALF - 1.2, MID + HALF + 1.2, y, y + 1.2, WALL, WALL + 1, { mat: 'bulbs' }); for (const u of [MID - HALF - 1.2, MID + HALF]) k.box(TALL, 1.2, 1, { mat: 'bulbs', at: P(u + 1.2, LOW + TALL / 2, WALL + 0.5), rot: [0, 0, 90] });
+    for (const y of [LOW - 1.2, LOW + TALL]) block(k, MID - HALF - 1.2, MID + HALF + 1.2, y, y + 1.2, WALL, WALL + 1, { mat: 'bulbs' }); for (const u of [MID - HALF - 1.2, MID + HALF]) k.box(TALL, 1.2, 1, { mat: 'bulbs', at: P(u, LOW + TALL / 2, WALL + 0.5), rot: [0, 0, 90] });
     for (const q of [-1, 1]) for (let j = 0; j < 5; j++) k.cyl(0.95, TALL + 2, { mat: 'lacquer', tint: j % 2 ? 0.7 : 1, at: P(MID + q * (HALF + 2.2 + j * 1.3), LOW - 1, WALL + 0.6), sides: 8, r2: 0.7 }); // the curtain, drawn aside
     for (const q of [-10, 10]) k.box(0.6, 5, 0.6, { mat: 'steel', at: P(MID + q, 57.5, WALL + 0.8) }); block(k, MID - 19, MID + 19, 60, 66.6, WALL, WALL + 0.8, { mat: 'signBox' });
   });
   k.sign({ at: P(MID, 64.2, WALL + 0.95), rot: N, size: [36, 4.4], text: 'THE RED DOT 9', font: 'display', fg: HOT, border: SUN, glow: 1.7 }); k.sign({ at: P(MID + 4, 61, WALL + 0.95), rot: N, size: [22, 1.7], text: 'THIS TIME HE GETS IT', font: 'hand', fg: CREAM, glow: 0.9 }); k.sign({ at: P(MID - 12, 60.9, WALL + 1), rot: [0, 0, 5], size: [9.5, 1.5], text: '(he does not)', font: 'hand', fg: ICE, glow: 0.8 });
   // the stalls: every one of them follows the dot. And you, when you come by
   const rows: [number, number[], number[]][] = [[-10.4, [256, 264, 268, 276], [252, 260, 272, 280]], [-6, [262, 270, 282], [258, 266, 274, 278]], [-1.4, [275.5], [267.5, 271.5, 280, 284]]];
-  k.prop('stall', () => { k.box(2.9, 1.1, 2.2, { mat: 'lacquer', at: [0, 0.35, 0] }); k.extrude([[-1.45, 0], [1.45, 0], [1.45, 1.4], [1, 1.95], [-1, 1.95], [-1.45, 1.4]], 0.6, { mat: 'lacquer', at: [0, 0.35, -1.5], rot: [-10, 0, 0] }); for (const q of [-1.55, 1.55]) k.box(0.35, 1.5, 2.2, { mat: 'gold', at: [q, 0, 0] }); }, { shadow: false });
+  k.prop('stall', () => { k.box(2.9, 1.1, 2.2, { mat: 'lacquer', at: [0, 0.35, 0] }); k.extrude([[-1.45, 0], [1.45, 0], [1.45, 1.4], [1, 1.95], [-1, 1.95], [-1.45, 1.4]], 0.6, { mat: 'lacquer', at: [0, 0.35, -1.5], rot: [-10, 0, 0] }); for (const q of [-1.55, 1.55]) k.box(0.35, 1.5, 2.3, { mat: 'gold', at: [q, 0, 0] }); }, { shadow: false });
   let coat = 0; for (const [v, full, empty] of rows) { for (const u of full) { k.place('stall', { at: P(u, ROOF, v), rot: SOUTH, solid: false }); k.spectator(P(u, ROOF + 2.05, v), SOUTH, { coat: (coat += 5) % 12, pose: coat % 4 === 1 ? 'loaf' : 'sit' }); } for (const u of empty) k.place('stall', { at: P(u, ROOF, v), rot: SOUTH, solid: false }); }
   // the projector on its scaffold, and the beam, which misses everybody's ears
   const lens = P(284, 45.6, 50);

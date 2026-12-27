@@ -66,7 +66,7 @@ export function face(k: TrackKit): void {
   const half: P2[] = [[33, 4], [37, 10], [38.5, 19], [38.5, 27.5], [37.4, 38.6]], slit = (x: number, w: number, y0: number, y1: number, lean: number): P2[] => [[x - w / 2, y0], [x + w / 2, y0], [x + w * 0.35 + lean, y1], [x - w * 0.35 + lean, y1]];
   k.extrude([...half, ...half.map(([x, y]): P2 => [-x, y]).reverse(), ...LIP], 2, { mat: 'face', surf: 'slick', at: [0, 0, 1], holes: [eyeToEye(), slit(0, 2.6, 29.4, 36.4, 0), slit(6.5, 2.4, 30, 36.4, 1.4), slit(-6.5, 2.4, 30, 36.4, -1.4), slit(13, 2.2, 30.6, 36.2, 2.6), slit(-13, 2.2, 30.6, 36.2, -2.6)] });
   k.deco(() => {
-    k.extrude([[20, 4], [21.8, 8.4], [18.4, 12.6], [8, 13.6], [-8, 13.6], [-18.4, 12.6], [-21.8, 8.4], [-20, 4], ...LIP], 0.4, { mat: 'muzzle', at: [0, 0, -0.1] });
+    k.extrude([[20, 4], [21.8, 8.4], [18.4, 12.6], [8, 13.6], [-8, 13.6], [-18.4, 12.6], [-21.8, 8.4], [-20, 4], ...LIP], 0.3, { mat: 'muzzle', at: [0, 0, -0.15] });
     for (const x of [-6.2, 6.2]) k.cone(1, 2.7, { mat: 'muzzle', at: [x, 11.7, 0.9], rot: [180, 0, 0], sides: 7 });
     for (const s of [-1, 1]) { k.cyl(EYE.r + 0.1, 0.05, { mat: 'eye', at: [s * EYE.x, EYE.y, 1.5], rot: [-90, 0, 0], sides: 28 }); }
     for (const s of [-1, 1]) for (const y of [6, 8, 10]) k.ball(0.32, { mat: 'timber', at: [s * (13.6 + (y === 8 ? 1.4 : 0)), y, -0.4], seg: 6 }); // where whiskers would grow
@@ -117,10 +117,10 @@ export function attic(k: TrackKit): void {
 // ------------------------------------------------------------------------------------------------------ roofs
 
 /** The south wing under the long roof, from the drum tower to the cat's right ear. */
-export function longRoof(k: TrackKit): void {
-  ridgeRoad(k, LONG_ROOF.slice(4), { left: 1.6, right: 1.6, gap: [-90, -58], deck: LONG_ROOF }); kerb(k, LONG_ROOF.slice(0, 5), 'lacquer', 0.5, 0.5);
+export function longRoof(k: TrackKit, slide = false): void {
+  ridgeRoad(k, LONG_ROOF.slice(4), { left: 1.6, right: 1.6, gap: [-90, -58], deck: LONG_ROOF }); kerb(k, LONG_ROOF.slice(0, 5), 'lacquer', 0.5, 0.5, slide ? [1] : [-1, 1]); if (slide) kerb(k, [LONG_ROOF[0], { p: [-164, 34, 46.6], w: 7.9 }], 'lacquer', 0.5, 0.5, [-1]); // the slide leaves through the gap
   // body of the drum tower under the landing, and a parapet round the outside of the turn
-  k.box(24, 1, 25, { mat: 'boards', at: [-164, 32.6, 48.6] }); k.wall([-176, 71], [-176, 24], { mat: 'panel', h: 31, t: 1, y: 4 }); k.wall([-152, 40], [-152, 62], { mat: 'plaster', h: 29, t: 1, y: 4 }); k.box(0.8, 2.2, 25, { mat: 'lacquerDark', at: [-175.4, 33.4, 48.6], surf: 'slick' }); k.box(0.8, 1, 15, { mat: 'lacquerDark', at: [-152.6, 33.4, 53.6] });
+  k.box(24, 1, 25, { mat: 'boards', at: [-164, 32.6, 48.6] }); const top = slide ? 28.4 : 31 /* the slide leaves over it */; k.wall([-176, 71], [-176, 24], { mat: 'panel', h: top, t: 1, y: 4, only: 'collision' }); k.wall([-176, 71], [-176, 24], { mat: 'panel', h: top, t: 0.9, y: 4, only: 'visual' }); /* its end is inside the wall of the tower */ k.wall([-152, 40], [-152, 62], { mat: 'plaster', h: 29, t: 1, y: 4 }); if (!slide) k.box(0.8, 2.2, 25, { mat: 'lacquerDark', at: [-175.4, 33.4, 48.6], surf: 'slick' }); k.box(0.8, 1, 15, { mat: 'lacquerDark', at: [-152.6, 33.4, 53.6] });
   k.sweep(arc(-138, 33, 26 + 16.4, 178, 262, 8, 27.6, 26).map((p) => ({ p })), [[-0.5, 3.4], [0.5, 3.4], [0.5, -26], [-0.5, -26], [-0.5, 3.4]], { mat: 'plaster', smooth: false, surf: 'slick', step: 3 });
   for (let i = 0; i < 5; i++) { const a = 186 + i * 19, p = polar(-138, 33, 42.4, a, 24.6); nobori(k, p, (Math.atan2(138 + p[0], p[2] - 33) * 180) / Math.PI + 180 - 45, i, 1.25); }
   // the wing itself
@@ -132,7 +132,8 @@ export function longRoof(k: TrackKit): void {
 /** The kitchen beside the long roof: the hot air that lifts the kite comes out of its chimneys, and its roof catches whoever comes off the string. */
 export function kitchen(k: TrackKit): void {
   const cx = -90, cz = 40, w = 120; gableRoof(k, { at: [cx, 21.2, cz], rot: 90, w: 36, d: w, h: 6.2, over: 1.4, sag: 0.12, solid: true }); stoneBase(k, [cx, -7, cz], w - 7, 28, 11.4, 3);
-  k.box(w - 8, 17, 27, { mat: 'plaster', at: [cx, 4.2, cz], world: true }); k.box(w - 7.6, 7, 27.4, { mat: 'panel', at: [cx, 4.2, cz], world: true });
+  k.box(w - 8, 17, 27, { mat: 'plaster', at: [cx, 4.2, cz], only: 'collision' }); k.box(w - 7.6, 7, 27.4, { mat: 'panel', at: [cx, 4.2, cz], only: 'collision' });
+  k.box(w - 8.6, 17, 27, { mat: 'plaster', at: [cx - 0.3, 4.2, cz], world: true, only: 'visual' }); k.box(w - 8.2, 7, 27.4, { mat: 'panel', at: [cx - 0.3, 4.2, cz], world: true, only: 'visual' }); // the picture ends inside the wall of the secret way
   k.deco(() => { for (let x = -142.2; x < -40; x += 9.4) k.box(4.6, 3.8, 0.4, { mat: 'lamp', at: [x, 13, cz + 13.6] }); });
   // chimneys: little roofs on stilts, as on every castle kitchen
   k.prop('smoke', () => { k.box(8, 5, 7, { mat: 'panel', at: [0, -1.4, 0] }); for (const x of [-3.4, 3.4]) for (const z of [-2.9, 2.9]) k.box(0.7, 3.4, 0.7, { mat: 'timber', at: [x, 3.6, z], solid: false }); k.box(6.4, 0.2, 5.4, { mat: 'lamp', at: [0, 3.62, 0], solid: false }); k.add(slopes(G.shape(), 11, 10, 3.4, 0.4, 3, { sag: 0.4, lift: 0.7, nu: 4, nv: 3 }), { mat: 'tile', at: [0, 6.8, 0] }); k.box(4.4, 0.9, 1, { mat: 'tileDark', at: [0, 9.5, 0], solid: false }); });
@@ -144,7 +145,7 @@ export function sideRoof(k: TrackKit): void {
   const z0 = 15.6, z1 = 122, f = G.shape(), b = G.shape(), P = (dy: number) => (u: number, v: number): V3 => [47 - 24.4 * v, 18 + 7.4 * (v - 0.12 * v * (1 - v)) + dy, z1 + (z0 - z1) * u];
   sheet(f, 2, 3, P(0), (u, v) => [u * 106, v * 25.5]); sheet(b, 2, 3, P(-0.8), (u, v) => [u * 106, v * 25.5], true); k.add(f, { mat: 'tile', surf: { type: 'soft', foot: 'tile' } }); k.add(b, { mat: 'eave', solid: false });
   k.box(0.9, 2.6, z1 - z0, { mat: 'tileDark', at: [46.7, 16.8, (z0 + z1) / 2] }); k.wall([44.4, z0], [44.4, z1], { mat: 'plaster', h: 14.6, t: 1, y: 4 }); k.box(1.6, 5, z1 - z0, { mat: 'panel', at: [44.4, 4, (z0 + z1) / 2], world: true });
-  for (const z of [z0, z1]) k.extrude([[23, 4], [44.8, 4], [44.8, 17.6], [23, 24.6]], 0.8, { mat: 'plaster', at: [0, 0, z] });
+  for (const z of [z0, z1]) { k.extrude([[23, 4], [44.8, 4], [44.8, 17.6], [23, 24.6]], 0.8, { mat: 'plaster', at: [0, 0, z], only: 'collision' }); k.extrude([[23.4, 4], [44.8, 4], [44.8, 17.6], [23.4, 24.47]], 0.8, { mat: 'plaster', at: [0, 0, z], only: 'visual' }); } // must not show through the paper wall of the hall
 }
 
 /** Where the big roof, the wings and the head meet. Whoever loses the kite's string runs on from here: tiles over the yard on the right, and on the left a gangway across the gap to the west wing. */

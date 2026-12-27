@@ -38,7 +38,7 @@ export const onLine = (k: TrackKit, u: number, fn: () => void): void => k.group(
 // ------------------------------------------------------------------------------------------------------------------ trains
 
 export const PITCH = 37.5, CARS = 17, RING = PITCH * CARS; // the ring closes inside the end portals, where nobody sees a carriage jump back to the start
-const RING0 = PORTAL0 - 31, LEN = 36.6;
+export const RING0 = PORTAL0 - 31, LEN = 36.6;
 /** Speeds (units per second) before and during the last lap. */
 export const SPEED = { A: [12, 18], B: [17, 26] } as const;
 
@@ -52,16 +52,16 @@ const run = (track: 'A' | 'B', i: number, phase: number) => (t: number, p: Vecto
   const a = track === 'A' ? line(u + 12) : line(onB(u + 12), TB), b = track === 'A' ? line(u - 12) : line(onB(u - 12), TB); p.set((a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2); q.set(0, Math.sin(Math.atan2(a[0] - b[0], a[2] - b[2]) / 2), 0, Math.cos(Math.atan2(a[0] - b[0], a[2] - b[2]) / 2));
 };
 
-interface Livery { body: Hex; dark: Hex; stripe: Hex; roof: Hex; run: Hex; eye: Hex }
-const LIVERY: Record<'A' | 'B', Livery> = {
+export interface Livery { body: Hex; dark: Hex; stripe: Hex; roof: Hex; run: Hex; eye: Hex }
+export const LIVERY: Record<'A' | 'B', Livery> = {
   A: { body: '#f7963c', dark: '#c9602a', stripe: '#d9692c', roof: '#ffd9a0', run: '#fff3d8', eye: '#fff2a6' }, // the Ginger Line
   B: { body: '#6f8fd0', dark: '#3f5590', stripe: '#4d67ab', roof: '#b9c8e6', run: '#eef4ff', eye: '#bff7ff' }, // the Russian Blue
 };
 /** Order of the carriages, front to back: H = head, c = carriage, T = flat wagon with the tail. */
-const KIND = 'HcccccccTHccccccT';
+export const KIND = 'HcccccccTHccccccT';
 
-export function trains(k: TrackKit): void {
-  for (const track of ['A', 'B'] as const) for (let i = 0; i < CARS; i++) {
+export function trains(k: TrackKit, lines: readonly ('A' | 'B')[] = ['A', 'B']): void {
+  for (const track of lines) for (let i = 0; i < CARS; i++) {
     const kind = KIND[CARS - 1 - i]; // higher i = further ahead
     k.mover(`train${track}${i}`, { motion: run(track, i, track === 'A' ? 6 : 21), build: () => (track === 'A' ? open(k, kind, i) : closed(k, kind, i)) });
   }
@@ -70,14 +70,14 @@ export function trains(k: TrackKit): void {
 const Z = LEN / 2;
 /** Wheels, sleepers' worst enemy. Only to look at: nothing under a train can hurt a cat. */
 function bogies(k: TrackKit): void {
-  k.deco(() => { for (const z of [-12, 12]) { for (const x of [-4, 4]) { for (const d of [-2.3, 2.3]) k.cyl(1.35, 0.7, { mat: 'steel', tint: '#8f97ad', at: [x + (x > 0 ? 0.35 : -0.35), BED + 1.6, z + d], rot: [0, 0, x > 0 ? 90 : -90], sides: 12 }); k.box(0.7, 0.9, 7, { mat: 'paint', tint: '#3d3f66', at: [x, BED + 1.6, z] }); } } });
+  k.deco(() => { for (const z of [-12, 12]) { for (const x of [-4, 4]) { for (const d of [-2.3, 2.3]) k.cyl(1.35, 0.7, { mat: 'steel', tint: '#8f97ad', at: [x + (x > 0 ? 0.35 : -0.35), BED + 1.6, z + d], rot: [0, 0, x > 0 ? 90 : -90], sides: 12 }); k.box(0.6, 0.9, 7, { mat: 'paint', tint: '#3d3f66', at: [x, BED + 1.6, z] }); } } });
 }
-function chassis(k: TrackKit, L: Livery, floor = true): void {
+export function chassis(k: TrackKit, L: Livery, floor = true): void {
   k.box(11, 1, LEN, { mat: 'trainFloor', at: [0, -1, 0], uvRot: 90, solid: floor }); if (floor) { k.box(6.4, 0.06, 2.4, { mat: 'steel', tint: '#9aa3b8', at: [0, 0, Z + 0.4], solid: false }); k.blocker(9, 0.5, 2.6, { at: [0, -0.5, Z + 0.7], surf: { type: 'road', foot: 'metal' } }); } // the plate to the next carriage
-  bogies(k); k.deco(() => { for (const x of [-5.55, 5.55]) k.box(0.2, 1.5, LEN, { mat: 'paint', tint: L.dark, at: [x, -1.55, 0] }); k.box(7, 1.2, 9, { mat: 'paint', tint: '#3d3f66', at: [0, -2.2, 0] }); });
+  bogies(k); k.deco(() => { for (const x of [-5.55, 5.55]) k.box(0.2, 1.5, LEN - 0.1, { mat: 'paint', tint: L.dark, at: [x, -1.55, 0] }); k.box(7, 1.2, 9, { mat: 'paint', tint: '#3d3f66', at: [0, -2.2, 0] }); });
 }
 /** Roof with a light running strip down the middle: 8 wide and flat, sloping at the edges. */
-function roof(k: TrackKit, L: Livery): void {
+export function roof(k: TrackKit, L: Livery): void {
   k.extrude([[-5.7, 7.6], [5.7, 7.6], [5.7, 7.95], [4.3, ROOF], [-4.3, ROOF], [-5.7, 7.95]], LEN, { mat: 'paint', tint: L.roof }); k.box(5.6, 0.05, LEN, { mat: 'roofRun', tint: L.run, at: [0, ROOF, 0] });
   k.blocker(8, 0.5, 3, { at: [0, ROOF - 0.5, Z + 0.9], surf: { type: 'road', foot: 'metal' } });
 }
@@ -88,13 +88,14 @@ const CARDS = ['SEATS ARE FOR HUMANS CARRYING CATS', 'PLEASE OFFER YOUR LAP', 'I
 function open(k: TrackKit, kind: string, i: number): void {
   const L = LIVERY.A; chassis(k, L); if (kind === 'T') { tail(k, L); return; } roof(k, L);
   // the closed side, with windows to see the other train
-  k.box(0.5, 2.9, LEN, { mat: 'paint', tint: L.body, at: [-5.3, 0, 0] }); k.box(0.5, 1.5, LEN, { mat: 'paint', tint: L.body, at: [-5.3, 6.2, 0] }); for (let j = 0; j <= 5; j++) k.box(0.5, 3.4, 0.9, { mat: 'paint', tint: L.body, at: [-5.3, 2.85, -Z + 0.45 + (j * (LEN - 0.9)) / 5] });
+  const body = { mat: 'paint', tint: L.body, id: 0.43 }; // one id: walls, posts and door frames are one piece of sheet metal
+  k.box(0.5, 2.9, LEN, { ...body, at: [-5.3, 0, 0] }); k.box(0.5, 1.5, LEN, { ...body, at: [-5.3, 6.2, 0], only: 'collision' }); k.box(0.5, 1.4, LEN, { ...body, at: [-5.3, 6.2, 0], only: 'visual' }); for (let j = 0; j <= 5; j++) k.box(0.5, 3.4, 0.9, { ...body, at: [-5.3, 2.85, -Z + 0.45 + (j * (LEN - 0.9)) / 5] });
   k.box(2, 1.7, LEN - 5, { mat: 'seat', at: [-4.1, 0, 0] });
   k.deco(() => {
     k.box(0.35, 1.7, LEN - 5, { mat: 'seat', at: [-5, 1.7, 0] }); for (const x of [-5.62, 5.62]) k.box(0.12, 0.55, LEN, { mat: 'paint', tint: L.stripe, at: [x, 7, 0] }); // line stripe
     k.box(1.4, 0.16, LEN - 4, { mat: 'glow', tint: '#fff0c4', at: [0.4, 7.44, 0] }); for (let j = 0; j < 5; j++) k.cyl(0.14, 7.6, { mat: 'gloss', tint: '#ffcf3a', at: [5.1, 0, -Z + 1 + (j * (LEN - 2)) / 4], sides: 7 });
     k.box(0.16, 0.16, LEN - 2, { mat: 'steel', at: [2.9, 6.9, 0] }); for (let j = 0; j < 7; j++) { const z = -13.5 + j * 4.5; k.box(0.1, 1, 0.1, { mat: 'paint', tint: '#5a4030', at: [2.9, 5.95, z] }); k.torus(0.42, 0.09, { mat: 'gloss', tint: '#f4f0e6', at: [2.9, 5.55, z], rot: [90, 0, 0], seg: 10, sides: 5 }); } // straps
-    for (const z of [-Z + 0.2, Z - 0.2]) { for (const x of [-4.5, 4.75]) k.box(1.5, 7.6, 0.4, { mat: 'paint', tint: L.body, at: [x, 0, z] }); k.box(11, 1.7, 0.4, { mat: 'paint', tint: L.body, at: [0, 5.95, z] }); } // gangway frames
+    for (const z of [-Z + 0.2, Z - 0.2]) { for (const x of [-4.5, 4.75]) k.box(1.5, 7.6, 0.4, { ...body, at: [x, 0, z] }); k.box(11, 1.7, 0.36, { ...body, at: [0, 5.95, z] }); } // gangway frames
     for (let j = 0; j < 4; j++) { const z = -12.5 + j * 8.3 + ((i * 7 + j * 5) % 4) * 0.5; if ((i + j * 3) % 5 !== 0) k.place(`sitter${(i * 3 + j) % 4}`, { at: [-4, 1.7, z], rot: 90 }); }
   });
   k.deco(() => { k.box(0.05, 0.22, 13, { mat: 'paint', tint: '#2f6fd6', at: [-5.02, 6.85, 9.2] }); for (let j = 0; j < 6; j++) k.cyl(j === (i % 6) ? 0.46 : 0.32, 0.1, { mat: 'paint', tint: j === (i % 6) ? '#e2503f' : '#fffaf0', at: [-5.04, 6.96, 3.2 + j * 2.4], rot: [0, 0, -90], sides: 12 }); }); // the line map: you are here
@@ -111,14 +112,14 @@ function closed(k: TrackKit, kind: string, i: number): void {
   k.box(11, 7.6, LEN - 0.6, { mat: 'paint', tint: L.body, at: [0, 0, 0], solid: false }); k.blocker(11, 8.6, LEN - 0.6, { at: [0, -1, 0], surf: 'slick' }); k.blocker(11, 8.9, 2.4, { at: [0, -1, Z + 0.45], surf: 'slick' }); // one block, floor and all, so that nobody pops up inside from below; and no gap to slip into between two carriages
   k.deco(() => {
     for (const x of [-5.56, 5.56]) { for (const z of [-8.95, 0, 8.95]) { k.box(0.1, 5.9, 2.1, { mat: 'paint', tint: '#8fabe2', at: [x, 0.3, z] }); k.box(0.16, 5.9, 0.12, { mat: 'paint', tint: L.dark, at: [x, 0.3, z] }); for (const d of [-0.5, 0.5]) k.box(0.18, 2.2, 0.6, { mat: 'glow', tint: '#ffe08a', at: [x, 3.4, z + d] }); }
-      k.box(0.1, 0.55, LEN - 0.6, { mat: 'paint', tint: '#f2c230', at: [x, 1.5, 0] }); for (let j = 0; j < 4; j++) { const z = -13.4 + j * 8.93; k.box(0.14, 3, 6.4, { mat: 'glow', tint: '#ffe08a', at: [x, 3, z] }); for (let n = 0; n < 2; n++) if ((i * 5 + j * 3 + n * 2) % 4 !== 1) { const q = z - 1.4 + n * 2.7; k.box(0.06, 1.3, 1.7, { mat: 'paint', tint: L.dark, at: [x + Math.sign(x) * 0.08, 3, q] }); k.ball(0.55, { mat: 'paint', tint: L.dark, at: [x, 4.75, q], scale: [0.4, 1, 1], seg: 8 }); } } }
+      k.box(0.12, 0.55, LEN - 0.6, { mat: 'paint', tint: '#f2c230', at: [x, 1.5, 0] }); for (let j = 0; j < 4; j++) { const z = -13.4 + j * 8.93; k.box(0.14, 3, 6.4, { mat: 'glow', tint: '#ffe08a', at: [x, 3, z] }); for (let n = 0; n < 2; n++) if ((i * 5 + j * 3 + n * 2) % 4 !== 1) { const q = z - 1.4 + n * 2.7; k.box(0.06, 1.26, 1.7, { mat: 'paint', tint: L.dark, at: [x + Math.sign(x) * 0.08, 3.04, q] }); k.ball(0.55, { mat: 'paint', tint: L.dark, at: [x, 4.75, q], scale: [0.4, 1, 1], seg: 8 }); } } }
   });
   if (i % 2) k.sign({ at: [5.6, 6.95, 0], rot: 90, size: [20, 1.05], text: i % 4 === 1 ? 'RUSSIAN BLUE LINE' : 'FAST TO MOST PLACES', font: 'display', fg: '#fff8e6' });
   if (kind === 'H') face(k, L);
 }
 
 /** The front of the first carriage: ears to run between, headlight eyes, and (line A) an open mouth to run out of. */
-function face(k: TrackKit, L: Livery): void {
+export function face(k: TrackKit, L: Livery): void {
   const z = Z + 0.15; k.deco(() => {
     const mouth: [number, number][] = [[-3.6, 0.05], [3.6, 0.05], [3.6, 4], [2.6, 5], [0, 4.55], [-2.6, 5], [-3.6, 4]]; k.extrude([[-6.1, -1.4], [6.1, -1.4], [6.5, 2.4], [6.1, 6], [4.6, 8.3], [-4.6, 8.3], [-6.1, 6], [-6.5, 2.4]], 0.7, { mat: 'paint', tint: L.body, at: [0, 0, z], holes: [mouth] });
     for (const x of [-1, 1]) {
@@ -135,7 +136,7 @@ function face(k: TrackKit, L: Livery): void {
 const ear = () => { const h = 3.6; return { p: [-1.6, 0, 0.3, 1.6, 0, 0.3, 0.3, h, 0, -1.6, 0, -0.3, 1.6, 0, -0.3], n: [0, 0.1, 1, 0, 0.1, 1, 0, 0.1, 1, -0.6, 0.2, -1, 0.6, 0.2, -1], uv: [0, 0, 3, 0, 1.6, 3, 0, 0, 3, 0], i: [0, 1, 2, 4, 3, 2, 3, 0, 2, 1, 4, 2] }; };
 
 /** The last wagon: flat, open, and carrying the rest of the cat. Its back is level with the roofs, so the way over the top never breaks off. */
-function tail(k: TrackKit, L: Livery): void {
+export function tail(k: TrackKit, L: Livery): void {
   k.blocker(6.4, 0.6, LEN + 3, { at: [0, ROOF - 0.6, 1], surf: { type: 'road', foot: 'carpet' } });
   k.deco(() => {
     k.tube([[0, 6.75, Z + 0.6], [0.3, 6.8, 10], [-0.4, 6.75, 0], [0.4, 6.75, -9], [0, 6.8, -Z + 1]], (q) => 1.25 + 0.35 * Math.sin(q * Math.PI), { mat: 'paint', tint: L.body, sides: 12, step: 1.6 }); k.ball(1.35, { mat: 'paint', tint: L.dark, at: [0, 6.8, -Z + 0.8], seg: 14 });

@@ -3,6 +3,9 @@
 // under plain node, where tools/chores.ts proves that every item can be done.
 //
 // FOR WHOEVER WRITES THE LISTS (src/game/chores/saucer.ts, alley.ts, ninelives.ts, catnip.ts: one file per cup, six items per track)
+//   The tracks of the later cups and every Backside have a file of their own, src/game/chores/<id>.ts:
+//     export const slip: Chore[] = [...six of them];   export const when = 'behind the “Time:”'; (16 letters at most, or it runs off the paper)
+//   Until there is one, a track gets the ANYWHERE slip below, which any road can fulfil.
 //   Each item is one `Chore`: { id, text, short, kind, ...whatever that kind needs }.
 //     id     Short and stable ('counter', 'mugs'). Saves remember ticks by it: rename it and everybody has to do the item again. Unique on its slip.
 //     text   What the humans will read. A report: past tense, what happened and nothing about whose fault it was. 36 letters at most, no full stop.
@@ -17,7 +20,7 @@ import { Vector3 } from 'three';
 import { clamp01 } from '../core/math.ts';
 import { RF, type RouteData, type SimEvent, type TrackData } from '../core/types.ts';
 import type { Cat } from '../sim/cat.ts';
-import type { Tracker } from '../sim/route.ts';
+import { lapAt, lapEnd, type Tracker } from '../sim/route.ts';
 import { ALLEY } from './chores/alley.ts';
 import { CATNIP } from './chores/catnip.ts';
 import { NINELIVES } from './chores/ninelives.ts';
@@ -70,9 +73,20 @@ export const CHORE_TIME = 180, HURRY_TIME = 20;
 export const CAT_LENGTH = 1.7;
 
 /** The slips, by track. */
-export const CHORES: Readonly<Record<string, readonly Chore[]>> = { ...SAUCER, ...ALLEY, ...NINELIVES, ...CATNIP };
-const NOTHING: readonly Chore[] = [];
-export const choresOf = (track: string): readonly Chore[] => CHORES[track] ?? NOTHING;
+const CHORES: Record<string, readonly Chore[]> = { ...SAUCER, ...ALLEY, ...NINELIVES, ...CATNIP };
+/** For tracks nobody has written a slip for yet. */
+const ANYWHERE: readonly Chore[] = [
+  { id: 'any-knock', text: 'Moved 15 things. Downwards', short: 'Now on the floor', kind: 'knock', n: 15 },
+  { id: 'any-wall', text: 'Walked 40 cats along the wall', short: 'Along the wall', kind: 'wall', cats: 40 },
+  { id: 'any-vault', text: 'Purrfected 4 vaults', short: 'Purrfect vaults', kind: 'purrfect', n: 4 },
+  { id: 'any-trick', text: 'Showed 8 tricks to nobody', short: 'Tricks', kind: 'tricks', n: 8 },
+  { id: 'any-zoom', text: 'Had the Zoomies. Twice', short: 'The Zoomies', kind: 'zoomies', n: 2 },
+  { id: 'any-dot', text: 'Caught the red dot. It was asking', short: 'The red dot', kind: 'dot' },
+], NOTHING: readonly Chore[] = [];
+export interface SlipFile { slip: readonly Chore[]; when?: string }
+/** Takes in the file of one track. The game does it below for all there are, the tools under plain node one at a time. */
+export function learnSlip(track: string, f: SlipFile): void { CHORES[track] = f.slip; if (f.when) WHEN[track] = f.when; }
+export const choresOf = (track: string): readonly Chore[] => CHORES[track] ?? (track === 'school' ? NOTHING : ANYWHERE);
 /** How many items of a track's slip are among `ticked`. Items that have left the list since do not count. */
 export const tickedOf = (track: string, ticked: readonly string[] | undefined): number => (ticked ? choresOf(track).reduce((n, c) => n + (ticked.includes(c.id) ? 1 : 0), 0) : 0);
 /** Everything there is to do on these tracks, and how much of it is done. */
@@ -83,12 +97,21 @@ export function choresOn(tracks: readonly string[], done: Readonly<Record<string
 }
 
 /** What the cat has written behind "Time:". Cats have no watch. */
-export const WHEN: Readonly<Record<string, string>> = {
+export const WHEN: Record<string, string> = {
   kitchen: 'after breakfast', garden: 'sunny', washday: 'spin cycle', harbor: 'high tide',
   alley: 'late', library: 'closed', subway: '5 past 5', scaffold: 'lunch break',
   dojo: 'dawn', tomb: '1323 BC', aquarium: 'feeding time', catmas: 'nearly Catmas',
   cardboard: 'take 4', purrspective: 'maybe', threeam: '3:00', yarnbow: 'nap time',
+  second: 'elevenses', burrow: 'dinner, for ants', homeroom: '8:29', cloud: 'nine o’clock',
+  catlantis: 'bath time', west: 'high noon', barley: 'cannot see', ice: 'thawing',
+  circus: 'curtain up', noir: 'raining', needle: '45 rpm', kaiju: 'nap in the city',
+  time: 'yes', vet: 'visiting hours', mewton: 'depends', manors: 'midnight',
 };
+
+// Vite writes the files in here. Plain node knows no import.meta.glob and learns what it needs by itself (tools/chores.ts).
+let written: Record<string, SlipFile> = {};
+try { written = import.meta.glob<SlipFile>(['./chores/*.ts', '!./chores/{saucer,alley,ninelives,catnip}.ts'], { eager: true }); } catch { /* node */ }
+for (const [file, f] of Object.entries(written)) learnSlip(file.slice(9, -3), f);
 
 /** What this file reads of a race. */
 export interface Watched { readonly time: number; readonly track: TrackData; readonly cats: readonly Cat[]; readonly trackers: readonly Tracker[] }
@@ -116,6 +139,8 @@ export class Trail {
   /** Per sample: 1 = counts, 2 = counts for whoever is on the rail. And how far sideways, below and above still is on it; `sky` on top of that for whoever is in the air. */
   private readonly counts: Uint8Array; private readonly wide: Float32Array; private readonly low: Float32Array; private readonly high: Float32Array; private readonly sky: Float32Array;
   private readonly seen: Uint8Array; private readonly total: number;
+  /** Seconds since the cat last hung on a rope or stood on a rail. */
+  private hung = 99;
 
   constructor(track: TrackData, k: number) {
     const routes = track.routes, r = (this.route = routes[k]), n = r.samples.length; this.k = k;
@@ -150,7 +175,7 @@ export class Trail {
 
   /** `dt`: seconds since the last time. */
   step(race: Watched, me: number, dt: number): void {
-    const S = this.route.samples, cat = race.cats[me], tr = race.trackers[me], reach = this.route.spacing * 0.5 + cat.speed * dt * 0.5 + 0.5; this.away += dt;
+    const S = this.route.samples, cat = race.cats[me], tr = race.trackers[me], reach = this.route.spacing * 0.5 + cat.speed * dt * 0.5 + 0.5; this.away += dt; this.hung = cat.state === 'rail' ? 0 : this.hung + dt;
     if (cat.state === 'respawn') return;
     const p = cat.pos; let here = tr.route === this.k && tr.off < S[tr.i].halfWidth + 3.5 && this.fits(tr.i, cat) ? this.mark(tr.i) : false;
     for (let j = 0; j < S.length; j++) {
@@ -160,8 +185,8 @@ export class Trail {
     }
     if (here) { this.away = 0; this.judge(); } else if (this.away > 6 && this.part > 0 && !this.walked) { this.seen.fill(0); this.part = 0; }
   }
-  /** Ropes are for whoever hangs on them, and somebody on the other side of the same road, the other way up, is not here. */
-  private fits(j: number, cat: Cat): boolean { return (this.counts[j] < 2 || cat.state === 'rail') && cat.up.dot(this.route.samples[j].up) > -0.25; }
+  /** Ropes are for whoever hangs on them or has just let go, and somebody on the other side of the same road, the other way up, is not here. */
+  private fits(j: number, cat: Cat): boolean { return (this.counts[j] < 2 || cat.state === 'rail' || (cat.state === 'air' && this.hung < 1.5)) && cat.up.dot(this.route.samples[j].up) > -0.25; }
   private mark(j: number): boolean { for (let i = Math.max(0, j - 1); i <= j + 1 && i < this.seen.length; i++) this.seen[i] = 1; return true; }
 
   private judge(): void {
@@ -260,7 +285,7 @@ export class ChoreWatch {
   caught(): void { this.list.forEach((c, i) => { if (c.kind === 'dot' && !this.done[i]) this.finish(i); }); }
 
   /** Share of the current lap. */
-  private round(race: Watched): number { const t = race.trackers[this.me]; return clamp01(t.dist / t.L - Math.floor(Math.max(0, t.dist) / t.L)); }
+  private round(race: Watched): number { const d = Math.max(0, race.trackers[this.me].dist), n = lapAt(race.track, d), from = n ? lapEnd(race.track, n) : 0; return clamp01((d - from) / (lapEnd(race.track, n + 1) - from)); }
   private landed(): void { this.list.forEach((c, i) => { if (c.kind === 'air' && !this.done[i]) this.set(i, Math.max(this.have[i], this.flight)); }); }
   private add(i: number, n: number): void { if (!this.done[i]) this.set(i, this.have[i] + n); }
   private set(i: number, v: number): void { this.have[i] = v; this.write(i, v); if (v >= this.need[i] - 1e-6) this.finish(i); }

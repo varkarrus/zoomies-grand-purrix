@@ -8,7 +8,7 @@ import { HOUSE, LANE4, WARDROBE } from './school_plan.ts';
 
 export type Doodle = (k: TrackKit) => void;
 /** A chalk line. Drawings are about 12 wide and 7 high, stand on y = 0, and are read from left to right. */
-export const line = (k: TrackKit, pts: P2[], w = 0.26, c: Hex = C.chalk): void => { k.add(stroke(pts, w), { ...paint(c), solid: false }); };
+export const line = (k: TrackKit, pts: P2[], w = 0.26, c: Hex = C.chalk): void => { k.add(stroke(pts, w), { ...paint(c, [0, 0, c === C.chalk ? 0 : 0.03], { id: 0.35 }), solid: false }); /* coloured chalk goes over white */ };
 /** Points become a curve. */
 export const curved = (pts: P2[], n = 4): P2[] => { const o: P2[] = []; for (let i = 0; i < pts.length - 1; i++) { const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(pts.length - 1, i + 2)]; for (let j = 0; j < n; j++) { const t = j / n, h = (q: 0 | 1): number => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t); o.push([h(0), h(1)]); } } o.push(pts[pts.length - 1]); return o; };
 const ring = (x: number, y: number, rx: number, ry = rx, a0 = 0, a1 = 360, n = 16): P2[] => Array.from({ length: n + 1 }, (_, i): P2 => { const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180; return [x + rx * Math.sin(a), y + ry * Math.cos(a)]; });
@@ -46,7 +46,7 @@ export const DOODLES: Record<string, Doodle> = {
   zoomies: (k) => { cat(k, 2.6, 2.4, { s: 1.6 }); line(k, [[-5.6, 1], [-4.6, 3], [-3.7, 1.2], [-2.7, 3.2], [-1.8, 1.4], [-0.6, 2.4]], 0.3, C.sun); for (const [x, y, r] of [[-3.2, 5, 30], [0.4, 5.6, -40], [-0.9, 4.4, 80]]) k.group({ at: [x, y, 0], rot: [0, 0, r] }, () => line(k, [[-0.3, 0.7], [-0.2, 0.3], [-0.5, -0.2], [-0.3, -0.7], [0.3, -0.7], [0.5, -0.2], [0.2, 0.3], [0.3, 0.7], [-0.3, 0.7]], 0.2)); },
 };
 
-const slate = (k: TrackKit, title: string, draw: Doodle): void => { k.box(14, 10.4, 0.6, { mat: 'slate', at: [0, 0, 0] }); k.deco(() => { for (const [w, h, x, y] of [[15.2, 0.8, 0, -0.5], [15.2, 0.8, 0, 10.1], [0.8, 11, -7.2, -0.3], [0.8, 11, 7.2, -0.3]]) k.box(w, h, 1, paint(C.timber, [x, y, 0])); k.group({ at: [0, 0.9, 0.34] }, () => draw(k)); }); k.sign({ at: [0, 8.9, 0.36], size: [12.4, 2.1], text: title, font: 'hand', fg: C.sun }); };
+const slate = (k: TrackKit, title: string, draw: Doodle): void => { k.box(14, 10.4, 0.6, { mat: 'slate', at: [0, 0, 0] }); k.deco(() => { for (const [w, h, x, y] of [[15.2, 0.8, 0, -0.5], [15.2, 0.8, 0, 10.1], [0.8, 11, -7.2, -0.3], [0.8, 11, 7.2, -0.3]]) k.box(w, h, 1, paint(C.timber, [x, y, 0], { id: 0.41 })); k.group({ at: [0, 0.9, 0.34] }, () => draw(k)); }); k.sign({ at: [0, 8.9, 0.36], size: [12.4, 2.1], text: title, font: 'hand', fg: C.sun }); };
 /** A blackboard on an easel, 15 wide and 14 high. The drawing faces +z of `rot`. */
 function easel(k: TrackKit, at: V3, rot: number, title: string, d: string, s = 1, back = ''): void {
   k.group({ at, rot, scale: s }, () => { k.group({ rot: [-7, 0, 0] }, () => { k.group({ at: [0, 3.6, 0] }, () => slate(k, title, DOODLES[d])); k.deco(() => { k.box(13, 0.35, 1.2, paint(C.beech, [0, 3.2, 0.9])); for (const q of [-1, 1]) k.box(0.7, 16.2, 0.7, paint(C.timber, [q * 5.6, 0, -0.7])); }); }); k.deco(() => k.box(0.7, 11.4, 0.7, paint(C.timber, [0, 0, -4.4], { rot: [14, 0, 0] }))); if (back) k.group({ rot: [-7, 0, 0] }, () => k.sign({ at: [0.4, 9, -0.6], rot: [0, 180, 4], size: [9.4, 5.6], text: back, font: 'hand', fg: C.ink, bg: '#fff8e2' })); });

@@ -5,7 +5,7 @@ import * as G from '../geo.ts';
 import { wallClock } from '../props/home.ts';
 import { ground } from './washday_land.ts';
 import { AXIS } from './washday_low.ts';
-import { CREAM, GOLD, INK, IRON, LEMON, MINT, OCHRE, PEACH, RAD, RED, ROAD, ROSE, SKY, WHITE, YELLOW, arc, arch, block, flat, line, rightOf, ridgeRoof, rind, sheet, tag, wallAlong, type XZ } from './washday_town.ts';
+import { CREAM, GOLD, INK, IRON, LEMON, MINT, OCHRE, PEACH, RAD, RED, ROAD, ROSE, SKY, WHITE, YELLOW, arc, arch, block, flat, line, rightOf, ridgeRoof, rind, sheet, tag, under, wallAlong, type XZ } from './washday_town.ts';
 
 export const TOWER: XZ = [10.3, 174.7], RIDGE: XZ = [-97, 124];
 /** Heights: the forecourt before the portal, the yard at the foot of the ivy, the belfry. */
@@ -55,7 +55,7 @@ function sector(r0: number, r1: number, a0: number, a1: number, t: number): G.Sh
 }
 
 /** Once round the great bell, then out onto the pier where the pulley used to be. */
-export function tower(k: TrackKit): RouteNode[] {
+export function tower(k: TrackKit, back = false): RouteNode[] { // `back`: down it goes
   const C = TOWER, H = BELFRY - FORE;
   k.cyl(27, 42, { mat: 'stone', at: [C[0], 8.6, C[1]], r2: 25, sides: 32, grad: 0.15 }); // bastion
   const court = line([-17.6, FORE, 185], [-5.2, FORE + 0.015, 167.2], 6.4, 3); court[0].w = 5; court[2].w = 5.4; k.road(court, { mat: 'road', thick: 30, side: 'stone', curb: 'curb', curbH: 0.4, curbW: 0.5, id: ROAD }); // forecourt between the last roof and the portal
@@ -73,8 +73,8 @@ export function tower(k: TrackKit): RouteNode[] {
     for (const h of [1.35, 2.3]) k.sweep(R, rod(5.52, h), { mat: 'metal', tint: IRON, solid: false, smooth: false });
     for (let a = 138.4; a >= -174; a -= 14.2) { const p = arc(C, 11.35, a, a - 1, 0, 0, 1)[0].p; k.box(0.26, 2.1, 0.26, { mat: 'metal', tint: IRON, at: [p[0], FORE + H * Math.min(1, (145 - a) / 285) + 0.3, p[2]], rot: a, solid: false }); }
   }
-  for (const d of [62]) { const q = arc(C, 17, d, d - 1, 0, 0, 1)[0].p; k.boostPad([q[0], FORE + (H * (145 - d)) / 285 + 0.05, q[2]], [-5.8, d, 0], { w: 4.6, l: 6 }); }
-  k.cyl(23.4, 0.4, { mat: 'water', at: [C[0], FORE - 1, C[1]], sides: 32 }); rind(k, C, 24.6, 23, 262, 303, [FORE - 2, FORE - 0.35], { mat: 'curb' }, { mat: 'curb' });
+  for (const d of [62]) { const q = arc(C, 17, d, d - 1, 0, 0, 1)[0].p; k.boostPad([q[0], FORE + (H * (145 - d)) / 285 + 0.05, q[2]], back ? [5.8, d + 180, 0] : [-5.8, d, 0], { w: 4.6, l: 6 }); }
+  k.cyl(23.4, 0.4, { mat: 'water', at: [C[0], FORE - 1, C[1]], sides: 32, only: 'collision' }); k.cyl(23.4, 0.45, { mat: 'water', at: [C[0], FORE - 1, C[1]], sides: 32, only: 'visual' }); /* the square outside goes on underneath, just as high */ rind(k, C, 24.6, 23, 262, 303, [FORE - 2, FORE - 0.35], { mat: 'curb' }, { mat: 'curb' });
   k.add(sector(11, 24, 114, 272, 1), { mat: 'terrace', at: [C[0], BELFRY - 0.57, C[1]], rot: [-90, 0, 0], scale: [1, -1, 1], world: true }); k.add(sector(11.1, 23.9, 114.4, 271.6, 0.3), { mat: 'wood', at: [C[0], BELFRY - 1.1, C[1]], rot: [-90, 0, 0], scale: [1, -1, 1], solid: false }); // belfry floor, open to the north where the ramp comes up
   for (let i = 0; i < 24; i++) { const a = i * 15 + 7.5; if (a > 240 && a < 305) continue; k.group({ at: spot(a, 23.6, FORE - 1), rot: a }, () => k.box(6.4, H, 1.2, { mat: 'wall', tint: CREAM, id: 0.2 })); } // skin, open at the portal
   for (const a of [20, 60, 100, 140, 180, 340]) k.cyl(1.2, 16, { mat: 'curb', at: spot(a, 24.8, BELFRY - 1), sides: 10, surf: 'slick' }); k.cyl(1.2, BELFRY + 15.2 - YARD, { mat: 'curb', at: spot(250, 25.3, YARD - 0.2), sides: 10, surf: 'slick' });
@@ -83,15 +83,15 @@ export function tower(k: TrackKit): RouteNode[] {
   k.cyl(26, 1.4, { mat: 'curb', at: [C[0], BELFRY + 15, C[1]], sides: 32 }); k.cone(26.5, 19, { mat: 'tile', at: [C[0], BELFRY + 16.4, C[1]], sides: 32 }); k.ball(2, flat(GOLD, [C[0], BELFRY + 36.5, C[1]]));
   rind(k, C, 26, 25.4, 0, 360, [BELFRY + 11.6, BELFRY + 15], { mat: 'azulejo', tint: SKY }, { mat: 'azulejo', tint: SKY });
   for (const a of [180, 318]) { k.group({ at: spot(a, 26.3, BELFRY + 11), rot: a }, () => { k.deco(() => { k.cyl(5.2, 0.5, { mat: 'curb', at: [0, 0, 0], rot: [90, 0, 0], sides: 28 }); wallClock(k, [0, 0, 0.5], { scale: 2.3, r: 2, time: [11, 55], color: SKY }); }); k.sign({ at: [0, -2.1, -0.07], rot: 180, size: [7, 3.8], text: 'STILL\n11:55', fg: INK, font: 'serif' }); }); } // always five to noon: nearly time to eat
-  for (const a of [22, 52, 82, 112, 142, 172, 202]) k.deco(() => { k.box(3.4, 5.6, 0.3, { ...flat('#57507e', spot(a, 24.25, FORE + 1.2)), rot: a }); arch(k, { at: spot(a, 24.4, FORE + 1.2), rot: a, w: 3, h: 5, f: 0.6, t: 0.6 }); });
+  for (const a of [22, 52, 82, 112, 142, 172, 202]) k.deco(() => { k.box(3.4, back ? 5.5 : 5.6 /* from the climb one sees them from above */, 0.3, { ...flat('#57507e', spot(a, 24.25, FORE + 1.2)), rot: a }); arch(k, { at: spot(a, 24.4, FORE + 1.2), rot: a, w: 3, h: 5, f: 0.6, t: 0.6 }); });
   k.mover('bell', { castShadow: false, // hangs above the ramp; on the last lap it rings for all it is worth
     motion: (t, p, q, ctx) => { const wild = ctx.finalT < 0 ? 0 : Math.min(1, ctx.finalT / 3), a = Math.sin(t * 1.7) * 0.3 * (1 - wild) + Math.sin(t * 3.1) * 1.15 * wild; p.set(C[0], BELFRY + 13.5, C[1]); q.set(0, 0, Math.sin(a / 2), Math.cos(a / 2)); },
     build: () => { k.lathe([[6.4, 0], [5.6, 1.4], [4.4, 3.8], [3.8, 6.6], [2.6, 8.6], [0, 9.2]], { mat: 'metal', tint: '#d0913c', at: [0, -10.6, 0], sides: 24 }); k.lathe([[0, 8.6], [2.3, 8.2], [3.5, 6.4], [4.1, 3.6], [6.2, 0]], { mat: 'metal', tint: '#8a5a28', at: [0, -10.6, 0], sides: 24, solid: false }); k.cyl(0.6, 2, { mat: 'metal', tint: IRON, at: [0, -1.6, 0] }); k.ball(1.5, flat(IRON, [0, -11, 0])); k.deco(() => { for (const [y, r, t] of [[-10.3, 6.35, 0.34], [-8.6, 5.42, 0.2], [-4.3, 4, 0.2], [-2.3, 2.9, 0.16]]) k.torus(r, t, { mat: 'metal', tint: GOLD, at: [0, y, 0], seg: 24, sides: 5 }); for (const a of [250, 70, 160, 340]) k.group({ at: [Math.sin(a * RAD) * 4.62, -6.6, Math.cos(a * RAD) * 4.62], rot: [-14, a, 0] }, () => { const g = { mat: 'metal', tint: GOLD }; k.cyl(1.35, 0.3, { ...g, at: [0, 0, 0], rot: [90, 0, 0], sides: 16 }); for (const q of [-1, 1]) { k.extrude([[q * 0.3, 1.1], [q * 1.25, 0.5], [q * 1.2, 1.9]], 0.3, { ...g, at: [0, 0, 0] }); k.ball(0.17, { ...flat(INK, [q * 0.5, 0.2, 0.3]), seg: 6 }); } k.ball(0.14, { ...flat(INK, [0, -0.2, 0.32]), seg: 5 }); }); }); },
   });
-  k.box(12, 1, 24, { mat: 'wood', at: [AXIS, BELFRY - 1, 162.7] }); k.box(0.5, 1, 12, { mat: 'curb', at: [AXIS + 5.7, BELFRY, 156.8] });
+  under(k, 12, 1, 24, { mat: 'wood', at: [AXIS, BELFRY - 1, 162.7] }); k.box(0.5, 1, 12, { mat: 'curb', at: [AXIS + 5.7, BELFRY, 156.8] });
   // the old goods lift beside it, overgrown: straight up from the gardens. Its front is turned toward whoever comes along the ridge
   block(k, [-31, -8.5], [160, 184], [10, YARD], { top: 'paving' }); block(k, [-12.7, 16], [150.7, 166], [10, 49.6], { top: 'paving' }); k.box(7, BELFRY - 11, 11, { mat: 'stone', at: [-10.8, 10, 156.8], rot: 145 }); block(k, [-30.5, -12.7], [150.7, 158.4], [10, BELFRY - 0.06]);
-  k.group({ at: [-21.7, 0, 161.15], rot: -17.35 }, () => { k.box(18.4, BELFRY - 10.06, 5, { mat: 'stone', at: [0, 10, -2.5] }); k.box(19.2, BELFRY - YARD + 0.6, 0.9, { mat: 'ivy', at: [-0.4, YARD - 0.6, 0.42] }); }); k.box(0.9, BELFRY - YARD + 1.6, 8, { mat: 'ivy', at: [-30.95, YARD - 0.6, 154.7] });
+  k.group({ at: [-21.7, 0, 161.15], rot: -17.35 }, () => { k.box(18.4, BELFRY - 10.06, 5, { mat: 'stone', at: [0, 10, -2.5] }); under(k, 19.2, BELFRY - YARD + 0.6, 0.9, { mat: 'ivy', at: [-0.4, YARD - 0.6, 0.42] }); }); k.box(0.9, BELFRY - YARD + 1.6, 8, { mat: 'ivy', at: [-30.95, YARD - 0.6, 154.7] });
   k.quad([-30.5, BELFRY, 150.7], [-30.5, BELFRY, 158.4], [-12.9, BELFRY, 163.9], [-12.7, BELFRY, 150.7], { mat: 'terrace', world: true }); k.box(0.5, 1, 7.7, { mat: 'curb', at: [-30.2, BELFRY, 154.5] });
   return [{ p: [-9.5, FORE, 173.3], w: 6 }, ...arc(C, 17, 145, -140, FORE, BELFRY, 5, 8), ...arc(C, 17, -140, -180, BELFRY, BELFRY, 5, 8).slice(1), { p: [AXIS, BELFRY, 164], w: 5 }, { p: [AXIS, BELFRY, 155.6], w: 5 }];
 }

@@ -10,7 +10,7 @@ export const C = { cream: '#fff0d2', ink: '#2c2140', orange: '#ff7a24', red: '#e
 const GROUND = -0.06;
 
 /** The finish line, eight places behind it, and the gate, which is not quite ready. */
-export function startLine(k: TrackKit): void {
+export function startLine(k: TrackKit, turn = 0): void { // `turn`: for whoever builds all of it the other way round, spectators do not turn with a group
   const x = LINE_X, z = LANE_Z, g = x - 8; // the plank stands a little behind the line: from there on nobody on the grid has it between himself and the diving board
   k.deco(() => {
     k.quad([x - 1.8, 0.04, z + 9], [x + 1.8, 0.04, z + 9], [x + 1.8, 0.04, z - 9], [x - 1.8, 0.04, z - 9], { mat: 'finish' });
@@ -26,7 +26,7 @@ export function startLine(k: TrackKit): void {
       k.box(16, 2, 0.25, { mat: 'paint', tint: C.cream }); k.sign({ at: [-2.6, 1.02, 0.16], size: [9.4, 1.9], text: 'START', fg: C.red, font: 'brush' }); k.sign({ at: [5.2, 0.86, 0.16], rot: [0, 0, -4], size: [4.6, 1.2], text: '+ finish', fg: C.red, font: 'hand' }); k.sign({ at: [2.6, 1.02, -0.16], rot: 180, size: [9.6, 1.9], text: 'FINISH', fg: C.red, font: 'brush' }); k.sign({ at: [-5.2, 0.92, -0.16], rot: [0, 180, 3], size: [4.2, 1.2], text: '+ start', fg: C.red, font: 'hand' });
       for (const [u, l] of [[-4.8, 0.5], [-3.5, 0.95], [-2.95, 0.3], [-0.95, 1.25], [-0.35, 0.6]] as const) { k.box(0.13, l, 0.03, { mat: 'print', tint: C.red, at: [u, 0.42 - l, 0.15] }); k.ball(0.1, { mat: 'print', tint: C.red, at: [u, 0.42 - l, 0.16], seg: 6 }); } // it is still wet
     });
-    for (const [q, r] of [[-98.4, 70], [-82.4, 118]] as const) { k.spectator([g, 9.66, q], r, { pose: q < -90 ? 'wave' : 'sit' }); S.paintBucket(k, [g + 0.2, 9.66, q + 1.6], { scale: 0.3, color: C.red, spilled: false }); }
+    for (const [q, r] of [[-98.4, 70], [-82.4, 118]] as const) { k.spectator([g, 9.66, q], r + turn, { pose: q < -90 ? 'wave' : 'sit' }); S.paintBucket(k, [g + 0.2, 9.66, q + 1.6], { scale: 0.3, color: C.red, spilled: false }); }
     // one of the buckets has already been down, and somebody walked through it
     for (const [q, s] of [[-104.6, 1], [-105.6, 0.6]] as const) k.cyl(1.3 * s, 0.04, { mat: 'print', tint: C.red, at: [g - 1.6 + s, 0, q], scale: [1.4, 1, 1], sides: 12 }); for (let i = 0; i < 7; i++) k.sign({ at: [g - 4 - i * 2, 0.03, -104.7 - (i % 2) * 0.8 + i * 0.1], rot: [-90, 90, 0], size: [1.1, 1.1], icon: 'paw', fg: C.red });
     // chequered flags, as is the custom
@@ -61,7 +61,7 @@ export function flatpack(k: TrackKit): void {
   const W = 36, T = 17.4, D = 16, t = 0.6; const box = (w: number, h: number, d: number, at: V3, tint: Hex = C.kraft): void => { k.box(w, h, d, { mat: 'paint', tint, at }); };
   k.deco(() => {
     k.group({ at: [264, GROUND, -74], rot: -82 }, () => {
-      box(W, T, t, [0, 0, -D / 2], C.kraft2); for (const q of [-1, 1]) box(t, T, D, [q * W / 2, 0, 0]); box(W + t, t, D, [0, T - t, 0]); box(W, t, D, [0, 0, 0], C.kraft2);
+      box(W, T - 0.1, t, [0, 0, -D / 2], C.kraft2); for (const q of [-1, 1]) box(t, T - t, D, [q * W / 2, 0, 0]); box(W + t, t, D, [0, T - t, 0]); box(W - t, t, D, [0, 0, 0], C.kraft2);
       k.box(W + t + 0.1, 0.08, 3, { mat: 'print', tint: '#ead6b4', at: [0, T, 0] }); k.box(0.08, 3.4, 3, { mat: 'print', tint: '#ead6b4', at: [W / 2 + t / 2, T - 3.4, 0] });
       // flaps: the upper one carries the instructions
       k.group({ at: [0, T - 0.3, D / 2], rot: [-54, 0, 0] }, () => {

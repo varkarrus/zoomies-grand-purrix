@@ -13,25 +13,16 @@ import { FACE, dot, gnome, notice } from './garden_things.ts';
 
 const RAD = Math.PI / 180, E = new Euler();
 
-export function neighbours(k: TrackKit): void { mice(k); greener(k); gallery(k); hopeful(k); meadow(k); railway(k); chess(k); heist(k); }
-
-/** Next door they have the good lawn. They know. */
-function greener(k: TrackKit): void {
-  const x = -79, z = 274, w = 44, d = 34, y = ground(x, z); k.deco(() => {
-    k.box(w, 0.4, d, { mat: 'greener', at: [x, y - 0.32, z] }); for (const s of [-1, 1]) { for (let i = 0; i < 8; i++) for (const p of [[x - w / 2 + (i * w) / 7, z + (s * d) / 2], ...(i && i < 7 ? [[x + (s * w) / 2, z - d / 2 + (i * d) / 7]] : [])]) { k.cyl(0.22, 2.4, { ...flat(WHITE, [p[0], y, p[1]]), sides: 5 }); k.ball(0.36, { ...gloss(SUNNY, [p[0], y + 2.5, p[1]]), seg: 6 }); } k.box(w, 0.13, 0.13, flat('#ff9a7a', [x, y + 1.7, z + (s * d) / 2])); k.box(0.13, 0.13, d, flat('#ff9a7a', [x + (s * w) / 2, y + 1.7, z])); }
-  });
-  notice(k, { at: [x + 13, y, z - 9], rot: 236, w: 10.4, posts: 3, tilt: 2, lines: [['YES,', 1.3], ['IT IS GREENER', 1.7, '#2f8f4a']] }); N.deckChair(k, [x - 4, y + 0.1, z + 1], { rot: 215, scale: 1.05, solid: false }); gnome(k, { at: [x - 4.4, y + 2.2, z + 0.7], rot: [-34, 215, 0], scale: 0.95, hat: SUNNY, coat: '#ff7f92' });
-  k.deco(() => { k.group({ at: [x - 4.4, y + 2.2, z + 0.7], rot: [-34, 215, 0], scale: 0.95 }, () => { for (const s of [-1, 1]) k.box(0.52, 0.34, 0.14, gloss('#2c2036', [s * 0.34, 3.08, 0.92])); }); k.cyl(0.5, 1.4, { ...gloss('#ffb040', [x + 1.6, y + 0.1, z - 1]), r2: 0.62, sides: 9 }); k.cyl(0.06, 2.4, flat(RED, [x + 1.7, y + 0.6, z - 1], { rot: [0, 0, -14], sides: 4 })); });
-}
+export function neighbours(k: TrackKit): void { mice(k); gallery(k); hopeful(k); meadow(k); railway(k); chess(k); heist(k); }
 
 /** Whoever is small sits on something. Looks along +z, 2.4 high. */
 function mice(k: TrackKit): void {
   k.prop('mouse', () => k.deco(() => { k.lathe([[0.85, 0], [0.98, 0.5], [0.72, 1.2], [0.3, 1.6]], { ...flat(WHITE), sides: 7 }); k.ball(0.62, { ...flat(WHITE, [0, 1.8, 0.12], { scale: [1, 0.95, 1.1] }), seg: 6, id: FACE }); k.cone(0.34, 0.6, { ...flat(WHITE, [0, 1.66, 0.6], { rot: [96, 0, 0] }), sides: 5 }); k.ball(0.13, flat('#ff8fa8', [0, 1.6, 1.2], { seg: 4 })); for (const s of [-1, 1]) { k.cyl(0.52, 0.12, { ...flat('#ffd0cc', [s * 0.66, 2.34, -0.05], { rot: [84, 0, s * 14] }), sides: 7 }); dot(k, [s * 0.27, 1.95, 0.75], 0.13, s * 16); } }), { shadow: false });
 }
 
-/** From here one can see everything, and the fence is in between. */
+/** From here one can see everything: the fence, and since lately whoever comes over it. */
 function gallery(k: TrackKit): void {
-  const x = -1, z = 263, y = ground(x, z), rows = 4; k.group({ at: [x, y, z], rot: 180 }, () => {
+  const x = -4, z = 283, y = ground(x, z), rows = 4; k.group({ at: [x, y, z], rot: 180 }, () => {
     k.deco(() => { for (let r = 0; r < rows; r++) { k.box(17, 0.4, 2, { mat: 'wood', at: [0, 2.1 + r * 2.3, -r * 2.5] }); for (const s of [-7.6, 0, 7.6]) k.box(0.5, 2.1 + r * 2.3, 0.5, { mat: 'wood', at: [s, 0, -r * 2.5] }); } for (const s of [-7.6, 7.6]) k.box(0.4, 0.4, 13, { mat: 'wood', at: [s, 5, -3.6], rot: [42, 0, 0] }); });
     for (let r = 0; r < rows; r++) for (let i = 0; i < 7 - (r % 2); i++) if ((i * 3 + r * 5) % 11) k.place('mouse', { at: [(i - (6 - (r % 2)) / 2) * 2.4, 2.5 + r * 2.3, -r * 2.5], rot: ((i * 37 + r * 53) % 40) - 20, scale: 1 + ((i * 7 + r) % 3) * 0.1, tint: ['#b9a6a0', '#f6ead8', '#8f8496', '#d9b48f'][(i + r * 2) % 4], solid: false });
     notice(k, { at: [0, 11.6, -8.6], w: 15, tilt: 1.5, lines: [['ONLY LOOKING', 2.2]] });

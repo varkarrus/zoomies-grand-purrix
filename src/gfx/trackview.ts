@@ -12,6 +12,8 @@ import { bunchByPlace, bunchByThing } from './bunches.ts';
 import { FinishBanner, ItemBoxes, Kibbles } from './pickups.ts';
 import { buildSigns, type SignSet } from './signs.ts';
 import { Spectators } from './spectators.ts';
+import { Cast } from '../cats/cast.ts';
+import { Boards } from './boards.ts';
 
 export interface TrackViewOptions {
   /** Put a ready-made gantry and a chequered line over the start, or only the line (default false: most tracks bring their own). */
@@ -49,6 +51,9 @@ export class TrackView {
   private boxes: ItemBoxes;
   private kibbles: Kibbles;
   private audience: Spectators;
+  /** The characters of the track (k.star). */
+  readonly cast: Cast;
+  private boards: Boards;
   private banner: FinishBanner | null = null;
   private rigid: RigidMatrices;
   private knockRow: number;
@@ -84,6 +89,8 @@ export class TrackView {
     this.boxes = new ItemBoxes(track.itemBoxes, this.root);
     this.kibbles = new Kibbles(track.kibbles, this.root);
     this.audience = new Spectators(track.spectators, this.root);
+    this.cast = new Cast(track, this.root, this.movers, gfx);
+    this.boards = new Boards(track.boards ?? [], this.root, this.movers);
     const start = track.routes[0]?.samples[0];
     if (o.banner && start) {
       this.banner = new FinishBanner({ pos: start.pos, tan: start.tan, halfWidth: start.halfWidth, lineOnly: o.banner === 'line' });
@@ -275,7 +282,10 @@ export class TrackView {
     for (const b of this.boundLights) _p.copy(b.local).applyMatrix4(this.movers[b.mover].matrix).toArray(b.light.pos);
     this.boxes.update(held, dt, this.movers);
     this.kibbles.update(dt);
-    this.audience.update(raceTime, dt);
+    const drawn = this.track.style.cel ? held : raceTime; // a cartoon draws the audience by hand as well
+    this.audience.update(drawn, dt);
+    this.cast.update(raceTime, dt, ctx);
+    this.boards.update(drawn, ctx);
     this.banner?.final(ctx.finalT >= 0);
   }
 
@@ -284,7 +294,7 @@ export class TrackView {
   setKibble(i: number, visible: boolean): void { this.kibbles.set(i, visible); }
 
   /** Whom the audience follows with its eyes. Pass live vectors once; they are read every frame. */
-  watch(racers: readonly THREE.Vector3[]): void { this.audience.watch(racers); }
+  watch(racers: readonly THREE.Vector3[]): void { this.audience.watch(racers); this.cast.watch(racers); }
 
   setKnockable(i: number, pos: THREE.Vector3, quat: THREE.Quaternion): void {
     this.rigid.set(this.knockRow + i, _m.compose(pos, quat, _s.setScalar(this.knockScale[i])));
@@ -295,7 +305,7 @@ export class TrackView {
     this.root.removeFromParent();
     this.root.traverse((o) => { if (o instanceof THREE.InstancedMesh) o.dispose(); });
     for (const g of this.geometries) g.dispose();
-    for (const owned of [this.signs, this.boxes, this.kibbles, this.audience, this.banner, this.lib, this.rigid]) owned?.dispose();
+    for (const owned of [this.signs, this.boxes, this.kibbles, this.audience, this.cast, this.boards, this.banner, this.lib, this.rigid]) owned?.dispose();
     if (this.gfx.lights === this.lights) this.gfx.lights = [];
   }
 }

@@ -10,7 +10,7 @@ const DOWN = -92, UP = new Vector3(0, 1, 0), roll = new Quaternion(), SIDE = new
 const HILLS: [number, number, number, number][] = [[70, 455, 235, 118], [-215, 500, 250, 142], [300, 560, 240, 128], [20, 790, 420, 205]];
 const ground = (x: number, z: number): number => HILLS.reduce((y, [a, b, r, h]) => { const d = 1 - ((x - a) ** 2 + (z - b) ** 2) / (r * r); return d > 0 ? Math.max(y, DOWN + h * Math.sqrt(d)) : y; }, DOWN);
 
-export function outside(k: TrackKit): void {
+export function outside(k: TrackKit, santa = true): void {
   // three curtains of snow, the nearest with flakes one can tell apart
   k.mat('flakes', { color: '#ffffff', shade: 'glow', emissive: 0.1, ink: 0, double: true, glsl: 'vec2 c = vec2(uv.x + sin(uv.y*.12 + time*.5)*1.2, uv.y + time*7.)/5.6; vec2 g = floor(c); vec2 h = hash22(g); vec2 q = fract(c) - .22 - .56*h; float a = atan(q.y, q.x) + time*(h.x - .5)*2.; float d = length(q)*(1.15 + .42*cos(a*6.)); if(h.y > .82 || d > .035 + .055*h.x*h.x) discard;' });
   const white = { mat: 'snow', tint: '#b4c2f2' as Hex };
@@ -36,7 +36,7 @@ export function outside(k: TrackKit): void {
     const tx = 24, tz = 262, ty = ground(tx, tz) - 2; for (let r = 0; r < 4; r++) k.cone(16 - r * 3.4, 19, { mat: 'needles', at: [tx, ty + 4 + r * 10.4, tz], sides: 10 }); for (let i = 0; i < 34; i++) { const u = i / 34, a = i * 2.4, r = 14.6 * (1 - u) + 1; bulb(k, [tx + Math.sin(a) * r, ty + 7 + u * 41, tz + Math.cos(a) * r], i, 1.15); } k.ball(3, { mat: 'lamp', tint: '#ffe08a', at: [tx, ty + 56, tz], seg: 9 });
     for (const [z, d] of [[153, 0], [168, 3], [190, 8]]) k.quad([-90, -30, z + d], [110, -30, z + d], [110, 110, z + d], [-90, 110, z + d], { mat: 'flakes', uvAt: [z, z * 2] });
   });
-  facade(k); sleigh(k);
+  facade(k); if (santa) sleigh(k);
 }
 
 /** The house from outside: bricks, shutters with a cat cut out of them, icicles, and a robin who has a scarf. */

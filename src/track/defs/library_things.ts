@@ -25,7 +25,7 @@ export function tome(k: TrackKit, at: V3, l: number, d: number, t: number, c: He
 // ------------------------------------------------------------------------------------------------ great hall
 
 /** The bridge that carries the gallery road over the starting line, with the first and politest of the notices. */
-export function bridge(k: TrackKit): void {
+export function bridge(k: TrackKit, o: { front?: boolean } = {}): void { // `front: false` leaves out what only belongs to that side: the banner, the gangway and the gaps for it
   const path = [...UP.part('top', 'gallery', 7.4), { p: [-45, GAL, -41.4] as V3, w: 7.4 }]; k.road(path, { mat: 'planks', side: 'panel', thick: 1.6, step: 3 });
   k.deco(() => {
     for (const x of [-7.2, 7.2]) { // two iron arches under the deck; the south foot stands well back, because on the last lap books fly in past it
@@ -34,25 +34,26 @@ export function bridge(k: TrackKit): void {
       for (const z of [-39.7, 36.5]) k.lathe([[2.4, 0], [2.4, 1.6], [1.6, 2.2], [1.6, 5], [2.1, 5.8]], matte(LIGHTSTONE, [-45 + x, 0, z], { sides: 12 }));
     }
     const yAt = (z: number): number => { let i = 1; while (i < path.length - 1 && path[i].p[2] > z) i++; const [a, b] = [path[i - 1].p, path[i].p]; return a[1] + ((b[1] - a[1]) * (z - a[2])) / (b[2] - a[2]); }; const cut = (a: number, b: number) => [a, ...path.map((q) => q.p[2]).filter((z) => z < a - 0.5 && z > b + 0.5), b].map((z) => ({ p: [-45, yAt(z), z] as V3 }));
-    k.sweep(path, [[-7.4, 0.15], [-7.9, 0.15], [-7.9, -0.5], [-8.3, -0.9], [-8.3, -1.8], [-7.4, -1.8]], metal(BRASS, undefined, { step: 4 })); for (const [a, b] of [[68, 53.8], [41.8, 37.6], [22.8, -41.4]]) k.sweep(cut(a, b), [[7.4, -1.8], [8.3, -1.8], [8.3, -0.9], [7.9, -0.5], [7.9, 0.15], [7.4, 0.15]], metal(BRASS, undefined, { step: 4 })); // open where other roads come in
+    k.sweep(path, [[-7.4, 0.15], [-7.9, 0.15], [-7.9, -0.5], [-8.3, -0.9], [-8.3, -1.8], [-7.4, -1.8]], metal(BRASS, undefined, { step: 4 })); for (const [a, b] of o.front === false ? [[68, 61.6], [35.8, -41.4]] : [[68, 53.8], [41.8, 37.6], [22.8, -41.4]]) k.sweep(cut(a, b), [[7.4, -1.8], [8.3, -1.8], [8.3, -0.9], [7.9, -0.5], [7.9, 0.15], [7.4, 0.15]], metal(BRASS, undefined, { step: 4 })); // open where other roads come in
     // the banner over the line
-    k.cyl(0.3, 34, metal(BRASS, [-54.1, 25.4, -17], { rot: [90, 0, 0], sides: 8 })); k.cloth([-54.2, 25.2, -15.5], [-54.2, 25.2, 15.5], [-54.2, 15.4, 15.5], [-54.2, 15.4, -15.5], { ...thin(BURGUNDY), wave: 0.25, folds: 4, seg: 14 });
+    if (o.front === false) return; k.cyl(0.3, 34, metal(BRASS, [-54.1, 25.4, -17], { rot: [90, 0, 0], sides: 8 })); k.cloth([-54.2, 25.2, -15.5], [-54.2, 25.2, 15.5], [-54.2, 15.4, 15.5], [-54.2, 15.4, -15.5], { ...thin(BURGUNDY), wave: 0.25, folds: 4, seg: 14 });
     k.sign({ at: [-54.65, 20.4, 0], rot: -90, size: [28, 7.6], text: 'QUIET, PLEASE!', fg: GOLD, font: 'serif' });
   });
   k.quad([-46.4, 0.12, -9.5], [-46.4, 0.12, 9.5], [-43.6, 0.12, 9.5], [-43.6, 0.12, -9.5], { mat: 'finish', solid: false, id: 0.31 });
   for (const x of [-7, 7]) for (const z of [57.5, 41]) k.cyl(0.8, GAL - 1.6, metal(IRON, [-45 + x, 0, z], { sides: 10 }));
-  const side = (x: number, ...zs: number[]) => railing(k, zs.map((z): V3 => [x, GAL, z]), { iron: true, post: IRON, wood: BRASS }); side(-38, 41.4, 37.5); side(-38, 22.4, -6, -31); railing(k, [...beside(k, UP.part('top', 'bridge', 7.4), -7, 0), [-52, GAL, 5], [-52, GAL, -40.5]], { iron: true, post: IRON, wood: BRASS });
+  const side = (x: number, ...zs: number[]) => railing(k, zs.map((z): V3 => [x, GAL, z]), { iron: true, post: IRON, wood: BRASS }); if (o.front === false) side(-38, 35.6, 16, -6, -31); else { side(-38, 41.4, 37.5); side(-38, 22.4, -6, -31); } railing(k, [...beside(k, UP.part('top', 'bridge', 7.4), -7, 0), [-52, GAL, 5], [-52, GAL, -40.5]], { iron: true, post: IRON, wood: BRASS });
   // the inside of the bend into the gallery is cut off, for that is what everybody does there
   slab(k, [[-37.5, -41.2], [-28.6, -41.2], [-32.4, -39.9], [-35.4, -37.4], [-37.2, -34], [-37.5, -31]], GAL - 2, 2, { mat: 'parquet', world: true, id: 0.34 }); railing(k, [[-38, GAL, -31], [-37.2, GAL, -34.6], [-35, GAL, -38], [-32, GAL, -40.2], [-28.6, GAL, -40.9]], { iron: true, post: IRON, wood: BRASS, ends: false });
   // the gangway to the chandelier
-  const g = ARM.part('arm', 'end', 4); k.road(g, { mat: 'planks', side: 'iron', thick: 0.8, step: 2 }); railing(k, beside(k, g, 4, 0).slice(6, -2), { iron: true, post: IRON, wood: BRASS, h: 2 }); railing(k, [[-38, GAL, 23.2], ...beside(k, g, -4, 0).slice(10, -2)], { iron: true, post: IRON, wood: BRASS, h: 2 }); runner(k, g, { mat: 'green3', w: 3, lift: 0.1 });
+  if (o.front === false) return; const g = ARM.part('arm', 'end', 4); k.road(g, { mat: 'planks', side: 'iron', thick: 0.8, step: 2 }); railing(k, beside(k, g, 4, 0).slice(6, -2), { iron: true, post: IRON, wood: BRASS, h: 2 }); railing(k, [[-38, GAL, 23.2], ...beside(k, g, -4, 0).slice(10, -2)], { iron: true, post: IRON, wood: BRASS, h: 2 }); runner(k, g, { mat: 'green3', w: 3, lift: 0.1 });
 }
 
 /** The issue desk, where the OVERDUE stamp works day and night, and the book somebody left lying in front of it: a perfect ramp. */
-export function desk(k: TrackKit): void {
+export function desk(k: TrackKit, book = true): void {
   const x0 = 7, x1 = 49, cx = (x0 + x1) / 2, H = DESK, dz = 15.5; k.box(x1 - x0 - 3, H - 0.9, 11, { mat: 'panel', at: [cx, 0, dz + 0.5], world: true }); k.box(x1 - x0, 0.9, 15, { mat: 'oak', at: [cx, H - 0.9, dz], round: 0.3, uvRot: 90 }); k.box(1.7, H - 0.5, 14.4, { mat: 'sisal', at: [x0 + 0.86, 0, dz], surf: { type: 'scratch', foot: 'cloth' } });
   k.deco(() => { k.box(x1 - x0 + 0.4, 0.35, 0.4, metal(BRASS, [cx, H - 0.65, dz - 7.6])); k.box(x1 - x0 - 2, 1.2, 0.8, matte(DARK, [cx, 0, dz - 5.2])); k.sign({ at: [cx, 4.6, dz - 5.06], rot: 180, size: [20, 3.6], text: 'ISSUES & RETURNS', fg: GOLD, font: 'serif' }); for (const y of [0.6, H - 1.3]) k.box(0.3, 0.7, 14.8, metal(BRASS, [x0 - 0.06, y, dz])); });
   // an open book, face down: up one cover and off its spine
+  if (!book) return;
   const r0 = -22, r1 = -8, h = 4, z = 13.5, d = 12; k.quad([r0, 0.02, z - d / 2], [r0, 0.02, z + d / 2], [r1, h, z + d / 2], [r1, h, z - d / 2], { mat: 'cover', surf: { type: 'ramp', foot: 'paper' }, id: 0.35, only: 'collision' }); k.quad([r1, h, z - d / 2], [r1, h, z + d / 2], [r1 + 12, 0.02, z + d / 2], [r1 + 12, 0.02, z - d / 2], { mat: 'cover', only: 'collision' });
   k.extrude([[r0 + 0.3, 0], [r1 + 11.7, 0], [r1, h - 0.08]], d - 0.1, { mat: 'cover', only: 'collision', at: [0, 0, z], surf: 'slick' }); // nobody runs in underneath
   // a page has come loose and hangs over the side towards the road: whoever turns off late goes up over that
@@ -64,7 +65,7 @@ export function desk(k: TrackKit): void {
 }
 
 /** The world, as cats see it, turning slowly in its brass meridian: the first corner goes round it. */
-export function globe(k: TrackKit): void {
+export function globe(k: TrackKit, mopped = true): void {
   const c: V3 = [82, 24, 35], r = 17.5;
   k.mat('world', { color: '#ffffff', scale: 1, spec: 0.35, glsl: `float lon = uv.x/${r.toFixed(1)}, lat = uv.y/${r.toFixed(1)} - 1.5708, w = fwidth(lat) + .002; vec3 p = vec3(cos(lat)*sin(lon), sin(lat), cos(lat)*cos(lon));
     float land = smoothstep(.0, .03, fbm3(p*2.3 + 4.) - .5 - .12*abs(p.y)); vec2 a = vec2(mod(lon + 3.14159, 6.28318) - 3.14159, lat - .15);
@@ -83,6 +84,7 @@ export function globe(k: TrackKit): void {
     k.ball(1, metal(GOLD, [c[0], c[1] + r + 0.6, c[2]], { seg: 10 }));
   });
   // somebody has just mopped the inside of the corner
+  if (!mopped) return;
   k.mat('wet', { color: '#86a9c9', scale: 1, spec: 0.7, foot: 'water', surf: { type: 'puddle', foot: 'water' }, glsl: `vec2 p = wpos.xz*.16; float n = fbm3(vec3(p, time*.12)), s = sin((wpos.x*.55 + wpos.z*.9) + n*5. + time*.35); albedo = mix(albedo, ${vec('#d9ecf2')}, smoothstep(.72, .8, s)*.8); albedo = mix(albedo, ${vec('#5f82ad')}, smoothstep(.1, .0, abs(n - .52))*.45);` });
   const rim: [number, number][] = [], back: [number, number][] = []; for (let i = 0; i <= 40; i++) { const t = i / 40, a = (190 - t * 104) * RAD, w = Math.sqrt(Math.max(0, 1 - Math.abs(t * 2 - 1) ** 5)), o = 20 + w * (5.7 + 0.8 * Math.sin(t * 19) + 0.45 * Math.sin(t * 43 + 1)); rim.push([Math.sin(a) * o, Math.cos(a) * o]); back.push([Math.sin(a) * 19.6, Math.cos(a) * 19.6]); }
   k.extrude([...rim, ...back.reverse()], 0.1, { mat: 'wet', at: [c[0], 0.01, c[2]], rot: [90, 0, 0], id: 0.39 });
@@ -96,12 +98,12 @@ export function globe(k: TrackKit): void {
 
 /** Two canyons of books, with the mice's own road inside the first shelf and the drawers of the great catalogue at the end. */
 export function stacks(k: TrackKit): void {
-  shelf(k, -28, 2.4, 54.5, 63.5, TOPS, { books: 'booksG', back: 'booksR', ends: true }); // middle row, west
-  shelf(k, -28, 46, 33.5, 41.5, TOPS, { books: 'booksR', back: 'booksG', ends: true }); // along the arcade
-  shelf(k, 37, 46, 41.5, 54.5, TOPS, { books: 'booksG', along: 'z' });
-  bank(k, [[1.8, 41.6], [37.3, 50.65]], TOPS, { books: ['booksB'], d: 4, fill: [[37.4, 41.2]] }); // the outside of the bend into the second canyon
-  shelf(k, 36.4, 118, 84, 92, TOPS, { books: 'booksR', back: 'booksB', ends: true });
-  hollowShelf(k); catalogue(k); scratchingBoard(k); upTheWall(k);
+  shelf(k, -28, 2.4, 54.5, 63.5, TOPS, { trim: 0.12, books: 'booksG', back: 'booksR', ends: true }); // middle row, west
+  shelf(k, -28, 46, 33.5, 41.5, TOPS, { trim: 0.12, books: 'booksR', back: 'booksG', ends: true }); // along the arcade
+  shelf(k, 37, 46, 41.5, 54.5, TOPS, { trim: 0.12, books: 'booksG', along: 'z' });
+  bank(k, [[1.8, 41.6], [37.3, 50.65]], TOPS, { trim: 0.12, books: ['booksB'], d: 4, fill: [[37.4, 41.2]] }); // the outside of the bend into the second canyon
+  shelf(k, 36.4, 118, 84, 92, TOPS, { trim: 0.12, books: 'booksR', back: 'booksB', ends: true });
+  hollowShelf(k, 0.06); catalogue(k); scratchingBoard(k); upTheWall(k);
   // reading matter for giants, laid across the canyons like lintels, and well away from the ladders: whoever climbs one must not meet a book overhead
   k.deco(() => { for (const [x, z, l, c, y] of [[-2, 48, 15.6, 0, 0], [-3.4, 48, 14.2, 3, 1.6], [62, 73.8, 24, 1, 0], [61, 73.8, 21, 4, 1.8]] as const) tome(k, [x, TOPS + y, z], 9, l, 1.7, BINDINGS[c], { rot: y ? 4 : 0 }); });
 }
@@ -143,13 +145,13 @@ function halfOpen(k: TrackKit, s: [number, number], a: [number, number], b: [num
 }
 
 /** The middle shelf, east half: from outside a bookcase like any other, inside a street. Mice only. */
-function hollowShelf(k: TrackKit): void {
+export function hollowShelf(k: TrackKit, off = 0): void { // `off`: how far the paper stands off the boards behind it, so that the two do not flicker
   const x0 = 36, x1 = 78, z0 = 54.5, z1 = 63.5, H = 7.4, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; shelf(k, x0, x1, z0, z1, TOPS, { books: 'booksB', back: 'booksB', solid: false, hollow: H }); k.box(x1 - x0, TOPS - H, z1 - z0, { mat: 'planks', only: 'collision', at: [cx, H, cz] }); for (const z of [z0 + 0.35, z1 - 0.35]) k.box(x1 - x0, H, 0.7, { mat: 'planks', only: 'collision', at: [cx, 0, z] });
   k.deco(() => {
     for (const [x, q] of [[x0 + 0.02, -1], [x1 - 0.02, 1]] as const) { // a mouse hole at either end
-      k.group({ at: [x, 0, cz], rot: q * 90 }, () => { const hole = lancet(7, 7, 3.2, 0, 0); k.extrude([[-4.5, 0], [4.5, 0], [4.5, TOPS - 1], [-4.5, TOPS - 1]], 0.9, { mat: 'panel', holes: [hole], world: true }); k.tube(hole.map(([a, b]): V3 => [a, b, 0.5]), 0.35, metal(BRASS, undefined, { sides: 6, straight: true, step: 2 })); if (q > 0) k.sign({ at: [0, 9.6, 0.5], size: [6.6, 2.4], text: 'STAFF ONLY', fg: CREAM, bg: WINE, border: GOLD, font: 'serif' }); });
+      k.group({ at: [x, -off, cz], rot: q * 90 }, () => { const hole = lancet(7, 7, 3.2, 0, 0); k.extrude([[-4.5, 0], [4.5, 0], [4.5, TOPS - 1], [-4.5, TOPS - 1]], 0.9, { mat: 'panel', holes: [hole], world: true }); k.tube(hole.map(([a, b]): V3 => [a, b, 0.5]), 0.35, metal(BRASS, undefined, { sides: 6, straight: true, step: 2 })); if (q > 0) k.sign({ at: [0, 9.6, 0.5], size: [6.6, 2.4], text: 'STAFF ONLY', fg: CREAM, bg: WINE, border: GOLD, font: 'serif' }); });
     }
-    k.quad([x0, H, z0], [x1, H, z0], [x1, H, z1], [x0, H, z1], { mat: 'planks', world: true }); k.quad([x0, 0, z0 + 0.7], [x1, 0, z0 + 0.7], [x1, H, z0 + 0.7], [x0, H, z0 + 0.7], { mat: 'pages' }); k.quad([x1, 0, z1 - 0.7], [x0, 0, z1 - 0.7], [x0, H, z1 - 0.7], [x1, H, z1 - 0.7], { mat: 'pages' });
+    const top = H - off, w0 = z0 + 0.7 + off, w1 = z1 - 0.7 - off; k.quad([x0, top, z0], [x1, top, z0], [x1, top, z1], [x0, top, z1], { mat: 'planks', world: true }); k.quad([x0, 0, w0], [x1, 0, w0], [x1, H, w0], [x0, H, w0], { mat: 'pages' }); k.quad([x1, 0, w1], [x0, 0, w1], [x0, H, w1], [x1, H, w1], { mat: 'pages' });
     for (let x = x0 + 7; x < x1 - 3; x += 7) { for (const z of [z0 + 0.8, z1 - 0.8]) k.box(0.6, H, 0.5, gloss(WALNUT, [x, 0, z])); k.box(0.5, 0.6, z1 - z0 - 1.4, gloss(WALNUT, [x, H - 0.6, cz])); }
     // the street itself: front doors, windows with somebody still up, a letter box or two
     for (let i = 0; i < 6; i++) for (const q of [-1, 1]) { if ((i * 5 + q) % 4 === 0) continue; k.group({ at: [x0 + 3.6 + i * 7, 0, cz + q * (cz - z0 - 0.7)], rot: q > 0 ? 180 : 0 }, () => {
@@ -175,17 +177,17 @@ function upTheWall(k: TrackKit): void {
 /** East end, west end, height and label of the drawers that are pulled out. */
 export const DRAWERS = [[12, -4, 6, 'A - CAT'], [-4, -13, 12, 'CAT - CATS'], [-13, -22, 18, 'MORE CATS'], [-22, -35, TOPS, 'DOGS (see: No)']] as const;
 /** The card catalogue. Its drawers are not stairs, says the sign, and they do look exactly like stairs. */
-function catalogue(k: TrackKit): void {
+export function catalogue(k: TrackKit, down = false): void { // `down`: the paw prints on the carpet walk down the drawers. One looks at the top of the cabinet, so no two boards end at the same height
   const z0 = 84, z1 = 92;
   k.box(72.4, TOPS, z1 - z0, { mat: 'drawers', top: 'planks', at: [0.2, 0, (z0 + z1) / 2], world: true, id: 0.52 });
-  k.deco(() => { k.box(73, 1.1, z1 - z0 + 0.9, matte(DARK, [0.2, 0, (z0 + z1) / 2])); k.box(73, 0.8, 1, matte(WALNUT, [0.2, TOPS - 0.8, z0])); });
+  k.deco(() => { k.box(73, 1.1, z1 - z0 + 0.9, matte(DARK, [0.2, 0, (z0 + z1) / 2])); k.box(73, 0.8, 1, matte(WALNUT, [0.2, TOPS - 0.71, z0])); });
   const zf = 71.5, d = z0 - zf + 1, cz = zf + d / 2; DRAWERS.forEach(([x1, x0, top, name], i) => { const w = x1 - x0, cx = (x0 + x1) / 2, h = Math.max(5, top - (i ? DRAWERS[i - 1][2] : 0) - 1); // so deep that nobody gets in underneath
     k.box(w - 0.3, h, d, { mat: 'paint', only: 'collision', at: [cx, top - h, cz], surf: { type: 'road', foot: 'paper' } });
-    k.deco(() => { const y0 = top - h; k.box(w - 0.7, 0.6, d - 0.3, { mat: 'oak', at: [cx, y0, cz] }); for (const x of [x0 + 0.5, x1 - 0.5]) k.box(0.7, h, d, { mat: 'oak', at: [x, y0, cz], id: 0.44 }); k.box(w - 1.6, h - 0.9, d - 0.6, { mat: 'cards', top: 'cards', at: [cx, y0 + 0.6, cz] });
+    k.deco(() => { const y0 = top - h; k.box(w - 0.7, 0.6, d - 0.3, { mat: 'oak', at: [cx, y0, cz] }); for (const x of [x0 + 0.5, x1 - 0.5]) k.box(0.7, h, d - 0.9, { mat: 'oak', at: [x, y0, cz - 0.45], id: 0.44 }); k.box(w - 1.6, h - 0.9, d - 0.6, { mat: 'cards', top: 'cards', at: [cx, y0 + 0.6, cz] });
       k.box(w + 0.2, h + 0.5, 0.9, gloss(WALNUT, [cx, y0 - 0.15, zf], { round: 0.2 })); k.box(6.4, 2.3, 0.3, metal(BRASS, [cx, top - 3, zf - 0.5])); k.sign({ at: [cx, top - 1.85, zf - 0.68], rot: 180, size: [5.8, 1.7], text: name, fg: INK, bg: PAPER, font: 'serif' }); k.torus(1.1, 0.24, metal(BRASS, [cx, top - 4.1, zf - 0.8], { rot: [90, 0, 0], seg: 14, sides: 6 }));
       k.box(1.6, 0.1, d - 2, matte(RED, [cx + w * 0.3, top - 0.05, cz])); }); });
   // and yet somebody has laid a stair carpet: up the side of every drawer and along its top, held by brass rods, and claws hold in it as well
-  const rz = 77.5, rw = 3.2, f = 12 / (rw * 2); let v = 0; const lay = (p: V3, q: V3): void => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]) * f, s = G.shape(); G.quad(s, [p[0], p[1], rz + rw], [p[0], p[1], rz - rw], [q[0], q[1], rz - rw], [q[0], q[1], rz + rw], [-6, v, 6, v + L]); k.add(s, { mat: 'green6', solid: false, id: 0.31 }); v += L; };
+  const rz = 77.5, rw = 3.2, f = 12 / (rw * 2); let v = 0; const lay = (p: V3, q: V3): void => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]) * f, s = G.shape(); G.quad(s, [p[0], p[1], rz + rw], [p[0], p[1], rz - rw], [q[0], q[1], rz - rw], [q[0], q[1], rz + rw], down ? [6, -v, -6, -v - L] : [-6, v, 6, v + L]); k.add(s, { mat: 'green6', solid: false, id: 0.31 }); v += L; };
   lay([36, 0.09, 0], [11.98, 0.09, 0]); let low = 0; for (const [x1, x0, top] of DRAWERS) {
     const xf = x1 - 0.02, rod = low + 0.25; lay([xf, low + 0.09, 0], [xf, top + 0.07, 0]); lay([xf, top + 0.07, 0], [x0 + (top === TOPS ? 0.2 : -0.02), top + 0.07, 0]); k.box(0.3, top - low - 0.05, rw * 2 + 0.6, { mat: 'paint', only: 'collision', at: [x1 - 0.2, low, rz], surf: { type: 'scratch', foot: 'cloth' } });
     k.deco(() => { k.cyl(0.2, rw * 2 + 1, metal(BRASS, [xf + 0.2, rod, rz - rw - 0.5], { rot: [90, 0, 0], sides: 8 })); for (const q of [-1, 1]) k.ball(0.36, metal(GOLD, [xf + 0.2, rod, rz + q * (rw + 0.5)], { seg: 8 })); });
@@ -207,38 +209,38 @@ export function spiral(k: TrackKit): void {
 // -------------------------------------------------------------------------------------------------- gallery
 
 /** The floor above the reading tables, its railing toward the hall, and the shelves under the windows. */
-export function gallery(k: TrackKit): void {
+export function gallery(k: TrackKit, whole = true): void { // `whole: false` leaves out what stands in the way of the Backside
   const x0 = -62, x1 = X1, w = x1 - x0, cx = (x0 + x1) / 2, z1 = -41, d = z1 - ZS; k.box(w, 2, d, { mat: 'parquet', bottom: 'coffer', at: [cx, GAL - 2, (z1 + ZS) / 2], world: true, id: 0.34 });
   k.deco(() => { for (const [y, h, q, c] of [[-2.6, 0.8, 0.8, DARK], [-1.8, 1.5, 0.45, WALNUT], [-0.54, 0.5, 0.9, BRASS]] as const) { k.box(w + q, h, q, matte(c, [cx, GAL + y, z1 + q / 2])); k.box(q, h, d, matte(c, [x0 - q / 2, GAL + y, (z1 + ZS) / 2])); } });
   const front = (a: number, b: number) => railing(k, [[a, GAL, z1 + 0.1], [(a + b) / 2, GAL, z1 + 0.1], [b, GAL, z1 + 0.1]], {}); front(x0, -53.3); front(-28.6, 4); front(30, x1 - 0.6); railing(k, [[x0, GAL, z1], [x0, GAL, -60], [x0, GAL, ZS + 0.6]], {});
   for (const x of [x0 + 1.5, 47, 89.5, 120]) { k.cyl(1.5, GAL - 2, matte(LIGHTSTONE, [x, 0, z1 - 2], { sides: 14 })); k.deco(() => { k.lathe([[2.6, 0], [2.6, 1], [2, 1.6], [1.6, 2.4]], matte(LIGHTSTONE, [x, 0, z1 - 2], { sides: 14 })); k.lathe([[1.5, 0], [1.8, 0.4], [1.6, 1], [2.6, 2.6], [2.8, 3.4]], matte(LIGHTSTONE, [x, GAL - 5.4, z1 - 2], { sides: 14 })); }); }
   // the quiet room is quiet because of the glass: and nobody hops from here to the clock's landing
-  const gx0 = 34.6, bays = 7, gw = (x1 - 0.6 - gx0) / bays; k.box(gw * bays, 26, 0.7, { mat: 'paint', only: 'collision', at: [gx0 + (gw * bays) / 2, GAL, z1 + 0.1], surf: 'slick' }); k.deco(() => {
+  const gx0 = 34.6, bays = 7, gw = (x1 - 0.6 - gx0) / bays; const thick = whole ? 2.2 : 0.7 /* so that nobody is squeezed through it between a wall and an armchair */; k.box(gw * bays, 26, thick, { mat: 'paint', only: 'collision', at: [gx0 + (gw * bays) / 2, GAL, z1 - 0.25 + thick / 2], surf: 'slick' }); k.deco(() => {
     for (let i = 0; i <= bays; i++) { k.box(0.8, 17, 0.8, gloss(DARK, [gx0 + i * gw, GAL, z1 + 0.1])); k.ball(0.75, metal(GOLD, [gx0 + i * gw, GAL + 17.4, z1 + 0.1], { seg: 9 })); if (i === bays) break; const x = gx0 + (i + 0.5) * gw; k.box(gw - 0.8, 12.6, 0.08, { mat: 'lens', at: [x, GAL + 3.4, z1 + 0.1] }); k.tube(lancet(gw - 1.6, 12.4, 4.6, x, GAL + 3.4).map(([a, b]): V3 => [a, b, z1 + 0.1]), 0.26, metal(BRASS, undefined, { sides: 5, straight: true, step: 2 })); k.box(0.3, 12.3, 0.3, metal(BRASS, [x, GAL + 3.4, z1 + 0.1])); }
     for (const y of [3.2, 16]) k.box(gw * bays, 0.6, 0.9, gloss(DARK, [gx0 + (gw * bays) / 2, GAL + y, z1 + 0.1]));
   });
   // a balcony for whoever comes by chandelier, and the shelf that keeps everybody else out of the quiet room
-  k.box(26, 2, 16.2, { mat: 'parquet', bottom: 'coffer', at: [17, GAL - 2, z1 + 8], world: true, id: 0.34 }); railing(k, [[30, GAL, z1 + 0.6], [30, GAL, z1 + 8], [30, GAL, z1 + 15.6]], {}); railing(k, [[29.6, GAL, z1 + 15.8], [27, GAL, z1 + 15.8], [24.5, GAL, z1 + 15.8]], { ends: false }); k.deco(() => { for (const x of [6.5, 27.5]) k.extrude([[0, 0], [0, 9], [11, 9], [11, 7.6], [4, 5], [1.6, 0]], 1.6, { ...matte(LIGHTSTONE, [x, GAL - 11, z1], { rot: -90 }) }); k.box(27, 0.6, 16.8, metal(BRASS, [17, GAL - 0.75, z1 + 8.2])); });
+  k.box(26, 2, 16.2, { mat: 'parquet', bottom: 'coffer', at: [17, GAL - 2, z1 + 8], world: true, id: 0.34 }); if (whole) railing(k, [[30.06, GAL, z1 + 0.76], [30.06, GAL, z1 + 8], [30.06, GAL, z1 + 15.6]], {}); railing(k, [[29.6, GAL, z1 + 15.8], [27, GAL, z1 + 15.8], [24.5, GAL, z1 + 15.8]], { ends: false }); k.deco(() => { for (const x of [6.5, 27.5]) k.extrude([[0, 0], [0, 9], [11, 9], [11, 7.6], [4, 5], [1.6, 0]], 1.6, { ...matte(LIGHTSTONE, [x, GAL - 11, z1 + 0.06], { rot: -90 }) }); k.box(27, 0.6, 16.8, metal(BRASS, [17, GAL - 0.75, z1 + 8.2])); });
   // slantwise and without a gap, like everything on the outside of a bend
-  const W: [number, number] = [bay(OUT) + 9.5, ZS + 0.4], len = 50.4; k.group({ at: [W[0], GAL, W[1]], rot: -140 }, () => { shelf(k, 0, len, -4.8, 0, 13, { books: 'booksB', back: 'booksR' }); k.box(5.6, 12.4, 0.7, { mat: 'panel', at: [len + 2.6, 0, -0.35], world: true }); });
-  slab(k, [W, [bay(OUT) + 14.1, ZS - 3.5], [bay(OUT) + 14.1, ZS + 4.6], [W[0] + 3.1, W[1] + 3.7]], GAL, 13, { mat: 'panel', world: true }); // as far as the outer edge of the window
-  bank(k, [[-58.8, -44.5], [-55, -52], [-41.5, -68.7], [-35.6, -72.5], [-31, ZS + 4.5]], 10, { y: GAL, books: ['booksR', 'booksB', 'booksG', 'booksR'], d: 3, fill: [[x0 + 0.5, -46.5], [x0 + 0.5, ZS], [-32, ZS]] });
-  shelf(k, -31, -9, ZS, ZS + 4.5, 9.5, { y: GAL, books: 'booksR' }); slab(k, [[-9.2, ZS - 0.2], [bay(OUT) - 14, ZS - 0.2], [-9.2, ZS + 4.6]], GAL, 9.3, { mat: 'panel', world: true }); shelf(k, bay(5) - 13, bay(5) + 13, ZS, ZS + 4.5, 9.5, { y: GAL, books: 'booksB' }); shelf(k, bay(IN) + 19, bay(7) + 13, ZS, ZS + 4.5, 9.5, { y: GAL, books: 'booksG' });
+  if (whole) { const W: [number, number] = [bay(OUT) + 9.5, ZS + 0.4], len = 50.4; k.group({ at: [W[0], GAL, W[1]], rot: -140 }, () => { shelf(k, 0, len, -4.8, 0, 13, { books: 'booksB', back: 'booksR' }); k.box(5.6, 12.4, 0.7, { mat: 'panel', at: [len + 2.6, 0, -0.35], world: true }); });
+  slab(k, [W, [bay(OUT) + 14.1, ZS - 3.5], [bay(OUT) + 14.1, ZS + 4.6], [W[0] + 3.1, W[1] + 3.7]], GAL, 13, { mat: 'panel', world: true }); } // as far as the outer edge of the window
+  if (whole) bank(k, [[-58.8, -44.5], [-55, -52], [-41.5, -68.7], [-35.6, -72.5], [-31, ZS + 4.5]], 10, { y: GAL, books: ['booksR', 'booksB', 'booksG', 'booksR'], d: 3, fill: [[x0 + 0.5, -46.5], [x0 + 0.5, ZS], [-32, ZS]] });
+  if (whole) { shelf(k, -31, -9, ZS, ZS + 4.5, 9.5, { y: GAL, books: 'booksR' }); slab(k, [[-9.2, ZS - 0.2], [bay(OUT) - 14, ZS - 0.2], [-9.2, ZS + 4.6]], GAL, 9.3, { mat: 'panel', world: true }); } shelf(k, bay(5) - 13, bay(5) + 13, ZS, ZS + 4.5, 9.5, { y: GAL, books: 'booksB' }); shelf(k, bay(IN) + 19, bay(7) + 13, ZS, ZS + 4.5, 9.5, { y: GAL, books: 'booksG' });
   slab(k, [[bay(IN) + 14, ZS - 0.2], [bay(IN) + 19, ZS - 0.2], [bay(IN) + 19, ZS + 4.6]], GAL, 9.3, { mat: 'panel', world: true }); bank(k, [[99, ZS + 4.4], [X1, -67.9]], 9.6, { y: GAL, books: ['booksR'], d: 3, fill: [[X1, ZS + 0.5], [104, ZS + 0.5]] }); // and none beside the clock's door
 }
 
 /** Out in the evening air: a ledge between two open windows, under the flying buttresses, with the roofs of the town far below. */
-export function ledge(k: TrackKit): void {
-  const x0 = bay(OUT) - 18, x1 = bay(IN) + 18, cx = (x0 + x1) / 2, w = x1 - x0, zo = -101; k.box(w, 3, ZS - 3 - zo, { mat: 'slab', at: [cx, GAL - 3, (ZS - 3 + zo) / 2], world: true, id: 0.34 }); for (const i of [OUT, IN]) k.box(28.4, 2, 3.4, { mat: 'slab', at: [bay(i), GAL - 2, ZS - 1.5], world: true, id: 0.34 });
+export function ledge(k: TrackKit, west?: number, ways: readonly number[] = [OUT, IN]): void { // `west`: how far it goes on beyond the first window; what keeps cats on it there is up to whoever asks
+  const x0 = west ?? bay(OUT) - 18, x1 = bay(IN) + 18, cx = (x0 + x1) / 2, w = x1 - x0, zo = -101; k.box(w, 3, ZS - 3 - zo, { mat: 'slab', at: [cx, GAL - 3, (ZS - 3 + zo) / 2], world: true, id: 0.34 }); const deep = 3.2; /* as far as the gallery's floor and no further, or the two flicker */ for (const i of ways) k.box(28.4, 2, deep, { mat: 'slab', at: [bay(i), GAL - 2, ZS - 3.2 + deep / 2], world: true, id: 0.34 });
   // the balustrade swings out of one window and back into the other, and takes everybody along who was looking at the view
   const zr = zo + 0.8, R = 20, turn = 36 * RAD, jx = bay(IN) + 14, jz = ZS - 0.2, bx = jx - Math.sin(turn) * R - (jz - zr - R + Math.cos(turn) * R) / Math.tan(turn), look = { post: LIGHTSTONE, wood: LIGHTSTONE };
   const arc: V3[] = Array.from({ length: 6 }, (_, i): V3 => [bx + Math.sin((turn * i) / 5) * R, GAL, zr + R - Math.cos((turn * i) / 5) * R]), [ex, , ez] = arc[5];
-  const bow: V3[] = Array.from({ length: 8 }, (_, i): V3 => { const a = 50 * (1 - i / 7) * RAD; return [35.6 - Math.sin(a) * 44, GAL, zr + 44 - Math.cos(a) * 44]; }); railing(k, [[bay(OUT) - 13.8, GAL, ZS - 3], ...bow], look); railing(k, [bow[7], [(35.6 + bx) / 2, GAL, zr], [bx, GAL, zr]], look); const round: V3[] = [...arc, [(ex + jx) / 2, GAL, (ez + jz) / 2], [jx, GAL, jz]]; railing(k, round, look);
+  const bow: V3[] = Array.from({ length: 8 }, (_, i): V3 => { const a = 50 * (1 - i / 7) * RAD; return [35.6 - Math.sin(a) * 44, GAL, zr + 44 - Math.cos(a) * 44]; }); if (west === undefined) railing(k, [[bay(OUT) - 13.8, GAL, ZS - 3], ...bow], look); railing(k, [bow[7], [(35.6 + bx) / 2, GAL, zr], [bx, GAL, zr]], look); const round: V3[] = [...arc, [(ex + jx) / 2, GAL, (ez + jz) / 2], [jx, GAL, jz]]; railing(k, round, look);
   k.sweep(round.map((p) => ({ p })), [[0, 3], [0, 12], [0.4, 12], [0.4, 3]], { mat: 'paint', only: 'collision', surf: 'slick', step: 2 }); // no leaping over that part
   k.box(w, 60, 6, { mat: 'stone', at: [cx, GAL - 63, zo + 5], world: true });
   k.deco(() => {
     k.box(w + 1.4, 1, 2.6, matte(LIGHTSTONE, [cx, GAL - 1.2, zo + 0.4])); for (let x = x0 + 4; x < x1; x += 4.6) k.box(1.5, 2.4, 2, matte(STONE, [x, GAL - 3.6, zo + 0.2]));
-    for (let i = 3; i <= 7; i++) { // flying buttresses
+    for (let i = 1; i <= 7; i++) { // flying buttresses
       const x = bay(i) - BAY / 2; if (x < x0 - 2 || x > x1 + 2) continue; k.box(5, 78, 6, { mat: 'stone', at: [x, -30, zo - 3.4], world: true }); k.prism(6, 5, 7, matte(LIGHTSTONE, [x, 48, zo - 3.4])); k.cone(1.6, 9, matte(LIGHTSTONE, [x, 52, zo - 3.4], { sides: 8 })); k.ball(1.1, metal(GOLD, [x, 61.6, zo - 3.4], { seg: 9 }));
       const arc: V3[] = Array.from({ length: 8 }, (_, j): V3 => { const a = (j / 7) * 80 * RAD; return [x, 40 + Math.sin(a) * 25, zo - 0.6 + (1 - Math.cos(a)) * 24]; }); k.tube(arc, 1.4, matte(LIGHTSTONE, undefined, { sides: 6, step: 2.5 }));
     }
@@ -279,8 +281,8 @@ export function bankersLamp(k: TrackKit, at: V3, rot: number, o: { h?: number; r
 }
 
 /** The long reading table: a road of oak and green leather between lamps and chair backs. */
-export function readingTable(k: TrackKit): void {
-  const x0 = -52, x1 = 12, cx = (x0 + x1) / 2, cz = -56; k.box(x1 - x0, 1.1, 20, { mat: 'oak', at: [cx, TABLE - 1.1, cz], round: 0.35, uvRot: 90 }); runner(k, TOP.part('table', 'tableEnd'), { mat: 'green6', w: 6 });
+export function readingTable(k: TrackKit, back = false): void {
+  const x0 = -52, x1 = 12, cx = (x0 + x1) / 2, cz = -56; k.box(x1 - x0, 1.1, 20, { mat: 'oak', at: [cx, TABLE - 1.1, cz], round: 0.35, uvRot: 90 }); const cloth = TOP.part('table', 'tableEnd'); runner(k, back ? cloth.reverse() : cloth, { mat: 'green6', w: 6 });
   k.deco(() => { for (const z of [-8, 8]) k.box(x1 - x0 - 3, 1.3, 0.7, gloss(WALNUT, [cx, TABLE - 2.3, cz + z])); for (const x of [x0 + 1.7, x1 - 1.7]) k.box(0.7, 1.3, 16, gloss(WALNUT, [x, TABLE - 2.3, cz])); });
   for (const x of [x0 + 2.4, cx, x1 - 2.4]) for (const z of [-7.4, 7.4]) k.lathe([[0.9, 0], [1.3, 0.7], [0.7, 1.4], [1.1, 2.6], [1.25, 4.2], [0.8, 5.1], [1.2, 5.6], [1.2, TABLE - 1.1]], gloss(WALNUT, [x, 0, cz + z], { sides: 12 }));
   k.prop('chair', () => { for (const x of [-2.7, 2.7]) { k.box(0.7, 15, 0.7, gloss('#ffffff', [x, 0, 0])); k.box(0.7, 5.4, 0.7, gloss('#ffffff', [x, 0, 5.6])); k.ball(0.55, metal(GOLD, [x, 15.4, 0], { seg: 8 })); } k.box(6.4, 0.8, 6.6, gloss('#ffffff', [0, 5, 2.8])); k.box(5.8, 0.7, 6, matte(BURGUNDY, [0, 5.7, 2.9], { round: 0.3 })); k.box(5.2, 2.2, 0.5, gloss('#ffffff', [0, 12.6, 0])); k.box(5.2, 1, 0.5, gloss('#ffffff', [0, 8.2, 0])); for (const x of [-1.5, 0, 1.5]) k.box(0.6, 4, 0.36, gloss('#ffffff', [x, 9, 0])); });
@@ -315,8 +317,8 @@ export function exhibits(k: TrackKit): void {
 // -------------------------------------------------------------------------------------------- the last corner
 
 /** Catullus, poet, in marble. Somebody lent him reading glasses. He shakes his head at everyone who comes round the corner, until the clock strikes. */
-export function bust(k: TrackKit): void {
-  const c: V3 = [-88, 0, -28], yaw = 118, m = '#fff2de', M = (at?: V3, o = {}) => gloss(m, at, { id: 0.44, ...o }); k.cyl(9, 1.5, matte(STONE, c, { sides: 8 })); k.cyl(7, 9, { mat: 'slab', at: [c[0], 1.5, c[2]], sides: 8 }); k.cyl(8, 1.4, matte(LIGHTSTONE, [c[0], 10.5, c[2]], { sides: 8 })); k.cyl(6, 26, { mat: 'paint', only: 'collision', at: [c[0], 11, c[2]] });
+export function bust(k: TrackKit, yaw = 118, polished = false): void { // `polished`: no claws hold in him, so nobody runs along his pedestal instead of round the corner
+  const c: V3 = [-88, 0, -28], m = '#fff2de', M = (at?: V3, o = {}) => gloss(m, at, { id: 0.44, ...o }); k.cyl(9, 1.5, matte(STONE, c, { sides: 8 })); k.cyl(7, 9, { mat: 'slab', at: [c[0], 1.5, c[2]], sides: 8, surf: polished ? 'slick' : undefined }); k.cyl(8, 1.4, matte(LIGHTSTONE, [c[0], 10.5, c[2]], { sides: 8 })); k.cyl(6, 26, { mat: 'paint', only: 'collision', at: [c[0], 11, c[2]], surf: polished ? 'slick' : undefined });
   k.deco(() => k.group({ at: [c[0], 11.9, c[2]], rot: yaw }, () => { // shoulders and toga
     k.lathe([[3.6, 0], [4, 0.7], [2.6, 1.6], [2.6, 2.6]], M()); k.ball(6.4, M([0, 7.4, -0.2], { scale: [1.16, 0.86, 0.74], seg: 26 })); k.cyl(3.5, 5, M([0, 10.6, 0], { r2: 3, sides: 20 })); k.ball(2.6, M([0, 8.6, 3.4], { squash: 1.2, seg: 14 }));
     for (const [y, r, t] of [[10.6, 0.95, 0], [8.7, 1.05, 0.5], [6.5, 1.1, 0.9]] as const) k.tube(Array.from({ length: 9 }, (_, i): V3 => { const a = -1.35 + (i / 8) * 2.7; return [Math.sin(a) * (6.2 + t), y - 3.4 * Math.sin((i / 8) * Math.PI) * (0.6 + t * 0.4) + (i / 8) * 1.6, Math.cos(a) * (4.4 + t) - 0.2]; }), r, M(undefined, { sides: 8, id: 0.47 + t * 0.03 }));
@@ -340,6 +342,29 @@ export function bust(k: TrackKit): void {
     float t = a*14.2/1.5, sd = mod(floor(t), 2.)*2. - 1.; vec2 q = vec2(r - 14.2 - sd*.45, (fract(t) - .5)*1.5)/2.6; float w = fwidth(q.x) + .008, paw = ${PAW('q')}; albedo = mix(albedo, ${vec('#5a3a30')}, smoothstep(w, -w, paw)*.85*step(p.x, -1.));` });
   k.group({ at: c }, () => { k.lathe([[17.6, 0.07], [8.6, 0.07]], { mat: 'shag', sides: 56, id: 0.38 }); k.deco(() => { k.torus(17.6, 0.2, matte('#4d3f7e', [0, 0.05, 0], { seg: 56, sides: 5 })); }); });
   notice(k, [-77.4, 6.6, -37.4], 118, 'KEEP OFF\nTHE RUG', [6.6, 3.6], { post: 4.2, back: 'WHO DID\nTHIS?' });
+}
+
+/** The foot of the spiral is in full view of the finish line, and that is as close as one gets: twelve years of unpaid fines stand between the pillar, the feet of the bridge and the stairs. */
+export function fines(k: TrackKit): void {
+  const h = 11, z0 = 34.8, z1 = 38.3, row = { trim: 0.12, solid: false, ends: true }; shelf(k, -50, -40.1, z0, z1, h, { ...row, books: 'booksG', back: 'booksB' }); shelf(k, -70, -54.4, z0, z1, h, { ...row, books: 'booksB', back: 'booksR' });
+  k.group({ at: [-70, 0, z0], rot: 180 - 42 }, () => shelf(k, 0, 10.4, -3.5, 0, h + 0.06, { ...row, books: 'booksR', back: 'booksG' })); slab(k, [[-34, z0], [-70, z0], [-77.7, 41.8], [-75.4, 44.4], [-68.7, z1], [-34, z1]], 0, h, { mat: 'paint', only: 'collision', surf: 'slick' });
+  k.box(3.4, TOPS - 0.5, 3.6, { mat: 'panel', at: [-29.6, 0, 38], world: true, surf: 'slick' }); // the crack between the pillar and the tall shelf
+  slab(k, [[-34.9, 34.7], [-34.9, 38.3], [-27.9, 38.3], [-27.9, 33.4], [-29.6, 34.7]], 0, TOPS - 0.2, { mat: 'paint', only: 'collision', surf: 'slick' }); // and neither pillar nor shelf is a ladder there
+  k.deco(() => { for (const [x, w] of [[-52.2, 4.4], [-37.6, 5]]) { k.box(w, h - 0.7, 2.4, { mat: 'panel', at: [x, 0, (z0 + z1) / 2], world: true }); k.box(w, 0.6, 3.2, gloss(WALNUT, [x, h - 0.7, (z0 + z1) / 2])); } }); // behind the feet of the bridge
+  // and nobody gets in under the steps from the other side
+  k.group({ at: [-65, 0, 68], rot: 110 }, () => {
+    k.box(18, 3.7, 0.8, { mat: 'panel', at: [18, 0, 0], world: true, surf: 'slick' }); k.box(3.9, 9, 2, { mat: 'panel', at: [11, 0, 0], world: true, surf: 'slick' }); k.deco(() => { k.box(4.3, 0.6, 2.4, gloss(WALNUT, [11, 9, 0])); k.box(18, 0.5, 1.2, gloss(DARK, [18, 0, 0])); k.box(4, 2.8, 0.3, gloss('#1d5a48', [18.4, 0.5, -0.45])); k.ball(0.24, metal(GOLD, [17, 1.8, -0.75], { seg: 7 })); });
+    k.sign({ at: [23, 2, -0.46], rot: 180, size: [4.6, 2], text: 'CUPBOARD\n(TAKEN)', fg: INK, bg: PAPER, font: 'serif' });
+  });
+  notice(k, [-62.6, h + 3.6, z0 + 1.6], 204, 'TO THE STAIRS:\nONCE ROUND THE WORLD', [11, 3.6], { post: 1.4, back: 'YOU ARE HERE.\nWELL DONE.' });
+}
+
+/** What Catullus has written so far, left on his rug: too high to leap and too shiny to climb, so that there is nothing to be won by hopping over that corner of it. */
+export function verses(k: TrackKit): void {
+  const l = 8.6, d = 13; k.group({ at: [-95, 0, -18.6], rot: 53 }, () => {
+    k.box(l, 8.4, d, { mat: 'paint', only: 'collision', surf: 'slick' }); let y = 0;
+    for (const [t, c, title, rot, w] of [[3.1, '#3f5a92', 'COLLECTED WORKS', 0, 0], [2.6, '#a83a3c', 'UNCOLLECTED WORKS', 4, 0.8], [2.7, '#2f7463', 'ODES TO A LAP', -5, 1.3]] as const) { tome(k, [0, y, 0], l - w, d - w, t, c, { rot, title, solid: false }); y += t; }
+  });
 }
 
 /** The road goes on: the carpet on the hall floor, up in the gallery, on the ledge, and to the bust and home. */

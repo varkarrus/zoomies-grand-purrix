@@ -79,8 +79,8 @@ function heap(k: TrackKit): void {
   for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const x = X + i * D, z = Z + j * D, a = heapY(x + 0.4, z) - heapY(x - 0.4, z), b = heapY(x, z + 0.4) - heapY(x, z - 0.4), l = Math.hypot(a, 0.8, b); G.vert(s, x, h(x, z), z, -a / l, 0.8 / l, -b / l, x, z); }
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const x = X + i * D, z = Z + j * D; if (Math.max(h(x, z), h(x + D, z), h(x, z + D), h(x + D, z + D)) < BED) continue; const a = i * (nz + 1) + j, b = a + nz + 1; s.i.push(a, a + 1, b + 1, a, b + 1, b); } k.add(s, { mat: 'ballast' });
 }
-export function ratRace(k: TrackKit): void {
-  for (let i = 0; i < 4; i++) rat(k, i); lane(k, cellarPath(), 3.6, { id: 5 });
+export function ratRace(k: TrackKit, way = cellarPath()): void {
+  for (let i = 0; i < 4; i++) rat(k, i); lane(k, way, 3.6, { id: 5 });
   // their platform, their benches, their trains
   k.box(40, 0.85, 7, { mat: 'floor', at: [53, BED, -421.5] }); k.deco(() => { k.box(40, 0.06, 0.7, { mat: 'tactile', at: [53, BED + 0.85, -418.6] }); k.box(40, 0.05, 0.25, { ...P('#ffffff'), at: [53, BED + 0.85, -418.1] }); });
   k.box(41, 4.2, 0.8, { mat: 'metro', at: [53, BED + 6.8, -425.2] }); k.deco(() => block(k, 32.5, 73.5, BED + 6.5, BED + 7, -425.8, -424.6, P(YELLOW))); for (let i = 0; i < 6; i++) k.cyl(0.5, 6.8, { ...P(BLUE), at: [33 + i * 8, BED, -425.2], sides: 10, surf: 'slick' }); k.wedge(40, 0.85, 5, { mat: 'floor', at: [53, BED, -427.5] }); // on thin posts: whoever fell off the bridge gets out this way
@@ -115,7 +115,7 @@ export function calico(k: TrackKit): void {
 // ------------------------------------------------------------------------------------------------ boards
 
 /** A board on hangers. In the last lap it turns over, and the news is bad. */
-function board(k: TrackKit, name: string, at: V3, rot: number, w: number, h: number, now: string, late: string, hang: number): void {
+export function board(k: TrackKit, name: string, at: V3, rot: number, w: number, h: number, now: string, late: string, hang: number): void {
   const [x, y, z] = at, yaw = rot * RAD; k.deco(() => k.group({ at, rot }, () => { for (const s of [-1, 1]) { k.box(0.35, hang, 0.35, { mat: 'steel', tint: '#aab4cc', at: [s * (w / 2 + 0.7), 0, 0] }); k.box(1, 1, 1, { ...P(NAVY), at: [s * (w / 2 + 0.7), -0.5, 0] }); } }));
   const turn = (_t: number, p: Vector3, q: Quaternion, c: MotionContext): void => { const f = Math.min(1, Math.max(0, (c.finalT - 0.4) / 0.9)), a = f * f * (3 - 2 * f) * Math.PI * 0.5; p.set(x, y, z); const sy = Math.sin(yaw / 2), cy = Math.cos(yaw / 2), sx = Math.sin(a), cx = Math.cos(a); q.set(cy * sx, sy * cx, -sy * sx, cy * cx); };
   k.mover(`board-${name}`, { solid: false, motion: turn, build: () => {
@@ -163,7 +163,7 @@ export function furniture(k: TrackKit): void {
   for (const z of [-26, -57, -73, -90]) bench(-66.8, 0, z, 90); for (const [z, c] of [[-17.5, RED], [-100, '#2c9a98']] as [number, Hex][]) SP.vendingMachine(k, [-66.4, 0, z], { rot: 90, scale: 0.5, color: c });
   for (const z of [-340, -362]) bench(-36.2, 0, z, 90); SP.vendingMachine(k, [-35.8, 0, -326.5], { rot: 90, scale: 0.5, color: YELLOW });
   for (const [x, z] of [[-13.6, 34], [13.6, 34], [13.4, 74]] as [number, number][]) bench(x, HALL, z, x < 0 ? 90 : -90); SP.vendingMachine(k, [13.8, HALL, 92], { rot: -90, scale: 0.5, color: RED });
-  for (const [x, y, z, n, r] of [[-40.6, 0, -18.5, 2, 20], [-64, 0, -87.4, 3, 80], [-33.5, 0, -334.5, 3, 40], [-10.2, HALL, 22, 2, 30], [-43, HALL, 100, 4, 10], [10.6, HALL, 70, 1, 60]] as [number, number, number, number, number][]) SP.suitcase(k, [x, y, z], { rot: r, scale: 0.42, n });
+  for (const [x, y, z, n, r] of [[-40.6, 0, -18.5, 2, 20], [-64, 0, -87.4, 3, 80], [-33.5, 0, -334.5, 3, 40], [-10.2, HALL, 22, 2, 30], [13.2, HALL, 98.4, 4, 80], [10.6, HALL, 70, 1, 60]] as [number, number, number, number, number][]) SP.suitcase(k, [x, y, z], { rot: r, scale: 0.42, n });
   // names of the stations, in the bends and on the long walls
   for (const z of [-29, -66, -97.5]) roundel(k, [-68.2, 7, z], 90, 2.5, 'PURRS CROSS', { ring: RED }); for (const z of [-331.5, -370]) roundel(k, [KJ.x0 + 0.4, 7.4, z], 90, 2.5, 'KNEADING JCT', { ring: '#3f9e5f', bar: NAVY });
   k.sign({ at: [-40.1, 0.09, -58], rot: [-90, 0, 0], size: [2.6, 13], text: 'M\nI\nN\nD\n \nT\nH\nE\n \nC\nA\nT', font: 'display', fg: YELLOW });
@@ -221,7 +221,7 @@ export function piano(k: TrackKit): void {
 /** Out of service since 1931. In the last lap they need every carriage they can get. */
 export function numberNine(k: TrackKit): void {
   const p = line(SQ.wagon, SQ.off), a = (yawAt(SQ.wagon) * RAD) / 2; k.mover('nine', { solid: false, motion: (_t, pos, q, c) => { const on = c.finalT > 1 && !(c.finalT < 2.4 && Math.sin(c.finalT * 21) > 0.2); pos.set(p[0], on ? 0 : -60, p[2]); q.set(0, Math.sin(a), 0, Math.cos(a)); }, build: () => { // flickers, then holds
-    for (const x of [-4.93, 4.93]) for (let j = 0; j < 5; j++) { k.box(0.1, 2, 4.1, { mat: 'glow', tint: '#ffd98a', at: [x, 2, -13 + j * 6.5] }); if (j % 2 === 0) { k.box(0.08, 1.1, 1.3, { ...P('#5b4a6e'), at: [x * 1.012, 2, -13.4 + j * 6.5] }); for (const s of [-1, 1]) k.box(0.08, 0.5, 0.36, { ...P('#5b4a6e'), at: [x * 1.012, 3, -13.4 + j * 6.5 + s * 0.42] }); } }
+    for (const x of [-4.93, 4.93]) for (let j = 0; j < 5; j++) { k.box(0.1, 2, 4.1, { mat: 'glow', tint: '#ffd98a', at: [x, 2, -13 + j * 6.5] }); if (j % 2 === 0) { k.box(0.08, 1.06, 1.3, { ...P('#5b4a6e'), at: [x * 1.012, 2.04, -13.4 + j * 6.5] }); for (const s of [-1, 1]) k.box(0.08, 0.5, 0.36, { ...P('#5b4a6e'), at: [x * 1.012, 3, -13.4 + j * 6.5 + s * 0.42] }); } }
     for (const x of [-2.8, 2.8]) k.cyl(0.9, 0.24, { mat: 'glow', tint: '#fff6d0', at: [x, 3.9, -17.1], rot: [90, 0, 0], sides: 18 });
   } });
   onLine(k, SQ.wagon, () => k.group({ at: [-SQ.off, 0, 0] }, () => { k.sign({ at: [4.95, 4.95, -2], rot: 90, size: [9, 1], text: 'No. 9', font: 'serif', fg: '#ffd9a0' }); }));

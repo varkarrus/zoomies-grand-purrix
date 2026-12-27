@@ -32,7 +32,7 @@ function digger(k: TrackKit, name: string, at: V3, yaw: number, tint: Hex): void
 }
 
 /** The speed bump is asleep, as they are. What lies on the road is paint: nobody is slowed down on the way home. */
-export function policeman(k: TrackKit, B: Plan): void {
+export function policeman(k: TrackKit, B: Plan, turn = 0): void { // `turn` = 180 if they come from the other side: his notice looks at them
   const s0 = B.at.pom - 17, w = B.w(s0), up = 3.4, NAVY = '#2b3a78'; // his desk lifts him over the fence, or nobody would see him
   k.add(G.sweep(B.frames(s0 - 1.5, s0 + 1.5, 0.3), (f) => { const y = 0.03 + 0.1 * Math.cos(((f.s - s0) / 1.5) * 1.5708); return [[0.8 - f.w, y], [f.w - 0.8, y]]; }, { smooth: true }), { mat: 'hazard', solid: false });
   k.group({ at: B.p(s0 + 1, w + 8.8, up), rot: B.deg(s0) + 14 }, () => k.deco(() => {
@@ -42,7 +42,7 @@ export function policeman(k: TrackKit, B: Plan): void {
     k.tube([[0.4, 0.7, 4.4], [2.6, 0.6, 4.4], [3.6, 0.6, 2], [3.2, 0.7, -0.6]], 0.55, { mat: 'plushPlum', sides: 8 }); k.ball(0.62, { mat: 'plushCream', at: [3.2, 0.72, -0.8], seg: 8 });
     k.group({ at: [-0.3, 3.15, -4.5], rot: [-10, 0, 9] }, () => { k.cyl(1.05, 0.55, { mat: 'paint', tint: C.ink, sides: 16 }); k.cyl(1.2, 0.6, { mat: 'paint', tint: NAVY, at: [0, 0.5, 0], r2: 1.6, sides: 16 }); k.cyl(1.1, 0.14, { mat: 'gloss', tint: C.ink, at: [0, 0.05, -0.6], scale: [1, 1, 0.9], sides: 16 }); k.ball(0.36, { mat: 'gloss', tint: C.yellow, at: [0, 0.8, -1.4], scale: [1, 1, 0.4], seg: 8 }); });
   }));
-  k.deco(() => board(k, B.p(s0 + 8.6, w + 8.2), B.deg(s0) + 194, 12, 5.4, 7.4, 'paint', () => { k.sign({ at: [0, 11, 0.3], size: [11, 3.2], text: 'SLEEPING\nPOLICEMAN', fg: C.ink, font: 'display' }); k.sign({ at: [0, 8.4, 0.3], size: [8, 1.4], text: 'since Tuesday', fg: C.red, font: 'hand' }); }, C.yellow));
+  k.deco(() => board(k, B.p(s0 + 8.6, w + 8.2), B.deg(s0) + 194 + turn, 12, 5.4, 7.4, 'paint', () => { k.sign({ at: [0, 11, 0.3], size: [11, 3.2], text: 'SLEEPING\nPOLICEMAN', fg: C.ink, font: 'display' }); k.sign({ at: [0, 8.4, 0.3], size: [8, 1.4], text: 'since Tuesday', fg: C.red, font: 'hand' }); }, C.yellow));
 }
 
 /** THIS IS SAND, says the sign. */

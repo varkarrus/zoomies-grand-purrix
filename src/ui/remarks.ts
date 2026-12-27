@@ -44,7 +44,7 @@ export const ON_COAT: Record<CoatId, [string, Feel | null]> = {
 export const ON_MARK: Record<(typeof MARKS)[number][0], [string, Feel | null]> = {
   tornear: ['You should see the other hedge.', 'smug'], scar: ['A different story every time.', 'smug'], lashes: ['Flutters them at the fridge.', 'pleased'], liner: ['Born like this. Obviously.', 'smug'], smile: ['Knows something. Will not say.', 'pleased'],
   sock: ['Stepped in the milk once. Kept it.', 'smug'], locket: ['Comes with its own napkin.', 'pleased'], tip: ['Dipped. Into what, nobody asked.', 'pleased'],
-  cowlick: ['Licked flat every day. Never works.', 'bored'], lynx: ['For better reception.', 'pleased'], kink: ['A door was involved.', 'offended'], googly: ['We are so sorry.', 'startled'],
+  cowlick: ['Licked flat every day. Never works.', 'bored'], lynx: ['For better reception.', 'pleased'], kink: ['A door was involved.', 'offended'], biped: ['Has thumbs. Nobody has said anything.', 'smug'], googly: ['We are so sorry.', 'startled'],
 };
 export const OFF_MARK = 'Gone. We will not speak of it.';
 /** The arrow keys have moved on and nobody had pressed OK. */

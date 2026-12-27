@@ -29,11 +29,11 @@ const carpet = (field: Hex, dark: Hex, edge: Hex, gold: Hex): string => `float a
 
 export const ON_CARPET: SurfSpec = { type: 'road', foot: 'carpet' };
 
-/** Dusk on the masonry: honey where the lamps are, violet up under the vault, a warm pool round every lamp of the north aisle. Only indoors; outside the evening sun sees to it. */
-const DUSK = `if (wpos.x > ${X0 - 0.3} && wpos.x < 214.5 && wpos.z > ${ZS - 0.3} && wpos.z < ${ZN + 0.3}) { albedo *= mix(vec3(1.10, .97, .74), vec3(.50, .50, .84), smoothstep(16., 86., wpos.y));
+/** The light on the masonry is painted into it; whoever wants another time of day passes other paint. Dusk: honey where the lamps are, violet up under the vault, a warm pool round every lamp of the north aisle. Only indoors; outside the evening sun sees to it. */
+export const DUSK = `if (wpos.x > ${X0 - 0.3} && wpos.x < 214.5 && wpos.z > ${ZS - 0.3} && wpos.z < ${ZN + 0.3}) { albedo *= mix(vec3(1.10, .97, .74), vec3(.50, .50, .84), smoothstep(16., 86., wpos.y));
     vec2 q = vec2((fract((wpos.x - (${X0}))/${BAY} + .5) - .5)*${BAY}, wpos.y - 39.); emissive += vec3(1., .56, .20)*.20*exp(-dot(q, q)*.011)*smoothstep(${ZN - 3.5}, ${ZN - 0.5}, wpos.z); }`;
 
-export function paints(k: TrackKit): void {
+export function paints(k: TrackKit, mood = DUSK): void {
   k.mat('paint', { color: '#ffffff', foot: 'wood' }); k.mat('gloss', { color: '#ffffff', spec: 0.5, foot: 'wood' }); k.mat('metal', { color: '#ffffff', spec: 0.95, foot: 'metal' }); k.mat('lamp', { color: '#ffffff', shade: 'glow', emissive: 0.7 }); k.mat('thin', { color: '#ffffff', double: true, foot: 'paper' });
   // the building
   k.mat('marble', { tex: 'marble', color: '#f4dba6', color2: '#c99d68', color3: '#b0875a', scale: 28, spec: 0.35, glsl: `vec2 q = abs(fract(uv*2. + .5) - .5); float d = q.x + q.y, w = fwidth(d); albedo = mix(albedo, ${vec('#7c3140')}*(.8 + .4*noise(uv*9.)), smoothstep(w, -w, d - .15)); albedo = mix(albedo, albedo*.7, smoothstep(w, -w, abs(d - .165) - .012));` });
@@ -41,7 +41,7 @@ export function paints(k: TrackKit): void {
   k.mat('parquet', { tex: 'parquet', color: '#a2623c', color2: '#58302a', scale: 17, spec: 0.2 }); k.mat('planks', { tex: 'planks', color: '#8f5a3b', color2: '#452624', scale: 22 }); k.mat('oak', { tex: 'planks', color: '#dfa05a', color2: '#a8683c', scale: 20, spec: 0.2 });
   k.mat('panel', { tex: 'panelling', color: '#7d4a33', color2: '#43262a', scale: 10 }); k.mat('coffer', { tex: 'panelling', color: '#6a4236', color2: '#38202a', scale: 16 }); k.mat('iron', { color: IRON, spec: 0.7, foot: 'metal' }); k.mat('tread', { tex: 'metalplate', color: '#5a5670', scale: 7, spec: 0.6, foot: 'metal' });
   k.mat('stone', { color: '#dcc09a', scale: 1, foot: 'stone', glsl: `float row = floor(uv.y/4.2), x = uv.x/11. + mod(row, 2.)*.5 + hash11(row)*.2; vec2 f = vec2(fract(x)*11., fract(uv.y/4.2)*4.2); float e = min(min(f.x, 11. - f.x), min(f.y, 4.2 - f.y)), w = fwidth(uv.x) + fwidth(uv.y);
-    albedo *= 1. + (hash21(vec2(floor(x), row)) - .5)*.20*smoothstep(1.2, .3, w); albedo *= 1. - .24*smoothstep(.08 + w, .03, e)*smoothstep(.9, .2, w); ${DUSK}` }); k.mat('masonry', { color: '#ffffff', foot: 'stone', glsl: DUSK });
+    albedo *= 1. + (hash21(vec2(floor(x), row)) - .5)*.20*smoothstep(1.2, .3, w); albedo *= 1. - .24*smoothstep(.08 + w, .03, e)*smoothstep(.9, .2, w); ${mood}` }); k.mat('masonry', { color: '#ffffff', foot: 'stone', glsl: mood });
   k.mat('vault', { color: '#ffffff', scale: 1, ink: 0.3, glsl: `vec2 p = uv/7.; vec2 id = floor(p), f = fract(p) - .5; float h = hash21(id); f -= (hash22(id) - .5)*.45; float an = atan(f.y, f.x) + h*6.28, r = length(f), five = cos(floor(.5 + an/1.2566)*1.2566 - an)*r; float st = smoothstep(.012, -.012, mix(five, r, .35) - mix(.03, .085, h*h));
     vec3 c = mix(${vec('#2b3c74')}, ${vec('#1d2a58')}, noise(uv*.05)); c = mix(c, ${vec(GOLD)}, st*step(.25, h)); albedo *= c; emissive += ${vec(GOLD)}*st*step(.25, h)*.35 + ${vec('#2b3c74')}*.25;` });
   // books: three moods, so that no two rows look alike
@@ -82,7 +82,7 @@ function wallBay(k: TrackKit, w: number, o: { sill?: number; ww?: number; top?: 
     rib(k, win, 0.75, LIGHTSTONE, 0.1); if (o.open) { rib(k, win, 0.6, LIGHTSTONE, -3); return; }
     k.extrude(win, 0.12, { mat: 'pane', at: [0, 0, -1.6] }); const h = top - sill, s = h - ww * 0.95;
     for (const x of [-ww / 6, ww / 6]) k.box(0.55, s + ww * 0.42, 0.8, ashlar(LIGHTSTONE, [x, sill, -1.4])); for (const y of [0.33, 0.66]) k.box(ww, 0.45, 0.6, ashlar(LIGHTSTONE, [0, sill + s * y, -1.4])); k.torus(ww * 0.2, 0.32, ashlar(LIGHTSTONE, [0, sill + s + ww * 0.42, -1.4], { rot: [90, 0, 0], seg: 16, sides: 5 }));
-    k.box(ww + 3, 1, 2.4, ashlar(LIGHTSTONE, [0, sill - 1, 0.6]));
+    k.box(ww + 3, 1, 2.4, ashlar(LIGHTSTONE, [0, sill - 0.94, 0.6]));
   });
 }
 
@@ -95,14 +95,14 @@ function pier(k: TrackKit, x: number, z: number): void {
   });
 }
 
-/** The great hall: nave, two aisles, walls with windows, an arcade on either side, and a painted vault. */
-export function shell(k: TrackKit): void {
+/** The great hall: nave, two aisles, walls with windows, an arcade on either side, and a painted vault. `ways`: the south windows that stand open. */
+export function shell(k: TrackKit, ways: readonly number[] = [OUT, IN], sill = GAL): void { // `sill`: the masonry under the open windows; a little lower than the ledge, and the two do not flicker
   const L = X1 - X0, cx = (X0 + X1) / 2, floor = (mat: string, z0: number, z1: number, x0 = X0, x1 = X1) => k.box(x1 - x0, 2, z1 - z0, { mat, at: [(x0 + x1) / 2, -2, (z0 + z1) / 2], world: true, id: 0.33 });
   floor('marble', -NAVE, NAVE); floor('parquet', NAVE, ZN); floor('parquet', ZS, -NAVE);
   k.deco(() => { for (const z of [-NAVE, NAVE]) k.quad([X0, 0.03, z + 2.5], [X1, 0.03, z + 2.5], [X1, 0.03, z - 2.5], [X0, 0.03, z - 2.5], { mat: 'slab', world: true, id: 0.33 }); });
   // outer walls: south (two windows are doors for cats), north, west, and the east wall with the doors of the clock left out
   for (let i = 0; i < 8; i++) {
-    k.group({ at: [bay(i), 0, ZS] }, () => wallBay(k, BAY, i === OUT || i === IN ? { sill: GAL, ww: 28.4, top: 71, open: true } : { sill: 38 }));
+    k.group({ at: [bay(i), 0, ZS] }, () => wallBay(k, BAY, ways.includes(i) ? { sill, ww: 28.4, top: 71, open: true } : { sill: 38 }));
     k.group({ at: [bay(i), 0, ZN], rot: 180 }, () => wallBay(k, BAY, { sill: 40 }));
   }
   k.group({ at: [X0, 0, 0], rot: 90 }, () => wallBay(k, 60, { sill: 16, ww: 34, top: 74 })); k.group({ at: [X0, 0, (ZN + 30) / 2 + 1.5], rot: 90 }, () => wallBay(k, ZN - 27)); k.group({ at: [X0, 0, (ZS - 30) / 2 - 1.5], rot: 90 }, () => wallBay(k, -27 - ZS));
@@ -142,9 +142,9 @@ export function roofs(k: TrackKit): void {
 }
 
 /** Shafts of dusty light from every south window down to the marble. */
-export function shafts(k: TrackKit): void {
+export function shafts(k: TrackKit, ways: readonly number[] = [OUT, IN]): void {
   const dx = -SUN[0] / SUN[1], dz = -SUN[2] / SUN[1]; const sheet = (a: V3, b: V3, y: number) => { const down = (p: V3): V3 => [p[0] + dx * (p[1] - y), y, p[2] + dz * (p[1] - y)], s = G.shape(); G.quad(s, down(a), down(b), b, a, [0, 0, 1, 1]); k.add(s, { mat: 'beam', solid: false }); };
-  for (let i = 0; i < 8; i++) { const x = bay(i), open = i === OUT || i === IN, w = open ? 24 : 13; for (const y of open ? [44, 52, 60] : [52, 59, 65]) sheet([x - w / 2, y, ZS], [x + w / 2, y, ZS], 0.05); }
+  for (let i = 0; i < 8; i++) { const x = bay(i), open = ways.includes(i), w = open ? 24 : 13; for (const y of open ? [44, 52, 60] : [52, 59, 65]) sheet([x - w / 2, y, ZS], [x + w / 2, y, ZS], 0.05); }
 }
 
 // ------------------------------------------------------------------------------------- roads, stairs, railings
@@ -198,12 +198,12 @@ export function railing(k: TrackKit, line: V3[], o: { h?: number; wood?: Hex; po
 
 // --------------------------------------------------------------------------------------------------- shelves
 
-/** A free-standing bookcase, books on both long sides (and at the ends if asked). A box in x and z, `h` high. */
-export function shelf(k: TrackKit, x0: number, x1: number, z0: number, z1: number, h: number, o: { books?: string; back?: string; ends?: boolean; y?: number; cornice?: number; along?: 'x' | 'z'; solid?: boolean; surf?: SurfSpec; hollow?: number } = {}): void {
+/** A free-standing bookcase, books on both long sides (and at the ends if asked). A box in x and z, `h` high. `trim`: how far below the top the paint with the books ends; the usual 0.12 clears the board on top. */
+export function shelf(k: TrackKit, x0: number, x1: number, z0: number, z1: number, h: number, o: { books?: string; back?: string; ends?: boolean; y?: number; cornice?: number; along?: 'x' | 'z'; solid?: boolean; surf?: SurfSpec; hollow?: number; trim?: number } = {}): void {
   const y = o.y ?? 0, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, books = o.books ?? 'booksR', b2 = o.back ?? books, along = o.along ?? 'x', c = o.cornice ?? 0.9;
   if (o.solid !== false) k.box(w, h, d, { mat: 'planks', only: 'collision', at: [cx, y, cz], surf: o.surf });
   k.deco(() => {
-    const f = (s: G.Shape, m: string) => k.add(s, { mat: m, id: 0.55, uvAt: [0, -y - 1.2] }), Q = (a: V3, b: V3, u0: number, u1: number, m: string) => { const s = G.shape(); G.quad(s, a, b, [b[0], y + h, b[2]], [a[0], y + h, a[2]], [u0, y, u1, y + h]); f(s, m); }; const ends = o.ends ? books : 'panel', hole = o.hollow ?? 0; // a hollow one runs along x and has somebody else's end boards
+    const f = (s: G.Shape, m: string) => k.add(s, { mat: m, id: 0.55, uvAt: [0, -y - 1.2] }), Q = (a: V3, b: V3, u0: number, u1: number, m: string) => { const s = G.shape(); const e = h - (o.trim ?? 0.12); G.quad(s, a, b, [b[0], y + e, b[2]], [a[0], y + e, a[2]], [u0, y, u1, y + e]); f(s, m); }; const ends = o.ends ? books : 'panel', hole = o.hollow ?? 0; // a hollow one runs along x and has somebody else's end boards
     Q([x0, y, z1], [x1, y, z1], x0, x1, along === 'x' ? books : ends); Q([x1, y, z0], [x0, y, z0], -x1, -x0, along === 'x' ? b2 : ends); if (!hole) { Q([x1, y, z1], [x1, y, z0], -z1, -z0, along === 'z' ? books : ends); Q([x0, y, z0], [x0, y, z1], z0, z1, along === 'z' ? b2 : ends); } k.box(w, 0.1, d, { mat: 'planks', at: [cx, y + h - 0.1, cz], world: true });
     if (hole) for (const q of [-1, 1]) k.box(w + c, 1.1, 0.7 + c / 2, matte(DARK, [cx, y, cz + q * (d / 2 - 0.35 + c / 4)])); else k.box(w + c, 1.1, d + c, matte(DARK, [cx, y, cz])); k.box(w + c * 1.5, 0.8, d + c * 1.5, matte(WALNUT, [cx, y + h - 0.85, cz])); k.box(w + c * 0.8, 0.6, d + c * 0.8, matte(DARK, [cx, y + h - 1.45, cz]));
     const len = along === 'x' ? w : d, n = Math.max(1, Math.round(len / 11)); for (let i = 0; i <= n; i++) { const t = -len / 2 + (len * i) / n; if (hole) { k.box(1, h - 0.5 - hole, d + 0.5, matte(WALNUT, [cx + t, y + hole, cz])); for (const q of [-1, 1]) k.box(1, hole, 0.95, matte(WALNUT, [cx + t, y, cz + q * (d / 2 - 0.225)])); } else if (along === 'x') k.box(1, h - 1, d + 0.5, matte(WALNUT, [cx + t, y + 0.5, cz])); else k.box(w + 0.5, h - 1, 1, matte(WALNUT, [cx, y + 0.5, cz + t])); }
@@ -215,9 +215,9 @@ export function slab(k: TrackKit, plan: [number, number][], y: number, h: number
 
 /** Bookcases shoulder to shoulder along a line of [x, z] points, fronts to its right: the outsides of the bends. Whoever runs wide has to meet books at less than 44 degrees
  *  and be led along them (any steeper is a bump), so: no gap, no niche, and nothing sticks out. `fill` goes on behind the line and closes whatever is left there. */
-export function bank(k: TrackKit, line: [number, number][], h: number, o: { books: string[]; d?: number; y?: number; fill: [number, number][] }): void {
+export function bank(k: TrackKit, line: [number, number][], h: number, o: { books: string[]; d?: number; y?: number; trim?: number; fill: [number, number][] }): void {
   const d = o.d ?? 3.5, y = o.y ?? 0, out: [number, number][] = line.map(([x, z], i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [x + ((b[1] - a[1]) / L) * d * 0.5, z - ((b[0] - a[0]) / L) * d * 0.5]; });
-  for (let i = 1; i < line.length; i++) { const [a, b] = [line[i - 1], line[i]]; k.group({ at: [a[0], y, a[1]], rot: (Math.atan2(a[1] - b[1], b[0] - a[0]) * 180) / Math.PI }, () => shelf(k, 0, Math.hypot(b[0] - a[0], b[1] - a[1]), -d, 0, h + (i % 2) * 0.06, { books: o.books[(i - 1) % o.books.length] })); }
+  for (let i = 1; i < line.length; i++) { const [a, b] = [line[i - 1], line[i]]; k.group({ at: [a[0], y, a[1]], rot: (Math.atan2(a[1] - b[1], b[0] - a[0]) * 180) / Math.PI }, () => shelf(k, 0, Math.hypot(b[0] - a[0], b[1] - a[1]), -d, 0, h + (i % 2) * 0.06, { books: o.books[(i - 1) % o.books.length], trim: o.trim })); }
   slab(k, [...out.reverse(), ...o.fill], y, h - 0.5, { mat: 'planks', world: true });
 }
 

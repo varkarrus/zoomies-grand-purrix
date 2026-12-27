@@ -21,7 +21,7 @@ export const STONES: [number, number, number][] = [[-19, -52, 9], [25, -66, 11],
 export const MAT = { x0: -58, x1: -126, y0: 4.9, y1: 10.1, z: 194.1 } as const;
 
 /** Cats' shadows running along lit paper: a wall that runs along x, the cats heading for -x. Where the mat hangs, its upper edge is their road. */
-const SHADOWS = `
+export const SHADOWS = `
   float dark = 0.;
   for (int i = 0; i < 4; i++) {
     float f = float(i), x = mod(wpos.x + 30.*time + f*21. + 5.*sin(f*2.1 + time*.7), 84.) - 42., up = smoothstep(${(MAT.x1 - 9).toFixed(1)}, ${(MAT.x1 - 1).toFixed(1)}, wpos.x - x), size = mix(2.1, 1.8, up) + .4*hash21(vec2(f, 3.));
@@ -293,8 +293,8 @@ export function stoneLantern(k: TrackKit, at: V3, rot = 0, s = 1): void {
 export function byobu(k: TrackKit, at: V3, rot: number, w: number, h: number, mat = 'byobu', n = 4): void {
   const p = w / n, a = 16, c = p / Math.cos((a * Math.PI) / 180); k.group({ at, rot }, () => {
     for (let i = 0; i < n; i++) { const x = (i + 0.5) * p - w / 2, s = i % 2 ? 1 : -1; k.group({ at: [x, 0, 0], rot: s * a }, () => {
-      const f = G.shape(); G.quad(f, [c / 2, 0.35, -0.16], [-c / 2, 0.35, -0.16], [-c / 2, h - 0.2, -0.16], [c / 2, h - 0.2, -0.16], [1 - (i + 1) / n, 0, 1 - i / n, 1]); // painted on both sides
-      G.quad(f, [-c / 2, 0.35, 0.16], [c / 2, 0.35, 0.16], [c / 2, h - 0.2, 0.16], [-c / 2, h - 0.2, 0.16], [i / n, 0, (i + 1) / n, 1]); k.add(f, { mat, solid: false }); k.box(c, h, 0.26, { mat: 'black', solid: false }); }); }
+      const f = G.shape(); G.quad(f, [c / 2, 0.35, -0.2], [-c / 2, 0.35, -0.2], [-c / 2, h - 0.2, -0.2], [c / 2, h - 0.2, -0.2], [1 - (i + 1) / n, 0, 1 - i / n, 1]); // painted on both sides
+      G.quad(f, [-c / 2, 0.35, 0.2], [c / 2, 0.35, 0.2], [c / 2, h - 0.2, 0.2], [-c / 2, h - 0.2, 0.2], [i / n, 0, (i + 1) / n, 1]); k.add(f, { mat, solid: false }); k.box(c, h, 0.26, { mat: 'black', solid: false }); }); }
     k.blocker(w, h, p * Math.tan((a * Math.PI) / 180) + 0.26, {}); // cats slide along it and do not catch in the folds
   });
 }

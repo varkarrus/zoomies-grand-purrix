@@ -8,28 +8,28 @@
 // lights come back a whole tone higher with everybody playing, and the motif rings out over the top of it all, slow and enormous, in bells.
 import { motif, rep, shift, song } from '../sequencer.ts';
 
-const up = (bars: string[], semitones: number): string[] => bars.map((bar) => shift(bar, semitones));
+export const up = (bars: string[], semitones: number): string[] => bars.map((bar) => shift(bar, semitones));
 /** Close harmony: `chords` has the notes to add under every note of the tune, in order. */
-const harmonise = (tune: string[], chords: string): string[] => { const c = chords.split(' '); let i = 0; return tune.map((bar) => bar.replace(/[A-G][b#]?\d/g, (n) => `${c[i++]}+${n}`)); };
+export const harmonise = (tune: string[], chords: string): string[] => { const c = chords.split(' '); let i = 0; return tune.map((bar) => bar.replace(/[A-G][b#]?\d/g, (n) => `${c[i++]}+${n}`)); };
 /** Four to the bar on the guitar, chunk CHUNK chunk CHUNK, for bars of one or two chords. */
-const chunk = (changes: string): string[] => changes.split(' | ').map((bar) => { const c = bar.split(' '); return [0, 1, 2, 3].map((b) => `*${c[(b * c.length) >> 2]}^@${b % 2 ? 94 : 68}`).join(' '); });
+export const chunk = (changes: string): string[] => changes.split(' | ').map((bar) => { const c = bar.split(' '); return [0, 1, 2, 3].map((b) => `*${c[(b * c.length) >> 2]}^@${b % 2 ? 94 : 68}`).join(' '); });
 
 // The verse, line by line.
 const opening = ['Bb4:4 F4:8 G4:8 D5:4 C5:8 Bb4:8', 'G4:4 Bb4:8 F4:4. Bb4:8 C5:8', 'D5:4 Bb4:8 C5:8 F5:4 Eb5:8 D5:8', 'C5!^:4 r:2 D5:8 Eb5:8'];
-const verse = [...opening, 'G5:4. F5:8 Eb5:8 D5:4.', 'Gb5:4. F5:8 Eb5:8 C5:4.'], louder = [...opening, 'Bb5:4. G5:8 F5:8 D5:4.', 'Bb5:4. Gb5:8 F5:8 C5:4.'];
-const ask = ['F5:4 D5:8 Bb4:8 Eb5:4. D5:8', '-:2 r:4 F4:8 G4:8'], answer = ['F5:4 D5:8 Bb4:8 C5:4. Bb4:8', '-:2. r:4'], dark = ['F5:4 D5:8 Bb4:8 C5{fall}:2', '-:4 r:2.'];
-const openingChords = 'D4+F4+G4 G3+Bb3+D4 Bb3+D4+F4 F4+Ab4+B4 Eb4+G4+A4 D4+F4+G4 Bb3+C4+Eb4 C4+Eb4+G4 A3+C4+Eb4 D4+F4+G4 Eb4+F#4+A4 '
+export const verse = [...opening, 'G5:4. F5:8 Eb5:8 D5:4.', 'Gb5:4. F5:8 Eb5:8 C5:4.'], louder = [...opening, 'Bb5:4. G5:8 F5:8 D5:4.', 'Bb5:4. Gb5:8 F5:8 C5:4.'];
+export const ask = ['F5:4 D5:8 Bb4:8 Eb5:4. D5:8', '-:2 r:4 F4:8 G4:8'], answer = ['F5:4 D5:8 Bb4:8 C5:4. Bb4:8', '-:2. r:4'], dark = ['F5:4 D5:8 Bb4:8 C5{fall}:2', '-:4 r:2.'];
+export const openingChords = 'D4+F4+G4 G3+Bb3+D4 Bb3+D4+F4 F4+Ab4+B4 Eb4+G4+A4 D4+F4+G4 Bb3+C4+Eb4 C4+Eb4+G4 A3+C4+Eb4 D4+F4+G4 Eb4+F#4+A4 '
   + 'F4+G4+Bb4 D4+F4+G4 Eb4+F#4+A4 Ab4+B4+D5 F#4+A4+C5 F4+Ab4+B4 Eb4+G4+Bb4 F4+Ab4+Bb4 F#4+A4+C5 ';
-const verseChords = `${openingChords}Bb4+C5+Eb5 Ab4+B4+D5 G4+Bb4+C5 F4+G4+Bb4 Bb4+C5+Eb5 Ab4+B4+D5 F#4+Bb4+C5 Eb4+Gb4+Bb4 `;
-const louderChords = `${openingChords}C5+Eb5+G5 Bb4+C5+Eb5 Ab4+B4+D5 F4+G4+Bb4 C5+Eb5+Gb5 Bb4+C5+Eb5 Ab4+B4+D5 Eb4+Gb4+Bb4 `;
-const askChords = 'G4+Bb4+D5 F4+G4+Bb4 D4+F4+G4 F4+A4+B4 E4+G4+Bb4', answerChords = 'G4+Bb4+D5 F4+G4+Bb4 D4+F4+G4 Eb4+Gb4+A4 D4+F4+G4';
+export const verseChords = `${openingChords}Bb4+C5+Eb5 Ab4+B4+D5 G4+Bb4+C5 F4+G4+Bb4 Bb4+C5+Eb5 Ab4+B4+D5 F#4+Bb4+C5 Eb4+Gb4+Bb4 `;
+export const louderChords = `${openingChords}C5+Eb5+G5 Bb4+C5+Eb5 Ab4+B4+D5 F4+G4+Bb4 C5+Eb5+Gb5 Bb4+C5+Eb5 Ab4+B4+D5 Eb4+Gb4+Bb4 `;
+export const askChords = 'G4+Bb4+D5 F4+G4+Bb4 D4+F4+G4 F4+A4+B4 E4+G4+Bb4', answerChords = 'G4+Bb4+D5 F4+G4+Bb4 D4+F4+G4 Eb4+Gb4+A4 D4+F4+G4';
 const inC = [...louder, ask[0], '-:2 r:2'];
 const trot = [...chunk('Bb6 G7b9 | Cm7 F9 | Bb6 G7b9'), '*Cm7!^ . . *Bb9^', ...chunk('Eb6 | Ebm6')];
 const walk = ['Bb1 C2 D2 B1', 'C2 Eb2 F2 A2', 'D2 F2 G2 B2', 'C3!^ . . Bb2', 'Eb3 D3 C3 Bb2', 'Ab2 Bb2 C3 Gb2'];
 const comp = ['*Bb69:4. *G7b9:8 -:4 r:4', 'r:8 *Cm9:4. *F13:4. r:8', '*Bb69:4. *G7b9:8 -:4 r:4', '*Cm9!^:4 r:2 *Bb9^:4', 'r:4 *Eb69:4. *Eb69^:8 r:4', 'r:4 *Ebm69:4. *Ab13^:8 r:4'];
 const comp2 = ['*Bb69^:4 r:8 *G7b9:4. *Cm9^:4', 'r:4 *Cm9^:4 r:8 *F13:4.', 'r:8 *Bb69^:8 r:4 *G7b9:4. *Cm9:8', '*Cm9!^:4 r:2 *Bb9^:4', '*Eb69:4. *Eb69:4. *Eb69^:4', 'r:8 *Ebm69:4. *Ab13:4. r:8'];
 // The bridge, by the fire. Twice the seventh settles down on the root and sinks back into the cushions, the third time it gets up.
-const hearth = ['Bb4:2. Db5:4', 'F5:4. Gb5:8 Db5:2', 'F4:2. Ab4:4', 'C5:4. Db5:8 Ab4:2', 'C5:2. Eb5:4', 'G5:4. Ab5:8 Bb5:2', 'G5:4 Eb5:4 D5:2', 'C5:2. r:4'];
+export const hearth = ['Bb4:2. Db5:4', 'F5:4. Gb5:8 Db5:2', 'F4:2. Ab4:4', 'C5:4. Db5:8 Ab4:2', 'C5:2. Eb5:4', 'G5:4. Ab5:8 Bb5:2', 'G5:4 Eb5:4 D5:2', 'C5:2. r:4'];
 // The climb: one branch is four bars of tiptoe.
 const branch = ['D4:4 F4:4 G4:2', 'D4:4 F4:4 Bb4:2', 'A4:4 G4:4 F4:2', 'D4:2. r:4'], hop = ['D4:8 F4:8 G4:4 D4:8 F4:8 Bb4:4', 'A4:8 G4:8 F4:4 D4:4. r:8'];
 const tiptoe = ['. Bb3+D4^ . Bb3+D4^', '. Bb3+D4^ . G3+D4^', '. G3+C#4^ . G3+C#4^', '. F#3+C4^ . C4+Eb4^'];

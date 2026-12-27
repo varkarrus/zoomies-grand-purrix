@@ -47,9 +47,9 @@ export function pillow(k: TrackKit): void {
 
 /** The toy chest in the inside of the bend: over it, or round it. */
 export function chest(k: TrackKit): void {
-  const { x0, x1, z0, z1, y } = CHEST, w = x1 - x0, d = z1 - z0, x = (x0 + x1) / 2, z = (z0 + z1) / 2; k.box(w, y, d, { mat: 'chestwood', at: [x, 0, z], top: 'plush' }); k.box(0.4, y - 0.02, d - 0.4, { mat: 'sisal', at: [x1 + 0.1, 0, z], uvRot: 90 }); // sisal in front: a missed vault turns into a climb, not into a dead end
+  const { x0, x1, z0, z1, y } = CHEST, w = x1 - x0, d = z1 - z0, x = (x0 + x1) / 2, z = (z0 + z1) / 2; k.box(w, y, d, { mat: 'chestwood', at: [x, 0, z], top: 'plush' }); k.box(0.4, y - 0.02, d - 0.4, { mat: 'sisal', at: [x1 + 0.1, 0, z], only: 'collision' }); k.box(0.4, y - 0.8, d - 0.4, { mat: 'sisal', at: [x1 + 0.1, 0, z], uvRot: 90, only: 'visual' }); // sisal in front: a missed vault turns into a climb, not into a dead end
   k.deco(() => {
-    for (const [ww, dd, px, pz] of [[0.6, d + 1.2, x1 + 0.1, z], [0.6, d + 1.2, x0 - 0.1, z], [w + 1.2, 0.6, x, z0 - 0.1], [w + 1.2, 0.6, x, z1 + 0.1]]) k.box(ww, 1.1, dd, paint('#8f4f2c', [px, y - 1.12, pz]));
+    for (const [ww, dd, px, pz] of [[0.6, d + 1.2, x1 + 0.1, z], [0.6, d + 1.2, x0 - 0.1, z], [w + 1.2, 0.6, x, z0 - 0.1], [w + 1.2, 0.6, x, z1 + 0.1]]) k.box(ww, 1.1, dd, paint('#8f4f2c', [px, y - 1.12, pz], { id: 0.44 }));
     for (const zz of [z0 + 4, z1 - 4]) { k.box(0.5, y - 0.2, 2.2, H.metal(H.GOLD, [x1 + 0.3, 0, zz])); k.box(w, 0.12, 2.2, H.metal(H.GOLD, [x, y, zz])); for (const v of [0.7, 2, 3.3]) for (const s of [-0.62, 0.62]) k.ball(0.24, H.metal('#fff0b8', [x1 + 0.56, v, zz + s], { seg: 6 })); }
     k.box(0.5, 1.5, 3.4, { ...H.metal(H.GOLD, [x1 + 0.5, y - 1.5, z0 + 11]), round: 0.2 }); carved(k, [x1 + 0.45, y - 2.5, z0 + 11], 1.35, H.GOLD, 'sleep', { rot: 90, deep: 0.5 }); // the lock. It has never been awake
   });

@@ -53,7 +53,7 @@ export function shopSet(k: TrackKit): void {
   const row = (a: V3, b: V3, n: number, kinds: number[]): void => { for (let i = 0; i < n; i++) { const u = (i + 0.5) / n; k.knock(STOCK[kinds[i % kinds.length]][0], [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u], { rot: k.rng.range(60, 130) }); } };
   row([89.6, 3.5, -31.4], [81.6, 3.5, -31.4], 4, [0, 5, 4, 6]); row([88, 3.5, -21.4], [84, 3.5, -21.4], 2, [7, 1]); row([70, 5.5, -27.6], [56, 5.5, -27.6], 5, [1, 2, 8, 0, 4]); row([72, 5.5, -20.6], [52, 5.5, -20.6], 7, [7, 0, 5, 4]); row([99.6, 0.02, -23.5], [99.6, 0.02, -17.5], 3, [5, 6, 5]); row([74, 0.06, -45], [66, 0.06, -44.4], 4, [0, 3, 1, 2]);
   // nobody gets out without having knocked something over
-  for (let r = 0; r < 3; r++) for (let i = 0; i <= r; i++) k.knock(['otto', 'violet otto', 'sharky', 'clown', 'penguin plush b', 'turtle plush'][(r * (r + 1)) / 2 + i], [96 - r * 2.1, 0.07, -42.7 - r * 0.55 + (i - r / 2) * 2.3], { rot: 90 });
+  for (let r = 0; r < 3; r++) for (let i = 0; i <= r; i++) k.knock(['otto', 'violet otto', 'sharky', 'clown', 'penguin plush b', 'turtle plush'][(r * (r + 1)) / 2 + i], [96 - r * 2.1, 0.07, -45.4 - r * 0.95 + (i - r / 2) * 2.3], { rot: 90 });
 }
 
 /** Two racks along the south wall, six departments. */
@@ -102,7 +102,7 @@ function till(k: TrackKit): void {
   }));
   k.spectator([55.2, 4, -60.1], 60, { pose: 'wave' });
   // a slanted board from the desk to the door: whoever comes wide slides out instead of hitting the door post
-  k.box(8.4, 3.6, 0.5, { mat: 'slick', tint: '#ff9d8a', at: [51.2, 0, -56.3], rot: 51.8 }); k.box(8.4, 0.3, 0.8, flat('#fbe3c4', [51.2, 3.6, -56.3], { rot: 51.8, solid: false }));
+  k.box(10, 3.6, 0.5, { mat: 'slick', tint: '#ff9d8a', at: [50.7, 0, -55.65], rot: 51.8 }); k.box(10, 0.3, 0.8, flat('#fbe3c4', [50.7, 3.6, -55.65], { rot: 51.8, solid: false }));
 }
 
 /** Up on the table and the shelf: one hill of toys with somebody in it, and somebody who is not Otto. */

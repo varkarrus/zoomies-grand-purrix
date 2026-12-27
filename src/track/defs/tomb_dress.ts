@@ -40,8 +40,8 @@ export function frieze(k: TrackKit, a: Q, b: Q, y: number, h: number): void {
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]) / h, nx = -(b[1] - a[1]) / (L * h), nz = (b[0] - a[0]) / (L * h), s = shape();
   vert(s, a[0], y, a[1], nx, 0, nz, 0, 0); vert(s, b[0], y, b[1], nx, 0, nz, 0, L); vert(s, b[0], y + h, b[1], nx, 0, nz, 1, L); vert(s, a[0], y + h, a[1], nx, 0, nz, 1, 0); s.i.push(0, 1, 2, 0, 2, 3); k.add(s, { mat: 'trim', solid: false });
 }
-function medallion(k: TrackKit, f: Frame, r: number, lift = 0.045): void {
-  const s = shape(), at = (x: number, z: number): void => { const p = (c: 'x' | 'y' | 'z') => f.pos[c] + f.right[c] * x * r + f.up[c] * lift + f.tan[c] * z * r; vert(s, p('x'), p('y'), p('z'), f.up.x, f.up.y, f.up.z, x, z); };
+function medallion(k: TrackKit, f: Frame, r: number, dir: number, lift = 0.045): void {
+  const s = shape(), at = (x: number, z: number): void => { const p = (c: 'x' | 'y' | 'z') => f.pos[c] + f.right[c] * x * r * dir + f.up[c] * lift + f.tan[c] * z * r * dir; vert(s, p('x'), p('y'), p('z'), f.up.x, f.up.y, f.up.z, x, z); };
   const n = 36; at(0, 0); for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2; at(Math.cos(a), Math.sin(a)); if (i) s.i.push(0, i, i + 1); } k.add(s, { mat: 'rosette', solid: false }); // round, or its corners cast shadows
 }
 /** Four thousand years of the same shortcut: paw prints worn into the stone, along the line one ought to take. */
@@ -51,22 +51,23 @@ function trail(k: TrackKit, frames: Frame[], from: number, to: number, phase: nu
     const x = -bend * f.w * 0.36 + Math.sin(s * 0.045 + phase) * 1.2 + (i++ & 1 ? 0.62 : -0.62); k.place('pawmark', { at: [f.pos.x + f.right.x * x + f.up.x * 0.06 + f.tan.x * e, f.pos.y + f.right.y * x + f.up.y * 0.06 + f.tan.y * e, f.pos.z + f.right.z * x + f.up.z * 0.06 + f.tan.z * e], rot: [(-Math.asin(f.tan.y) * 180) / Math.PI, (Math.atan2(f.tan.x, f.tan.z) * 180) / Math.PI, 0], tint, solid: false });
   }
 }
-function pawmark(k: TrackKit): void {
+function pawmark(k: TrackKit, dir: number): void {
   k.prop('pawmark', () => {
     const oval = (x: number, z: number, rx: number, rz: number, n: number): void => { const s = shape(); for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; vert(s, x + Math.sin(a) * rx, 0, z + Math.cos(a) * rz, 0, 1, 0, 0, 0); if (i > 1) s.i.push(0, i - 1, i); } k.add(s, { mat: 'inlay', solid: false }); };
-    oval(0, -0.1, 0.42, 0.33, 14); for (const [x, z] of [[-0.46, 0.32], [-0.17, 0.52], [0.17, 0.52], [0.46, 0.32]]) oval(x, z, 0.13, 0.19, 10);
+    oval(0, -0.1 * dir, 0.42, 0.33, 14); for (const [x, z] of [[-0.46, 0.32], [-0.17, 0.52], [0.17, 0.52], [0.46, 0.32]]) oval(x * dir, z * dir, 0.13, 0.19, 10);
   }, { shadow: false });
 }
 
-export function roads(k: TrackKit, r: { hall: Road; chamber: Road; well: Road; dunes: Road }): void {
-  pawmark(k); const OUT = '#d9ab68', IN = '#bb8145';
+/** `dir`: -1 = the paws walk the other way, as they do on the Backside. */
+export function roads(k: TrackKit, r: { hall: Road; chamber: Road; well: Road; dunes: Road }, dir: 1 | -1 = 1): void {
+  pawmark(k, dir); const OUT = '#d9ab68', IN = '#bb8145';
   const straight = (a: V3, b: V3, w: number): Frame[] => k.curve([{ p: a, w }, { p: b, w }], { step: 3 }).frames;
   const avenue = straight([0, 0, -20], [0, 0, P.DOOR - 2], 9), blades = straight([-2, F + 0.1, 232], [-2, F + 0.1, 316], 8);
   const slim = r.well.frames.filter((f) => f.s < r.well.length - 1); // its left edge has an inlay of its own
   edging(k, avenue); edging(k, blades, 1.2, 0.2); edging(k, r.hall.frames, 1.2); edging(k, r.chamber.frames.slice(2), 1.3); edging(k, r.dunes.frames.filter((f) => f.s > 3), 1.3); edging(k, slim, 1.1, 0.2);
   trail(k, avenue, 26, 100, 0, OUT); trail(k, r.hall.frames, 6, r.hall.length - 3, 1, IN); trail(k, r.chamber.frames, 14, r.chamber.length - 6, 2, IN); trail(k, slim, 6, r.well.length - 8, 0.5, IN); trail(k, r.dunes.frames, 4, r.dunes.length - 3, 3, OUT);
-  for (const s of [10, 45, 63]) medallion(k, avenue[Math.round(s / 3)], s === 45 ? 5.6 : 4.4); // round the start and in front of the boxes
-  for (const [road, s, q] of [[r.hall, 62, 4.6], [r.chamber, 104, 4.8], [r.chamber, r.chamber.length - 12, 5], [r.well, 67, 4.2], [r.dunes, 72, 5], [r.dunes, 160, 5], [r.dunes, 236, 5]] as const) medallion(k, road.at(s), q);
+  for (const s of [10, 45, 63]) medallion(k, avenue[Math.round(s / 3)], s === 45 ? 5.6 : 4.4, dir); // round the start and in front of the boxes
+  for (const [road, s, q] of [[r.hall, 62, 4.6], [r.chamber, 104, 4.8], [r.chamber, r.chamber.length - 12, 5], [r.well, 67, 4.2], [r.dunes, 72, 5], [r.dunes, 160, 5], [r.dunes, 236, 5]] as const) medallion(k, road.at(s), q, dir);
   // the great steps wear a carpet, held down by golden rods
   const n = 40, h = TOP / n, d = (STAIR[0] - STAIR[1]) / n, low = Math.max(h / 2, h - 0.35), w = 4.4, lift = 0.05; for (let i = 0; i < n; i++) {
     const y = h * (i + 1) - low + lift, z = STAIR[1] + d * i - lift, s = shape(), u = i * (h + d); // tread and riser
@@ -89,7 +90,7 @@ export function people(k: TrackKit): void {
   const arm = (skin: Hex, a: V3, b: V3, c: V3): void => { k.tube([a, b, c], 0.21, { ...paint(skin, [0, 0, 0]), sides: 8, step: 0.6 }); };
   k.prop('fanner', () => { const S = '#a4552f'; body(S, TURQ); arm(S, [0.95, 5.3, 0], [1.35, 4.3, 0.7], [0.85, 4.7, 1.25]); arm(S, [-0.95, 5.3, 0], [-0.9, 4.1, 0.9], [0.6, 3.7, 1.25]);
     k.tube([[0.35, 1.6, 1.2], [1.1, 8.6, 1.4]], 0.1, { mat: 'gold', sides: 5, straight: true, step: 8 }); const f: Q[] = []; for (let j = 0; j <= 10; j++) { const a = (j / 10) * Math.PI; f.push([Math.cos(a) * 1.9, Math.sin(a) * 2.5]); }
-    k.group({ at: [1.12, 8.5, 1.4], rot: [0, 0, -6] }, () => { k.extrude(f, 0.12, paint(CREAM, [0, 0, 0])); k.extrude(f.map(([x, y]): Q => [x * 0.62, y * 0.62]), 0.2, paint(CARN, [0, 0, 0])); k.extrude(f.map(([x, y]): Q => [x * 0.3, y * 0.3]), 0.28, { mat: 'gold' }); }); });
+    k.group({ at: [1.12, 8.5, 1.4], rot: [0, 0, -6] }, () => { k.extrude(f, 0.12, paint(CREAM, [0, 0, 0])); k.extrude(f.map(([x, y]): Q => [x * 0.62, y * 0.62]), 0.2, paint(CARN, [0, -0.05, 0])); k.extrude(f.map(([x, y]): Q => [x * 0.3, y * 0.3]), 0.28, { mat: 'gold', at: [0, -0.1, 0] }); }); });
   k.prop('bearer', () => { const S = '#c27a45'; body(S, CARN); for (const s of [-1, 1]) arm(S, [s * 0.95, 5.3, 0], [s * 1.35, 6.3, 0.3], [s * 0.9, 7.65, 0.3]);
     k.cyl(1.5, 0.22, { mat: 'gold', at: [0, 7.7, 0.2], r2: 1.8, sides: 14 }); k.ball(1, { ...paint(TURQ, [0, 8.4, 0.2]), scale: [1.45, 0.62, 0.5], seg: 10 }); k.cone(0.75, 1, { ...paint(TURQ, [2, 8.4, 0.2]), rot: [0, 0, 90], sides: 4, scale: [1, 1, 0.35] }); k.ball(0.1, { ...paint(INKY, [-0.95, 8.58, 0.66]), seg: 5 }); });
   const put = (what: string, x: number, y: number, z: number, rot: number, tint = 1): void => { k.place(what, { at: [x, y, z], rot, solid: false, tint }); };

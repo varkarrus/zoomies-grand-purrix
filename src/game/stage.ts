@@ -7,8 +7,10 @@ import type { CatAnimInput, CatStatus, LightData, TrackData } from '../core/type
 import { clamp01, damp, lerp, smooth } from '../core/math.ts';
 import type { FxSystem } from '../gfx/fx.ts';
 import type { GfxRenderer, RenderView } from '../gfx/renderer.ts';
+import { madeFor } from '../gfx/toon.ts';
 import { TrackView } from '../gfx/trackview.ts';
 import type { Fit, UI } from '../ui/ui.ts';
+import { Affection } from './affection.ts';
 import { Fitting } from './fitting.ts';
 import { PODIUM, SEAT, studio } from './studio.ts';
 
@@ -30,22 +32,22 @@ interface Model { id: string; visual: CatVisual; anim: CatAnimInput; t: number; 
 export class Stage {
   readonly views: RenderView[]; readonly style; clock = 0;
   private camera = new THREE.PerspectiveCamera(FOV, 1, 0.3, 400); private gfx: GfxRenderer; private fx: FxSystem; private ui: UI; private data: TrackData; private view: TrackView; private lights: LightData[]; private root = new THREE.Group();
-  private met: (id: string) => boolean; private slots: (Model | null)[] = []; private of = 1; private mode: 'cats' | 'podium' = 'cats'; private party = 0; private place = 1; private on = true; private fitting: Fitting | null = null; private lamp = 0; private glide = 0; private from = new THREE.PerspectiveCamera();
+  private met: (id: string) => boolean; private slots: (Model | null)[] = []; private of = 1; private mode: 'cats' | 'podium' = 'cats'; private party = 0; private place = 1; private on = true; private fitting: Fitting | null = null; private lamp = 0; private glide = 0; private from = new THREE.PerspectiveCamera(); private love = new Affection();
 
   /** `met` tells whether the player knows a cat already. The others are a dark shape with eyes: what they look like is a present. */
   constructor(gfx: GfxRenderer, fx: FxSystem, ui: UI, met: (id: string) => boolean) {
-    this.gfx = gfx; this.met = met; this.fx = fx; this.ui = ui; this.data = studio(); this.style = this.data.style; const other = gfx.lights; this.view = new TrackView(gfx, this.data); this.lights = gfx.lights; gfx.lights = other; gfx.scene.add(this.root);
+    this.gfx = gfx; this.met = met; this.fx = fx; this.ui = ui; this.data = studio(this.love.things); this.style = this.data.style; const other = gfx.lights; this.view = madeFor(this.style, () => new TrackView(gfx, this.data)); this.lights = gfx.lights; gfx.lights = other; gfx.scene.add(this.root);
     this.views = [{ camera: this.camera, x: 0, y: 0, w: 1, h: 1, focus: new THREE.Vector3() }]; this.show(false);
   }
 
   /** Puts the room in the window, or takes it out. The caller sets the style. */
   show(on: boolean): void { if (on === this.on) return; this.on = on; this.view.root.visible = this.root.visible = on; if (on) this.gfx.lights = this.lights; this.fx.clear(); if (!on) { this.empty(); this.lamp = 0; } }
-  private empty(): void { for (const s of this.slots) s?.visual.dispose(); this.slots = []; this.fitting?.dispose(); this.fitting = null; this.glide = 0; }
+  private empty(): void { for (const s of this.slots) s?.visual.dispose(); this.slots = []; this.love.clear(); this.fitting?.dispose(); this.fitting = null; this.glide = 0; }
 
   /** Makes the next cat body nobody has asked for yet; call it when there is time. False = all done. */
   prepare(): boolean { for (const lod of [0, 1] as const) for (const c of [...ROSTER, ...guests()]) if (!hasBody(c.look, lod)) { catBody(c.look, lod); return true; } return false; }
 
-  private model(id: string): Model { const visual = new CatVisual(catById(id), { lod: 0 }); this.root.add(visual.root); return { id, visual, anim: still('idle'), t: 0, picked: -1, x: 0, look: new THREE.Vector3(), seed: Math.random() * 9 }; }
+  private model(id: string): Model { const visual = madeFor(this.style, () => new CatVisual(catById(id), { lod: 0 })); this.root.add(visual.root); return { id, visual, anim: still('idle'), t: 0, picked: -1, x: 0, look: new THREE.Vector3(), seed: Math.random() * 9 }; }
 
   private told = 1;
   /** The menu names every cat it shows, first to last, whenever something changes. One that is still being made up comes with its papers. */
@@ -53,7 +55,7 @@ export class Stage {
     if (this.mode !== 'cats') { this.empty(); this.mode = 'cats'; }
     if (fit) { if (!this.fitting) { const [m, ...rest] = this.slots; for (const o of rest) o?.visual.dispose(); this.slots = []; this.fitting = new Fitting(this.gfx, this.fx, this.camera, this.root, SEAT, m?.visual ?? null); } this.of = 1; this.fitting.order(fit); return; }
     if (this.fitting) { this.from.copy(this.camera); this.empty(); this.glide = 1; } this.of = of; this.told = slot + 1; while (this.slots.length > of) this.slots.pop()?.visual.dispose();
-    let m = this.slots[slot] ?? null; if (!m || m.id !== id) { m?.visual.dispose(); m = this.slots[slot] = this.model(id); }
+    let m = this.slots[slot] ?? null; if (!m || m.id !== id) { m?.visual.dispose(); m = this.slots[slot] = this.model(id); this.love.clear(); }
     if (picked && m.picked < 0) { m.picked = 0; m.anim.pose = 'win'; m.anim.mood = 'happy'; } else if (!picked && m.picked >= 0) { m.picked = -1; m.anim.pose = 'idle'; m.anim.mood = 'neutral'; }
   }
 
@@ -81,9 +83,10 @@ export class Stage {
       }
       this.slots.forEach((m, i) => {
         if (!m) return; const s = this.ui.stageFor(i, this.of), x = (s.x + s.w / 2 - 0.5) * W, V = m.visual.root; m.t += dt; if (m.picked >= 0) { const old = m.picked; m.picked += dt; if (old === 0) { this.fx.burst('hearts', b.set(x, SEAT + 1.6, 0.4), { scale: 0.7 }); this.fx.burst('stars', b, { scale: 0.7 }); } if (m.picked > 2.2 && m.anim.pose === 'win') m.anim.pose = 'sit'; }
-        const hop = clamp01(m.t / 0.34), land = 1 + 0.14 * Math.sin(clamp01((m.t - 0.3) / 0.3) * Math.PI); V.position.set(x, SEAT + (1 - hop) * hop * 3.2 * (1 - hop), 0); V.scale.set(lerp(0.7, 1, smooth(hop)) * land, lerp(0.7, 1, smooth(hop)) * (2 - land), lerp(0.7, 1, smooth(hop)) * land);
-        const face = Math.atan2(-x, dist), turn = m.picked >= 0 ? 0.12 : 0.62 + 0.16 * Math.sin(this.clock * 0.55 + m.seed); V.rotation.y += (face + turn - V.rotation.y) * (m.t < 0.05 ? 1 : damp(5, dt)); // three-quarter view, eyes on the player
-        m.look.copy(cam.position).applyMatrix4(inv.copy(V.matrixWorld).invert()); m.anim.look = m.t > 0.5 && Math.sin(this.clock * 0.31 + m.seed * 3) > -0.55 ? m.look : null; m.anim.stateTime = m.t; m.visual.update(dt, m.anim, this.met(m.id) ? NOTHING : STRANGER);
+        const love = this.of > 1 && this.slots.length > 1 ? null : this.love.step(m.id, m.t, m.picked >= 0, x, W / 2, m.visual, m.anim, this.fx, dt);
+        const hop = clamp01(m.t / 0.34), land = 1 + 0.14 * Math.sin(clamp01((m.t - 0.3) / 0.3) * Math.PI); V.position.set(x + (love?.x ?? 0), SEAT + (1 - hop) * hop * 3.2 * (1 - hop), 0); V.scale.set(lerp(0.7, 1, smooth(hop)) * land, lerp(0.7, 1, smooth(hop)) * (2 - land), lerp(0.7, 1, smooth(hop)) * land);
+        const face = Math.atan2(-x, dist), turn = m.picked >= 0 ? 0.12 : 0.62 + 0.16 * Math.sin(this.clock * 0.55 + m.seed); V.rotation.y += ((love?.yaw ?? face + turn) - V.rotation.y) * (m.t < 0.05 ? 1 : damp(love?.yaw ? 11 : 5, dt)); // three-quarter view, eyes on the player
+        m.look.copy(love?.look ?? cam.position).applyMatrix4(inv.copy(V.matrixWorld).invert()); m.anim.look = love?.look ? m.look : m.t > 0.5 && Math.sin(this.clock * 0.31 + m.seed * 3) > -0.55 ? m.look : null; m.anim.stateTime = m.t; m.visual.update(dt, m.anim, this.met(m.id) ? NOTHING : STRANGER);
       });
       this.views[0].focus!.set(0, SEAT, 0);
     } else {

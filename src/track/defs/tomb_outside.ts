@@ -119,14 +119,14 @@ export function sphinxProp(k: TrackKit): void {
 
 export function avenue(k: TrackKit): void {
   // the processional road: pale slabs between two gilded kerbs
-  k.box(18.4, 1.2, DOOR + 20.2, { mat: 'avenue', at: [0, -1.2, (DOOR - 20.2) / 2], world: true }); // the dune road ends at -20
+  k.box(18.4, 1.2, DOOR + 20.02, { mat: 'avenue', at: [0, -1.2, (DOOR - 20.02) / 2], world: true }); // the dune road ends at -20
   for (const s of [-1, 1]) { k.box(1.5, 1.6, DOOR + 30, { ...paint(LAPIS, [s * 9.9, -1.2, (DOOR - 42) / 2]) }); k.box(0.5, 1.75, DOOR + 30, { ...paint(GOLD, [s * 9, -1.2, (DOOR - 42) / 2]) }); }
   for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const x = s * 18.4, z = -27.5 + i * 17.3; k.place('pedestal', { at: [x, -0.6, z], rot: -s * 90 }); if (i === 3 && s < 0) gone(k, x, z); else k.place('sphinx', { at: [x, 3.6, z], rot: -s * 90 }); }
   papyrus(k);
   // the finish line: two obelisks and a linen banner
   for (const s of [-1, 1]) obelisk(k, [s * 13.4, -0.6, 0], 24);
   k.deco(() => { k.tube([[13.4, 24.4, 0], [6, 22.6, 0], [0, 22, 0], [-6, 22.6, 0], [-13.4, 24.4, 0]], 0.16, { mat: 'gold', sides: 6 }); for (let i = 0; i < 9; i++) { const x = 11 - i * 2.75, y = 21.9 + (x / 13.4) ** 2 * 2.4; k.extrude([[-1, 0], [1, 0], [0, -2.3]], 0.12, { ...paint([CARN, CREAM, LAPIS, GOLD, TURQ][i % 5], [x, y, 0]) }); } });
-  k.box(17.6, 0.05, 1.3, { ...paint(CARN, [0, 0, 0.6]) }); k.box(17.6, 0.05, 1.3, { ...paint(LAPIS, [0, 0, -0.9]) });
+  k.box(14.9, 0.05, 1.3, { ...paint(CARN, [0, 0, 0.6]) }); k.box(14.9, 0.05, 1.3, { ...paint(LAPIS, [0, 0, -0.9]) }); // from one painted border to the other: they are just as high
 }
 
 /** An oval bed of papyrus round the first pedestal on the inside of the last bend. Whoever cuts the corner over the sand would run flat into the pedestal; the rim turns him aside like the bow of a ship. */
@@ -159,11 +159,11 @@ export function obelisk(k: TrackKit, at: V3, h: number): void {
 // ------------------------------------------------------------------------------------------------ the great sphinx
 
 /** She lies in front of the pyramid; the road runs between her paws and in at the door in her chest. Local +z looks at the start. */
-export function greatSphinx(k: TrackKit): void {
+export function greatSphinx(k: TrackKit, o: { awake?: boolean; paw?: number } = {}): void { // awake from the start, and the paw on that side (+1 = east) is not where it was
   const S = '#ffd896'; k.group({ at: [0, 0, DOOR], rot: 180 }, () => {
     for (const s of [-1, 1]) {
-      k.box(9, 7.4, 46, { ...paint(S, [s * 16.4, -0.6, 21]), round: 2.6 }); k.box(11.4, 8.6, 13, { ...paint(S, [s * 16.4, -0.6, 42]), round: 3.4 });
-      k.deco(() => { for (const q of [-1.9, 1.9]) k.tube([65, 40, 15, -5, -30, -55].map((a): V3 => { const c = Math.cos((a * Math.PI) / 180), d = Math.sin((a * Math.PI) / 180); return [s * 16.4 + q, (a > 0 ? 4.6 : 2.8) + 3.44 * d, 45.1 + 3.44 * c]; }), 0.24, { ...paint('#c08c4c', [0, 0, 0]), sides: 5 }); }); // the lines between her toes
+      if (s !== o.paw) k.box(9, 7.4, 46, { ...paint(S, [s * 16.4, -0.6, 21]), round: 2.6 }); if (s !== o.paw) k.box(11.4, 8.6, 13, { ...paint(S, [s * 16.4, -0.6, 42]), round: 3.4 });
+      if (s !== o.paw) k.deco(() => { for (const q of [-1.9, 1.9]) k.tube([65, 40, 15, -5, -30, -55].map((a): V3 => { const c = Math.cos((a * Math.PI) / 180), d = Math.sin((a * Math.PI) / 180); return [s * 16.4 + q, (a > 0 ? 4.6 : 2.8) + 3.44 * d, 45.1 + 3.44 * c]; }), 0.24, { ...paint('#c08c4c', [0, 0, 0]), sides: 5 }); }); // the lines between her toes
       k.deco(() => { k.ball(1, { ...paint(S, [s * 21, 12, -52]), scale: [12.5, 10, 18], seg: 26 }); k.box(11, 9, 30, { ...paint(S, [s * 33, -1, -38]), round: 3.6 }); k.ball(1, { ...paint(S, [s * 21, 9, -5]), scale: [9, 13, 12], seg: 24 }); }); // hips, hind paws, shoulders: all of them clear of the slide
     }
     // chest with the door
@@ -173,7 +173,7 @@ export function greatSphinx(k: TrackKit): void {
     });
     // body
     k.sweep([{ p: [0, 0, -2] }, { p: [0, 0, -58] }], (f) => Array.from({ length: 13 }, (_, i): [number, number] => { const a = Math.PI * (1 - i / 12); const g = 1 + 0.12 * Math.sin((f.s / 56) * Math.PI); return [Math.cos(a) * 24 * g, -1 + Math.sin(a) ** 0.7 * 23 * g]; }), { ...paint(S, [0, 0, 0]), step: 4 });
-    head(k, S);
+    head(k, S, o.awake);
   });
 }
 
@@ -183,7 +183,7 @@ function ear(k: TrackKit, at: V3, s = 1): void {
   k.cone(6, 10.5, { ...paint('#ffd896', at), sides: 4, rot: [0, 45, -s * 14] }); k.cone(3.9, 7.4, { ...paint(CARN, [at[0] - s * 0.1, at[1] + 0.8, at[2] + 2.1]), sides: 4, rot: [4, 45, -s * 14] });
 }
 
-function head(k: TrackKit, S: string): void {
+function head(k: TrackKit, S: string, up = false): void {
   const face = (fn: () => void) => k.group({ at: [0, HEAD[1], DOOR - HEAD[2]], scale: HS }, fn); // inside the group of the sphinx: +z = toward the start
   k.deco(() => face(() => {
     k.cyl(11, 12, { ...paint(S, [0, -13, -3]), r2: 9, sides: 20 });
@@ -207,7 +207,7 @@ function head(k: TrackKit, S: string): void {
   // eyelids: closed for two laps, with the smile of somebody who dreams of fish
   // one ear is awake, always
   k.mover('ear', { solid: false, motion: (t, p, q) => { const u = t % 4.7, v = u < 0.7 ? Math.sin(u * 27) * (1 - u / 0.7) * 0.24 : 0; at(p, -9.4, 7.6, -0.5); q.copy(turn).multiply(q0.setFromAxisAngle(z1, v)); }, build: () => k.group({ scale: HS }, () => ear(k, [0, 0, 0], -1)) });
-  k.mover('lids', { solid: false, motion: (_t, p, q, c) => { const u = awake(c); at(p, 0, u * 1.6, -u * 4.4); q.copy(turn).multiply(q0.setFromAxisAngle(x1, -u * 0.25)); }, build: () => k.group({ scale: HS }, () => { for (const s of [-1, 1]) { k.ball(1, { ...paint(S, [s * 6.3, 2.3, 10.7]), scale: [4.4, 3.4, 2.75], seg: 20 }); k.tube([[s * 2.4, 1.6, 12.4], [s * 4.3, 0.1, 13.05], [s * 6.3, -0.4, 13.2], [s * 8.3, 0.1, 12.95], [s * 10.2, 1.6, 12]], 0.42, { ...paint(INKY, [0, 0, 0]), sides: 7 }); } }) });
+  k.mover('lids', { solid: false, motion: (_t, p, q, c) => { const u = up ? 1 : awake(c); at(p, 0, u * 1.6, -u * 4.4); q.copy(turn).multiply(q0.setFromAxisAngle(x1, -u * 0.25)); }, build: () => k.group({ scale: HS }, () => { for (const s of [-1, 1]) { k.ball(1, { ...paint(S, [s * 6.3, 2.3, 10.7]), scale: [4.4, 3.4, 2.75], seg: 20 }); k.tube([[s * 2.4, 1.6, 12.4], [s * 4.3, 0.1, 13.05], [s * 6.3, -0.4, 13.2], [s * 8.3, 0.1, 12.95], [s * 10.2, 1.6, 12]], 0.42, { ...paint(INKY, [0, 0, 0]), sides: 7 }); } }) });
   // lower jaw with the false beard of a pharaoh
   k.mover('jaw', { solid: false, motion: (_t, p, q, c) => { at(p, 0, -5.2, 4); q.copy(turn).multiply(q0.setFromAxisAngle(x1, gape(c) * 0.62)); }, build: () => k.group({ scale: HS }, () => { k.ball(1, { ...paint(S, [0, -1.9, 6.2]), scale: [5.4, 2.6, 5.2], seg: 18 }); k.ball(1, { ...paint('#e8837a', [0, -0.2, 7]), scale: [3, 1.1, 3.6], seg: 14 }); k.tube([[0, -3.6, 9.4], [0, -7.4, 10], [0, -10.4, 11.6]], (t) => 1.25 + t * 0.35, { mat: 'nemes', sides: 10 }); }) });
 }
@@ -230,6 +230,7 @@ export const LANDINGS: V3[][] = [[[EAST - 12, 0.04, 90.3], [EAST - 12, 0.06, 80]
 export function greatSteps(k: TrackKit): void {
   const w = 21, run = STAIR[0] - STAIR[1];
   k.box(w + 6, 1.4, 14, { mat: 'avenue', at: [EAST, TOP - 1.4, STAIR[0] + 6], world: true }); k.box(w + 6, TOP - 1.4, 9, { mat: 'pyramid', at: [EAST, 0, STAIR[0] + 4.5], world: true });
+  k.deco(() => k.box(w + 6, 0.1, 14, { mat: 'avenue', at: [EAST, TOP - 0.05, STAIR[0] + 6], world: true })); // the course of the pyramid behind it is exactly as high as the terrace
   k.stairs({ mat: 'avenue', w, rise: TOP, run, steps: 40, at: [EAST, 0, STAIR[1]] });
   for (const s of [-1, 1]) {
     k.group({ at: [EAST + s * (w / 2 + 1.5), 0, STAIR[1]] }, () => { k.wedge(3, TOP + 1.6, run, { mat: 'pyramid', h0: 1.6, at: [0, 0, run / 2] }); });

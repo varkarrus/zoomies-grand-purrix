@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp01, smooth } from '../core/math.ts';
-import type { TrackData } from '../core/types.ts';
+import type { StyleSpec, TrackData } from '../core/types.ts';
 import type { FxSystem } from '../gfx/fx.ts';
-import { createToonMaterial, SHADOW_LAYER } from '../gfx/toon.ts';
+import { createToonMaterial, madeFor, SHADOW_LAYER } from '../gfx/toon.ts';
 import { hidingPlaces, type HidingPlace } from './hiding.ts';
 
 const a = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), tip = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.55);
@@ -34,9 +34,9 @@ function tinShape(): THREE.BufferGeometry {
   const g = mergeGeometries(list); for (const x of list) x.dispose(); g.translate(0, -0.1, 0); return g;
 }
 
-let worn: { geo: THREE.BufferGeometry; mat: THREE.Material } | null = null;
-/** An empty tin to put on somebody's head. */
-export function tinHat(): THREE.Mesh { worn ??= { geo: tinShape(), mat: createToonMaterial({ name: 'sardine', color: '#ffffff', tint: true, ids: true, spec: 1, rim: 0.7, uniforms: { uGone: { value: 0 } }, fragmentPars: 'uniform float uGone;', surfaceHook: SURFACE }) }; const m = new THREE.Mesh(worn.geo, worn.mat); m.layers.enable(SHADOW_LAYER); return m; }
+let hat: THREE.BufferGeometry | null = null; const hats = new Map<boolean, THREE.Material>(); // one for the animated look and one for all others
+/** An empty tin to put on somebody's head, on a track with this style. */
+export function tinHat(style: StyleSpec): THREE.Mesh { hat ??= tinShape(); const cel = !!style.cel; let mat = hats.get(cel); if (!mat) hats.set(cel, mat = madeFor(style, () => createToonMaterial({ name: 'sardine', color: '#ffffff', tint: true, ids: true, spec: 1, rim: 0.7, uniforms: { uGone: { value: 0 } }, fragmentPars: 'uniform float uGone;', surfaceHook: SURFACE }))); const m = new THREE.Mesh(hat, mat); m.layers.enable(SHADOW_LAYER); return m; }
 
 interface Tin { place: HidingPlace; mesh: THREE.Mesh; twinkle: number; old: boolean; gone: number }
 

@@ -80,17 +80,17 @@ export function house(k: TrackKit, u0: number, u1: number, v0: number, v1: numbe
 /** The ramp before the gap between the roofs: foot, lip, height. */
 export const KICKER = { u: 199, end: 188.3, h: 2.3 };
 
-/** Everything five or six storeys high that the course runs between. */
-export function city(k: TrackKit): void {
+/** Everything five or six storeys high that the course runs between. `back`: without what only makes sense in one direction, the shaft and the ramp at the edge of the high roofs. */
+export function city(k: TrackKit, back = false): void {
   // round the market
   house(k, -76, -60, -66, -26, 0, 58, 'houseA'); house(k, 60, 130, -66, -26, 0, 57, 'houseC'); house(k, 30, 130, -160, -66, 0, 54, 'houseB'); block(k, 20, 30, 0, 54, -160, -136, { mat: 'houseB', top: 'tar', world: true });
   house(k, -76, -27, 26, 104, 0, 60, 'houseC'); house(k, -27, -13, 40, 104, 0, 60, 'houseC'); k.cyl(14, 60, { mat: 'houseC', top: 'tar', at: P(-27, 0, 40), sides: 30, grad: 0.35 }); house(k, -76, 310, 101, 125, 0, 64, 'houseA');
   // the block with the lucky cat on it, and the tower with the shaft
   house(k, 15, 125, 26, 79, 0, BLOCK, 'houseB'); house(k, 125, 140, 60, 79, 0, BLOCK, 'houseB'); house(k, 125, 140, 28, 60, 0, 62, 'houseD'); house(k, 140, 210, 28, 79, 0, 62, 'houseD'); house(k, 234, 246, 28, 79, 0, 62, 'houseD'); house(k, 210, 234, 66, 79, 14, 62, 'houseD');
-  shaft(k);
+  if (!back) shaft(k);
   // roofs of the return leg
   house(k, 188, 290, -14, 28, 0, ROOF, 'houseC', { roof: 'tar' }); house(k, 246, 290, 28, 79, 0, ROOF, 'houseC', { roof: 'tar' }); house(k, 232, 290, 79, 101, 0, ROOF, 'houseC', { roof: 'tar' });
-  k.wedge(15, KICKER.h, KICKER.u - KICKER.end, { mat: 'kicker', at: P((KICKER.u + KICKER.end) / 2, ROOF, 0), rot: W }); for (const q of [-7.5, 7.5]) neon(k, [P(KICKER.u, ROOF + 0.1, q), P(KICKER.end, ROOF + KICKER.h, q), P(KICKER.end, ROOF, q)], 'pink', 0.18);
+  if (!back) { k.wedge(15, KICKER.h, KICKER.u - KICKER.end, { mat: 'kicker', at: P((KICKER.u + KICKER.end) / 2, ROOF, 0), rot: W }); for (const q of [-7.5, 7.5]) neon(k, [P(KICKER.u, ROOF + 0.1, q), P(KICKER.end, ROOF + KICKER.h, q), P(KICKER.end, ROOF, q)], 'pink', 0.18); }
   house(k, 86, 175, -14, 11, 0, 32, 'houseA', { roof: 'tin' }); house(k, 124, 175, 11, 26, 0, 32, 'houseA', { roof: 'tin' });
   block(k, 175, 175.35, 14, 31.9, -8, 8, { mat: 'sisal' }); for (const v of [-8, 8]) neon(k, [P(175.4, 14, v), P(175.4, 31.8, v)], 'cyan', 0.18); // whoever falls just short of the next roof can climb
   house(k, 86, 124, 11, 26, 0, 24, 'houseA'); k.wedge(15, 8, 38, { mat: 'tin', at: P(105, 24, 18.5), rot: E, world: true }); // the lean-to: a slide down to the hoardings

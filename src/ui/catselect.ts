@@ -1,6 +1,6 @@
-// Who is racing? Alone: sixteen portraits on the right, the chosen cat large on the left (drawn by the game behind the page).
+// Who is racing? Alone: everybody's portrait on the right, the chosen cat large on the left (drawn by the game behind the page).
 // Together: everybody joins with their own device and moves their own cursor across the class photo.
-// Adopted cats (adopt.ts) come after the sixteen, and the free places in the house after those.
+// Adopted cats (adopt.ts) come after them, and the free places in the house after those.
 import { ROSTER } from '../cats/roster.ts';
 import { HOUSEFUL } from '../cats/adopted.ts';
 import type { CatDef, CatStats } from '../core/types.ts';
@@ -13,10 +13,12 @@ import { focusable, type NavEvent, type Source } from './nav.ts';
 import { plate } from './plate.ts';
 import { catHead } from './portrait.ts';
 import { TrackSelect } from './trackselect.ts';
-import type { InputDevice, UI, Viewport } from './ui.ts';
+import type { InputDevice, Player, UI, Viewport } from './ui.ts';
 
 export const PLAYER_COLORS = ['#ff4565', '#38b6ff', '#ffd23f', '#41cf69'] as const;
 const TILES = ['#ffd58a', '#9adcf8', '#ffb0cb', '#b4ecae', '#cdbcff'], CAST = ROSTER.length;
+/** Five in a row when somebody plays alone (--across in ui.css); the class photo has two rows. */
+const ACROSS = 5, HALF = Math.ceil(CAST / 2);
 const STATS: [keyof CatStats, string, string][] = [['speed', 'Speed', '#ff4565'], ['accel', 'Zip', '#ff9a2b'], ['handling', 'Corners', '#38b6ff'], ['leap', 'Leap', '#41cf69'], ['weight', 'Chonk', '#b07cff']];
 /** What the longest row of paws is good for. */
 const BEST: Record<keyof CatStats, string> = {
@@ -51,7 +53,7 @@ export class CatSelect extends Screen {
     if (this.multi) this.el.classList.add('multi');
     this.settle();
     const title = { gp: 'Grand Prix', versus: 'Quick Race', timetrial: 'Time Trial', chores: 'While You Were Out', split: 'Split Screen' }[ui.flow];
-    this.foot = footer(ui, 'Zip gets a cat going, Chonk moves the others. The cat has already picked you.', this.okHint, ...(this.multi ? [] : [this.papers, hint(ui, 'y', 'Surprise me')]), hint(ui, 'back', 'Back'));
+    this.foot = footer(ui, 'Zip gets a cat going, Chonk moves the others. The cat has already picked you.', this.okHint, this.papers, ...(this.multi ? [] : [hint(ui, 'y', 'Surprise me')]), hint(ui, 'back', 'Back')); this.papers.style.display = 'none';
     this.el.append(el('div.head', null, heading(this.multi ? 'Who is racing?' : 'Who are you today?', -2), this.multi ? null : el('div', { style: 'margin:-.3rem 0 0 1.2rem;rotate:-1deg;position:relative' }, tape(title, 4))), this.grid, this.info, this.foot.root);
     if (this.multi) {
       const box = el('div.cs-slots');
@@ -62,9 +64,9 @@ export class CatSelect extends Screen {
 
   private tile(c: CatDef, i: number): HTMLElement {
     const open = this.ui.save.catUnlocked(c.id), k = i - CAST;
-    const t = plate(el(`div.cs-tile.a${open ? '' : '.locked'}${k < 0 ? '' : '.own'}`, { style: `--t:${TILES[(i + (i >> 2) * 2) % 5]};--i:${(i % 4) + (i >> 2)}` }, el('div.face', { html: catHead(c, { bust: true, close: true, dark: !open }) }), open ? null : pic(sign('lock'), 'lock'),
+    const t = plate(el(`div.cs-tile.a${open ? '' : '.locked'}${k < 0 ? '' : '.own'}`, { style: `--t:${TILES[(i + (i >> 2) * 2) % 5]};--i:${(i % ACROSS) + Math.floor(i / ACROSS)}` }, el('div.face', { html: catHead(c, { bust: true, close: true, dark: !open }) }), open ? null : pic(sign('lock'), 'lock'),
       k === 0 ? el('div.cs-yours', null, tape('Yours', 12)) : null, k < 0 || this.multi ? null : pic(PENCIL, 'cs-pen')), { seed: 60 + i, cut: 0.26, r: 0.9, ink: 0.28, tone: 5 });
-    if (this.multi) { t.dataset.i = String(i); if (k >= 0) t.style.gridArea = `${(k & 1) + 1} / ${(k >> 1) + 9}`; }
+    if (this.multi) { t.dataset.i = String(i); if (k >= 0) t.style.gridArea = `${(k & 1) + 1} / ${(k >> 1) + HALF + 1}`; }
     else focusable(t, { ok: () => this.pick(i), focus: () => this.look(i), sound: null });
     return t;
   }
@@ -82,13 +84,13 @@ export class CatSelect extends Screen {
   /** What the tiles leave free (see .cats in adopt.css and ui.css). */
   stage(): Viewport | null {
     if (this.multi) return null;
-    const w = innerWidth, h = innerHeight, rem = Math.max(w > h ? 3 : 6, Math.min(h / 60, w / 84)), tile = Math.min(8.8 * rem, (w - 41 * rem) / 4.4, (h - 12.3 * rem) / 5.42), room = w - tile * 4;
+    const w = innerWidth, h = innerHeight, rem = Math.max(w > h ? 3 : 6, Math.min(h / 60, w / 84)), tile = Math.min(8.8 * rem, (w - 41 * rem) / 5.5, (h - 12.3 * rem) / 5.42), room = w - tile * ACROSS;
     return { x: 0.02, y: (9 * rem) / h, w: (room - 7.5 * rem) / w - 0.03, h: (h - (room < 55.4 * rem ? 45.5 : 33) * rem) / h }; // too narrow for the paws beside the name: they go below it
   }
 
   first(): HTMLElement | null {
     if (this.multi) return null;
-    const i = this.cats.findIndex((c) => c.id === this.ui.save.last.cats[0]);
+    const { save } = this.ui, i = this.cats.findIndex((c) => c.id === save.last.cats[0] && save.catUnlocked(c.id)); // somebody may have had to go back into a box in the meantime
     return this.tiles[Math.max(0, i)];
   }
 
@@ -111,13 +113,17 @@ export class CatSelect extends Screen {
   private look(i: number): void {
     const c = this.cats[i], best = STATS.reduce((a, b) => (c.stats[b[0]] > c.stats[a[0]] ? b : a))[0]; this.mark(this.tiles[i]);
     this.info.replaceChildren(...this.describe(c));
-    this.foot.say(i >= CAST ? (this.cats.length > CAST + 1 && /gp|versus/.test(this.ui.flow) ? 'Yours. The others may come along, too.' : 'Yours. It sees that differently.') : this.ui.save.catUnlocked(c.id) ? c.stats[best] > 3 ? BEST[best] : 'Zip gets a cat going, Chonk moves the others. The cat has already picked you.' : 'This one is not speaking to you yet.');
+    this.foot.say(this.boxable(i) ? 'The box is still here, should anybody want to try again.' : i >= CAST ? (this.cats.length > CAST + 1 && /gp|versus/.test(this.ui.flow) ? 'Yours. The others may come along, too.' : 'Yours. It sees that differently.') : this.ui.save.catUnlocked(c.id) ? c.stats[best] > 3 ? BEST[best] : 'Zip gets a cat going, Chonk moves the others. The cat has already picked you.' : 'This one is not speaking to you yet.');
     this.ui.host.backdrop({ kind: 'cat', cat: c.id, slot: 0, of: 1, picked: false });
   }
   private mark(on: HTMLElement): void {
     for (const t of [...this.tiles, this.vacant]) { t?.classList.toggle('on', t === on); t?.querySelector('.cs-ring')?.remove(); }
-    if (on !== this.vacant) on.appendChild(el('div.cs-ring', { html: ring('#ff4565') })); this.papers.style.display = on.classList.contains('own') ? '' : 'none'; rename(this.okHint, on === this.vacant ? 'Adopt' : 'This one');
+    if (on !== this.vacant) on.appendChild(el('div.cs-ring', { html: ring('#ff4565') })); this.paper(on.classList.contains('own'), this.boxable(this.tiles.indexOf(on))); rename(this.okHint, on === this.vacant ? 'Adopt' : 'This one');
   }
+  /** Papers are for those who were adopted. There is one who has none, and is not asked for them; but the box is still about. */
+  private paper(own: boolean, box: boolean): void { this.papers.style.display = own || box ? '' : 'none'; rename(this.papers, box ? 'Put her back' : 'Its papers'); }
+  private boxable(i: number): boolean { return this.cats[i]?.id === 'meowna' && this.ui.save.catUnlocked('meowna') && !!this.ui.host.unbox; }
+  private putBack(players: Player[]): void { const { ui } = this; ui.players = players; ui.save.last.cats[0] = players[0].cat; ui.save.touch(); ui.host.sfx('uiStart'); ui.host.unbox!(); }
   /** Cats without a home walk past while somebody is thinking about it. */
   private offer(): void {
     this.mark(this.vacant!); const free = HOUSEFUL - this.cats.length + CAST; this.wait = 0; this.foot.say('There is always room for one more.');
@@ -165,7 +171,7 @@ export class CatSelect extends Screen {
     const device: InputDevice = from.kind === 'keyboard' ? { kind: 'keyboard', layout: from.layout } : { kind: 'gamepad', index: from.index };
     const n = this.slots.length, want = this.cats.findIndex((c) => c.id === this.ui.save.last.cats[n] && this.ui.save.catUnlocked(c.id));
     let at = want >= 0 ? want : n;
-    while (this.slots.some((s) => s.at === at)) at = (at + 1) % 12;
+    while (this.slots.some((s) => s.at === at) || !this.ui.save.catUnlocked(this.cats[at].id)) at = (at + 1) % CAST;
     const s: Slot = { device, at, picked: false, el: this.slotEls[n], ring: el('div.cs-ring', { 'data-p': n, html: ring(PLAYER_COLORS[n]) }, plate(el('span.ptg', { style: `--fill:${PLAYER_COLORS[n]}` }, big(`P${n + 1}`)), { seed: n + 1, cut: 0.1, r: 0.5, ink: 0.18, drop: null })) };
     this.slots.push(s);
     return s;
@@ -190,7 +196,7 @@ export class CatSelect extends Screen {
       t.classList.toggle('taken', who >= 0 && this.slots[who].picked);
       if (who >= 0) t.style.setProperty('--p', PLAYER_COLORS[who]);
     }
-    const ready = this.slots.filter((s) => s.picked).length;
+    const ready = this.slots.filter((s) => s.picked).length; this.paper(false, this.slots.some((s) => this.boxable(s.at)));
     this.foot.say(this.slots.length < 2 ? 'One cat is a nap. Two cats are a race.' : ready === this.slots.length ? 'Everybody ready? Press once more.' : `${this.slots.length} cats, one sofa. Choose without hissing.`);
   }
 
@@ -210,6 +216,7 @@ export class CatSelect extends Screen {
       if (e.fresh && e.from.kind === 'touch' && !e.target?.closest('.vacant')) return true; // first tap: have a look
       const at = this.tiles.indexOf(this.ui.nav.focused as HTMLElement);
       if (at >= CAST && this.leaving === null && (e.key === 'x' || (e.key === 'ok' && e.target?.closest('.cs-pen')))) { this.ui.host.sfx('uiSelect'); this.ui.push(new Adoption(this.ui, this.cats[at])); return true; }
+      if (e.key === 'x' && this.leaving === null && this.boxable(at)) { this.putBack([{ cat: 'meowna', device: this.ui.soloDevice() }]); return true; }
       if (e.key === 'y') {
         const open = this.cats.map((c, i) => i).filter((i) => this.ui.save.catUnlocked(this.cats[i].id) && i !== at);
         this.ui.nav.focus(this.tiles[open[Math.floor(Math.random() * open.length)]]);
@@ -249,6 +256,7 @@ export class CatSelect extends Screen {
       if (!this.ui.save.catUnlocked(c.id) || first >= 0) { this.ui.deny(this.tiles[s.at]); return true; }
       s.picked = true;
       host.sfx('uiSelect'); host.voice(c.id, 'happy');
+    } else if (e.key === 'x' && this.boxable(s.at)) { this.putBack(this.slots.map((x) => ({ cat: this.cats[x.at].id, device: x.device }))); return true; // everybody may help
     } else if (e.key === 'back') {
       host.sfx('uiBack');
       if (s.picked) s.picked = false;
@@ -259,11 +267,11 @@ export class CatSelect extends Screen {
     return true;
   }
 
-  /** Who sits next to whom: two rows of eight, then the adopted ones two by two. */
+  /** Who sits next to whom: two rows of friends, then the adopted ones two by two. */
   private beside(at: number, to: 'left' | 'right' | 'up' | 'down'): number {
-    const [row, col] = at < CAST ? [at >> 3, at & 7] : [(at - CAST) & 1, 8 + ((at - CAST) >> 1)], who = (r: number, c: number): number => (c < 8 ? r * 8 + c : CAST + (c - 8) * 2 + r), there = (i: number): boolean => i < this.tiles.length;
-    if (to === 'up' || to === 'down') return there(who(1 - row, col)) ? who(1 - row, col) : who(1 - row, 7);
-    let c = col; do c = (c + (to === 'left' ? 9 : 1)) % 10; while (!there(who(row, c))); return who(row, c);
+    const all = HALF + (HOUSEFUL >> 1), [row, col] = at < CAST ? [Math.floor(at / HALF), at % HALF] : [(at - CAST) & 1, HALF + ((at - CAST) >> 1)], who = (r: number, c: number): number => (c < HALF ? r * HALF + c : CAST + (c - HALF) * 2 + r), there = (i: number): boolean => i < this.tiles.length;
+    if (to === 'up' || to === 'down') return there(who(1 - row, col)) ? who(1 - row, col) : who(1 - row, HALF - 1);
+    let c = col; do c = (c + (to === 'left' ? all - 1 : 1)) % all; while (!there(who(row, c))); return who(row, c);
   }
 
   /** A gamepad is no longer there, and whoever held it leaves the sofa: nobody waits for a cat without paws. The last one stays until somebody else comes. */

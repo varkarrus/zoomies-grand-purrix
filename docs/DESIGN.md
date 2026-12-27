@@ -61,13 +61,13 @@ The Zoomies meter fills from drifts, wall-runs, rails, tricks, vaults and knocki
 **Knocking things over.** Mugs, vases, books, plants, bottles, ornaments. They can be knocked off everything, they clatter, each
 gives +1 kibble and a sliver of Zoomies. The results screen counts them. Cats have priorities.
 
-**Kibble** is the coin equivalent: up to 10, each raising top speed slightly; you drop some when hit.
+**Kibble** is the coin equivalent: up to 20, each raising top speed slightly (0.3 %); a hit costs 5, a fall 3. Every piece also gives a tiny push for a second, and a full cat goes on eating for that alone.
 
 ## Items
 
 | Item | Effect |
 |---|---|
-| Kibble | +2 kibble |
+| Kibble | +3 kibble and a small boost |
 | Catnip / Triple catnip | speed burst(s) |
 | Hairball | bounces along the ground in a straight line; can be dropped behind (hhhork) |
 | Yarn ball | rolls along the route after the cat ahead and tangles it up |
@@ -82,7 +82,8 @@ gives +1 kibble and a sliver of Zoomies. The results screen counts them. Cats ha
 
 ## The racers
 
-Sixteen cats, stats totalling 15 each. Twelve from the start, four to unlock. The roster lives in `src/cats/roster.ts`.
+Twenty cats, stats totalling 15 each. Fifteen from the start, five to unlock. The roster lives in `src/cats/roster.ts`.
+Four of the five come with a card. The fifth, Meowna, comes in a box, and there is a hand on her head: MASH TO UN-UNLOCK. Nobody can win that, and she thinks it is petting. She may be put back as often as one likes, and the scrapbook keeps the score: 0 of 7.
 Silhouette matters most: the player looks at a cat's *behind* all day, so tails, ears, haunches, gait and coat must differ at a glance.
 
 ## Cups
@@ -127,11 +128,57 @@ Silhouette matters most: the player looks at a cat's *behind* all day, so tails,
 16. **Yarnbow Road.** The end of everything. A knitted rainbow unspooling through a galaxy of spilled milk, past planets of yarn and constellations of cats that run
     alongside you. It un-braids into seven strands and knits itself back together. No railings. Obviously.
 
+### Sunbeam Cup: follow the warm spot
+17. **Second Breakfast.** A round green door in a hill, and behind it a pantry that goes on for miles: sausages to balance on, a dumb waiter, a chimney that throws you out
+    onto a roof full of flowers, a cellar of barrels, and at the very bottom a heap of gold tins with somebody asleep on it.
+    *Midnight Snack:* the same walk by candlelight, on tiptoe, until the whole house is up and after the same cheese.
+18. **Backyard Burrow.** Every lap begins and ends in the garden of Backyard Bolt. In between: down the hole the dog has dug, through the ants' city, by cart through the
+    catnip mine, and over the lava to a geyser that puts you back on the lawn. *Ant Misbehavin':* down the geyser, which is now a street with walls all the way round.
+19. **Homeroom Stretch.** The bell goes at 8:30, it is 8:29, and everybody has toast in their mouth. A cartoon in cel paint, drawn twelve times a second, with cherry blossom, a level
+    crossing, a cat with buttered toast on its back that cannot land, and a singer. *Last Bell:* school is out, all of it, at once, and she sings it in English.
+20. **Cloud Nine Lives.** Rainbow, biplanes, drifting clouds, a beanstalk with vines to slide down, and a castle at the top of it all.
+    *Silver Lining:* night. The giant is asleep on her wall, and the way up is her snoring.
+
+### Red Dot Cup: you will not catch it
+21. **Catlantis.** A day at the beach, a bubble wand as big as a house, and a leap through it: inside a bubble a cat stays dry, falls slowly and may visit the mercats.
+    *Catlantis Rising:* the same beach at the end of the day, until the city gets tired of being visited and comes up.
+22. **Once Upon a Tail.** Puss in Boots, told by the desert: every stretch of road is a scene, and the signs read it aloud. *The Tail End:* it begins with happily
+    ever after and comes undone page by page, down to a small cat, a puddle, and boots that do not fit.
+23. **Barley There.** A farming valley in the morning, under a fog that opens where cats run through it. Hay lift, market, hop fields, and home down the mill race.
+    *Mist Opportunity:* evening, and more fog every lap, until all one sees is the next cow.
+24. **Purrmafrost.** Best served cold: slopes of cream and raspberry, a forest of ice lollies, penguins, and a submarine stuck in the ice with its nose open. Below it a cavern, and in the
+    ice the Nyanderthal. *Brain Freeze:* polar night, until the ice lets go and the submarine comes up with everybody on board.
+
+### Spotlight Cup: everybody is looking. Good
+25. **Cirque du Sommeil.** The matinee: a strongman's hammer, trampolines, high wires, a cannon, and a hall of mirrors where one kicks oneself round the corners.
+    *The Show Must Go Wrong:* after midnight. Somebody has been sawn in half and is looking for the rest, and everybody is a suspect.
+26. **Raining Cats.** Black, white, and one red neon sign. It rains harder every lap; by the third the street is a river and the way leads over whatever floats.
+    *Case Closed:* it stops. The water goes, the colours come out of the storm drain, and nobody is used to it.
+27. **Needle Drop.** A disc jockey's desk with a cat asleep on it: run on two records, up the equaliser, across launch pads that change the song while you do it.
+    *The B-Side:* there is no hidden message, and it is about dinner.
+28. **Fifty-Foot Kittens.** One unit is eleven metres here. A monster film with real traffic, real tanks and eight real monsters who have seen something move. Then somebody shouts "Cut!".
+    *Behind the Scenes:* the film in reverse. Every lap more of the city stands up again.
+
+### Moonbeam Cup: not a bedtime story
+29. **Time Flies.** Three laps in one place: a valley full of dinosaurs and of cats in hiding, the town that stands there today, and the one that will, with robot cats on robot vacuums and humans on
+    leads. A clock in a museum lets you out into each of them. *Long, Long Ago:* from the day after tomorrow back to the beginning, where something bright is coming down.
+30. **Silent Pill.** The vet's, at 4:44. The waiting room is empty, the corridors turn round when you do, and nothing in here is as bad as the thermometer.
+    *Second Opinion:* the night shift. The large gentleman from the corridor has lost his cone, and it is all he wants.
+31. **Planet Mewton.** A small round planet with a moon, a crust, an inside, and a gravity that points at the middle of whatever is nearest.
+    *Dark Side of the Mew:* gravity is out of order. It comes back a bit every lap, sorry about your landing.
+32. **Bad Manors.** The gate, the graveyard, the hall, the organ, the kitchen, the crypt, and a coffin. The Lord of the house is a ghost and a vampire and a cat, and he is up.
+    *Good Mourning:* seven in the morning, the party is over, and he has to be in bed before the sun gets in.
+
+### The other side
+Every track has a Backside: the same place at another hour, the other way round, with a road, climbs, short cuts, a last lap, a poster and a song of its own. It is never the front run in reverse:
+what was a drop has to become a climb, a lift, a cannon or a leap. The sixteen old ones are Leftovers, Walkies, Tumble Dry and Low Tide; Unplugged, Late Returns, Return Ticket and
+Going Up; Getaway Cat, Curse You Later, Feeding Time and Boxing Day; Reduce, Reuse, Reverse, Vanishing Point, 2:59 AM and Unravelled.
+
 Plus **Kitten School**, a short friendly training course.
 
 ## Modes
 
-Grand Prix (four cups, 50 / 100 / 150 cc, 200 cc to unlock), Quick Race, Time Trial with ghosts and medals, local split screen for 2-4, Kitten School.
+Grand Prix (eight cups, each also on its Backsides, 50 / 100 / 150 cc, 200 cc to unlock), Quick Race, Time Trial with ghosts and medals, local split screen for 2-4, Kitten School.
 Three laps, eight cats. Every track is playable from the start; cats, 200 cc and mirror mode are what you unlock.
 
 ## Sound

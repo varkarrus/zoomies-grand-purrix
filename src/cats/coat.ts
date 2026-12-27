@@ -13,6 +13,7 @@ import type { CatLook, CoatPattern } from '../core/types.ts';
 import { createToonMaterial } from '../gfx/toon.ts';
 import { PATCHES, patchOf } from './adopted.ts';
 import { GHOST, SHADE } from './kit.ts';
+import { costume, mitted, princess, ticked, type Pattern } from './newcoats.ts';
 import type { Anatomy } from './rig.ts';
 
 const PARS = /* glsl */ `
@@ -76,7 +77,6 @@ float tabbyBody(vec3 p, vec3 n, float cy, float px, float fur, float legK){
 }
 `;
 
-interface Pattern { pars?: string; body: string }
 
 const PATCHY = /* glsl */ `float patchy(vec3 p, vec3 c, vec3 r, float w){ return ell3(p - c, r) + w; }`;
 
@@ -88,6 +88,7 @@ const PATTERNS: Record<CoatPattern, Pattern> = {
       if(kind == 1) m = in_(.80 - vPart.z + fur*.05, px*3.);
       c = mix(c, uCSecond, m); c = mix(c, uCBelly, head > .5 ? creamFace : creamBody); c = mix(c, uCSocks, socks);`,
   },
+  ticked: ticked(TABBY), mitted, princess, costume,
   solid: {
     // one colour, but never flat: a paler face, chest and belly with a soft painted edge, a deeper saddle along the back, and here and there a few strokes of the brush, the way one draws plush
     pars: /* glsl */ `
@@ -301,6 +302,23 @@ if(aLock.w > 0.){ vec3 lw = aLock.xyz; wp.y -= uFx.x*aLock.w*.34*uCatK.x;
 const CLING = /* glsl */ `
 if(uFx.x > .001 && aPart.x < .5){ float back = (uTailC.y - position.z/uCatK.x)/uTailC.z; transformed -= normal*uFx.x*uSoak.y*uCatK.x*(1. - aPart.w); transformed.xy = mix(vec2(0., uTailC.x*uCatK.x), transformed.xy, 1. - uFx.x*uSoak.x*smoothstep(0., .22, back)); }`;
 
+/** The mouth of a cat, closed and open, and the roots of its whiskers. */
+const MOUTH = /* glsl */ `      // mouth: philtrum and the two little arcs under the whisker pads
+      float lw = .0056, mo = stroke(f, vec2(0., -.080), vec2(0., -.126), lw*.7, lw);
+      vec2 a = (f - vec2(.040, -.126))*vec2(1., 1.35); float an = atan(a.y, a.x); // lower half of a circle, open upward
+      float arc = an < .15 ? abs(length(a) - .040) - lw*mix(.35, 1., smoothstep(.15, -.9, an)) : min(length(a - vec2(-.040, 0.)) - lw, length(a - vec2(.0395, .006)) - lw*.35);
+      bool jaw = abs(vPart.z) > 1.5; // once it drops, the jaw wears the contour of the lower lip along its rim instead of the arcs
+      inkLine = max(inkLine, in_(jaw && uMouth.x > .02 ? abs(h.y + .149) + .0014 - .0056*smoothstep(.15, .5, uMouth.x) : min(mo, arc), hpx)*step(.12, h.z));
+      if(uMouth.x > .001 && !jaw){ // open: everything between the lip line and the dropped jaw is mouth; a slightly open one is a small gap below the arcs, and its corners leave their ends only as it opens wide
+        float wd = smoothstep(.10, .50, uMouth.x), cor = mix(.078, .1085, wd), lx = min(f.x, .080) - .040, lip = -.126 - sqrt(max(.0016 - lx*lx, 0.))/1.35 + max(f.x - .080, 0.)*.4*wd, low = -.128 - .125*uMouth.x*(1. - f.x*f.x/(cor*cor));
+        vec3 j = vec3(h.x/.108, min(h.y + .146, 0.)/.100, min(h.z - .075 - .05*(uCatK.w - 1.), 0.)/.168); float dm = max(max(h.y - lip, low - h.y), (length(j) - 1.)*.09), im = in_(dm, hpx);
+        vec3 mc = mix(vec3(.22, .02, .06), vec3(.42, .06, .11), smoothstep(-.14, -.20, h.y)); mc = mix(mc, vec3(1., .44, .48), in_(ell(vec2(h.x, h.y + .232 + .02*uMouth.x), vec2(.066, .056)), hpx)*smoothstep(.45, .8, uMouth.x)); // the back of the tongue
+        c = mix(c, mc, im); glow += mc*im*.22; brushy *= 1. - im; inkLine = max(inkLine*(1. - im), in_(abs(dm + .002) - .0042, hpx));
+      }
+      vec2 w0 = f - vec2(.090, -.106); float fr = min(length(w0 - vec2(.0, .004)), min(length(w0 - vec2(.018, -.008)), length(w0 - vec2(.004, -.020)))) - .0042; // whisker roots
+      inkLine = max(inkLine, in_(fr, hpx)*.55*step(.12, h.z));
+`;
+
 const HOOK = (pat: Pattern) => /* glsl */ `
 {
   int kind = int(vPart.x + .5); vec3 p = vObj/uCatK.x, n = normalize(vObjN); vec3 h = (p - uHeadC.xyz)/uHeadC.w; float head = vPart.w;
@@ -319,7 +337,7 @@ const HOOK = (pat: Pattern) => /* glsl */ `
   float muz = smin_(ell(f - vec2(.050, -.115), vec2(.092, .072)), ell(f - vec2(0., -.20), vec2(.125, .10)), .05);
   muz = smin_(muz, stroke(f, vec2(0., -.08), vec2(0., .055), .036, .004), .05) + fur*.012 + step(h.z, .05);
   float creamFace = in_(muz, hpx);
-  vec3 c = uCBase, glow = vec3(0.); float inkLine = 0., brushy = 1.;
+  vec3 c = uCBase, glow = vec3(0.); float inkLine = 0., brushy = 1., thigh = 1., toes = 1.; vec3 inkC = uCInk;
   ${pat.body}
   if(uPatches[0].w + uPatches[1].w + uPatches[2].w > .5 && kind == 0 && head < .5){ // small things by which one tells one cat from the next, on any coat
     vec3 at = tl > .02 ? vec3(0., 0., in_((.78 - tl)*uTailC.z + fur*.05, px)) : vec3(step(0., p.x)*step(-.05, p.z)*in_(min(cy - .19, p.y - .150*uCatK.y) + fur*.035, px), in_(ell3(p - vec3(.008, uBodyC.y - .27, .62), vec3(.088, .118, .24)) + wob*.03 + fur*.018, px), 0.);
@@ -329,31 +347,17 @@ const HOOK = (pat: Pattern) => /* glsl */ `
   if(kind == 0){
     if(head < .5) ndlBias -= smoothstep(1.1, .8, length((h - vec3(0., -.30, .02))/vec3(.27, .17, .24))); // the throat lies in the shade of the chin, too close to it for a shadow map to be sure
     if(head > .5 && n.z > -.2){
-      // mouth: philtrum and the two little arcs under the whisker pads
-      float lw = .0056, mo = stroke(f, vec2(0., -.080), vec2(0., -.126), lw*.7, lw);
-      vec2 a = (f - vec2(.040, -.126))*vec2(1., 1.35); float an = atan(a.y, a.x); // lower half of a circle, open upward
-      float arc = an < .15 ? abs(length(a) - .040) - lw*mix(.35, 1., smoothstep(.15, -.9, an)) : min(length(a - vec2(-.040, 0.)) - lw, length(a - vec2(.0395, .006)) - lw*.35);
-      bool jaw = abs(vPart.z) > 1.5; // once it drops, the jaw wears the contour of the lower lip along its rim instead of the arcs
-      inkLine = max(inkLine, in_(jaw && uMouth.x > .02 ? abs(h.y + .149) + .0014 - .0056*smoothstep(.15, .5, uMouth.x) : min(mo, arc), hpx)*step(.12, h.z));
-      if(uMouth.x > .001 && !jaw){ // open: everything between the lip line and the dropped jaw is mouth; a slightly open one is a small gap below the arcs, and its corners leave their ends only as it opens wide
-        float wd = smoothstep(.10, .50, uMouth.x), cor = mix(.078, .1085, wd), lx = min(f.x, .080) - .040, lip = -.126 - sqrt(max(.0016 - lx*lx, 0.))/1.35 + max(f.x - .080, 0.)*.4*wd, low = -.128 - .125*uMouth.x*(1. - f.x*f.x/(cor*cor));
-        vec3 j = vec3(h.x/.108, min(h.y + .146, 0.)/.100, min(h.z - .075 - .05*(uCatK.w - 1.), 0.)/.168); float dm = max(max(h.y - lip, low - h.y), (length(j) - 1.)*.09), im = in_(dm, hpx);
-        vec3 mc = mix(vec3(.22, .02, .06), vec3(.42, .06, .11), smoothstep(-.14, -.20, h.y)); mc = mix(mc, vec3(1., .44, .48), in_(ell(vec2(h.x, h.y + .232 + .02*uMouth.x), vec2(.066, .056)), hpx)*smoothstep(.45, .8, uMouth.x)); // the back of the tongue
-        c = mix(c, mc, im); glow += mc*im*.22; brushy *= 1. - im; inkLine = max(inkLine*(1. - im), in_(abs(dm + .002) - .0042, hpx));
-      }
-      vec2 w0 = f - vec2(.090, -.106); float fr = min(length(w0 - vec2(.0, .004)), min(length(w0 - vec2(.018, -.008)), length(w0 - vec2(.004, -.020)))) - .0042; // whisker roots
-      inkLine = max(inkLine, in_(fr, hpx)*.55*step(.12, h.z));
-      if(uWith.z > .5){ float sl = brush(h.xy, vec2(-.082, .195), vec2(-.190, -.135), .0125, -.010); c = mix(c, uCInk, in_(sl - .006, hpx)*.75); c = mix(c, vec3(1., .74, .66), in_(sl, hpx));
+${pat.face ?? MOUTH}      if(uWith.z > .5){ float sl = brush(h.xy, vec2(-.082, .195), vec2(-.190, -.135), .0125, -.010); c = mix(c, uCInk, in_(sl - .006, hpx)*.75); c = mix(c, vec3(1., .74, .66), in_(sl, hpx));
         vec2 sd = normalize(vec2(-.108, -.330)), q2 = h.xy - vec2(-.082, .195); float al = dot(q2, sd), cr = dot(q2, vec2(-sd.y, sd.x)); float tick = max(abs(fract(al/.058) - .5)*.058 - .0042, abs(cr) - .026); inkLine = max(inkLine, in_(tick, hpx)*step(.02, al)*step(al, .325)); }
       float bl = ell(f - vec2(.205, -.095), vec2(.052, .032)); c = mix(c, vec3(1., .33, .30)*max(luma(c), .25)*1.25, .42*uCatK.z*smoothstep(.035, -.03, bl)*step(0., h.z));
     }
     if(head < .5 && n.x*side > .25){ // the contour everybody draws on a cat: the front of the thigh
-      vec2 s = vec2(p.z, cy); float hq = s.y - .52; inkLine = max(inkLine, inked(s.x + .100 + 1.5*hq*hq, .0062*smoothstep(.15, .02, abs(hq)), fwidth(s.x)*.6 + 1e-5)*.85*smoothstep(.6, .3, n.z));
+      vec2 s = vec2(p.z, cy); float hq = s.y - .52; inkLine = max(inkLine, inked(s.x + .100 + 1.5*hq*hq, .0062*smoothstep(.15, .02, abs(hq)), fwidth(s.x)*.6 + 1e-5)*.85*thigh*smoothstep(.6, .3, n.z));
     }
     if(head < .5 && uBodyC.z > 1.16 && uTailC.w < 1.5 && p.y > .6) for(int i=0;i<2;i++){ // there is more cat than neck: two rolls of it (long fur hides them)
       float w = .165 - .045*float(i); inkLine = max(inkLine, inked(p.z - .205 - .088*float(i) - 1.3*p.x*p.x, .0068*smoothstep(w, w*.4, abs(p.x)), px)*smoothstep(.25, .5, n.y)*.8);
     }
-    if(head < .5 && p.y < .16*uCatK.y){ // toes and beans
+    if(head < .5 && p.y < .16*uCatK.y && toes > .5){ // toes and beans
       vec2 c0 = p.z > -.05 ? uPaws.xy : uPaws.zw; float k = uCatK.y; vec2 t = vec2(p.x*side - c0.x, p.z - c0.y - .05*k)/k; // paw space, z forward
       inkLine = max(inkLine, inked(abs(t.x) - .034 - .10*max(.10 - t.y, 0.), .0058*smoothstep(.030, .100, t.y), px/k)*step(.03, t.y)*smoothstep(-.35, -.2, n.y)*smoothstep(.140*k, .110*k, p.y));
       if(n.y < (vPart.z > .5 ? -.7 : -.05)){ // on cardboard only where it is truly the sole
@@ -383,8 +387,14 @@ const HOOK = (pat: Pattern) => /* glsl */ `
   if(uFx.y > .001 && kind < 2){ // golden tuna: molten gold with a light sweeping over it
     vec3 R = reflect(-V, N); float e = R.y + .2*sin(R.x*4. + uTime*4.); vec3 g = mix(vec3(.52, .17, .01), vec3(.98, .50, .03), smoothstep(-.55, -.15, e)); g = mix(g, vec3(1., .74, .16), smoothstep(.10, .20, e)); g = mix(g, vec3(1., .95, .66), smoothstep(.46, .52, e)*smoothstep(.80, .72, e)); c = mix(c, g, uFx.y*.86);
     float sw = smoothstep(.16, .0, abs(fract(p.z*.55 + p.y*.35 - uTime*1.1) - .5)); glow += (vec3(1., .72, .25)*sw*.75 + g*.05)*uFx.y; spec = max(spec, uFx.y*.8); }
+  #ifdef CEL
+  if(uWith.x > .5 && kind < 2){ // black fur is told by the glossy shapes on it, cut like the tips of hair
+    float k = dot(N, normalize(uSunDir*.55 + V*.55 + vec3(0., .5, 0.))), z = p.x*8.5 + p.z*(head > .5 ? 3. : 11.) + .6*noise(p.xz*6.), tooth = abs(fract(z) - .5)*2.*(.5 + .5*hash11(floor(z) + 3.)), e = max(fwidth(k), .004)*.8, at = .862 + .075*tooth;
+    c = mix(c, c + uCSheen*.22 + .035, smoothstep(at - e, at + e, k)*smoothstep(.02, .006, px)); }
+  else
+  #endif
   if(uWith.x > .5 && kind < 2){ float fr = 1. - max(dot(N, V), 0.); glow += uCSheen*(.34*fr*fr*fr)*(1. - smoothstep(.03, .12, luma(c))); } // black cats need a little light along the edge to stay readable
-  c = mix(c, uCInk, inkLine); glow *= 1. - inkLine;
+  c = mix(c, inkC, inkLine); glow *= 1. - inkLine;
   if(uBoxed > .001 && kind != 1 && head > .5){ if(kind == 4 || kind == 0 && h.y > .284) discard; c = mix(c, c*.10 + vec3(.012, .006, .022), uBoxed); glow *= 1. - uBoxed; rim *= 1. - uBoxed; spec *= 1. - uBoxed; }
   if(kind == 0 && vPart.z < -.01 && vPart.z > -1.5) ink = mix(1., .42, smoothstep(.15, .85, -vPart.z)); // locks of fur are drawn with a lighter hand, or a mane turns into a thicket
   albedo = c * (1. + (albedo.g/max(uColor.g, .001) - 1.)*.6*brushy); emissive = glow;
@@ -417,13 +427,13 @@ const extras = (look: CatLook, v = new THREE.Vector3()): THREE.Vector3 => v.set(
 /** Fur of another colour in small places. */
 const marks = (look: CatLook, to = PATCHES.map(() => new THREE.Vector4())): THREE.Vector4[] => { PATCHES.forEach((m, i) => { const on = look.quirks?.includes(m), c = col(on ? patchOf(look, m) : '#ffffff'); to[i].set(c.r, c.g, c.b, on ? 1 : 0); }); return to; };
 /** How well one sees it blush. */
-export const blush = (look: CatLook): number => (dark(look) ? 0.2 : 1);
+export const blush = (look: CatLook): number => (dark(look) ? 0.2 : look.coat.pattern === 'mitted' ? 0.3 : 1);
 
 const colours = (look: CatLook): Record<string, THREE.Color> => {
   const k = look.coat, black = dark(look), belly = k.belly ?? k.base, nose = col(look.nose);
   return {
     uCBase: col(k.base), uCSecond: col(k.second), uCThird: col(k.third ?? k.second), uCBelly: col(belly), uCSocks: col(k.socks ?? belly), uCNose: nose,
-    uCEar: black ? nose.clone().lerp(col(k.second), 0.35) : col('#f59a9a'), uCInk: col(black ? '#120d1c' : '#3a1f2b'),
+    uCEar: k.pattern === 'costume' ? col('#c97b52') : black ? nose.clone().lerp(col(k.second), 0.35) : col('#f59a9a'), uCInk: col(k.pattern === 'costume' ? '#1f2c45' : black ? '#120d1c' : '#3a1f2b'),
     uCBean: black ? nose.clone().lerp(col('#ff9fb0'), 0.35) : nose.clone().lerp(col('#ffb3b3'), 0.4), uCSheen: col(k.base).lerp(col('#8f86ff'), 0.45),
   };
 };
@@ -443,7 +453,7 @@ export function createCoat(look: CatLook, a: Anatomy): Coat {
     uFx: { value: new THREE.Vector4() }, uSoak: { value: new THREE.Vector2(Math.min(0.6, Math.max(0, 0.24 + 0.42 * (look.tailFluff - 1))), 0.008 + 0.040 * look.fluff) }, uBoxed: { value: 0 }, uMouth: { value: new THREE.Vector2() },
   };
   const make = () => createToonMaterial({
-    name: `coat-${k.pattern}`, color: '#ffffff', ids: true, uniforms, rim: shine(look), spec: 0,
+    name: `coat-${k.pattern}`, cel: 'fur', color: '#ffffff', ids: true, uniforms, rim: shine(look), spec: 0,
     vertexPars: 'in vec4 aPart; in vec4 aLock; out vec4 vPart; uniform vec2 uMouth, uSoak; uniform vec4 uFx, uCatK, uTailC;', vertexHook: 'vPart = aPart; if(aPart.x < .5 && aPart.z < 0. && aPart.z > -1.5) vObj += aLock.xyz*aPart.z*uCatK.x; /* a lock has one colour, that of the skin it grows from: it is what frays the edges of stripes and patches */ if(aPart.x > 4.5) transformed += aLock.xyz*(aPart.x > 5.5 ? uMouth.y : uMouth.x);' + CLING, worldHook: LOCKS, fragmentPars: PARS + (pat.pars ?? ''), surfaceHook: HOOK(pat),
   });
   const veil = make(); veil.colorWrite = false;

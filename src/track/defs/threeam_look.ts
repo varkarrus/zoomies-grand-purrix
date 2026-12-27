@@ -16,7 +16,7 @@ export const PAW = (q: string): string => `min(length((${q} - vec2(0., -.045))*v
 const EYE = `vec3 eye(vec2 q, float op, vec2 lk){ float lid = (1. - q.x*q.x)*.62*op, in_ = smoothstep(.06, -.02, abs(q.y) - lid)*step(abs(q.x), 1.); float shut = smoothstep(.10, .03, abs(q.y + (1. - q.x*q.x)*.16))*step(abs(q.x), .95)*(1. - smoothstep(.05, .2, op)); float pu = smoothstep(.05, -.05, length((q - lk*vec2(.42,.2))*vec2(2.1, .95)) - .42); return vec3(shut, in_, pu*in_); }`;
 
 /** Pairs of eyes, opening and closing, all over the night. Every pair keeps its own hours. */
-const NIGHT_SKY = `float y = dir.y; vec3 col = base;
+export const NIGHT_SKY = `float y = dir.y; vec3 col = base;
   float neb = noise3(dir*2.3 + 4.)*.6 + noise3(dir*5.1)*.3 + noise3(dir*11.)*.1; col += vec3(.30,.03,.34)*smoothstep(.46,.78,neb)*.55 + vec3(.0,.20,.22)*smoothstep(.56,.86,noise3(dir*1.7 + 9.))*.5;
   float an = atan(dir.z, dir.x), v = asin(clamp(y,-1.,1.)), cv = cos(v);
   for (int i = 2; i >= 0; i--) { float fi = float(i), nc = i == 0 ? 11. : i == 1 ? 24. : 47., asp = .56; float cx = an/6.28318*nc, ci = mod(floor(cx), nc); vec2 g = vec2(cx, v*nc/(6.28318*asp) + 9.*hash21(vec2(ci, fi*13. + 2.))), id = vec2(ci, floor(g.y)), f = vec2(fract(g.x), fract(g.y)) - .5; float h = hash21(id + fi*31.), h2 = hash21(id + 7.7 + fi);
@@ -44,7 +44,7 @@ const FISH = (q: string): string => `min(length((${q} - vec2(.08, 0.))*vec2(1., 
  * The road: a kilim. Arrows, tone in tone, all point the way it goes; paws walk along it, fish swim along its hems, and every eighth piece has the time on it.
  * The tint is the ground of the rug, `br` the brush strokes the engine has already laid on. Whatever is finer than a few pixels fades into its mean.
  */
-const RUG = `float br = dot(albedo, vec3(1.))/max(dot(vTint, vec3(1.)), 1e-3); vec3 field = vTint, c; float a = abs(uv.x), fw = fwidth(uv.y), w = fw + .003, near = smoothstep(.030, .008, fw), mid = smoothstep(.10, .03, fw), zig = abs(fract(uv.y*7.) - .5)*.045;
+export const RUG = `float br = dot(albedo, vec3(1.))/max(dot(vTint, vec3(1.)), 1e-3); vec3 field = vTint, c; float a = abs(uv.x), fw = fwidth(uv.y), w = fw + .003, near = smoothstep(.030, .008, fw), mid = smoothstep(.10, .03, fw), zig = abs(fract(uv.y*7.) - .5)*.045;
   vec3 edge = ${c3(N.mint)}, paw = ${c3(N.blush)}, rose = ${c3(N.rose)}, deep = mix(field*.34, vec3(.085,.004,.20), .55);
   float v = uv.y + a*.85, sv = abs(fract(v*3.) - .5), sw = w*3.; c = mix(field, deep, mix(.42, smoothstep(.26 - sw, .26 + sw, sv), mid)*.50); c = mix(c, rose, smoothstep(sw + .016, .004, abs(sv - .26))*mid*.26);
   c = mix(c, deep, smoothstep(w, -w, abs(fract(uv.x*9.) - .5)/9. + sv/3. - .023)*near*.60);

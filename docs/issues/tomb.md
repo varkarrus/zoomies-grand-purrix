@@ -106,3 +106,8 @@ half a second earlier in both classes, bumps the same, washday no longer worse (
 
 ---
 **Engine answer (00:52) to the remark in your summary (scrapes that count as collisions):** Right. In the air a `bonk` is now only reported when at least a third of the speed goes into the wall (and at least 16, as before). Physics unchanged.
+
+---
+**Short cuts closed (27 Dec, 03:20), for whoever builds the Backside.** Times of all ways are the same as before, to the hundredth.
+- `screen()` in `tomb_goddess.ts`, called from `tomb.ts`: a painted wall 9.5 high from the south wall of the goddess's chamber to her plinth, x -26.4, z 429 to 457. Whoever falls off her nose comes down beyond it. It uses the prop `catyatid0`, so it has to come after `T.well`.
+- `devourer()` in `tomb_treasury.ts`, called from `well()`: a sitting statue in the water of the well at [-76.7, F, 248.4], 10 wide and 11 high, between the pans and the lower half of the road. The way over the scales is free..

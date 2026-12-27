@@ -80,8 +80,9 @@ export function hatch(k: TrackKit): void {
 
 /** Where the road goes over somebody's back. */
 export const HUMP = { u0: 251, u1: 262, h: 2.8 };
-export function speedCamel(k: TrackKit): void {
-  const { u0, u1, h } = HUMP, a = line(u0, mainOff(u0), 0.03), b = line(u1, mainOff(u1), h), yaw = Math.atan2(b[0] - a[0], b[2] - a[2]) / RAD, fur: Hex = '#c9824a', pale: Hex = '#e8b07a';
+/** `hump` with u0 and u1 the other way round = for those who come from the other side. */
+export function speedCamel(k: TrackKit, hump = HUMP): void {
+  const { u0, u1, h } = hump, a = line(u0, mainOff(u0), 0.03), b = line(u1, mainOff(u1), h), yaw = Math.atan2(b[0] - a[0], b[2] - a[2]) / RAD, fur: Hex = '#c9824a', pale: Hex = '#e8b07a';
   k.road([{ p: a, w: 5.8 }, { p: b, w: 5.8 }], { mat: 'boards', thick: 0.4, side: 'wood', straight: true, step: 4, surf: 'ramp' });
   k.group({ at: [b[0], 0, b[2]], rot: yaw }, () => {
     k.deco(() => {

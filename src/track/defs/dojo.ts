@@ -65,7 +65,7 @@ export const track: TrackDef = {
       { p: [134, 31.2, -28], w: 7, tag: 'tower' }, { p: [134, 32, -33.5], w: 6, jump: 'hold' }, ...flight([134, 32, -33.5], [134, 0.6, -80], 22), { p: [134, 0.6, -80], w: 8 }, { p: GROVE[3].p, w: 7, tag: 'slalom' }, ...run(GROVE.slice(4, 7)), { p: GROVE[7].p, w: 7, tag: 'grove' }, { p: GROVE[8].p, w: 7.5 }, ...run(BEND1), ...run(BRIDGE.slice(0, 3)), { p: BRIDGE[3].p, w: 7 }, { p: BRIDGE[4].p, w: 7, tag: 'shore' }, ...run(BEND2), { p: COURT[0].p, w: 9 }, { p: [0, 0.15, -150], w: 9, tag: 'home' }, { p: [0, 0.15, -120], w: 9 },
     ]);
 
-    k.boostPad([0, 0.2, -141], 0, { w: 9 }); k.boostPad([0, Y.attic + 0.06, 7.4], 90); k.boostPad([-100, 26.7, 7], 90, { w: 8 }); k.boostPad([99.4, 0.31, -220], -90, { w: 8 });
+    k.boostPad([0, 0.2, -141], 0, { w: 9 }); k.boostPad([0, Y.attic + 0.06, 7.4], 90); k.boostPad([-100, 26.82, 7], 90, { w: 8 }); k.boostPad([99.4, 0.31, -220], -90, { w: 8 });
     k.items([0, 0.15, -118], 0); k.items([-113, 4, 186], -90); k.items([84, 26.4, 7], 90, { count: 4 }); k.items([110, 0.3, -218], -100);
     // a trail along the racing line of the main road, so that nobody who stays on it goes hungry
     const trail = (n: number, ...p: V3[]) => k.kibble(p, n, 0.9);

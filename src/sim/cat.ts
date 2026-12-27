@@ -11,6 +11,8 @@ import type { CatParams } from './tuning.ts';
 import { makeHit } from './world.ts';
 import type { Hit, World } from './world.ts';
 import type { CC } from '../core/types.ts';
+import { curved, orbit, enters, inZone, powerOf, through, turnOf, upIn } from './zones.ts';
+export { inZone } from './zones.ts';
 
 /** What a cat needs to know about the world around it. Implemented by the race. */
 export interface CatEnv {
@@ -27,7 +29,7 @@ export interface CatEnv {
 
 const WORLD_UP = new Vector3(0, 1, 0);
 const a = new Vector3(), b = new Vector3(), c = new Vector3(), d = new Vector3(), e = new Vector3(), f = new Vector3(), g = new Vector3(), saved = new Vector3(), lp = new Vector3(), rp = new Vector3(), rt = new Vector3(), from2 = new Vector3(), from3 = new Vector3();
-const q1 = new Quaternion();
+const q1 = new Quaternion(), qp = new Quaternion();
 const hit: Hit = makeHit(), hit2: Hit = makeHit(), hit3: Hit = makeHit(), wallHit: Hit = makeHit();
 
 /** Removes the component along a unit vector. */
@@ -65,7 +67,7 @@ export class Cat {
   rail: RailData | null = null; railS = 0; railDir = 1; private railLock = 0; private lastRail: RailData | null = null;
   // boosts & conditions
   boostT = 0; boostMul = 1; boostKind: BoostKind = 'pad'; slip = 0;
-  zoom = 0; zoomT = 0; tunaT = 0; coneT = 0; boxed = false; invul = 0; kibble = 0;
+  zoom = 0; zoomT = 0; tunaT = 0; coneT = 0; boxed = false; invul = 0; kibble = 0; crunch = 0; // seconds of push left from the last piece
   stunT = 0; stunDur = 1; stunKind: StunKind = 'spin';
   /** Extra top-speed factor (bots' rubber band, catch-up). */
   handicap = 1;
@@ -94,21 +96,26 @@ export class Cat {
 
   /** Has a box of its own now and no further ambitions (musical boxes). */
   retired = false;
-  retire(): void { this.endState(); this.boostT = this.zoomT = this.coneT = this.tunaT = this.invul = this.zoom = this.spd = this.steer = 0; this.braking = this.boxed = false; this.vel.set(0, 0, 0); this.push.set(0, 0, 0); this.set('ground'); this.retired = true; }
+  retire(): void { this.endState(); this.boostT = this.zoomT = this.coneT = this.tunaT = this.invul = this.zoom = this.crunch = this.spd = this.steer = 0; this.braking = this.boxed = false; this.vel.set(0, 0, 0); this.push.set(0, 0, 0); this.set('ground'); this.retired = true; }
 
   private set(s: CatState): void { this.state = s; this.stateT = 0; }
 
   /** Current speed limit on the surface underfoot, including everything that speeds a cat up or slows it down. */
   maxSpeed(onGround: boolean): number {
-    let m = this.par.top * this.handicap * (1 + 0.006 * this.kibble);
+    let m = this.par.top * this.handicap * (1 + T.kibbleSpeed * this.kibble);
     if (this.coneT > 0) m *= T.coneSpeed;
     let mul = 1; const wild = this.zoomT > 0 || this.tunaT > 0;
     if (onGround && !wild) mul = T.surf[this.surf.type] ?? 1;
     if (this.tunaT > 0) mul = Math.max(mul, T.tunaSpeed);
     if (this.zoomT > 0) mul = Math.max(mul, T.zoomiesSpeed);
     if (this.boostT > 0) mul = Math.max(mul, this.boostMul);
-    return m * mul;
+    return m * (mul + T.crunch * this.crunching);
   }
+
+  /** 0..1: the little push of a piece of kibble. On good firm ground only (in the air it waits, so that no leap gets longer), and lost beside a real boost. */
+  private get crunching(): number { return this.crunch > 0 && this.state === 'ground' && this.boostT <= 0 && this.zoomT <= 0 && this.tunaT <= 0 && (T.surf[this.surf.type] ?? 1) >= 1 ? smooth(this.crunch / T.crunchFade) : 0; }
+  /** Eats one piece. A full bag is no reason to stop. */
+  eat(env: CatEnv): void { this.kibble = Math.min(T.kibbleMost, this.kibble + 1); this.crunch = T.crunchTime; this.style(0.012, env); }
 
   get speed01(): number { return this.speed / this.par.top; }
   get speed(): number { return this.state === 'air' || this.state === 'stun' ? b.copy(this.vel).addScaledVector(this.up, -this.vel.dot(this.up)).length() : Math.abs(this.spd); }
@@ -137,7 +144,7 @@ export class Cat {
     this.worldVel(this.vel); const keep = kind === 'launch' ? 0.3 : kind === 'bonk' ? 0.2 : 0.42; const vu = this.vel.dot(this.up);
     flatten(this.vel, this.up).multiplyScalar(keep); this.vel.addScaledVector(this.up, kind === 'launch' ? 25 : kind === 'squash' ? Math.min(0, vu) : Math.max(vu * 0.3, 7));
     this.stunKind = kind; this.stunDur = dur[kind]; this.stunT = this.stunDur; this.endDrift(false, env); this.tier = this.charge = 0; this.rail = null; this.gliding = false; this.trick = 0; this.tricks = 0; this.boostT = 0; this.wallSide = 0;
-    this.set('stun'); this.kibble = Math.max(0, this.kibble - 3); this.stats.hits++; env.emit({ t: 'hit', cat: this.index, kind, by, from }); return true;
+    this.set('stun'); this.kibble = Math.max(0, this.kibble - 5); this.crunch = 0; this.stats.hits++; env.emit({ t: 'hit', cat: this.index, kind, by, from }); return true;
   }
 
   /** Starts a scripted flight along points. */
@@ -145,9 +152,9 @@ export class Cat {
   /** Roomba: the race moves the cat; this just switches state. */
   rideOn(on: boolean): void { if (on) { this.endState(); this.set('ride'); } else if (this.state === 'ride') { this.spd = Math.max(this.spd, this.par.top); this.vel.copy(this.h).multiplyScalar(this.spd); this.set('air'); this.airT = 0; this.jumpKind = 'fall'; this.stickAir = this.up.y < 0.95 ? 1.6 : 0; /* halfway up a loop or a small planet: the road still holds on */ } }
 
-  private endState(): void { this.drift = 0; this.charge = 0; this.tier = 0; this.rail = null; this.gliding = false; this.trick = 0; this.tricks = 0; this.wallSide = 0; this.ledgeEta = -1; }
+  private endState(): void { this.drift = 0; this.charge = 0; this.tier = 0; this.rail = null; this.gliding = false; this.trick = 0; this.tricks = 0; this.wallSide = 0; this.ledgeEta = -1; this.lift = null; }
 
-  fetchBack(env: CatEnv, wet = false): void { if (this.state === 'respawn') return; if (wet) this.stats.splashes++; else this.stats.falls++; this.endState(); this.boostT = 0; this.zoomT = 0; this.set('respawn'); this.vel.multiplyScalar(0.3); this.kibble = Math.max(0, this.kibble - 2); env.emit({ t: 'fall', cat: this.index }); }
+  fetchBack(env: CatEnv, wet = false, cut = false): void { if (this.state === 'respawn') return; if (wet) this.stats.splashes++; else this.stats.falls++; this.endState(); this.boostT = 0; this.zoomT = 0; this.set('respawn'); this.vel.multiplyScalar(0.3); this.kibble = Math.max(0, this.kibble - 3); this.crunch = 0; env.emit(cut ? { t: 'fall', cat: this.index, cut } : { t: 'fall', cat: this.index }); }
 
   /** Should never happen: one bad number would spread to everything. The cat goes back to where it still made sense. */
   private recover(env: CatEnv): void { this.pos.copy(this.prevPos); this.up.set(0, 1, 0); this.nrm.set(0, 1, 0); this.gravUp.set(0, 1, 0); this.h.set(0, 0, 1).applyQuaternion(this.prevQ).setY(0); if (!(this.h.lengthSq() > 1e-4)) this.h.set(0, 0, 1); this.h.normalize(); this.vel.set(0, 0, 0); this.push.set(0, 0, 0); this.spd = 0; this.fetchBack(env); }
@@ -170,7 +177,7 @@ export class Cat {
     const jumpEdge = inp.jump && !this.pJump, driftEdge = inp.drift && !this.pDrift; this.pJump = inp.jump; this.pDrift = inp.drift;
     this.jumpAge += dt; this.mash = Math.max(0, this.mash - dt * 1.6); if (jumpEdge) { this.jumpAge = 0; this.jumpUsed = false; this.mash += 1; }
     // timers
-    this.boostT = Math.max(0, this.boostT - dt); this.invul = Math.max(0, this.invul - dt); this.coneT = Math.max(0, this.coneT - dt); this.tunaT = Math.max(0, this.tunaT - dt);
+    this.boostT = Math.max(0, this.boostT - dt); this.invul = Math.max(0, this.invul - dt); this.coneT = Math.max(0, this.coneT - dt); this.tunaT = Math.max(0, this.tunaT - dt); if (this.state === 'ground') this.crunch = Math.max(0, this.crunch - dt);
     this.wallLock -= dt; this.liftT -= dt; this.railLock -= dt; this.bonkT -= dt; this.vaultArm += dt; this.coyote -= dt;
     if (this.zoomT > 0) { this.zoomT -= dt; this.zoom = Math.max(0, this.zoomT / T.zoomiesTime); if (this.zoomT <= 0) { this.zoomT = 0; this.zoom = 0; env.emit({ t: 'zoomies', cat: this.index, on: false }); } }
     else if (inp.zoomies && this.zoom >= 1 && this.state !== 'stun' && this.state !== 'respawn') { this.zoomT = T.zoomiesTime; this.stats.zoomies++; env.emit({ t: 'zoomies', cat: this.index, on: true }); this.boost('zoomies', 1.4, 0.6, 3, env); }
@@ -189,7 +196,7 @@ export class Cat {
       case 'stun': this.stunned(dt, env); break;
       case 'launch': this.flying(dt, env); break;
       case 'respawn': this.respawning(dt, env); break;
-      case 'ride': break; // moved by the race
+      case 'ride': if (this.lift) this.carried(dt, env, jumpEdge); break; // otherwise moved by the race
     }
     this.zonesAndHazards(dt, env);
     if (!Number.isFinite(this.pos.x + this.pos.y + this.pos.z + this.spd + this.vel.x + this.vel.y + this.vel.z + this.h.x + this.h.y + this.h.z + this.up.x)) this.recover(env);
@@ -207,7 +214,7 @@ export class Cat {
     if (inp.brake > 0.1 && !boosting) this.spd = this.spd > 0.5 ? Math.max(0, this.spd - T.brake * inp.brake * dt) : approach(this.spd, -T.reverse, 22 * dt);
     else if (thr > 0.05) {
       max *= 0.35 + 0.65 * thr;
-      if (this.spd < max) { const k = clamp01(this.spd / max); this.spd = Math.min(max, this.spd + ((boosting ? T.boostAccel : this.par.accel) * (1 - k * k) + 1.5) * dt); } else this.spd = approach(this.spd, max, T.overspeedDrag * dt);
+      if (this.spd < max) { const k = clamp01(this.spd / max); this.spd = Math.min(max, this.spd + ((boosting ? T.boostAccel : this.par.accel) * (1 - k * k) + (k > 0.9 && this.crunching > 0 ? T.crunchAccel : 1.5)) * dt); } else this.spd = approach(this.spd, max, T.overspeedDrag * dt);
     } else this.spd = approach(this.spd, 0, T.coast * dt);
 
     // turning
@@ -245,17 +252,17 @@ export class Cat {
     if (this.jumpAge < T.buffer && !this.jumpUsed && this.bonkT <= 0) { this.leap(env); return; }
 
     // what is under the paws?
-    const sticky = this.clings, snap = sticky ? 0.9 : 0.45; c.copy(this.pos).addScaledVector(this.up, 1); d.copy(this.up).negate();
+    const sticky = this.clings, snap = sticky || this.bent ? 0.9 : 0.45; c.copy(this.pos).addScaledVector(this.up, 1); d.copy(this.up).negate();
     let floor = W.ray(c, d, 1 + snap, hit); for (const step of [0.15, -0.3]) if (floor && hit.n.dot(this.up) < 0.45) floor = W.ray(c.addScaledVector(dir, step), d, 1 + snap, hit); // exactly on the end face of something thin (a boost pad, a plank): look a little ahead, then behind
     if (!floor || hit.n.dot(this.up) < 0.45) { this.takeOff(env, dir); return; }
     const rise = 1 - hit.t; const rampSpeed = dir.dot(this.up) * this.spd;
     const stick = hit.surf.type === 'sticky' || (hit.surf.type === 'boost' && sticky); if (!sticky && !stick) { // crests: let go of the ground if it falls away quickly
-      e.copy(this.h); flatten(e, hit.n).normalize(); if (rise < -0.004 && rampSpeed - e.dot(this.up) * this.spd > 6.2) { this.takeOff(env, dir); return; }
+      e.copy(this.h); flatten(e, hit.n).normalize(); if (rise < -0.004 && rampSpeed - e.dot(this.up) * this.spd > (this.bent ? 14 : 6.2)) { this.takeOff(env, dir); return; }
     }
     this.pos.addScaledVector(this.up, rise); if (Math.abs(rise) > 0.09) this.stepOff -= rise;
     if (this.surf !== hit.surf) this.onSurface(hit.surf, env); this.mover = hit.mover;
     this.nrm.lerp(hit.n, damp(stick ? 40 : 22, dt)).normalize();
-    this.alignUp(stick ? hit.n : this.gravUp, stick ? 26 : 9, dt);
+    this.alignUp(stick ? hit.n : this.gravUp, stick ? 26 : this.bent ? 20 : 9, dt);
   }
 
   private onSurface(s: SurfSpec, env: CatEnv): void {
@@ -323,6 +330,7 @@ export class Cat {
       if (surf.type === 'sticky' && hit.dir.dot(this.up) > 0.3) return false; // curling up onto a sticky wall: the ground probe handles it
       const depth = T.body - hit.t; this.pos.addScaledVector(n, depth + 1e-4);
       const into = -this.h.dot(n) * Math.sign(this.spd || 1); if (into <= 0) continue;
+      if (surf.kick && into > 0.15 && into < 0.93 && this.spd > T.wallMinSpeed) { this.endDrift(false, env); wallHit.surf = surf; b.crossVectors(this.h, this.up); this.startWall(n, b.dot(n) < 0 ? 1 : -1, this.spd, 9, false, env); return true; }
       const steep = this.spd < 12 ? 0.62 : 0.8 /* a slow cat has time to turn towards the wall */, sisal = surf.type === 'scratch' && into > steep && this.spd > 0.5 && throttle > 0.3;
       if ((into > 0.7 && this.spd > 9) || sisal) { // head-on: hop onto low things, bonk into high ones
         const L = this.findLedge(e.copy(n).negate(), depth + 0.2, T.reach, env); if (L > 0 && L < 1.05) { this.hopUp(L); this.spd *= 0.93; return false; }
@@ -372,7 +380,7 @@ export class Cat {
       // sideways or upside down only as long as there is something to come down on, here or a little further: beyond the end of a tube down is down again
       this.stickAir -= dt; let floor = false; for (const ahead of [0, 0.4]) { if (floor) break; c.copy(this.pos).addScaledVector(this.vel, ahead).addScaledVector(this.up, 1); d.copy(this.up).negate(); floor = env.world.ray(c, d, 26, hit) && (hit.surf.type === 'sticky' || hit.surf.type === 'boost'); }
       this.overT = floor ? 0 : this.overT + dt; if (this.overT > 0.12) this.stickAir = 0; if (this.stickAir <= 0) this.gravUp.copy(this.zoneUp(env));
-    } else this.alignUp(this.gravUp, 4, dt);
+    } else this.alignUp(this.gravUp, this.bent ? 14 : 4, dt); // round something small down turns fast: feet that lag behind would be pulled forwards, faster and faster
     // a late jump after running off an edge still counts
     if (jumpEdge && this.coyote > 0) { flatten(this.vel, this.up); if (this.wallT > 0 && this.jumpKind === 'wall') { this.wallJump(env); return; } this.leap(env); return; }
     if (this.coyote <= 0 && this.drift === 0) this.tier = this.charge = 0; // a wall-run's charge is only good for a wall jump right after it
@@ -380,7 +388,7 @@ export class Cat {
 
     // vertical
     const heldGlide = inp.jump && (this.gliding || vu < 1.5 || this.liftT > 0 /* rising air: spread out at once */) && this.airT > 0.16 && this.trick === 0; if (heldGlide !== this.gliding) { this.gliding = heldGlide; env.emit({ t: 'glide', cat: this.index, on: heldGlide }); }
-    let grav: number = T.gravity; if (vu > 0 && !inp.jump && (this.jumpKind === 'leap' || this.jumpKind === 'rail')) grav *= T.jumpCut; if (this.gliding) grav *= T.glideGravity;
+    let grav: number = T.gravity * this.heft; if (vu > 0 && !inp.jump && (this.jumpKind === 'leap' || this.jumpKind === 'rail')) grav *= T.jumpCut; if (this.gliding) grav = Math.max(grav * T.glideGravity, this.hug);
     vu -= grav * dt; const term = this.gliding ? T.glideFall : T.terminal; if (vu < -term) vu = this.gliding ? approach(vu, -term, 90 * dt) : -term;
 
     // horizontal: gentle air control, momentum is precious
@@ -406,7 +414,10 @@ export class Cat {
     }
     // landing
     const rising = vu > 0.5; c.copy(this.pos).addScaledVector(this.up, 1); d.copy(this.up).negate(); // also on the way up: a ramp may rise faster than the leap
-    if (W.ray(c, d, rising ? 1 : 1.02 + Math.max(0, -vu * dt), hit) && hit.n.dot(this.up) > 0.45 && (!rising || (!hit.back && this.vel.dot(hit.n) < 0))) { this.land(vu, env); return; }
+    if (W.ray(c, d, rising ? 1 : 1.02 + Math.max(0, -vu * dt), hit) && hit.n.dot(this.up) > 0.45) {
+      if (!rising) { this.land(vu, env); return; }
+      const lift = hit.mover < 0 ? 0 : W.velocity(hit.mover, hit.p, b).dot(hit.n); if (!hit.back && this.vel.dot(hit.n) < lift) { this.land(vu - lift, env); return; } // who hops in a lift comes down on its floor, although both of them are still going up
+    }
     if (!rising) {
       if (this.stickAir > 0 || this.gravUp.y < 0.999) return;
     }
@@ -438,7 +449,7 @@ export class Cat {
     for (let k = 0; k < 2; k++) { // probe at chest height now, and where the arc will be shortly
       if (k === 1) c.addScaledVector(this.up, clamp(vu * 0.22, -3, 2.6));
       if (!env.world.ray(c, d, sp * look + T.body, hit) || hit.back /* started inside the floor it is about to land on */ || Math.abs(hit.n.dot(this.up)) > 0.45 || hit.n.dot(d) > -0.35) continue;
-      const t = Math.max(0, (hit.t - T.body) / sp), rise = vu * t - 0.5 * T.gravity * t * t; saved.copy(this.pos); this.pos.addScaledVector(this.up, rise).addScaledVector(d, Math.max(0, hit.t - T.body));
+      const t = Math.max(0, (hit.t - T.body) / sp), rise = vu * t - 0.5 * T.gravity * this.heft * t * t; saved.copy(this.pos); this.pos.addScaledVector(this.up, rise).addScaledVector(d, Math.max(0, hit.t - T.body));
       const L = this.findLedge(e.copy(hit.n).negate().addScaledVector(this.up, hit.n.dot(this.up)).normalize(), T.body, T.reach + 0.2, env); this.pos.copy(saved); if (L > 0.55) { best = t; break; }
     }
     if (best < 0) return; this.ledgeEta = best; if (!this.cueSent) { this.cueSent = true; env.emit({ t: 'ledge-cue', cat: this.index, pos: this.ledgeTo.clone(), eta: best }); }
@@ -464,7 +475,7 @@ export class Cat {
       if (L > 0 && L <= 0.6 && vu < 14) { this.hopUp(L); this.spd = sp * 0.98; hit.p.copy(this.ledgeTo); hit.n.copy(this.up); hit.surf = hit2.surf; hit.mover = hit2.mover; this.vel.addScaledVector(this.up, -vu); this.land(Math.min(vu, 0), env); return true; }
       if (L > 0.6 && into > 0.45 && (vu < 3.5 || L < 1.15)) { this.grab(L, sp, env); return true; }
     }
-    if (!slick && !same && sp > T.wallMinSpeed && into > -0.2 && into < 0.8 && (steerIn > 0.12 || into > 0.12 || scratch) && vu > -30 && this.airT > 0.05) {
+    if (!slick && !same && sp > T.wallMinSpeed && into > -0.2 && into < (s.kick ? 0.93 : 0.8) && (steerIn > 0.12 || into > 0.12 || scratch) && vu > -30 && this.airT > 0.05) {
       // is there enough wall at body height?
       e.copy(n).negate(); if (W.ray(c, e, T.body + T.scratchReach + 0.3, hit2)) { this.startWall(n, side, sp, vu, scratch, env); return true; }
     }
@@ -477,8 +488,11 @@ export class Cat {
 
   // ----------------------------------------------------------------------------------------------- walls
 
+  /** On a wall for kick turns, and early enough: a leap now throws the cat back like a ball. */
+  get kickable(): boolean { return this.kickV > 0 && this.wallT < 0.5 && (this.state === 'wallrun' || this.coyote > 0); }
+  private kickV = 0; private inbound = new Vector3();
   private startWall(n: Vector3, side: number, sp: number, vu: number, scratch: boolean, env: CatEnv): void {
-    this.wallN.copy(n); this.wallSide = side; this.wallT = 0; this.charge = 0; this.tier = 0; this.detach = 0; this.wallScratch = scratch; this.h.addScaledVector(n, -this.h.dot(n)); flatten(this.h, this.up).normalize();
+    this.wallN.copy(n); this.wallSide = side; this.wallT = 0; this.charge = 0; this.tier = 0; this.detach = 0; this.wallScratch = scratch; this.kickV = 0; if (wallHit.surf.kick) { const i = this.h.dot(n); this.inbound.copy(this.h); this.kickV = sp; sp *= Math.sqrt(Math.max(0.1, 1 - i * i)); } /* against the cushion, not along it */ this.h.addScaledVector(n, -this.h.dot(n)); flatten(this.h, this.up).normalize();
     this.spd = sp; this.climbV = clamp(vu * 0.6 + T.wallLift, T.wallLift, 9); this.gliding = false; this.trick = 0; this.tricks = 0; this.set('wallrun'); env.emit({ t: 'wall-start', cat: this.index, side });
   }
 
@@ -497,7 +511,7 @@ export class Cat {
     c.copy(this.pos).addScaledVector(this.up, T.chest); d.copy(this.wallN).negate();
     if (this.detach > 0.16 || this.spd < 7 || this.stateT > 12 || !W.ray(c, d, T.body + 1.2, hit) || hit.surf.type === 'slick' || Math.abs(hit.n.dot(this.up)) > 0.5) { this.leaveWall(env, this.detach > 0.16); return; }
     e.copy(hit.n); flatten(e, this.up).normalize(); if (e.dot(this.wallN) < 0.35) { this.leaveWall(env, false); return; }
-    this.wallN.lerp(e, damp(30, dt)).normalize(); this.wallScratch = hit.surf.type === 'scratch'; this.mover = hit.mover; this.pos.addScaledVector(this.wallN, (T.body - hit.t) * damp(20, dt)); this.h.addScaledVector(this.wallN, -this.h.dot(this.wallN)); flatten(this.h, this.up).normalize();
+    if (hit.surf.vein && this.boostT < 0.15) this.boost('pad', T.boost.pad[0], hit.surf.power ?? 0.7, 2, env); this.wallN.lerp(e, damp(30, dt)).normalize(); this.wallScratch = hit.surf.type === 'scratch'; this.mover = hit.mover; this.pos.addScaledVector(this.wallN, (T.body - hit.t) * damp(20, dt)); this.h.addScaledVector(this.wallN, -this.h.dot(this.wallN)); flatten(this.h, this.up).normalize();
     // something ahead: an inner corner bends the run, anything else ends it
     if (W.ray(c, this.h, T.body + 0.35 + this.spd * dt * 2, hit2) && hit2.n.dot(this.h) < -0.3) { e.copy(hit2.n); flatten(e, this.up).normalize(); if (-e.dot(this.h) > 0.86) { if (this.spd > 14) env.emit({ t: 'bonk', cat: this.index, force: 0.6 }); this.leaveWall(env, false); this.vel.addScaledVector(e, this.spd * 1.15); return; } this.wallN.copy(e); this.h.addScaledVector(e, -this.h.dot(e)); flatten(this.h, this.up).normalize(); }
     // floor or ceiling
@@ -512,6 +526,10 @@ export class Cat {
   }
 
   private wallJump(env: CatEnv): void {
+    if (this.kickable) { // a kick turn: in at an angle, out at the same one, no slower than before
+      const n = this.wallN, sp = Math.max(this.kickV, this.par.top * 0.9); this.h.copy(this.inbound).addScaledVector(n, -2 * this.inbound.dot(n)); flatten(this.h, this.up).normalize(); this.vel.copy(this.h).multiplyScalar(sp).addScaledVector(this.up, T.wallJumpUp * (this.par.jump / T.jump));
+      this.jumpUsed = true; this.kickV = 0; this.lastWall.copy(n); this.wallLock = 0.5; this.wallSide = 0; this.startAir('wall'); this.wallT = 0; this.tier = 0; this.charge = 0; this.style(0.08, env); this.boost('wall', 1.18, 0.5, 1, env); env.emit({ t: 'jump', cat: this.index, kind: 'kick' }); return;
+    }
     const t = this.tier; this.jumpUsed = true; const sp = this.state === 'wallrun' ? this.spd : a.copy(this.vel).addScaledVector(this.up, -this.vel.dot(this.up)).length();
     this.vel.copy(this.h).multiplyScalar(sp).addScaledVector(this.wallN, T.wallJumpOut).addScaledVector(this.up, T.wallJumpUp * (this.par.jump / T.jump) + clamp(this.climbV, 0, 6) * 0.4); this.lastWall.copy(this.wallN); this.wallLock = 0.5; this.wallSide = 0; this.startAir('wall'); this.wallT = 0; this.tier = 0; this.charge = 0;
     env.emit({ t: 'jump', cat: this.index, kind: 'wall' }); if (t > 0) { const [m, s] = T.boost.wall[t - 1]; this.boost('wall', m, s, t, env); this.style(0.03 + 0.03 * t, env); }
@@ -603,7 +621,7 @@ export class Cat {
   // ------------------------------------------------------------------------------------- misadventures
 
   private stunned(dt: number, env: CatEnv): void {
-    this.stunT -= dt; const W = env.world; let vu = this.vel.dot(this.up); vu = Math.max(vu - T.gravity * dt, -T.terminal); flatten(this.vel, this.up); const grounded = this.nrmHit(env, vu, dt); if (this.state !== 'stun') return; /* into the water */ this.vel.multiplyScalar(1 - damp(grounded ? 2.6 : 0.4, dt)); if (grounded) vu = 0; this.vel.addScaledVector(this.up, vu); this.pos.addScaledVector(this.vel, dt);
+    this.stunT -= dt; const W = env.world; let vu = this.vel.dot(this.up); vu = Math.max(vu - T.gravity * this.heft * dt, -T.terminal); flatten(this.vel, this.up); const grounded = this.nrmHit(env, vu, dt); if (this.state !== 'stun') return; /* into the water */ this.vel.multiplyScalar(1 - damp(grounded ? 2.6 : 0.4, dt)); if (grounded) vu = 0; this.vel.addScaledVector(this.up, vu); this.pos.addScaledVector(this.vel, dt);
     c.copy(this.pos).addScaledVector(this.up, T.chest); if (W.sphere(c, T.body, this.up, -0.6, 0.6, hit, false, this.chest0)) { this.pos.addScaledVector(hit.dir, T.body - hit.t); const vn = this.vel.dot(hit.dir); if (vn < 0) this.vel.addScaledVector(hit.dir, -vn * 1.3); }
     c.copy(this.pos).addScaledVector(this.up, T.chest); if (vu > 0 && W.sphere(c, T.body, this.up, -1, -0.5, hit)) { this.pos.addScaledVector(hit.dir, T.body - hit.t); this.vel.addScaledVector(this.up, -this.vel.dot(this.up)); } // ceilings hold, even against cucumbers
     if (this.stunT <= 0) { this.invul = 1.6; flatten(this.vel, this.up); this.spd = Math.max(0, this.vel.dot(this.h)); if (grounded) this.set('ground'); else this.startAir('fall'); }
@@ -627,20 +645,68 @@ export class Cat {
     if (k >= 1) { this.vel.set(0, 0, 0); this.spd = 0; this.invul = 2; this.surf = { type: 'road' }; this.startAir('fall'); this.stickAir = this.up.y < 0.95 ? 1.5 : 0; }
   }
 
-  private zoneUp(env: CatEnv): Vector3 { for (const z of env.zones) if (z.kind === 'gravity' && inZone(z, this.pos) && (!z.when || z.when(this.clock, env.ctx))) return g.fromArray(z.dir!).normalize(); return WORLD_UP; }
+  private zoneUp(env: CatEnv): Vector3 { for (const z of env.zones) if (z.kind === 'gravity' && (z.dir || curved(z)) && inZone(z, this.pos) && (!z.when || z.when(this.clock, env.ctx))) return upIn(z, this.pos, g.copy(this.gravUp)); return WORLD_UP; }
 
   private zonesAndHazards(dt: number, env: CatEnv): void {
     if (this.state === 'respawn' || this.state === 'ride' || this.state === 'launch') return;
     if (this.pos.y < env.killY) { this.fetchBack(env); return; }
+    const was = this.bent; this.heft = 1; this.hug = 0; this.bent = false; let big = 1;
     for (const z of env.zones) {
       if (z.when && !z.when(this.clock, env.ctx)) continue;
-      if (z.kind === 'wind') { if (this.state === 'air' && inZone(z, this.pos)) { g.fromArray(z.dir!); if (g.dot(this.up) > g.length() * 0.6) this.liftT = 0.12; this.vel.addScaledVector(g, (this.gliding ? 1 : 0.3) * dt); const lift = this.vel.dot(this.up), most = z.power ?? 15; if (lift > most && z.dir![1] > 0) this.vel.addScaledVector(this.up, Math.max(most, lift - 120 * dt) - lift); } }
-      else if (z.kind === 'cannon') { if (inZone(z, this.pos)) { const path = [this.pos.clone(), ...z.path!.map((p) => new Vector3(...p))]; this.fly(resample(path), z.power ?? 2, false); env.emit({ t: 'boost', cat: this.index, kind: 'pad', tier: 3 }); return; } }
-      else if (z.kind === 'trigger') { const bit = this.triggers.get(z), now = inZone(z, this.pos); if (now && !bit) env.emit({ t: 'trigger', cat: this.index, name: z.name ?? '' }); if (now !== !!bit) this.triggers.set(z, now); }
-      else if (z.kind === 'gravity' && this.state === 'air' && this.stickAir <= 0 && inZone(z, this.pos)) this.gravUp.fromArray(z.dir!).normalize();
+      if (z.level && this.pos.y > z.level(this.clock, env.ctx)) continue;
+      if (z.kind === 'wind') { if (this.state === 'air' && inZone(z, this.pos)) { g.fromArray(z.dir!); if (g.dot(this.up) > g.length() * 0.6) this.liftT = 0.12; this.vel.addScaledVector(g, (this.gliding ? 1 : 0.3) * dt); const lift = this.vel.dot(this.up), most = powerOf(z, env.ctx, 15); if (lift > most && z.dir![1] > 0) this.vel.addScaledVector(this.up, Math.max(most, lift - 120 * dt) - lift); } }
+      else if (z.kind === 'cannon') { if (inZone(z, this.pos)) { const path = [this.pos.clone(), ...z.path!.map((p) => new Vector3(...p))]; this.fly(resample(path), powerOf(z, env.ctx, 2), false); env.emit({ t: 'boost', cat: this.index, kind: 'pad', tier: 3 }); return; } }
+      else if (z.kind === 'trigger') { const bit = this.triggers.get(z), now = inZone(z, this.pos); if (now && !bit) { env.emit({ t: 'trigger', cat: this.index, name: z.name ?? '' }); if (z.keep) (env.ctx.fired ??= {})[z.name ?? ''] ??= this.clock; } if (now !== !!bit) this.triggers.set(z, now); }
+      else if (z.kind === 'gravity') { if (!inZone(z, this.pos)) continue; if (z.power !== undefined) this.heft = powerOf(z, env.ctx, 1); if (curved(z)) { this.bent = true; if (this.state !== 'ground') { this.hug = orbit(z, this.pos, this.worldVel(e)) * 1.3; this.heft = Math.max(this.heft, this.hug / T.gravity); } } if ((this.state === 'air' && this.stickAir <= 0) || (this.bent && !this.clings)) upIn(z, this.pos, this.gravUp); } // in a pipe or on a round world down keeps turning, also for whoever is walking
+      else if (z.kind === 'current') { if ((this.state === 'ground' || this.state === 'air' || this.state === 'stun') && inZone(z, this.pos)) this.drag(z, dt, env); }
+      else if (z.kind === 'portal') { if (this.state !== 'mantle' && enters(z, this.pos, this.worldVel(e))) { this.teleport(z, env); break; } }
+      else if (z.kind === 'size' && inZone(z, this.pos)) big = powerOf(z, env.ctx, 1);
     }
+    if (was && !this.bent && !this.clings && this.stickAir <= 0) this.gravUp.copy(this.zoneUp(env)); // out of the pipe: down is down again
+    if (this.size !== big) this.size = approach(this.size, big, dt * 1.6);
     const mv = env.world.movers; for (let i = 0; i < mv.length; i++) { const hz = mv[i].data.hazard; if (!hz || this.invul > 0) continue; a.fromArray(hz.offset ?? ZERO).applyQuaternion(mv[i].quat).add(mv[i].pos); b.copy(this.pos).addScaledVector(this.up, 0.7); if (a.distanceToSquared(b) < (hz.radius + 0.5) ** 2 && (!hz.when || hz.when(this.clock, env.ctx))) this.hurt(hz.kind, 'hazard', -1, env); }
+    for (let i = 0; i < mv.length; i++) { const y = mv[i].data.carry; if (!y || this.invul > 0 || this.retired || this.state === 'stun') continue; a.fromArray(y.offset ?? ZERO).applyQuaternion(mv[i].quat).add(mv[i].pos); b.copy(this.pos).addScaledVector(this.up, 0.7); if (a.distanceToSquared(b) < (y.radius + 0.5) ** 2 && (!y.when || y.when(this.clock, env.ctx))) { this.mount(i, b.fromArray(y.seat), y.hold, env); return; } }
   }
+  /** Water that flows: carries whoever wades in it along, and hardly touches those above it. */
+  private drag(z: ZoneData, dt: number, env: CatEnv): void {
+    if (z.path) { // along the nearest stretch of its bed
+      let best = Infinity; const P = z.path; for (let i = 1; i < P.length; i++) { c.fromArray(P[i - 1]); d.fromArray(P[i]).sub(c); const len = d.length() || 1, k = clamp(e.copy(this.pos).sub(c).dot(d) / (len * len), 0, 1), far = c.addScaledVector(d, k).distanceToSquared(this.pos); if (far < best) { best = far; g.copy(d).multiplyScalar(powerOf(z, env.ctx, 8) / len); } }
+    } else g.fromArray(z.dir!);
+    this.pos.addScaledVector(g, dt * (this.state === 'air' ? 0.35 : 1));
+  }
+
+  /** In here, out there, at the same speed and on the same paws. The drawn pose goes along, so that nobody sees a cat cross the map. */
+  teleport(z: ZoneData, env: CatEnv): void {
+    const q = turnOf(z, qp), from = this.pos.clone(), was = this.state; this.rail = null; if (was === 'rail' || was === 'climb' || was === 'wallrun') this.worldVel(this.vel);
+    through(z, q, this.pos); for (const v of [this.h, this.up, this.nrm, this.gravUp, this.vel, this.push, this.wallN, this.lastWall, this.visOff]) v.applyQuaternion(q);
+    for (const p of [this.visPos, this.prevPos]) through(z, q, p); this.visQ.premultiply(q); this.prevQ.premultiply(q); this.mover = -1; if (!this.clings) this.gravUp.copy(this.zoneUp(env));
+    if (was === 'rail' || was === 'climb' || was === 'wallrun') { flatten(this.h, this.up).normalize(); this.wallSide = 0; this.startAir('fall'); }
+    env.emit({ t: 'portal', cat: this.index, from, to: this.pos.clone(), turn: q.clone() });
+  }
+
+  // ------------------------------------------------------------------------------------------ taken along
+
+  /** What carries this cat: a seat on a mover, and until when. */
+  private lift: { mover: number; seat: Vector3; from: Vector3; t: number; hold: number } | null = null;
+  get carriedBy(): number { return this.state === 'ride' && this.lift ? this.lift.mover : -1; }
+  /** Sets the cat on something that moves; it hops there, sits, and leaps off when the time is up or the player wants to. */
+  mount(mover: number, seat: Vector3, hold: number, env: CatEnv): void {
+    this.endState(); this.boostT = 0; this.lift = { mover, seat: seat.clone(), from: this.pos.clone(), t: 0, hold }; this.vel.set(0, 0, 0); this.push.set(0, 0, 0); this.set('ride'); env.emit({ t: 'carried', cat: this.index, mover });
+  }
+  private carried(dt: number, env: CatEnv, jumpEdge: boolean): void {
+    const L = this.lift!, m = env.world.movers[L.mover]; L.t += dt; const k = clamp01(L.t / 0.5), gone = m.prevPos.distanceToSquared(m.pos) > 25; if (!gone) { L.from.add(b.copy(m.pos).sub(m.prevPos)); this.vel.copy(b).divideScalar(dt); }
+    if (!gone) { a.copy(L.seat).applyQuaternion(m.quat).add(m.pos); this.pos.copy(L.from).lerp(a, smooth(k)).addScaledVector(this.up, 3.2 * Math.sin(Math.PI * k)); }
+    b.set(0, 0, 1).applyQuaternion(m.quat); flatten(b, this.up); if (b.lengthSq() > 0.05) this.h.lerp(b.normalize(), damp(8, dt)).addScaledVector(this.up, -this.h.dot(this.up)).normalize(); this.spd = this.vel.length();
+    if (!gone && L.t < L.hold && !(jumpEdge && k >= 1)) return;
+    this.lift = null; this.jumpUsed = true; this.spd = this.par.top; this.vel.copy(this.h).multiplyScalar(this.spd).addScaledVector(this.up, 15); this.invul = Math.max(this.invul, 1.2); this.clings = false; this.surf = { type: 'road' }; this.startAir('fall'); env.emit({ t: 'jump', cat: this.index, kind: 'leap' });
+  }
+
+  /** Where this cat is, how much it weighs (1 = as usual), and whether down turns from spot to spot. */
+  heft = 1; bent = false;
+  /** The pull it takes to stay with something round, also for whoever glides: spread out and fast, one would sail off into space. */
+  private hug = 0;
+  /** How big it looks (and nothing else): 1 = a cat. */
+  size = 1;
   private triggers = new Map<ZoneData, boolean>();
   /** Race time, set by the race before stepping (hazards can be periodic). */
   clock = 0;
@@ -670,7 +736,7 @@ export class Cat {
 }
 
 const HOP = 0.2; const ID = new Quaternion(), Z = new Vector3(0, 0, 1), q2 = new Quaternion(); const ZERO: [number, number, number] = [0, 0, 0];
-const bx = new Vector3(), by = new Vector3(), bz = new Vector3(), l = new Vector3(), lq = new Quaternion();
+const bx = new Vector3(), by = new Vector3(), bz = new Vector3();
 
 /** Orientation with +Z along `fwd` and +Y as close to `up` as possible. */
 export function basis(fwd: Vector3, up: Vector3, out: Quaternion): Quaternion {
@@ -680,11 +746,6 @@ export function basis(fwd: Vector3, up: Vector3, out: Quaternion): Quaternion {
   if (m00 > m11 && m00 > m22) { const s = 2 * Math.sqrt(1 + m00 - m11 - m22); return out.set(0.25 * s, (m01 + m10) / s, (m02 + m20) / s, (m21 - m12) / s); }
   if (m11 > m22) { const s = 2 * Math.sqrt(1 + m11 - m00 - m22); return out.set((m01 + m10) / s, 0.25 * s, (m12 + m21) / s, (m02 - m20) / s); }
   const s = 2 * Math.sqrt(1 + m22 - m00 - m11); return out.set((m02 + m20) / s, (m12 + m21) / s, 0.25 * s, (m10 - m01) / s);
-}
-
-export function inZone(z: ZoneData, p: Vector3): boolean {
-  l.set(p.x - z.center[0], p.y - z.center[1], p.z - z.center[2]); lq.set(-z.quat[0], -z.quat[1], -z.quat[2], z.quat[3]); l.applyQuaternion(lq);
-  return Math.abs(l.x) < z.half[0] && Math.abs(l.y) < z.half[1] && Math.abs(l.z) < z.half[2];
 }
 
 /** Smooths a hand-written flight path into evenly timed points. */

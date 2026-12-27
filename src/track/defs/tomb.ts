@@ -51,7 +51,7 @@ export const track: TrackDef = {
     const k = new TrackKit(INFO.tomb, STYLE); tombMats(k); D.dressMats(k); O.sphinxProp(k); A.judges(k);
     O.desert(k); O.horizon(k); O.avenue(k); O.greatSphinx(k); O.pyramid(k); O.greatSteps(k); O.lake(k); const dunes = O.duneRoad(k);
     const slide = I.slide(k); I.bladeHall(k); const hall = I.pillarHall(k);
-    const chamber = G.chamber(k), sun = G.sunPath(k), flap = G.goddess(k); const { way: tre, gallery } = T.treasury(k), well = T.well(k), shaft = T.shaft(k);
+    const chamber = G.chamber(k), sun = G.sunPath(k), flap = G.goddess(k); const { way: tre, gallery } = T.treasury(k), well = T.well(k), shaft = T.shaft(k); G.screen(k);
     A.curse(k); A.mirrors(k, SUN); A.procession(k); A.jars(k); A.mummy(k); A.ozymeowdias(k);
     D.roads(k, { hall, chamber, well, dunes }); D.people(k); D.court(k); D.rooms(k); desertLife(k);
     yarnBalls(k); scarabs(k); audience(k); offerings(k, { chamber, flap, gallery, tre });

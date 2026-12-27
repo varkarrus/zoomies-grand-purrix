@@ -4,15 +4,15 @@ import * as SP from '../props/street.ts';
 import type { TrackKit } from '../kit.ts';
 import { HALL, STREET } from './subway_line.ts';
 import { RX } from './subway_far.ts';
-import { block, BLUE, CREAM, NAVY, P, RED, roundel, YELLOW } from './subway_places.ts';
+import { block, blockBut, BLUE, CREAM, NAVY, P, RED, roundel, YELLOW } from './subway_places.ts';
 
 export const STAIRS = { z0: -90, z1: -52, w: 21 };
-/** Ground of the whole city, with holes where the underground shows. */
-export function city(k: TrackKit): void {
+/** Ground of the whole city, with holes where the underground shows: the one over the fan ends at `pit`. */
+export function city(k: TrackKit, o: { pit?: number; stairs?: boolean } = {}): void {
   const g = (x0: number, x1: number, z0: number, z1: number) => block(k, x0, x1, STREET - 2, STREET, z0, z1, { mat: 'pave', bottom: 'plasterSolid' }), a = RX - 10, b = RX + 10;
-  g(-160, a, -330, STAIRS.z0); g(b, 180, -330, STAIRS.z0); g(a, b, -330, -292); g(a, b, -266, STAIRS.z0); // up to the stairs
+  g(-160, a, -330, STAIRS.z0); g(b, 180, -330, STAIRS.z0); g(a, b, -330, -292); g(a, b, o.pit ?? -266, STAIRS.z0); // up to the stairs
   g(-160, -10.8, STAIRS.z0, -51); g(10.8, 180, STAIRS.z0, -51); g(17.3, 180, -51, 130); g(-160, -69.8, -51, 130); g(-69.8, -17.3, -51, -15); g(-69.8, 17.3, 107.8, 130);
-  k.stairs({ at: [0, HALL, STAIRS.z1], rot: 180, w: STAIRS.w, rise: STREET - HALL, run: STAIRS.z1 - STAIRS.z0, mat: 'stairs', steps: 18 }); for (const x of [-11.2, 11.2]) block(k, x - 0.7, x + 0.7, HALL - 2, STREET + 3, STAIRS.z0, -51, { mat: 'metro' });
+  if (o.stairs !== false) k.stairs({ at: [0, HALL, STAIRS.z1], rot: 180, w: STAIRS.w, rise: STREET - HALL, run: STAIRS.z1 - STAIRS.z0, mat: 'stairs', steps: 18 }); for (const x of [-11.2, 11.2]) blockBut(k, x - 0.7, x + 0.7, HALL - 2, STREET + 3, STAIRS.z0, -51, { mat: 'metro' }, { z1: -1.5 });
   block(k, -11, 11, HALL - 2, HALL, -53, -50, { mat: 'floor' });
   for (const s of [-1, 1]) { k.wall([s * 17.2, -106], [s * 11.2, STAIRS.z0 + 0.4], { mat: 'metro', y: STREET, h: 3, t: 1.4, surf: 'slick' }); k.deco(() => k.wall([s * 17.2, -106], [s * 11.2, STAIRS.z0 + 0.4], { ...P(BLUE), y: STREET + 3, h: 0.4, t: 1.9 })); } // a funnel: nobody runs past the stairs into the blind alley beside the station
 }
@@ -31,9 +31,10 @@ function terrace(k: TrackKit, x0: number, x1: number, z0: number, z1: number, h:
     const n = Math.max(1, Math.round((long ? w : d) / 60)); for (let i = 0; i < n; i++) { const f = ((i + 0.5) / n - 0.5) * (long ? w : d) * 0.74; SP.chimneyPots(k, [long ? xc + f : xc, STREET + h + 4, long ? zc : zc + f], { scale: 0.55, rot: long ? 0 : 90, solid: false, seed: i }); }
   });
 }
-export function street(k: TrackKit): void {
+/** `corner`: with the houses between Tabby Road and the station. */
+export function street(k: TrackKit, corner = true): void {
   // the houses along the way ...
-  terrace(k, -46, 46, -330, -207, 46, 'facade', '#ffd9b8', '#c7694a'); terrace(k, 79, 124, -330, -240, 58, 'facade2', '#e8d6ff', '#5f6fa8'); terrace(k, 79, 124, -238, -176, 44, 'facade', '#cfe6ff', '#c7694a'); terrace(k, 17, 78, -160, -92, 34, 'facade2', '#ffe9c4', '#5f6fa8');
+  terrace(k, -46, 46, -330, -207, 46, 'facade', '#ffd9b8', '#c7694a'); terrace(k, 79, 124, -330, -240, 58, 'facade2', '#e8d6ff', '#5f6fa8'); terrace(k, 79, 124, -238, -176, 44, 'facade', '#cfe6ff', '#c7694a'); if (corner) terrace(k, 17, 78, -160, -92, 34, 'facade2', '#ffe9c4', '#5f6fa8');
   terrace(k, -70, -17, -184, -92, 50, 'facade', '#ffc9b8', '#7a5a8a'); terrace(k, -120, -74, -330, -92, 40, 'facade2', '#d9ecd0', '#c7694a'); terrace(k, 79, 124, -170, -60, 48, 'facade', '#f6d9e6', '#5f6fa8');
   // ... and round the station, so that nobody sees the end of the world through the glass roof
   terrace(k, 66, 110, -56, 40, 38, 'facade2', '#ffe0c0', '#c7694a'); terrace(k, 62, 112, 44, 150, 44, 'facade', '#d6e6ff', '#7a5a8a'); terrace(k, -20, 60, 168, 206, 40, 'facade2', '#ffd0c0', '#5f6fa8'); terrace(k, -120, -24, 160, 200, 50, 'facade', '#fff0c8', '#c7694a'); terrace(k, -138, -96, 20, 150, 42, 'facade2', '#e4dcff', '#7a5a8a'); terrace(k, -134, -92, -84, 14, 46, 'facade', '#d9ecd0', '#c7694a');

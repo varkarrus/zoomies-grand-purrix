@@ -27,6 +27,7 @@ export function clawGeometry(body: CatBody, size: number, lod: 0 | 1): THREE.Buf
 
 /** `out`: 0 = in the toes .. 1 = all the way. `fx` is shared with the coat: a ghost has ghostly claws. */
 export const createClawMaterial = (coat: CoatPattern, fx: THREE.IUniform<THREE.Vector4>, out: THREE.IUniform<number>): THREE.ShaderMaterial => createToonMaterial({
+  cel: 'fur',
   name: 'cat-claws', color: COLOR[coat] ?? '#fff2da', ids: true, ink: 0.35, spec: 0.8, rim: 0.4, uniforms: { uFx: fx, uOut: out },
   vertexPars: 'in vec4 aPart; uniform float uOut;', vertexHook: 'transformed = mix(aPart.yzw, transformed, uOut);', fragmentPars: 'uniform vec4 uFx;', surfaceHook: GHOST + SHADE,
 });

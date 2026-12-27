@@ -22,14 +22,14 @@ function gear(k: TrackKit, r: number, teeth: number, t: number, c: Hex, arms = 5
 }
 
 /** The east end of the hall, with the little door upstairs, the front door in the middle, and the dial. */
-export function clockFace(k: TrackKit): void {
+export function clockFace(k: TrackKit, time?: (t: number, finalT: number) => number, off = 0): void { // `time`: the hour it shows, 0 .. 12; `off`: how far the sill of the front door lies below the floor, so that the two do not flicker
   const wall: [number, number][] = [[ZS - 3, 0], [ZN + 3, 0], [ZN + 3, CEIL + 4], [41, CEIL + 4], [41, 103], [-41, 103], [-41, 92], [ZS - 3, 92]]; // higher on the side where the works stand behind it
   k.group({ at: [X1 + 1.5, 0, 0], rot: -90 }, () => k.extrude(wall, 3, { mat: 'stone', world: true, id: 0.21, holes: [lancet(15, 15, 7, -62, GAL), lancet(19, 11, 4.5, 0, GAL), [[-GATE, SILL], [GATE, SILL], ...Array.from({ length: 17 }, (_, i): [number, number] => [Math.cos((i / 16) * Math.PI) * GATE, DIAL[1] + Math.sin((i / 16) * Math.PI) * GATE])]] }));
   k.group({ at: [X1, 0, 0], rot: -90 }, () => {
     k.box(43.6, 23.6, 3.2, { mat: 'paint', only: 'collision', at: [0, 0, 1.6], surf: 'slick' });
     k.deco(() => {
       // the case: plinth, columns, hood
-      k.box(45, 1.4, 5, matte(DARK, [0, 0, 2])); k.box(43, 21, 3, { mat: 'panel', at: [0, 1.4, 1.5], world: true }); k.box(45, 1.6, 5, gloss(WALNUT, [0, 22.4, 2])); k.extrude([[-21.5, 24], [21.5, 24], [21.5, 84], [0, 91], [-21.5, 84]], 1.6, { mat: 'panel', at: [0, 0, 0.8], world: true, holes: [lancet(19, 11, 4.5, 0, GAL), ring(18.4, 32, 0, DIAL[1])] });
+      k.box(45, 1.4, 5, matte(DARK, [0, 0, 2])); k.box(43, 21, 3, { mat: 'panel', at: [0, 1.4, 1.5], world: true }); k.box(45, 1.6, 5, gloss(WALNUT, [0, 22.4, 2])); k.extrude([[-21.5, 24], [21.5, 24], [21.5, 84], [0, 91], [-21.5, 84]], 1.6, { mat: 'panel', at: [0, 0, 0.8], world: true, holes: [lancet(19, 11, 4.5, 0, GAL - off), ring(18.4, 32, 0, DIAL[1])] });
       for (const x of [-20.2, 20.2]) { k.cyl(1.7, 50, gloss(WALNUT, [x, 25.5, 3], { sides: 14 })); k.lathe([[2.6, 0], [2.6, 1], [1.9, 1.6], [1.7, 2.6]], metal(BRASS, [x, 24, 3], { sides: 14 })); k.lathe([[1.7, 0], [2, 0.5], [1.8, 1.2], [2.8, 2.6], [2.8, 3.4]], metal(BRASS, [x, 74, 3], { sides: 14 })); }
       k.box(47, 2.4, 6.4, gloss(WALNUT, [0, 77.4, 2.8])); k.box(48.5, 0.9, 7.4, metal(BRASS, [0, 79.8, 3.2])); for (const q of [-1, 1]) k.tube([[q * 20, 81, 3], [q * 16, 87, 3], [q * 8, 88, 3], [q * 4.5, 85.5, 3], [q * 6, 83.6, 3]], 1.3, gloss(WALNUT, undefined, { sides: 8 })); k.ball(2.4, metal(GOLD, [0, 85, 3], { seg: 14 })); k.cone(0.8, 5, metal(GOLD, [0, 87, 3], { sides: 8 }));
       k.group({ at: [0, 0, 0.8] }, () => k.tube(lancet(19.6, 11.3, 4.5, 0, GAL).map(([x, y]): V3 => [x, y, 0.9]), 0.7, metal(BRASS, undefined, { sides: 6, straight: true, step: 2 })));
@@ -43,27 +43,28 @@ export function clockFace(k: TrackKit): void {
   });
   // the hands: they reach across the open middle to the numbers
   const hand = (name: string, len: number, w: number, speed: number, start: number, out: number) => k.mover(name, {
-    motion: (t, p, q, c) => { const a = c.finalT >= 0 ? 0 : (start + t * speed) * 0.5; p.set(DIAL[0] - 2.6 - out, DIAL[1], 0); const s = -Math.sin(a), co = Math.cos(a); q.set(-Math.SQRT1_2 * s, -Math.SQRT1_2 * co, Math.SQRT1_2 * s, Math.SQRT1_2 * co); }, solid: false,
+    motion: (t, p, q, c) => { const a = time ? ((time(t, c.finalT) * (name === 'hour' ? 1 : 12)) % 12) * Math.PI / 12 : c.finalT >= 0 ? 0 : (start + t * speed) * 0.5; p.set(DIAL[0] - 2.6 - out, DIAL[1], 0); const s = -Math.sin(a), co = Math.cos(a); q.set(-Math.SQRT1_2 * s, -Math.SQRT1_2 * co, Math.SQRT1_2 * s, Math.SQRT1_2 * co); }, solid: false,
     build: () => { k.extrude([[-w * 0.5, -2.4], [w * 0.5, -2.4], [w * 0.36, len * 0.62], [w * 1.1, len * 0.72], [0, len], [-w * 1.1, len * 0.72], [-w * 0.36, len * 0.62]], 0.4, metal('#4a3d70')); k.cyl(1.1, 0.7, metal(GOLD, [0, 0, -0.35], { rot: [90, 0, 0], sides: 14 })); },
   });
   hand('hour', 13, 1.6, 0.004, 5.4, 0); hand('minute', 17.2, 1.2, 0.05, 4.4, 0.6);
 }
 
 /** Inside: a walnut case as big as a barn, a wheel to run round, a pendulum to dodge on the way out. */
-export function clockworks(k: TrackKit): void {
+export function clockworks(k: TrackKit, way: 1 | -1 = 1): void { // `way`: -1 = it all turns the other way
   const [cx, , cz] = WHEEL, x0 = X1 + 3, x1 = 212, z0 = -76, z1 = 18, H = 64, R0 = WR + 0.9;
   k.mat('case', { tex: 'panelling', color: '#6e412f', color2: '#331d24', scale: 16, foot: 'wood' }); k.mat('brass', { tex: 'metalplate', color: '#d9a04a', scale: 9, spec: 0.9, foot: 'metal' });
   // floor round the wheel, walls, lid
-  const fl = G.shape(), pit = G.shape(), low = (v: V3): V3 => [v[0], GAL - 4.4, v[2]], edge = (a: number): V3 => { const s = Math.sin(a), c = Math.cos(a), t = Math.min(s > 0 ? (x1 - cx) / s : s < 0 ? (x0 - cx) / s : 1e9, c > 0 ? (z1 - cz) / c : c < 0 ? (z0 - cz) / c : 1e9); const r = Math.max(t, R0 + 0.05); return [cx + s * r, GAL, cz + c * r]; }; const N = 120;
+  const fl = G.shape(), pit = G.shape(), low = (v: V3): V3 => [v[0], GAL - 4.4, v[2]], edge = (a: number): V3 => { const s = Math.sin(a), c = Math.cos(a), t = Math.min(s > 0 ? (x1 - cx) / s : s < 0 ? (x0 - cx) / s : 1e9, c > 0 ? (z1 - cz) / c : c < 0 ? (z0 - 1 - cz) / c : 1e9); const r = Math.max(t, R0 + 0.05); return [cx + s * r, GAL, cz + c * r]; }; const N = 120;
   for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2, b = ((i + 1) / N) * Math.PI * 2, p: V3 = [cx + Math.sin(a) * R0, GAL, cz + Math.cos(a) * R0], q: V3 = [cx + Math.sin(b) * R0, GAL, cz + Math.cos(b) * R0], A = edge(a), B = edge(b); G.quad(fl, A, B, q, p, [0, 0, 1, 1]); G.quad(pit, p, q, low(q), low(p)); }
+  for (const x of [x0, x1]) for (const z of [z0 - 1, z1]) { const i = Math.floor((Math.atan2(x - cx, z - cz) / Math.PI / 2) * N), A = edge((i / N) * Math.PI * 2), B = edge(((i + 1) / N) * Math.PI * 2); G.quad(fl, [x, GAL, z], B, [(A[0] + B[0]) / 2, GAL, (A[2] + B[2]) / 2], A, [0, 0, 1, 1]); } // the round leaves the corners open, and the south wall stands askew: whoever was pushed there fell through
   k.add(fl, { mat: 'parquet', world: true, id: 0.34 }); k.deco(() => { k.add(pit, matte('#24182c')); k.cyl(R0 + 0.4, 0.4, matte('#1d1424', [cx, GAL - 4.6, cz], { sides: 60 })); }); k.cyl(R0, 6, { mat: 'case', at: [cx, GAL - 6.05, cz], open: true, sides: 60, only: 'collision' });
   const w = (a: [number, number], b: [number, number]) => k.wall(a, b, { mat: 'case', h: H, y: GAL - 1, t: 2, id: 0.42 }); w([x1 + 1, z0 - 2], [x0, z0 - 2 + 1]); w([x1 + 1, z1 + 1], [x1 + 1, z0 - 2]); w([x0, z1 + 1], [x1 + 1, z1 + 1]);
   k.deco(() => { k.box(x1 - x0 + 4, 2, z1 - z0 + 4, { mat: 'coffer', at: [(x0 + x1) / 2, GAL + H - 2, (z0 + z1) / 2], world: true }); k.box(x1 - x0 + 4, 1, z1 - z0 + 4, matte('#1d1424', [(x0 + x1) / 2, GAL - 8, (z0 + z1) / 2])); });
   // the wheel
-  k.mover('wheel', { motion: (t, p, q) => { p.set(cx, GAL, cz); q.set(0, Math.sin(-t * SPIN * 0.5), 0, Math.cos(-t * SPIN * 0.5)); }, build: () => {
+  k.mover('wheel', { motion: (t, p, q) => { p.set(cx, GAL, cz); q.set(0, Math.sin(-t * SPIN * way * 0.5), 0, Math.cos(-t * SPIN * way * 0.5)); }, build: () => {
     k.cyl(WR, 2.4, { mat: 'brass', at: [0, -2.4, 0], sides: 72, solid: false }); k.cyl(WR + 0.85, 2.4, { mat: 'brass', only: 'collision', at: [0, -2.4, 0], sides: 72, surf: { type: 'road', foot: 'metal' } }); k.deco(() => {
       const n = 60; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; k.box(2, 2.2, 1.4, metal('#c98a34', [Math.sin(a) * (WR + 0.1), -2.45, Math.cos(a) * (WR + 0.1)], { rot: (a * 180) / Math.PI, id: 0.5 })); }
-      k.road(Array.from({ length: 36 }, (_, i) => { const a = Math.PI - (i / 36) * Math.PI * 2; return { p: [Math.sin(a) * 31, 0.08, Math.cos(a) * 31] as V3, w: 6 }; }), { mat: 'ring', thick: 0, step: 2, closed: true, id: 0.31 });
+      k.road(Array.from({ length: 36 }, (_, i) => { const a = Math.PI - (i / 36) * way * Math.PI * 2; return { p: [Math.sin(a) * 31, 0.08, Math.cos(a) * 31] as V3, w: 6 }; }), { mat: 'ring', thick: 0, step: 2, closed: true, id: 0.31 });
       for (let i = 0; i < 6; i++) { const a = i * 60; k.group({ rot: a }, () => k.extrude([[-1.6, 9], [1.6, 9], [2.6, 23.6], [-2.6, 23.6]], 0.16, matte('#8a5a2c', [0, 0.06, 0], { rot: [90, 0, 0] }))); }
     });
     k.lathe([[24.6, 0.05], [8.9, 0.05]], { mat: 'dust', world: true, sides: 60, id: 0.36 }); // the broom only reaches the edge: across the middle is slow going
@@ -78,7 +79,7 @@ export function clockworks(k: TrackKit): void {
     k.box(9.4, 2.6, 0.2, matte(PAPER, [22, 1.7, 1])); k.sign({ at: [22, 3, 1.13], size: [9, 2.3], text: 'SECOND HAND', fg: INK, font: 'serif' }); for (const x of [18.4, 25.6]) k.cyl(0.06, 1.2, matte(INK, [x, 4.2, 1.05], { sides: 4 }));
   }); });
   // works on the walls
-  const turning = (name: string, at: V3, yaw: number, r: number, teeth: number, speed: number, c: Hex, arms = 5) => { const s = Math.sin((yaw * RAD) / 2), co = Math.cos((yaw * RAD) / 2); k.mover(name, { solid: false, motion: (t, p, q) => { const a = t * speed * 0.5, zs = Math.sin(a), zc = Math.cos(a); p.set(at[0], at[1], at[2]); q.set(s * zs, s * zc, co * zs, co * zc); }, build: () => gear(k, r, teeth, 1.4, c, arms) }); };
+  const turning = (name: string, at: V3, yaw: number, r: number, teeth: number, speed: number, c: Hex, arms = 5) => { const s = Math.sin((yaw * RAD) / 2), co = Math.cos((yaw * RAD) / 2); k.mover(name, { solid: false, motion: (t, p, q) => { const a = t * speed * way * 0.5, zs = Math.sin(a), zc = Math.cos(a); p.set(at[0], at[1], at[2]); q.set(s * zs, s * zc, co * zs, co * zc); }, build: () => gear(k, r, teeth, 1.4, c, arms) }); };
   turning('cogA', [x1 - 1.6, 50, -44], -90, 15, 30, 0.2, BRASS, 6); turning('cogB', [x1 - 1.6, 44, -21.5], -90, 7, 14, -0.43, '#c47a3a'); turning('cogC', [x1 - 1.6, 64, -16], -90, 11, 22, 0.27, GOLD); turning('cogD', [176, 48, z0 + 1.4], 0, 12, 24, 0.25, BRASS); turning('cogE', [195, 56, z0 + 1.4], 0, 6.6, 13, -0.46, GOLD); turning('cogF', [158, 60, z1 - 1.4], 180, 13, 26, 0.23, BRASS, 6);
   k.deco(() => { for (const [x, z, y] of [[150, 13, 52], [186, 12.5, 56], [192, 13, 58]] as const) { k.cyl(0.25, GAL + H - y - 2, metal(BRASS, [x, y, z], { sides: 6 })); k.cyl(2.6, 11, metal(BRASS, [x, y - 11, z], { sides: 16 })); k.lathe([[0, -1.4], [1, -0.6], [2.7, 0], [2.7, 0.6]], metal(GOLD, [x, y - 11, z], { sides: 16 })); } });
   // two slanted cheeks frame the way out through the dial: whoever flies a little wide slides along one and still gets through

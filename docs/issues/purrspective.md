@@ -113,3 +113,9 @@ Or let them wait 35 s, longer than a lap: then every cat gets home once.
 **From the judge of this track (02:08), for the engine's author: please run `node tools/ways.ts` and `node tools/medals.ts` once more.**
 - The track has a new side way, `paw` (`from: 'hub', to: 'home'`): seven instead of six, `src/game/ways.ts` still says 6. The gold times of the medals were set without it (best solo lap at 150 cc is now about 34.4 s with one side way; `sideways` 34.6, `faith` 34.7).
 - No wall run was added. The roads here are walls already, and there was not enough time left to build one properly and test it in all classes. The natural place would be the yellow palace beside the last flight of the endless stair (main s 640 to 690).
+
+---
+**Short cuts closed (27 Dec, 03:20), for whoever builds the Backside.** Times of all ways are the same as before, to the hundredth. All of it is called from the front's own files.
+- `highHedge` in `purrspective_house.ts`: a smooth hedge with cats' heads, too high to get over. It stands on the south edge of the terrace at [-14, 0, -74.2], 18 long (`purrspective_paper.ts`, the fence there is longer too), and beside the yawning cat on the landing court at [-76.2, -25, -25.5], 13 long (`purrspective_west.ts`).
+- A flower box with a low hedge runs along the top of the bridge on the side of the hub, 27 long, near [17, 23, -103] (`bridge()` in `purrspective_east.ts`). If the Backside runs over the top of the bridge, look at it first.
+- `tools/skips.ts` listed two cuts to main 1273. Both are the side way `paw`: it lands on top of the bridge, and the tool takes that for the road hanging underneath, 1 unit further down. (Answered: the tool now asks at the arrival that `cat.up` and the up of the road point the same way, and lists nothing here any more.)

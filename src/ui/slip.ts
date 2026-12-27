@@ -66,7 +66,7 @@ export class Slip {
     this.rows = list.map((c, i) => { const on = done(c, i), n = on ? '' : tally(i); return el(`div.sl-i${on ? '.on' : ''}`, null, box(i), said(c.text, n.length), n ? el('b.ct', null, n) : null); });
     this.body.replaceChildren(
       el('div.sl-h', null, 'While you were out'),
-      el('div.sl-2', null, field('To', '', el('span.pen', { html: pen('the humans') })), field('Time', '.t', el('span.pen', { html: pen(WHEN[track] ?? 'now') }))),
+      el('div.sl-2', null, field('To', '', el('span.pen', { html: pen('the humans') })), field('Time', '.t', el('span.pen', { html: pen(WHEN[track] ?? 'after dark') }))),
       el('div.sl-l', null, ...this.rows),
       ...(this.o.remarks ? [field('Remarks', '.rm', el('span.pen.writing'))] : []),
       el('div.sl-2.end', null, field('Signed', '.sg', pic(PAW, 'paw')), el('div.sl-z', null, 'Form 9. No reply necessary.')));

@@ -6,7 +6,7 @@ import { gloss, paint } from './catmas_look.ts';
 import { C, FAIRY, garland, MANTEL, RAD, T, TABLE } from './catmas_plan.ts';
 
 /** Small toys with a good sound. They stand where cats run anyway: whoever knocks something over gets kibble for it. */
-function toys(k: TrackKit): void {
+export function toys(k: TrackKit): void {
   k.knockKind('pin', { radius: 0.95, height: 3.6, sound: 'wood', build: () => { // a skittle that is also a snowman
     k.lathe([[0, 0], [0.8, 0], [1.05, 0.9], [0.62, 2.1], [0.5, 2.3], [0.74, 2.9], [0.45, 3.5], [0, 3.62]], gloss('#fbf6ff', { sides: 14 } as object)); k.torus(0.62, 0.17, paint(C.red, { at: [0, 2.24, 0], seg: 10, sides: 4 })); k.box(0.34, 0.9, 0.16, paint(C.red, { at: [0.3, 1.4, 0.72], rot: [-14, 14, 0] })); k.cone(0.13, 0.6, paint('#ff8a3c', { at: [0, 2.92, 0.62], rot: [90, 0, 0], sides: 8 })); for (const s of [-1, 1]) k.ball(0.1, paint(C.ink, { at: [s * 0.26, 3.1, 0.62], seg: 8 })); } });
   for (const [name, a, b] of [['blockR', C.red, C.cream], ['blockB', C.blue, C.gold], ['blockG', C.green, C.cream]] as [string, Hex, Hex][]) k.knockKind(name, { radius: 1.15, height: 2, sound: 'wood', build: () => { // a building block with a paw on every side

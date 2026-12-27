@@ -9,17 +9,17 @@
 import { rep, shift, song } from '../sequencer.ts';
 
 /** The whole string section in octaves, as it should be. */
-const octaves = (tune: string[]): string[] => tune.map((bar) => bar.replace(/([A-G][#b]?)(\d)/g, (_, n: string, o: string) => `${n}${Number(o) - 1}+${n}${o}`));
+export const octaves = (tune: string[]): string[] => tune.map((bar) => bar.replace(/([A-G][#b]?)(\d)/g, (_, n: string, o: string) => `${n}${Number(o) - 1}+${n}${o}`));
 
 // The tune. It always leaves room at the end of its second bar for somebody to answer.
-const hook = [
+export const hook = [
   'r:8 A4!:8 A4:8 Bb4:16 A4:16 G4:8 F#4:8 G4:8 A4:8', 'F#4!:4 Eb4:8 D4:8 r:2',
   'r:8 G4!:8 G4:8 A4:16 G4:16 F#4:8 Eb4:8 F#4:8 G4:8', 'Eb4!:4 D4:8 C4:8 r:2',
   'r:8 A4!:8 A4:8 Bb4:16 A4:16 Bb4:8 C5:8 D5:4', 'Eb5!:8 D5:8 C5:8 Bb4:8 A4:4 r:4',
   'Bb4!:16 A4:16 G4:8 A4!:16 G4:16 F#4:8 G4!:16 F#4:16 Eb4:8 F#4!:16 Eb4:16 D4:8', 'Eb4:8 D4:8 C4:8 Eb4:8 D4!:4 r:4',
 ];
-const offbeats = ['. *D^ . =^ . =^ . =^', '. *D^ . =^ . =^ . =^', '. *Eb^ . =^ . =^ . =^', '. *Cm^ . =^ . =^ . =^', '. *D^ . =^ . *Gm^ . =^', '. *Cm^ . =^ . *D^ . =^', '. *Gm^ . *D^ . *Eb^ . *D^', '. *Cm^ . =^ *D^ . . .'];
-const strut = [
+export const offbeats = ['. *D^ . =^ . =^ . =^', '. *D^ . =^ . =^ . =^', '. *Eb^ . =^ . =^ . =^', '. *Cm^ . =^ . =^ . =^', '. *D^ . =^ . *Gm^ . =^', '. *Cm^ . =^ . *D^ . =^', '. *Gm^ . *D^ . *Eb^ . *D^', '. *Cm^ . =^ *D^ . . .'];
+export const strut = [
   'D2! . . D2 . . Eb2 . D2! . . C2 . . D2 .', 'D2! . . D2 . . Eb2 . D2! . . . . . . .', 'Eb2! . . Eb2 . . G2 . Bb2! . . G2 . . Eb2 .', 'C2! . . C2 . . Eb2 . C2! . . . . . . .',
   'D2! . . D2 . . A2 . G2! . . G2 . . Bb2 .', 'C2! . . C2 . . C#2 . D2! . . D2 . . F#2 .', 'G2! . G2 . D2! . D2 . Eb2! . Eb2 . D2! . F#2 .', 'C2! . . C2 . . Eb2 . D2! . . . D2^ . . .',
 ];
@@ -29,25 +29,25 @@ const bounce = strut.map((b) => b.replace(/^(\S+) \. \./, '$1 . D3?'));
 const answer = ['.', 'r:2 D3^:8 Eb3^:8 D3!:4', '.', 'r:2 C3^:8 D3^:8 Eb3!:4', '.', 'r:2 r:8 A2^:8 Bb2^:8 C3^:8', '.', 'r:2 D3!^:4 r:4'];
 
 // The tune of the film orchestra, and what is under it.
-const film = [
+export const film = [
   'D5:2+8 Eb5:16 D5:16 C5:8 Bb4:8', 'C5:2+8 D5:16 C5:16 Bb4:8 A4:8', 'A4:4. Bb4:8 C5:4 Eb5:4', 'D5:2. r:4',
   'G5:2+8 A5:16 G5:16 F5:8 Eb5:8', 'Eb5:4. D5:8 C5:8 Bb4:8 A4:8 G4:8', 'F#4:8 G4:8 A4:8 Bb4:8 C5:8 D5:8 Eb5:8 F#5:8', 'G5:4 F#5:8 Eb5:8 D5:4 r:4',
 ];
-const filmChords = ['*Gm:1', '*Cm7:1', '*F7:1', '*Bbmaj7:1', '*Ebmaj7:1', '*Cm7:1', '*D7:1', '*D7sus4:4 *D7b9:2.'];
-const filmBass = [
+export const filmChords = ['*Gm:1', '*Cm7:1', '*F7:1', '*Bbmaj7:1', '*Ebmaj7:1', '*Cm7:1', '*D7:1', '*D7sus4:4 *D7b9:2.'];
+export const filmBass = [
   'G2! . . G2 . . D2 . G2! . . Bb2 . . A2 .', 'C2! . . C2 . . G2 . C3! . . Bb2 . . G2 .', 'F2! . . F2 . . C2 . F2! . . A2 . . C3 .', 'Bb1! . . Bb1 . . F2 . Bb2! . . A2 . . F2 .',
   'Eb2! . . Eb2 . . Bb1 . Eb2! . . G2 . . Bb2 .', 'C2! . . C2 . . Eb2 . G2! . . Eb2 . . C2 .', 'D2! . . D2 . . F#2 . A2! . . C3 . . A2 .', 'D2! . . D2 . . A1 . D2! . D2 . D2 D2 D2 D2',
 ];
 // The hymn, for three rows of priests. After its last note the room turns by a minor third, and the hymn with it.
-const hymn = ['A3:4 Bb3:4 D4:2', 'A3:4 Bb3:4 F#4:2', 'Eb4:4 D4:4 Bb3:2', 'A3:1'];
-const priests = ['D3+F#3+A3:4 D3+G3+Bb3:4 F#3+A3+D4:2', 'D3+F#3+A3:4 D3+G3+Bb3:4 A3+D4+F#4:2', 'G3+Bb3+Eb4:4 G3+Bb3+D4:4 Eb3+G3+Bb3:2', 'C3+F3+A3:1'];
+export const hymn = ['A3:4 Bb3:4 D4:2', 'A3:4 Bb3:4 F#4:2', 'Eb4:4 D4:4 Bb3:2', 'A3:1'];
+export const priests = ['D3+F#3+A3:4 D3+G3+Bb3:4 F#3+A3+D4:2', 'D3+F#3+A3:4 D3+G3+Bb3:4 A3+D4+F#4:2', 'G3+Bb3+Eb4:4 G3+Bb3+D4:4 Eb3+G3+Bb3:2', 'C3+F3+A3:1'];
 const strings = ['*D:4 *Gm/D:4 *D:2', '*D:4 *Gm/D:4 *D:2', '*Eb:4 *Gm:4 *Eb:2', '*F:1'];
 const turn = (bars: string[], last: string): string[] => [...bars, ...bars.slice(0, 3).map((b) => shift(b, 3)), last];
 const twice = [...hymn, ...hymn.slice(0, 3), 'A3:2. r:4'];
 // The motif as it really is.
 const motif = ['D4:4 F4:4 G4:2', 'D4:4 F4:4 Bb4:2', 'A4:4 G4:4 F4:2', 'D4:1'];
 
-const maqsum = { // the rhythm all of Cairo walks to: dum tek . tek dum . tek .
+export const maqsum = { // the rhythm all of Cairo walks to: dum tek . tek dum . tek .
   kick: 'X... .... X... .... | X... ..x. X... .... | X... .... X... .... | X.x. .... X... ..x.',
   snare: '..X. ..X. .... X... | ..X. .... .... X..x | ..X. ..X. .... X... | .... ..X. .... XxXx | ..X. ..X. .... X... | ..X. ...x .... X..x | ..X. ..X. .xX. .xX. | .... ..X. ..xx XXXX',
   rim: '...o oo.o .o.o .oo. | ...o oo.o .o.o .oo. | ...o oo.o oo.o .oo. | ...o oo.o .ooo ....', hat: 'x.oo x.oo x.oo x.oo',

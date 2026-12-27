@@ -64,7 +64,7 @@ export function rocker(k: TrackKit): void {
 
 /** He came in to warm his hands. That was at ten. */
 export function snowman(k: TrackKit): void {
-  const at: V3 = [-43, 0, -82.6]; k.deco(() => { k.cyl(9.6, 0.14, gloss('#a9c8f2', { at: [at[0], 0, at[2]], sides: 26, scale: [1.15, 1, 0.78] })); k.cyl(3.4, 0.14, gloss('#a9c8f2', { at: [at[0] + 11, 0, at[2] + 3], sides: 14, scale: [1.4, 1, 1] })); });
+  const at: V3 = [-43, 0, -82.6]; k.deco(() => { k.cyl(9.6, 0.14, gloss('#a9c8f2', { at: [at[0], 0, at[2]], sides: 26, scale: [1.15, 1, 0.78], id: 0.52 })); k.cyl(3.4, 0.14, gloss('#a9c8f2', { at: [at[0] + 11, 0, at[2] + 3], sides: 14, scale: [1.4, 1, 1], id: 0.52 })); });
   // he sinks into his own puddle, a hand's breadth a lap
   k.mover('snowman', { solid: false, motion: (t, p, q) => { p.set(at[0], -9.5 * (1 - Math.exp(-Math.max(0, t) / 85)), at[2]); q.setFromAxisAngle(UP, -52 * RAD).multiply(turn.setFromAxisAngle(AHEAD, Math.sin(t * 0.8) * 0.03)); }, build: () => {
     const snow = (r: number, y: number): void => { k.ball(r, { mat: 'cuff', at: [0, y, 0], squash: 0.9, seg: 16 }); }; snow(8, 5.4); snow(5.8, 14); snow(4.4, 21);

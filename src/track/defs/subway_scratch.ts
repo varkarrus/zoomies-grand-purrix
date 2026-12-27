@@ -27,7 +27,7 @@ export function scratchLine(k: TrackKit): void {
   const { u0, u1, y0, y1, off } = BAND, [h0, h1] = HOLE, road = -mainOff(130);
   k.sweep(along(u0, u1, 0, 0, 10).map((p) => ({ p })), [[off - 0.4, y1], [off, y1], [off, y0], [off - 0.4, y0]], { mat: 'scratchline', uvRot: 90, uvAt: [u0 - 118, 0], step: 6, smooth: false, caps: true });
   onLine(k, 126, () => hanging(k, [road - 0.3, 10.4, 0], 180, 12, 3.4, 'FLOOR ENDS.\nWALL CONTINUES.', { bg: YELLOW, fg: NAVY, rod: 5.4 })); onLine(k, h1 + 5, () => hanging(k, [road - 0.3, 10.8, 0], 180, 10.4, 2.4, 'FLOOR RESUMES. SORRY.', { bg: NAVY, rod: 5.4 }));
-  onLine(k, 118, () => k.box(14, 0.4, 2.6, { mat: 'walk', tint: '#5267cc', at: [18, -0.43, 0] })); // closes the crack where platform and tunnel meet
+  onLine(k, 118, () => { const o = { mat: 'walk', tint: '#5267cc' }; k.box(14, 0.4, 2.6, { ...o, at: [18, -0.43, 0], only: 'collision' }); k.box(13.8, 0.4, 2.6, { ...o, at: [18.1, -0.43, 0], only: 'visual' }); }); // closes the crack where platform and tunnel meet
   onLine(k, 121.4, () => hanging(k, [23.4, 8.6, 0], 180, 3, 2.4, 'SCRATCH\nLINE', { bg: GINGER, rod: 0 }));
   // the edge: broken concrete, bars, lamps on both sides, and what others have written down there
   k.deco(() => {
@@ -45,7 +45,7 @@ export function scratchCard(k: TrackKit): void {
   const { x, z0, z1, y0, y1 } = CARD, X = x + 0.4;
   k.sweep([{ p: [X, 0, z0] }, { p: [X, 0, z1] }], [[0.5, y0], [0, y0], [0, y1], [0.5, y1]], { mat: 'scratchcard', uvRot: 90, step: 50, straight: true, smooth: false, caps: true });
   const board = (z: number, w: number, y: number, h: number, text: string, bg: Hex, fg: Hex): void => { k.deco(() => k.box(0.3, h + 0.4, w + 0.4, { ...P(INK), at: [x + 0.12, y - 0.2, z] })); k.sign({ at: [x + 0.3, y + h / 2, z], rot: 90, size: [w, h], text, font: 'display', fg, bg }); };
-  hanging(k, [-11, STREET + 11.6, -152.4], 180, 7.8, 3.8, 'SCRATCH\nAND WIN', { bg: RED }); k.deco(() => { for (const y of [8.4, 11.2]) k.box(11, 0.3, 0.3, { ...P(INK), at: [-12, STREET + y, -152] }); }); (['fish', 'milk', 'fish', 'yarn', 'fish', 'heart'] as const).forEach((icon, i) => { const z = z0 + (i + 0.5) * 7.5; k.deco(() => k.ball(1, { ...P('#fff3da'), at: [X - 0.02, STREET + 3.45, z], scale: [0.03, 1.45, 2.1], seg: 12 })); k.sign({ at: [X + 0.05, STREET + 3.45, z], rot: 90, size: [2.3, 2.3], icon, fg: icon === 'fish' ? RED : NAVY }); }); // three fish: somebody has won
+  hanging(k, [-11, STREET + 11.6, -152.4], 180, 7.8, 3.8, 'SCRATCH\nAND WIN', { bg: RED }); k.deco(() => { for (const y of [8.4, 11.2]) k.box(11, 0.3, 0.3, { ...P(INK), at: [-12, STREET + y, -152] }); }); (['fish', 'milk', 'fish', 'yarn', 'fish', 'heart'] as const).forEach((icon, i) => { const z = z0 + (i + 0.5) * 7.5; k.deco(() => k.ball(1, { ...P('#fff3da'), at: [X, STREET + 3.45, z], scale: [0.05, 1.45, 2.1], seg: 12 })); k.sign({ at: [X + 0.08, STREET + 3.45, z], rot: 90, size: [2.3, 2.3], icon, fg: icon === 'fish' ? RED : NAVY }); }); // three fish: somebody has won
   board(-110.6, 9, STREET + 8, 3.6, '1ST PRIZE: SPEED\n2ND PRIZE: SPEED', YELLOW, NAVY);
 }
 /** Points along a wall, `d` in front of it. */

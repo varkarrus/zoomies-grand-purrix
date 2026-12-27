@@ -83,12 +83,12 @@ export function unrolled(u: number): { x: number; y: number; up: V3 } {
   if (u < q) { const a = u / COVE; return { x: WEST - COVE + COVE * Math.cos(a), y: VAULT - COVE + COVE * Math.sin(a), up: [-Math.cos(a), -Math.sin(a), 0] }; } u -= q;
   return { x: WEST - COVE - u, y: VAULT, up: [0, -1, 0] };
 }
-/** Floor, wall, ceiling, down behind her head, between her ears, down her nose. */
 /** z at which it turns down from the ceiling, behind her head. */
 export const SUN_END = 506;
-export function sunPts(): Pt[] {
+/** Floor, wall, ceiling, down behind her head, between her ears, down her nose. Another start and other bends for the Backside, where it ends on her crown (`face: false`), because her head turns. */
+export function sunPts(o: { x0?: number; z0?: number; a0?: number; R1?: number; R2?: number; face?: boolean } = {}): Pt[] {
   // on the unrolled wall: a wide arc, a straight line, a wide arc. At 50 units a second a cat turns on a radius of 33 at best, so both arcs are a good deal wider; the angle and the length of the line follow
-  const a0 = 0.46, R1 = 62, R2 = 50, x0 = 2, z0 = 412, uEnd = Math.PI * COVE + (VAULT - F - 2 * COVE) + (WEST - COVE - GOD[0]); const out: Pt[] = [];
+  const { a0 = 0.46, R1 = 62, R2 = 50, x0 = 2, z0 = 412 } = o, uEnd = Math.PI * COVE + (VAULT - F - 2 * COVE) + (WEST - COVE - GOD[0]); const out: Pt[] = [];
   const run = (A: number, m: number, put?: (u: number, z: number, s: number, L: number) => void): [number, number] => {
     let u = x0 - (WEST - COVE), z = z0; const L1 = R1 * (A - a0), L = L1 + m + R2 * A, n = 800;
     for (let i = 0; i < n; i++) { const s = (i / n) * L, a = s < L1 ? a0 + s / R1 : s < L1 + m ? A : A - (s - L1 - m) / R2; put?.(u, z, s, L); u += (Math.sin(a) * L) / n; z += (Math.cos(a) * L) / n; } put?.(u, z, L, L); return [u, z];
@@ -96,7 +96,7 @@ export function sunPts(): Pt[] {
   let A = 1.3, m = 75; for (let i = 0; i < 200; i++) { const [u, z] = run(A, m); m += (uEnd - u) * 0.6; A += (z - SUN_END) * 0.004; }
   let next = 0; run(A, m, (u, z, s, L) => { if (s < next - 1e-6 && s < L) return; next += L / 110; const q = unrolled(u); out.push({ p: [q.x, q.y, z], w: 6.5 + 2.4 * (1 - smooth((s - 45) / 45)) + 1.3 * smooth((s - 95) / 25) * (1 - smooth((s - 160) / 20)) /* wide where it bends */, up: q.up }); });
   const r = COVE, cy = VAULT - r, zc = SUN_END + 1, X = GOD[0]; for (let i = 0; i <= 10; i++) { const a = (i / 10) * Math.PI; out.push({ p: [X, cy + r * Math.cos(a), zc + r * Math.sin(a)], w: 6.5 - 1.3 * (i / 10), up: [0, -Math.cos(a), -Math.sin(a)] }); }
-  for (const q of nosePts()) out.push(q); return out;
+  if (o.face !== false) for (const q of nosePts()) out.push(q); return out;
 }
 /** She glances aside at the treasure: her head is turned a little about the back of the crown, so that whoever leaps off the tip of her nose flies through the middle of the window. */
 export const GLANCE = { x: GOD[0], z: 498, a: Math.atan2(6.2, 70) };

@@ -92,8 +92,8 @@ export function landing(k: TrackKit): void {
 }
 
 /** The roofs beside the railway, for whoever comes flying out of the wok, and the tracks themselves, where cats have no business. */
-export function trainRoofs(k: TrackKit): void {
-  const y = 18; k.road([[-176.6, -80], [-175.6, -88], [-170, -99], [-159, -108.6], [-143, -113]].map(([u, v]) => ({ p: P(u, y + 0.08, v), w: 5 })), { mat: 'laneDeck', thick: 0, solid: false }); k.road([[-99, -117.5], [-90, -121.5], [-80, -128.6]].map(([u, v]) => ({ p: P(u, y + 0.08, v), w: 5 })), { mat: 'laneDeck', thick: 0, solid: false });
+export function trainRoofs(k: TrackKit, back = false): void {
+  const y = 18; if (!back) k.road([[-176.6, -80], [-175.6, -88], [-170, -99], [-159, -108.6], [-143, -113]].map(([u, v]) => ({ p: P(u, y + 0.08, v), w: 5 })), { mat: 'laneDeck', thick: 0, solid: false }); k.road([[-99, -117.5], [-90, -121.5], [-80, -128.6]].map(([u, v]) => ({ p: P(u, y + 0.08, v), w: 5 })), { mat: 'laneDeck', thick: 0, solid: false });
   Nt.topiaryCat(k, P(-146, y, -101.6), { rot: E, scale: K }); Nt.topiaryCat(k, P(-146, y, -129.4), { rot: E, scale: K }); for (const [i, v] of [-98, -95.4, -92.8, -90].entries()) k.spectator(P(-144.6 - i * 0.3, y, v), N, { pose: i === 1 ? 'wave' : 'sit', coat: i * 3 + 1 }); // the queue
   S.waterTank(k, P(-162, y, -76), { rot: 40, scale: K, text: 'MILK' }); S.airCon(k, P(-171, y, -78), { rot: 90, scale: K, mount: 'roof' }); S.ventPipe(k, P(-160, y, -94), { rot: 160, scale: K, kind: 'cowl' }); S.skylight(k, P(-153, y, -98), { scale: K, lit: true }); S.satelliteDish(k, P(-66, y, -98), { rot: 220, scale: K }); S.airCon(k, P(-72, y, -104), { scale: K, mount: 'roof' }); S.chimneyPots(k, P(-88, y, -104), { scale: K, h: 8 }); S.tvAntenna(k, P(-61, y, -124), { scale: K, rot: 30 }); S.crate(k, P(-96, y, -128), { rot: 12, scale: K, icon: 'fish' });
   S.bunting(k, P(-150, 27, -92), P(-142.5, 29.5, -104), { scale: K, kind: 'fish' }); S.washingLine(k, P(-110, 25, -87.4), P(-72, 25, -87.4), { scale: K, seed: 21 }); board(k, -150, 25, -92.5, 's', [15, 3.4], 'DUCK! (TRAIN)', SUN, { bg: INK, border: SUN, glow: 1.2 });

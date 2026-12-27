@@ -39,7 +39,7 @@ const neg = (v: V3): V3 => [-v[0], -v[1], -v[2]];
 /** Door number whatever: a white frame, two panels, a brass knob. On a wall, facing +z, 8.6 x 15.4. */
 function doorProp(k: TrackKit): void {
   k.prop('hall-door', () => k.deco(() => {
-    for (const q of [-1, 1]) k.box(0.8, 15.6, 0.5, matte('#efe4ff', [q * 4.3, 0, 0.25])); k.box(9.4, 0.8, 0.5, matte('#efe4ff', [0, 15.2, 0.25]));
+    for (const q of [-1, 1]) k.box(0.8, 15.2, 0.5, matte('#efe4ff', [q * 4.3, 0, 0.25])); k.box(9.4, 0.8, 0.5, matte('#efe4ff', [0, 15.2, 0.25]));
     k.box(7.8, 15.2, 0.22, { mat: 'doorpaint', at: [0, 0, 0.11] }); for (const [y, l] of [[1, 5.4], [7.6, 6.6]]) for (const q of [-1, 1]) k.box(2.9, l, 0.12, { mat: 'doorpaint', at: [q * 1.8, y, 0.24], tint: 0.8 }); k.ball(0.42, { mat: 'glowGold', at: [3.1, 6.9, 0.5], seg: 8 });
   }));
 }
@@ -102,6 +102,8 @@ function ajar(k: TrackKit): void {
 /** The mouth: a piece of kitchen wall with a doorway, and nothing behind it but the hallway. */
 function facade(k: TrackKit): void {
   const [x, y, z] = HALL.at, hole = RING.map(([a, b]): P2 => [a, b + h]), W: P2[] = [[-19, -3], [19, -3], [19, 14], [16.5, 19], [17.6, 24.2], [9, 23.4], [2, 24.6], [-7, 23], [-15, 24.4], [-19, 19]];
-  k.extrude(W, 1.2, { mat: 'hallwall', at: [x, y, z - 0.7], holes: [hole], surf: 'road', id: 0.57 }); k.deco(() => { for (const q of [-1, 1]) { k.box(8.6, 6.8, 0.4, { mat: 'hallpanel', at: [x + q * 14.6, y, z - 1.5] }); k.box(8.6, 0.6, 0.7, { mat: 'glowMint', at: [x + q * 14.6, y + 6.8, z - 1.6] }); } });
-  const f: P2[] = hole.map(([a, b]) => [a * 1.13, (b - h) * 1.13 + h]); k.extrude(f, 1, { mat: 'glowPale', at: [x, y, z - 1], holes: [hole], solid: false }); k.sign({ at: [x, y + 21.6, z - 1.5], rot: 180, size: [13, 2.4], text: 'bathroom ->', fg: N.lilac, font: 'hand' });
+  // drawn, the frame lines the hole and the wall keeps clear of it: its edge is where the walls of the hallway begin
+  const drawn = (m: number): P2[] => hole.map(([a, b]) => [a * m, (b - h) * m + h]);
+  for (const [cut, only] of [[hole, 'collision'], [drawn(1.004), 'visual']] as const) k.extrude(W, 1.2, { mat: 'hallwall', at: [x, y, z - 0.7], holes: [cut], surf: 'road', id: 0.57, only }); k.deco(() => { for (const q of [-1, 1]) { k.box(8.6, 6.8, 0.4, { mat: 'hallpanel', at: [x + q * 14.6, y, z - 1.5] }); k.box(8.6, 0.6, 0.7, { mat: 'glowMint', at: [x + q * 14.6, y + 6.8, z - 1.6] }); } });
+  k.extrude(drawn(1.13), 1, { mat: 'glowPale', at: [x, y, z - 1], holes: [drawn(0.996)], solid: false }); k.sign({ at: [x, y + 21.6, z - 1.5], rot: 180, size: [13, 2.4], text: 'bathroom ->', fg: N.lilac, font: 'hand' });
 }

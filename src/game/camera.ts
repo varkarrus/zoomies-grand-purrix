@@ -9,6 +9,7 @@ import { Rng } from '../core/rng.ts';
 import { inZone, type Cat } from '../sim/cat.ts';
 import type { Moment } from './tape.ts';
 import type { RaceSim } from '../sim/race.ts';
+import { roadAt } from '../sim/route.ts';
 import { makeHit, type World } from '../sim/world.ts';
 
 const RAD = Math.PI / 180;
@@ -62,6 +63,11 @@ export class ChaseCam {
   snap(): void { this.fresh = true; }
   kick(x: number): void { this.trauma = Math.min(1, this.trauma + x); }
 
+  /** The cat went through a portal: the camera follows it with the same view of it, instead of flying across the map. */
+  shift(from: THREE.Vector3, to: THREE.Vector3, turn: THREE.Quaternion): void {
+    for (const p of [this.anchor, this.was, this.camera.position]) p.sub(from).applyQuaternion(turn).add(to); for (const x of [this.up, this.fwd, this.going, this.off]) x.applyQuaternion(turn); this.view.premultiply(turn);
+  }
+
   /**
    * `pos` is the cat's drawn (interpolated) position. Call once per rendered frame.
    */
@@ -69,7 +75,7 @@ export class ChaseCam {
     this.t += dt; const st = cat.state, first = this.fresh; const S = (r: number): number => (first ? 1 : damp(r, dt));
 
     // which way is up, which way are we going
-    this.up.lerp(st === 'ground' ? a.copy(cat.up).lerp(cat.nrm, 0.35) : cat.up, S(st === 'ground' ? 7 : 5)).normalize();
+    this.up.lerp(st === 'ground' ? a.copy(cat.up).lerp(cat.nrm, 0.35) : cat.up, S(cat.bent ? 11 : st === 'ground' ? 7 : 5)).normalize(); // round a pole or a small planet it has to keep up
     if (st === 'climb') F.copy(cat.wallN).negate(); else if (st === 'mantle' || st === 'respawn') F.copy(cat.h);
     else if (st === 'air' || st === 'launch') { cat.worldVel(F); flat(F, this.up); if (F.lengthSq() < 30 || (st === 'air' && F.dot(cat.h) < 0)) F.copy(cat.h); else F.normalize().lerp(cat.h, 0.35); }
     else { F.copy(cat.h); if (cat.spd < -1 && st === 'ground') F.copy(this.fwd); }
@@ -104,8 +110,8 @@ export class ChaseCam {
     F.copy(this.fwd); if (lookBack) F.negate(); if (this.spin) F.applyAxisAngle(this.up, this.spin); R.crossVectors(F, this.up).normalize();
     // on a wall: turn about a point a little off it, or every ledge that sticks out is in the way
     if (st === 'climb' || st === 'wallrun') a.copy(cat.wallN); else if (st === 'mantle') a.copy(cat.h).negate(); else a.set(0, 0, 0);
-    this.off.lerp(a.multiplyScalar(0.5), S(10)); eye.copy(this.anchor).addScaledVector(this.up, 1.15).add(this.off); if (first || dt <= 0) this.going.set(0, 0, 0); else this.going.lerp(a.copy(eye).sub(this.was).divideScalar(dt), S(15)); this.was.copy(eye); const across = f.side * (lookBack ? -1 : 1);
-    const p = (f.pitch * M.height + M.pitch) * RAD, D = f.dist * M.dist * this.near; b.copy(F).multiplyScalar(-Math.cos(p) * D).addScaledVector(this.up, Math.sin(p) * D).addScaledVector(R, across);
+    this.off.lerp(a.multiplyScalar(0.5), S(10)); eye.copy(this.anchor).addScaledVector(this.up, 1.15 * cat.size).add(this.off); if (first || dt <= 0) this.going.set(0, 0, 0); else this.going.lerp(a.copy(eye).sub(this.was).divideScalar(dt), S(15)); this.was.copy(eye); const across = f.side * (lookBack ? -1 : 1);
+    const p = (f.pitch * M.height + M.pitch) * RAD, D = f.dist * M.dist * this.near * (cat.size === 1 ? 1 : cat.size ** 0.8); b.copy(F).multiplyScalar(-Math.cos(p) * D).addScaledVector(this.up, Math.sin(p) * D).addScaledVector(R, across);
     this.avoid(dt, b, world, first);
     // the target: ahead of the cat, less so when we look at its face; and not far above it when we are close or the picture is flat, or the cat drops out of it
     const turned = smooth(Math.abs(this.spin) / 1.2), room = Math.min(1, (Math.tan((this.camera.fov * RAD) / 2) / 0.6) * this.pull) ** 2;
@@ -171,6 +177,12 @@ export class Television {
   /** How fast the film should run: great moments are shown slowly. */
   get pace(): number { const x = this.race.time - this.slowAt; return 1 - 0.72 * smooth((x + 0.3) / 0.16) * (1 - smooth((x - 0.5) / 0.35)); }
 
+  /** The star of the show has gone through a portal. */
+  shift(cat: number, from: THREE.Vector3, to: THREE.Vector3, turn: THREE.Quaternion): void { if (this.shot?.cat !== cat) return; if (this.shot.kind === 'side') this.shot.t = this.shot.dur + 1; else this.chase.shift(from, to, turn); }
+
+  /** Who is in the picture, or -1. */
+  get star(): number { return this.shot?.cat ?? -1; }
+
   /** Cut to somebody else now. */
   cut(cat?: number): void { this.shot = this.pick(cat); this.chase.snap(); this.jump = true; }
   private jump = false;
@@ -194,13 +206,13 @@ export class Television {
     for (let i = 0; i < 12 && prefer === undefined && (R0.cats[cat].state === 'respawn' || R0.cats[cat].retired || this.room(R0.cats[cat].pos) < 9); i++) cat = rng.int(0, n - 1); // under a table there is nothing to see
     const roll = rng.next(), dur = rng.range(3.6, 5.6);
     if (roll < 0.6) {
-      const tr = R0.trackers[cat], r = this.track.routes[0], ahead = R0.cats[cat].speed * 1.5, base = Math.round((tr.s + ahead) / r.spacing);
+      const tr = R0.trackers[cat], r = this.track.routes[0], R = this.track.routes, base = Math.round((tr.s + R0.cats[cat].speed * 1.5) / r.spacing), at = (i: number) => roadAt(R, i * r.spacing, R0.ctx), here = R0.cats[cat].pos;
       let best: THREE.Vector3 | null = null, top = 0;
       for (let i = 0; i < 18; i++) {
-        const s = r.samples[(base + rng.int(-6, 10) + r.samples.length) % r.samples.length], side = rng.chance(0.5) ? 1 : -1; if (s.up.y < 0.6) continue;
+        const s = at(base + rng.int(-6, 10)), side = rng.chance(0.5) ? 1 : -1; if (s.up.y < 0.6 || s.pos.distanceToSquared(here) > 8100 /* beyond a portal */) continue;
         a.crossVectors(s.tan, s.up).multiplyScalar(side * (s.halfWidth + rng.range(-1.5, 3))).addScaledVector(s.up, 1.2 + 7.5 * rng.next() ** 1.5).add(s.pos);
         if (this.race.world.sphere(a, 0.9, s.up, -1, 1, h)) continue;
-        let seen = 0; for (const k of [-26, -14, 0, 14, 26]) { const o = r.samples[(base + Math.round(k / r.spacing) + r.samples.length) % r.samples.length]; b.copy(o.pos).addScaledVector(o.up, 1); if (!this.race.world.blocked(a, b, h)) seen++; }
+        let seen = 0; for (const k of [-26, -14, 0, 14, 26]) { const o = at(base + Math.round(k / r.spacing)); b.copy(o.pos).addScaledVector(o.up, 1); if (!this.race.world.blocked(a, b, h)) seen++; }
         if (seen < 4) continue; const now = this.race.world.blocked(a, b.copy(R0.cats[cat].pos).addScaledVector(R0.cats[cat].up, 1), h) ? 0 : 2.5 /* somebody to see from the first moment */, score = seen + now + Math.min(1, this.room(a) / 16) * 4 + rng.next() * 1.5; if (score > top) { top = score; best = a.clone(); }
       }
       if (best) return { kind: 'side', cat, t: 0, dur, pos: best, off: 0, high: 0, lost: 0 };

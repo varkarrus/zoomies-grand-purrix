@@ -18,10 +18,10 @@ export function lane(k: TrackKit, pts: { p: V3; w?: number }[], mat = 'lane'): v
 
 /** Slow taxis: run up the back, over the roof and on, or pass between them. They come out of one tunnel and vanish in the other. */
 export const TAXIS = 5, TAXI_V = 10.5, TAXI_LANES = [-153.6, -146.6];
-export function taxis(k: TrackKit): void {
+export function taxis(k: TrackKit, west = false): void {
   const L = 268;
   for (let i = 0; i < TAXIS; i++) k.mover(`taxi${i}`, {
-    avoid: 2.6, motion: (t, p, q) => { const s = (((t * TAXI_V + (i * L) / TAXIS + 20) % L) + L) % L; p.set(228 - s, 0, TAXI_LANES[i % 2]); q.setFromAxisAngle(UP, -Math.PI / 2); },
+    avoid: 2.6, motion: (t, p, q) => { const s = (((t * TAXI_V + (i * L) / TAXIS + (west ? 32 : 20)) % L) + L) % L; p.set(west ? s - 40 : 228 - s, 0, TAXI_LANES[i % 2]); q.setFromAxisAngle(UP, west ? Math.PI / 2 : -Math.PI / 2); },
     build: () => {
       k.group({ rot: -90 }, () => cab(k, i));
       k.deco(() => { k.box(2.4, 1.1, 1, { mat: 'taxiLamp', at: [0, 5.2, 1.6] }); for (const x of [-0.8, 0.8]) k.cone(0.45, 0.8, { mat: 'taxiLamp', at: [x, 6.2, 1.6], sides: 5 }); });
@@ -66,7 +66,7 @@ export const DECK = 18, ROOM = { u0: -142, u1: -100, v0: -128, v1: -103, h: 12 }
 export function karaoke(k: TrackKit): void {
   const { u0, u1, v0, v1, h } = ROOM, y = DECK;
   block(k, u0, u1, y, y + 0.12, v0, v1, { mat: 'disco', world: true });
-  k.wall([-u0, v0], [-u0, v1], { mat: 'plum', h, t: 1, y, openings: [{ at: -115.5 - v0, w: 21, h: h - 0.6, frame: 'cyan', frameW: 0.4 }] /* wide: people arrive by air */ }); k.wall([-u1, v0], [-u1, v1], { mat: 'plum', h, t: 1, y, openings: [{ at: -117.5 - v0, w: 14, h: h - 0.6, frame: 'cyan', frameW: 0.4 }] /* doors up to the ceiling: a lintel is something to hang on */ });
+  k.wall([-u0, v0], [-u0, v1], { mat: 'plum', h, t: 1, y, openings: [{ at: -115.5 - v0, w: 21, h: h - 0.6, frame: 'cyan', frameW: 0.4 }] /* wide: people arrive by air */ }); k.wall([-u1, v0], [-u1, v1], { mat: 'plum', h, t: 1, y, openings: [{ at: -115.5 - v0, w: 21, h: h - 0.6, frame: 'cyan', frameW: 0.4 }] /* so do they on the Backside, at this end. Doors up to the ceiling: a lintel is something to hang on */ });
   k.wall([-u0, v0], [-u1, v0], { mat: 'plum', h, t: 1, y, openings: [{ at: 21, w: 34, y: 2.5, h: 7, frame: 'pink', frameW: 0.3 }] }); k.wall([-u0, v1], [-u1, v1], { mat: 'plum', h, t: 1, y });
   block(k, u0 - 1, u1 + 1, y + h, y + h + 1, v0 - 1, v1 + 1, { mat: 'plain', top: 'tar' }); neon(k, [P(u0 - 1, y + h + 0.5, v0 - 1.1), P(u1 + 1, y + h + 0.5, v0 - 1.1)], 'pink', 0.25);
   k.sign({ at: P(-121, y + h + 5, v0 - 0.4), rot: SOUTH, size: [40, 7.4], text: 'KARAOKE', font: 'display', fg: '#ff4f9a', bg: '#2a1240', border: '#ff4f9a', glow: 2.2 }); k.sign({ at: P(-121, y + h - 1.4, v0 - 0.8), rot: SOUTH, size: [24, 2.6], text: '(YOWLING ONLY)', font: 'hand', fg: '#7be8ff', glow: 1.6 });

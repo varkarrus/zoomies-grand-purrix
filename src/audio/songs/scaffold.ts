@@ -16,7 +16,7 @@ const hook = [
   'F#4 G#4 B4! - . F#4 G#4 C#5! - . F#4 G#4 D#5! - - -', 'C#5 - . B4 . . G#4 - . B4 - - . . C#5 -',
   'D#5 - . F#5 . . G#5!{vib} - - - F#5 - . . D#5 -', 'D5! - - - - - F5! - - - . . . . . .',
 ];
-const glide = [
+export const glide = [
   'F#5 G#5 B5! - F#5 G#5 D#6! -', 'C#6 B5 G#5 - F#5! - - .', 'D5 E5 G5! - D5 E5 B5! -', 'A5 G5 E5 - D5! - - .',
   'Bb4 C5 Eb5! - Bb4 C5 G5! -', 'F5 Eb5 C5 - Bb4! - - .', 'F#4 G#4 B4! - F#4 G#4 D#5! -', 'C#5 B4 G#4 - A#4 - C#5 .',
 ];
@@ -27,9 +27,9 @@ const hi = (n: string): string => shift(n, 12);
 const disco = (root: string, step: string): string => `${root}! . ${hi(root)} . ${root} . ${hi(root)} ${root}? ${root} . ${hi(root)} . ${step} . ${hi(step)} .`;
 const skip = (root: string, step: string): string => `${root}! . ${hi(root)} . . ${root} ${hi(root)} . ${root} ${hi(root)}? . ${root} ${step} . ${hi(step)} ${step}?`;
 /** House piano. Two hands and a grin; then leaning back; then hammering with the others. */
-const stab = (a: string, b = a): string => `*${a}! . . *${a} . . *${a}! . . . *${b} . *${b}! . . .`;
-const lean = (a: string, b = a): string => `. . *${a}! . . *${a} . . *${b}! . . *${b} . . *${b}! .`;
-const pound = (a: string, b = a): string => `*${a}! . *${a}? *${a} . *${a}? *${a}! . *${b} . *${b}? *${b}! . *${b}? *${b}! .`;
+export const stab = (a: string, b = a): string => `*${a}! . . *${a} . . *${a}! . . . *${b} . *${b}! . . .`;
+export const lean = (a: string, b = a): string => `. . *${a}! . . *${a} . . *${b}! . . *${b} . . *${b}! .`;
+export const pound = (a: string, b = a): string => `*${a}! . *${a}? *${a} . *${a}? *${a}! . *${b} . *${b}? *${b}! . *${b}? *${b}! .`;
 const floor = [stab('Bmaj9'), lean('G#m9'), stab('Emaj9'), pound('F#9sus4', 'F#13'), stab('Bmaj9'), lean('G#m9'), stab('D#m7'), pound('A#13')];
 /** The anvil has heard the motif too: short, short, long, in the holes of the tune. */
 const answer = ['.', '.... .... .... xxX.', '.', '.... .... ..x. xxX.'];

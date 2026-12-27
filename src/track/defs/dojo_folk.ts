@@ -10,12 +10,13 @@ const UP = new Vector3(0, 1, 0), RIGHT = new Vector3(1, 0, 0);
 export const LINE_Z = -75;
 
 /** The finish: chequers under the vermilion gate, and between its beams a board that turns over when the gong sounds. */
-export function finish(k: TrackKit): void {
+/** `back`: to be read by those who come from the other side. */
+export function finish(k: TrackKit, back = false): void {
   k.mat('chequer', { tex: 'checker', color: '#fff4dc', color2: '#2a3160', scale: 6, emissive: 0.08 }); torii(k, [0, 0, LINE_Z], 0, 22, 17, false);
   k.box(18, 0.06, 3, { mat: 'chequer', at: [0, 0.15, LINE_Z], world: true, solid: false });
   const turn = (hide: (f: number) => boolean) => (_t: number, p: Vector3, q: Quaternion, c: { finalT: number }): void => { p.set(0, hide(c.finalT) ? -400 : 15.86, LINE_Z); q.setFromAxisAngle(RIGHT, Math.PI * ease(c.finalT * 0.8)); };
   k.mover('finishboard', { solid: false, motion: turn(() => false), build: () => { k.box(20.4, 2.3, 0.5, { mat: 'black', at: [0, -1.15, 0] }); for (const s of [-1, 1]) k.cyl(0.3, 1.2, { mat: 'gold', at: [s * 10.2, 0, 0], rot: [0, 0, s * -90], sides: 8 }); } });
-  const say = (text: string, fg: string, bg: string) => k.sign({ at: [0, 0, -0.32], rot: 180, size: [19.6, 2.1], text, font: 'brush', fg, bg, border: GOLD }); // each only while it is needed: nobody should read the other one from behind
+  const say = (text: string, fg: string, bg: string) => k.sign({ at: [0, 0, back ? 0.32 : -0.32], rot: back ? 0 : 180, size: [19.6, 2.1], text, font: 'brush', fg, bg, border: GOLD }); // each only while it is needed: nobody should read the other one from behind
   k.mover('finishname', { solid: false, motion: turn((f) => f > 1.1), build: () => say('SHADOWPAW KEEP', CREAM, INDIGO) }); k.mover('finishword', { solid: false, motion: turn((f) => f < 0.1), build: () => k.group({ rot: [180, 0, 0] }, () => say('F  I  N  I  S  H', RED, CREAM)) });
 }
 
@@ -24,7 +25,7 @@ function patch(k: TrackKit, c: V3, r: number, squash: number, yaw: number, p0: n
   const s = G.shape(); sheet(s, 8, 3, (u, v) => { const a = (u - 0.5) * 2 * yaw, b = p0 + (p1 - p0) * v; return [c[0] + r * Math.sin(a) * Math.cos(b), c[1] + r * squash * Math.sin(b), c[2] + r * Math.cos(a) * Math.cos(b)]; }, (u, v) => [u, v]); k.add(s, { mat, solid: false });
 }
 
-function ninjas(k: TrackKit): void {
+function ninjas(k: TrackKit, spin: number, turn: number): void {
   k.mat('hood', { color: '#3a4a8c' }); k.mat('scarf', { color: RED, double: true, sway: 0.09, surf: 'ghost' }); const N = { mat: 'hood', solid: false } as const;
   const head = (at: V3): void => {
     k.ball(0.74, { ...N, at, squash: 0.88, seg: 14 }); for (const s of [-1, 1]) k.cone(0.32, 0.78, { ...N, at: [at[0] + s * 0.42, at[1] + 0.36, at[2] - 0.04], rot: [0, 0, s * -17], sides: 6 }); patch(k, at, 0.765, 0.88, 0.98, 0, 0.52, 'skin');
@@ -42,17 +43,17 @@ function ninjas(k: TrackKit): void {
     k.ball(0.78, { ...N, at: [0, 0.82, -0.7], scale: [0.86, 0.86, 1.3], seg: 12 }); head([0, 1, 0.72]); for (const s of [-1, 1]) { k.tube([[s * 0.42, 0.8, -0.1], [s * 0.62, 0.24, 0.5], [s * 0.5, 0.12, 1.1]], 0.2, { ...N, sides: 6, step: 0.35 }); k.ball(0.42, { ...N, at: [s * 0.55, 0.38, -1.1], squash: 0.9, seg: 8 }); }
     k.tube([[0, 0.8, -1.6], [0, 1.3, -2.1], [0.2, 2.1, -2.2], [0.5, 2.6, -1.9]], 0.15, { ...N, sides: 6, step: 0.4 });
   });
-  const stand = (at: V3, rot: number, s = 1.5) => k.place('ninja', { at, rot, scale: s, solid: false }), low = (at: V3, rot: number, s = 1.5) => k.place('ninjaLow', { at, rot, scale: s, solid: false }), hang = (at: V3, rot: number, s = 1.35) => k.place('ninja', { at, rot: [180, rot, 0], scale: s, solid: false });
+  const stand = (at: V3, rot: number, s = 1.5) => k.place('ninja', { at, rot: rot + turn, scale: s, solid: false }), low = (at: V3, rot: number, s = 1.5) => k.place('ninjaLow', { at, rot: rot + turn, scale: s, solid: false }), hang = (at: V3, rot: number, s = 1.35) => k.place('ninja', { at, rot: [180, rot + turn, 0], scale: s, solid: false });
   stand([0, 19.2, LINE_Z], 180, 1.7); stand([-8.4, 14.2, 35.6], 180); low([4.8, 15, 117.8], 180); low([-3.6, 15, 117.8], 172); // on the gate, over the scroll, over the way to the stage
   for (const [x, z] of [[9.5, 34], [-12, 76], [6, 90], [13, 104]]) hang([x, 24, z], 0); for (const [x, z] of [[-90, 191], [-126, 191], [-114, 180.5]]) hang([x, 16.95, z], -90); // like bats, under the beams
   for (const x of [122, 146]) stand([x, 41, -34], 0, 1.7);
-  k.mover('watchers', { solid: false, motion: (t, p, q) => { p.set(STAGE.x, Y.hall + 15.2, STAGE.z); q.setFromAxisAngle(UP, -SPIN * t); }, build: () => { stand([6.4, 0, 0], 0); low([-5.6, 0, 0], 180); } });
+  k.mover('watchers', { solid: false, motion: (t, p, q) => { p.set(STAGE.x, Y.hall + 15.2, STAGE.z); q.setFromAxisAngle(UP, -spin * t); }, build: () => { stand([6.4, 0, 0], 0); low([-5.6, 0, 0], 180); } });
 }
 
 /** A suit of armour for a cat of rank, sitting on its own box. */
 function armour(k: TrackKit): void {
   k.prop('yoroi', () => {
-    const o = { solid: false } as const; k.box(3.4, 1.7, 2.6, { mat: 'black' }); k.box(3.5, 0.2, 2.7, { mat: 'gold', at: [0, 1.5, 0], ...o }); for (const x of [-1.7, 1.7]) for (const z of [-1.3, 1.3]) k.box(0.3, 1.7, 0.3, { mat: 'gold', at: [x, 0, z], ...o });
+    const o = { solid: false } as const; k.box(3.4, 1.7, 2.6, { mat: 'black' }); k.box(3.5, 0.24, 2.7, { mat: 'gold', at: [0, 1.5, 0], ...o }); for (const x of [-1.7, 1.7]) for (const z of [-1.3, 1.3]) k.box(0.3, 1.78, 0.3, { mat: 'gold', at: [x, 0, z], ...o });
     for (let i = 0; i < 4; i++) { k.cyl(1.62 - i * 0.13, 0.4, { mat: i % 2 ? 'gold' : 'lacquer', at: [0, 1.75 + i * 0.4, 0], r2: 1.52 - i * 0.13, sides: 12, scale: [1, 1, 0.8], ...o }); k.cyl(1.16 + i * 0.05, 0.42, { mat: i % 2 ? 'noren' : 'lacquer', at: [0, 3.35 + i * 0.42, 0], r2: 1.2 + i * 0.05, sides: 12, scale: [1, 1, 0.78], ...o }); }
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) k.box(1.24 + i * 0.08, 0.44, 0.24, { mat: i % 2 ? 'gold' : 'lacquer', at: [s * (1.72 + i * 0.13), 4.6 - i * 0.42, 0], rot: [0, 90, s * 17], ...o });
     k.ball(0.92, { mat: 'black', at: [0, 5.85, 0], squash: 0.95, seg: 12, ...o }); patch(k, [0, 5.75, 0.02], 0.97, 0.95, 0.85, -0.62, -0.02, 'lacquer'); patch(k, [0, 5.75, 0.02], 0.98, 0.95, 0.7, 0.05, 0.3, 'pupil'); for (const s of [-1, 1]) k.ball(0.13, { mat: 'lamp', at: [s * 0.36, 5.92, 0.9], seg: 6, ...o }); // is somebody in there?
@@ -65,15 +66,16 @@ function armour(k: TrackKit): void {
 }
 
 /** Daruma: make a wish, paint one eye; when it comes true, paint the other one. Everybody here is still waiting for the second eye. */
-function daruma(k: TrackKit): void {
+function daruma(k: TrackKit, turn: number): void {
   k.knockKind('daruma', { radius: 0.9, height: 1.8, sound: 'paper', build: () => {
     k.lathe([[0, 0], [0.52, 0.03], [0.9, 0.5], [0.95, 0.92], [0.74, 1.42], [0.36, 1.68], [0, 1.74]], { mat: 'lacquer', sides: 16 }); for (const s of [-1, 1]) k.cone(0.26, 0.56, { mat: 'lacquer', at: [s * 0.44, 1.42, 0], rot: [0, 0, s * -22], sides: 6 }); patch(k, [0, 0.9, 0.05], 0.95, 0.9, 0.72, -0.18, 0.62, 'skin');
     k.ball(0.17, { mat: 'pupil', at: [0.3, 1.2, 0.86], seg: 7 }); k.torus(0.17, 0.035, { mat: 'pupil', at: [-0.3, 1.2, 0.87], rot: [74, -16, 0], sides: 4, seg: 10 }); k.ball(0.09, { mat: 'nose', at: [0, 1, 1], seg: 6 }); for (const s of [-1, 1]) k.box(0.4, 0.09, 0.08, { mat: 'pupil', at: [s * 0.32, 1.42, 0.78], rot: [0, 0, s * 18] }); for (const x of [-0.24, 0, 0.24]) k.box(0.07, 0.42, 0.06, { mat: 'gold', at: [x, 0.2, 0.86 - Math.abs(x) * 0.3], rot: [-14, 0, 0] });
   } });
-  const put = (at: V3, rot: number) => k.knock('daruma', at, { rot }), y = Y.hall, hall = k.curve(HALL.map((p) => ({ p, w: 7.4 })), { step: 1 });
+  const put = (at: V3, rot: number) => k.knock('daruma', at, { rot: rot + turn }), y = Y.hall, hall = k.curve(HALL.map((p) => ({ p, w: 7.4 })), { step: 1 });
   for (const [z, side] of [[17, 1], [19.4, 1], [21.8, 1], [50, -1], [52.4, -1], [54.8, -1], [109, -1], [111.4, -1], [128, 1], [130.4, 1]]) { const f = hall.frames.find((q) => q.pos.z >= z)!; put([f.pos.x + f.right.x * side * 6.6, y + 0.04, z], 180 - side * 20); } // on the edges of the mats
   for (const x of [-86, -88.6, -91.2, -103, -105.6, -108.2, -130, -132.6]) put([x, y + 0.05, 192.4], 110); /* none where cats leap for the mat */ for (const a of [104, 112, 120, 150, 158]) put(polar(-140, 162, 30, a, y + 0.05), 186 - a);
   for (const x of [-22, -19.4, 8, 10.6, 13.2]) put([x, Y.attic + 0.05, 11.9], -110); for (const a of [70, 64, 58, 34, 28]) put(polar(108, -19, 31.4, a, 28 + (90 - a) * 0.0267 + 0.7), -a);
 }
 
-export function folk(k: TrackKit): void { ninjas(k); armour(k); daruma(k); }
+/** `back`: the stage turns the other way, and the daruma look at those who come from there. */
+export function folk(k: TrackKit, back = false): void { ninjas(k, back ? -SPIN : SPIN, back ? 180 : 0); armour(k); daruma(k, back ? 180 : 0); }

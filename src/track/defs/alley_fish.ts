@@ -17,8 +17,8 @@ export const surge = (finalT: number): number => (finalT < 0 ? 0 : smooth(finalT
 export const TAIL = 76, LIPS = -62;
 export const backY = (u: number): number => 31 + 2.6 * Math.exp(-(((u - 4) / 34) ** 2)) - 1.2 * smooth((-u - 44) / 18);
 export const backV = (u: number): number => 3.2 * Math.sin(((u - 6) / 68) * Math.PI);
-const halfW = (u: number): number => (u > 46 ? 4.8 + 5.2 * smooth((u - 46) / 16) : 4.8 + 0.8 * Math.exp(-(((u + 8) / 30) ** 2)) - 0.8 * smooth((-u - 48) / 14));
-const depth = (u: number): number => (u > 40 ? 6.5 - 4.6 * smooth((u - 40) / 24) : u > -20 ? 6.5 + 10 * smooth((40 - u) / 40) : 16.5 * Math.sqrt(1 - ((-u - 20) / 46) ** 2)); // slim tail, round belly, blunt nose
+export const halfW = (u: number): number => (u > 46 ? 4.8 + 5.2 * smooth((u - 46) / 16) : 4.8 + 0.8 * Math.exp(-(((u + 8) / 30) ** 2)) - 0.8 * smooth((-u - 48) / 14));
+export const depth = (u: number): number => (u > 40 ? 6.5 - 4.6 * smooth((u - 40) / 24) : u > -20 ? 6.5 + 10 * smooth((40 - u) / 40) : 16.5 * Math.sqrt(1 - ((-u - 20) / 46) ** 2)); // slim tail, round belly, blunt nose
 
 /** Its spine at time t. The middle hangs still (that is where lost cats are put back); tail and head sway, and on the last lap they swim. */
 function spine(u: number, t: number, s: number, out: Vector3): Vector3 {
@@ -45,7 +45,7 @@ function flesh(k: TrackKit, ua: number, ub: number, i: number): void {
 }
 
 /** A veil of a fin: glowing skin with a glass tube along every ray and round the scalloped hem. `at(a, b)`: a = 0 at the root, 1 at the hem; b runs across. */
-function veil(k: TrackKit, at: (a: number, b: number) => V3, rays: number, hem: string, ray: string, r: number, skin = 'veil', cols = rays * 5, rows = 6): void {
+export function veil(k: TrackKit, at: (a: number, b: number) => V3, rays: number, hem: string, ray: string, r: number, skin = 'veil', cols = rays * 5, rows = 6): void {
   const edge = (b: number): number => 0.91 + 0.09 * Math.abs(Math.sin(b * rays * Math.PI)), s = G.shape(), row: number[][] = [];
   for (let j = 0; j <= rows; j++) { row.push([]); for (let i = 0; i <= cols; i++) { const b = i / cols, a = (j / rows) * edge(b), p = at(a, b); row[j].push(G.vert(s, ...p, 0, 0.3, 1, b * rays, j / rows)); if (i && j) { const [o, n] = [row[j - 1], row[j]]; s.i.push(o[i - 1], o[i], n[i], o[i - 1], n[i], n[i - 1]); } } }
   k.deco(() => {
@@ -56,7 +56,7 @@ function veil(k: TrackKit, at: (a: number, b: number) => V3, rays: number, hem: 
 }
 
 /** A fan of glass tubes with a glowing skin between them: `root` to the tips, listed from one edge to the other. */
-function fan(k: TrackKit, root: V3, tips: V3[], mat = 'orange', edge = 'pink', r = 0.24): void {
+export function fan(k: TrackKit, root: V3, tips: V3[], mat = 'orange', edge = 'pink', r = 0.24): void {
   k.deco(() => {
     const mid = (a: V3, b: V3, x: number, sag: number): V3 => [a[0] + (b[0] - a[0]) * x, a[1] + (b[1] - a[1]) * x - sag, a[2] + (b[2] - a[2]) * x];
     for (const [i, t] of tips.entries()) { k.tube([root, mid(root, t, 0.5, -0.8), t], r * (i % 2 ? 0.7 : 1), { mat: i % 2 ? edge : mat, sides: 6, step: 2.5 }); if (i) { const s = G.shape(), a = G.vert(s, ...root, 0, 0, 1, 0, 0), b = G.vert(s, ...tips[i - 1], 0, 0, 1, i - 1, 1), c = G.vert(s, ...t, 0, 0, 1, i, 1); s.i.push(a, b, c); k.add(s, { mat: 'fin' }); } }
@@ -93,7 +93,7 @@ export function fish(k: TrackKit): void {
   for (const u of [58, 22, -10, -44]) k.light(P(u, backY(u) - 14, -4), u > 0 ? '#ff7a3d' : '#ff4f8f', { radius: 40, intensity: 1.5, flicker: 'neon' });
 }
 
-function face(k: TrackKit, i: number): void {
+export function face(k: TrackKit, i: number): void {
   k.deco(() => {
     for (const q of [-1, 1]) {
       if (i === 0) for (const r of [1, 0.82]) { const u = -33 - (1 - r) * 8; k.tube(Array.from({ length: 9 }, (_, j) => { const x = j / 8, d = depth(u); return P(u + Math.sin(x * Math.PI) * 4.6 * r, backY(u) - 0.6 - x * d * 0.86, backV(u) + q * (halfW(u) + 0.25 + Math.sin(Math.min(1, x * 1.25) * Math.PI) * Math.min(2.6, d * 0.2) - Math.max(0, x - 0.72) * 9)); }), 0.26 * r, { mat: r === 1 ? 'orange' : 'pink', sides: 6 }); } // gill
@@ -119,8 +119,8 @@ export const WIRE: V3[] = [P(97, 39.9, -12.2), P(92, 39.6, -13.4), P(76, 38.4, -
 
 /** Red moon bridge across the water: the start straight runs over it, right beneath the fish. */
 export const bridgeY = (v: number): number => 2.6 * Math.cos((Math.min(26, Math.abs(v)) / 26) * (Math.PI / 2)) ** 2;
-export function pond(k: TrackKit): void {
-  net(k); billboards(k);
+export function pond(k: TrackKit, back = false): void {
+  net(k); billboards(k, back);
   const pts = Array.from({ length: 14 }, (_, i) => -26 + i * 4).map((v) => ({ p: P(0, bridgeY(v) + 0.02, v), w: 9 }));
   k.road(pts, { mat: 'boards', side: 'lacquer', thick: 1.4 });
   block(k, 8, 13, 2.1, 2.66, -9, 6, { mat: 'boards', world: true }); neon(k, [P(9.5, 2.6, -9), P(13.1, 2.6, -9), P(13.1, 2.6, 6), P(9.5, 2.6, 6)], 'cyan', 0.18); for (const v of [-7, 4]) k.cyl(0.4, 4, { mat: 'lacquer', at: P(12, -1.8, v), sides: 8 });
@@ -142,11 +142,12 @@ function net(k: TrackKit): void {
 
 /** SCRATCH & WIN: sisal hoardings under the feet of the lucky cat and on the other side of the street. */
 export const HOARDINGS = [{ a: 104, b: 28, y0: 12, y1: 28.5 }, { a: -27, b: -74, y0: 5, y1: 18 }];
-function billboards(k: TrackKit): void {
+function billboards(k: TrackKit, back: boolean): void {
   for (const h of HOARDINGS) {
-    block(k, h.a, h.b, h.y0, h.y1, 25.2, 26.2, { mat: 'sisal', uvRot: 90 }); for (const y of [h.y0, h.y1]) neon(k, [P(h.a, y, 25.1), P(h.b, y, 25.1)], 'cyan', 0.18); for (const u of h.a < 0 ? [h.b] : [h.a, h.b]) neon(k, [P(u, h.y0, 25.1), P(u, h.y1, 25.1)], 'cyan', 0.18);
-    if (h.a < 0) { const at = (y: number, r: number): V3[] => Array.from({ length: 11 }, (_, i) => { const a = (i / 10) * 1.35; return P(-27 + Math.sin(a) * r, y, 40 - Math.cos(a) * r); }); k.add(G.sweep(G.curve(at(h.y0, 14.8).map((p) => ({ p })), { step: 1.5 }), [[0, h.y1 - h.y0], [0, 0]]), { mat: 'sisal' }); for (const y of [h.y0, h.y1]) neon(k, at(y, 14.95), 'cyan', 0.18, false); } // round the corner of the house, so that nobody runs into its end
-    const m = (h.a + h.b) / 2; for (const u of [m + 14, m, m - 14]) k.sign({ at: P(u, h.y0 + (h.y1 - h.y0) * 0.4, 25.12), rot: S, size: [6, 2.4], icon: 'arrowL', fg: '#19c8dc', glow: 0.25 });
+    block(k, h.a, h.b, h.y0, h.y1, 25.2, 26.2, { mat: 'sisal', uvRot: 90 }); const lean = h.a > 0 && !back, top = lean ? 90 : h.a; for (const [u, y] of [[h.a, h.y0], [top, h.y1]]) neon(k, [P(u, y, 25.1), P(h.b, y, 25.1)], 'cyan', 0.18); for (const u of h.a < 0 || lean ? [h.b] : [h.a, h.b]) neon(k, [P(u, h.y0, 25.1), P(u, h.y1, 25.1)], 'cyan', 0.18);
+    if (h.a < 0 && !back) { const at = (y: number, r: number): V3[] => Array.from({ length: 11 }, (_, i) => { const a = (i / 10) * 1.35; return P(-27 + Math.sin(a) * r, y, 40 - Math.cos(a) * r); }); k.add(G.sweep(G.curve(at(h.y0, 14.8).map((p) => ({ p })), { step: 1.5 }), [[0, h.y1 - h.y0], [0, 0]]), { mat: 'sisal' }); for (const y of [h.y0, h.y1]) neon(k, at(y, 14.95), 'cyan', 0.18, false); } // round the corner of the house, so that nobody runs into its end
+    if (lean) { k.extrude([[-125.5, 31.4], [-h.a, 27.3], [-h.a, h.y1], [-top, h.y1], [-125.5, 36]], 1, { mat: 'sisal', uvRot: 90, at: [0, 0, 25.7] }); neon(k, [P(125.5, 36, 25.1), P(top, h.y1, 25.1)], 'cyan', 0.18); } // it goes on up the edge of the lean-to: whoever came down there too wide used to land behind it, at the back of the lucky cat
+    const m = (h.a + h.b) / 2; for (const u of [m + 14, m, m - 14]) k.sign({ at: P(u, h.y0 + (h.y1 - h.y0) * 0.4, 25.12), rot: S, size: [6, 2.4], icon: back ? 'arrowR' : 'arrowL', fg: '#19c8dc', glow: 0.25 });
   }
 }
 

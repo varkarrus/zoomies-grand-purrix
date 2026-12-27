@@ -82,7 +82,7 @@ function birds(k: TrackKit): void {
 // ------------------------------------------------------------------------------------------------------ loose things
 
 /** What falls over. Always at the edge of the road or in a pile that says: go on. */
-function loose(k: TrackKit): void {
+export function loose(k: TrackKit): void {
   const put = (s: number, right: number): V3 => { const p = off(s, right); return [p[0], p[1] + 0.02, p[2]]; };
   const COATS = ['#3f86c4', '#e09a2f', '#c9554a'] as const;
   for (let i = 0; i < 9; i++) skittle(k, put(926 + i * 2.7, 6.9 - 0.045 * i * i), { look: i % 3, scale: 0.36, rot: at(930).yaw + 90, hat: ([RED, '#4f8fd0', SUNNY] as const)[i % 3], coat: COATS[i % 3] }); // dominoes
@@ -96,8 +96,8 @@ function loose(k: TrackKit): void {
 // ---------------------------------------------------------------------------------------------------- the picnic
 
 /** In the corner behind the sandpit somebody has laid out a picnic and gone to fetch the lemonade. The ants have been waiting for this all year. */
-function picnic(k: TrackKit): void {
-  const [x, z] = [-172, -10], y = ground(x, z); k.group({ at: [x, y, z], rot: 24 }, () => {
+export function picnic(k: TrackKit): void {
+  const [x, z] = [-172, -18], y = ground(x, z); k.group({ at: [x, y, z], rot: 24 }, () => {
     k.box(25, 0.3, 19, { mat: 'picnic', at: [0, 0, 0], rot: 0 }); N.parasol(k, [-7, 0.2, -5], { r: 11, h: 21, colors: ['#ffc93c', '#fff6e4'], tilt: 9 }); H.basket(k, [6.6, 0.3, -4.6], { fill: 'cat', r: 3.6, color: RED });
     H.fruit(k, [0.4, 0.3, -4.4], { kind: 'melon', scale: 1.5 }); H.cheese(k, [-1.6, 0.3, 1.4], { scale: 1.2, rot: 200 }); H.bread(k, [7.4, 0.3, 3.4], { kind: 'baguette', scale: 1.1, rot: 60 });
     knock(k, 'bottle', [3.6, 0.3, 1.2], { scale: 1.3 }); knock(k, 'mug', [1, 0.3, 5], { scale: 1.1 }); knock(k, 'plate', [-5.4, 0.3, 4.6], { scale: 1.2 }); knock(k, 'jar', [4.4, 0.3, 6.2], { scale: 1.1 }); knock(k, 'bowl', [-9.4, 0.3, 1.6], { scale: 1.1 }); knock(k, 'fruit', [-2.4, 0.3, 7.4], { scale: 1.1 });

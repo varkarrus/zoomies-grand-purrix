@@ -28,11 +28,11 @@ function along(k: TrackKit, road: Road, from: number, to: number, count: number,
   for (let i = 0; i < count; i++) { const f = road.at(P.mix(from, to, (i + 0.5 + k.rng.range(-0.2, 0.2)) / count)), [name, look] = what[(i + first) % what.length], q = side + k.rng.range(-0.25, 0.25); knock(k, name, [f.pos.x + f.right.x * q, f.pos.y + f.right.y * q, f.pos.z + f.right.z * q], { look, rot: k.rng.range(0, 360), scale: k.rng.range(1, 1.25) }); }
 }
 
-export function offerings(k: TrackKit, r: { chamber: Road; flap: Road; gallery: Road; tre: Road }): void {
+export function offerings(k: TrackKit, r: { chamber: Road; flap: Road; gallery?: Road; tre: Road }): void {
   for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const [name, look] = OFFERINGS[(i * 3 + (s > 0 ? 1 : 0)) % 8]; knock(k, name, [s * (7.7 + 0.5 * (i % 2)), 0, 33 + i * 3.6], { look, rot: -s * 90, scale: 1.15 }); }
   for (const [x, z, look] of [[1.9, 359, 0], [-1.9, 366, 1], [1.8, 373, 1]]) knock(k, 'goblet', [BEAM.x + x, BEAM.y, z], { look, scale: 1.1 });
   for (const [x, z, y, r] of CUT.slice(0, 2)) knock(k, 'pot', [x + r - 1.6, y, z + 1.2], { look: 0, scale: 1.2 });
   along(k, r.chamber, 40, 118, 9, -7.1, OFFERINGS); along(k, r.flap, 16, r.flap.length - 16, 5, 2.7, OFFERINGS, 3);
   for (const [x, z] of [[-1.4, 424.6], [0.2, 423.4], [1.7, 424.8], [-5.8, 430], [5.6, 430.4]]) knock(k, 'goblet', [-41.3 + x, BALCONY, z] as V3, { look: x > 0 ? 1 : 0, scale: 1.15 });
-  for (const s of [-1, 1]) { along(k, r.gallery, 22, 92, 4, s * 3.1, GOLDEN, s + 1); along(k, r.tre, 34, 92, 5, s * 6.2, GOLDEN, s + 2); }
+  for (const s of [-1, 1]) { if (r.gallery) along(k, r.gallery, 22, 92, 4, s * 3.1, GOLDEN, s + 1); along(k, r.tre, 34, 92, 5, s * 6.2, GOLDEN, s + 2); }
 }

@@ -45,7 +45,7 @@ node tools/crop.mjs out.png --cols 2 --scale 2 a.png b.png@x,y,w,h              
 node tools/sim.ts <track>                                                            bots race without graphics: lap times, every incident, every route
 node tools/cam.ts <track> [--trace <route> 14 15]                                    is the camera calm: jerks, hidden cats, cameras in the fur, on every route
 node tools/lab.ts 150                                                                what a cat can do at 150 cc: heights, gaps, rails, chimneys
-node tools/medals.ts [track ...]                                                     time trial medals from solo bot runs -> src/game/medals.ts
+node tools/medals.ts [track ...] [--fresh]                                           time trial medals from solo bot runs -> src/game/medals.ts; on an unchanged road they never get harder; --check: do the recorded runs still come home on time?
 node tools/build.mjs [--desktop]                                                     dist/zoomies.html, dist/web/, release/
 node tools/updates.mjs [--app <ZOOMIES.exe>]                                         does a downloaded game renew itself, and get over a broken version?
 ```
@@ -53,16 +53,24 @@ node tools/updates.mjs [--app <ZOOMIES.exe>]                                    
 More of them, for testing the whole game rather than one part:
 
 ```
+node tools/ready.mjs <all|old|new|back|a,b>      is a course ready? Runs all the tests below for it and says only what is wrong; keeps what they printed in node_modules/.cache/ready
 node tools/sweep.mjs [--cc 100] [--only a,b] [--mirror]     every track at once: solo laps of a good and a poor bot, every side route, an eight-cat race. About a minute
 node tools/versus.ts all 2 50,100,150            whole races against the field: is it close, does the catch-up help or cheat?
 node tools/human.ts all 100 6 1.5                a player with thumbs: full left or full right, late, early, sometimes missing a leap altogether. Lists the places where that hurts
 node tools/monkey.ts all 2 150 60                random button mashing: nobody may crash the game or get stuck for good
+node tools/bumps.ts [all|a,b] [races] [cc]          where do cats keep running into the same post, sill or corner? Eight bots, whole races, the worst places first
+node tools/flicker.ts <track|all>                   where do two surfaces share a plane and flicker as the camera moves? Worst first, with file and line of what made them
+node tools/skips.ts <track|all> [--cc 100]       can the road be cut short? A stubborn driver tries; exit code 1 if a cut pays and counts
+node tools/laps.ts [track|all]                   does a lap count exactly when it should: last bend cut out, backwards through the line, the big paw, side ways
 node tools/trace.ts <track> <route> 0.95 t0 t1   what one bot does, tick by tick
 node tools/cost.mjs kitchen,garden               milliseconds per frame, draw calls and triangles around a whole lap
+node tools/loading.mjs [all|a,b]                    how long a player waits before a race: every course in a browser that has never seen the game, and once more. Only on a computer with nothing else to do
+node tools/evening.mjs all --side both           whole cups in the real game, with real keys: title, menus, four races (fast-forwarded), standings, podium, back. --players 2 for split screen, --out for pictures. Two minutes a cup
 node tools/firefox.mjs "/?race=kitchen" out.png  the same picture in Firefox
-node tools/ways.ts                               names of all side ways and where their golden sardines sit -> src/game/ways.ts
+node tools/ways.ts                               names of all side ways and where their golden sardines sit -> src/game/ways.ts; --check: is that table as new as the tracks? The build asks, and stops if not
 node tools/chores.ts <track|all> [--more]        can everything on the slips of While You Were Out be done? Robots try, the real list looks on: ok and when, nearly, or NO. A minute per track at worst
-node tools/film.mjs tools/trailer.mjs out.mp4    films the running game frame by frame, with its real sound; --draft for a quick look, --scout <track> finds good moments
+node tools/filmbox.mjs out.mp4 --rate 12          films the scene with the box from the podium to the card, with real key presses; --esc 5 gives up, --players 4, --size 390x844
+node tools/film.mjs tools/trailer.mjs out.mp4    (trailer2.mjs is the one of There and Cat Again) films the running game frame by frame, with its real sound; --draft for a quick look, --scout <track> finds good moments
 ```
 
 The page takes parameters: `?race=<track>&cc=150&laps=3&mode=versus|timetrial&cat=biscuit,loaf&mirror` starts there at once; `auto=0.9` lets a bot play, `seed=7` repeats a race exactly,
@@ -90,6 +98,9 @@ A dev page needs `<link rel="icon" href="data:,">` (otherwise the favicon 404 is
 - `createToonMaterial(opts)`: see the doc comments in `toon.ts`. `surfaceHook` (GLSL) edits albedo/emissive/etc. before lighting; `vertexHook` edits the bind-pose vertex.
   Skinned and instanced meshes work automatically. Outline ids: neighbouring surfaces with different `id` get an ink line between them; set `id` in the hook for
   lines inside one mesh (stripes on clothes, eyes, cheeks).
+- **The animated look** (`StyleSpec.cel`, numbers in TRACK_GUIDE.md). Materials that are created while such a style is set (`setCels`, or `madeFor(style, make)` for something that is built for another view) get `#define CEL n`:
+  1 world, 2 fur, 3 cloth, 4 things, 5 prints; leaves also `LEAVES`. Everything new in the shaders stands behind it, so tracks without it keep their old programs, to the letter. The ink pass has a second program (`pCelInk`), the grade gets its
+  extra text only with it. `G.uTime` then stands still for `1 / onTwos` seconds; `G.uNow` does not. The colour's alpha tells the inker whether an actor (ink above .92) stands in the sun.
 - `gfx.lights` (track lights), `gfx.frameLights.push({pos, color, radius})` (one-frame lights).
 - `RenderView.fx`: speed lines, zoomies, cone of shame, wet lens, flash, fade.
 
@@ -154,13 +165,35 @@ export class AudioEngine {
   voice(cat: CatVoice, mood: 'meow' | 'chirp' | 'trill' | 'hiss' | 'yowl' | 'angry' | 'happy' | 'sad' | 'purr' | 'mrrp', o?: { pos?: Vector3; vol?: number }): void;
   footstep(foot: FootSound, o: { pos: Vector3; vol: number; rate: number }): void;
   cat(i: number): { set(o: { pos: Vector3; speed01: number; drift: number; tier: number; wall: number; glide: number; boost: number; local: boolean; voice: CatVoice }): void; stop(): void };
-  music: { prepare(id: string): Promise<void>; play(id: string, o?: { fade?: number }): void; finalLap(): void; intensity(x: number): void; muffle(x: number): void; stop(fade?: number): void };
+  // for songs with versions: version(layer, name | 'next', { fade? }), blend(layer, name, 0..1), drop(beats?), cue(zoneName, x?); for every song: filter(0..1)
+  music: { prepare(id: string): Promise<void>; play(id: string, o?: { fade?: number }): void; finalLap(): void; intensity(x: number): void; muffle(x: number): void; stop(fade?: number): void; readonly song: string | null; readonly beat: number | null };
 }
 ```
+
+Songs with versions (`versions: ['funk', 'cats', 'chip', 'house']` in the song, `version: 'cats'` on its tracks; needle and time): the same bars several times over, for each of the layers `drums`, `music` and `lead`.
+All of them run all the time, in step, and only their faders move: `version('drums', 'next')` swaps one layer, `version('all', 'park', { fade: 0.8 })` all three, `blend('all', 'house', x)` is a crossfader that stays where it is put.
+A song starts with its first version, every time it is played; the others are rendered behind it, one stem after the other (5 to 15 s), and until one is there the first plays on. Without workers the first stays the only one. The `final` stem follows the lead if it has versions.
+Every version of a layer takes about 23 MB (half of that, in mono, on phones and small laptops), so these songs have loops of about 50 s. `rush` in a song is its speed on the last lap (needle: a third faster).
+Tracks ask through the names of their trigger zones (docs/TRACK_GUIDE.md, Sounds); `Session` passes them to `music.cue`. The repeat after the race plays the results song and therefore moves no faders.
+
+A Backside without a song plays its front's after dark (`afterDark` in `sequencer.ts`): 12 % slower, a minor third lower, treble down, more room, and quieter instruments where the notes fit them. Versions, karaoke beats and loops stay valid. With `songs/ID-b.ts` it gets an arrangement of its own: `arrange(day, 'ID-b', title, { tempo, down, band, form, over, change })` in `src/audio/arrange.ts` sends players home, swaps instruments, reorders the form, writes new tracks on top, plays the tune upside down or the whole record backwards.
+
+Words on a screen: `singing(early?)` in `src/audio/karaoke.ts` returns the line Catsune Myew sings at this moment, `{ line: { text, below, japanese, romaji, english, at, beats }, sung: 0..1, next }`, or null; ask in every frame.
+It follows `audio.music.beat` (beats since the first bar of the loop, right on the last lap too, negative in the intro) and is null for every song but `homeroom` (sung in Japanese) and its Backside `homeroom-b` (sung in English, words in `karaoke-b.ts`), while no music plays, and in Node.
+The big screen draws `line.text`, which is what she sings, in either song; a karaoke line passes `early = 2`, colours the first `sung` of the text and shows `line.below`, the same in the other language. All words: `lyrics`.
+Every line has `steps`, one per syllable, and `sung` and `lips()` follow them. They come from the `rhythm` rows in `karaoke.ts` and `karaoke-b.ts`: change the rhythm of the tune, change the row (a wrong number of syllables throws, a shifted rhythm is only heard).
+Two places draw them: `src/gfx/boards.ts` (`k.board({ words: 'song' })`, the big screen in the street) and `src/ui/singalong.ts`, the line at the bottom of the race. The HUD makes one of those only on tracks whose `info.music` is one of the two songs, and only while "Sing-along words" is on in the options.
+How she pronounces English is in `english.ts` (sounds, and the list `SAYS` of the syllables she knows); her throat for both languages is `singer.ts`. A song gets words with `words:` in its notes (header of `sequencer.ts`).
 
 ## UI (`src/ui/`)
 
 HTML/CSS over a transparent-to-the-3D canvas. See the brief of whoever builds it; its public surface is `src/ui/ui.ts`.
+
+`album.ts` is what the menus know about cups and tracks: only what can be played (`src/track/index.ts` looks which files are there). The cups are books on a shelf (`trackselect.ts`), one of them open; the switch "Side" turns all of them over.
+A Backside is a track like any other, with `info.back` = the id of its front. The trophies of a cup's Backsides are kept apart (`SaveStore.cup(cup, cc, back)`), but whoever has to win four cups may take them from either side.
+Pictures: `posters.ts` with one file per new track in `posters/`; tools for drawing them in `posterkit.ts`.
+
+On the window seat behind the cat selection two cats do something of their own while they wait (`src/game/affection.ts`): Sashimi has to be chased with a treat, Ceviche holds a hand.
 
 ## Simulation (`src/sim/`), kit (`src/track/`)
 
@@ -188,6 +221,15 @@ whatever was touched (style, marks, faces, hidden cats): a race goes on to the s
   writes to Pictures/Zoomies (`picture` in `desktop/main.cjs`).
 - `core/album.ts` keeps 48 of them as JPEGs in IndexedDB, `ui/album.ts` shows them. Without a database everything but the album works.
 
+## Characters on tracks (`src/cats/stars.ts`, `cast.ts`)
+
+Cats that belong to a track and do not race. A track only says who, where and what (`k.star`, see TRACK_GUIDE.md: plain data, runs under Node).
+
+- `stars.ts` (DOM-free) is the list beside the roster: `CatDef`s like everybody's, plus size and favourite act. Nobody can pick or unlock them, but any of them would run in a race as it is.
+- `cast.ts` belongs to `TrackView`, so they are there wherever a track is drawn: races, flights, replays, photos, `dev/`. It makes one `CatVisual` each, moves it, and spares what nobody sees: out of every picture = not animated, far away = 31 or 16 times a second, `frozen` = once.
+- `staracts.ts` = what they do (registered in `anim.ts` like all acts), `upright.ts` = the body on two legs (`quirks: ['upright']`), `starkit.ts` = their clothes, `tailor.ts` = how those are made: cut out of the cat's own skin, or hung from it in panels that thighs and arms push aside.
+- Lips: `lips()` in `audio/karaoke.ts` reads the vowel that is being sung from the words of the song; `stage.pulse` is its beat.
+
 ## Adopted cats (`src/cats/adopted.ts`, `src/game/fitting.ts`, `src/ui/adopt.ts`)
 
 An adopted cat is a `CatDef` like any other, called `own-<n>`. `save.data.cats` holds up to four of them; `movedOut` remembers the ones that live somewhere else now, because records, ghosts and cup results only know ids.
@@ -206,7 +248,7 @@ An adopted cat is a `CatDef` like any other, called `own-<n>`. `save.data.cats` 
 `mode: 'chores'`: one player, 100 cc, any track, no rivals, no items, no last lap. The humans will be back in three minutes and the cat has a list, six things per track. A tick is saved the moment it is earned, for good;
 several visits fill a slip.
 
-- `game/chores.ts` knows what can be on a list, and `ChoreWatch` how far a run has got with it. It reads the race from outside after every step and runs under node as well. The lists are data, one file per cup in `game/chores/`,
+- `game/chores.ts` knows what can be on a list, and `ChoreWatch` how far a run has got with it. It reads the race from outside after every step and runs under node as well. The lists are data in `game/chores/`: one file per old cup, one per new track or Backside (`<id>.ts`, `<id>-b.ts`),
   and how to write one is explained at the top of `chores.ts`. **Ids are in people's save files: never rename one.** What a rebuilt track no longer has (a side way, a kind of thing to break) counts as done, or that slip could never
   be finished. So after changing a track, run the tool: it says `NO SUCH PLACE OR THING`.
 - `Trail` decides whether somebody has been on a side way: only the parts that nobody can touch from the main road, 62 % of them, both ends among them, in either direction. Ropes count for whoever hangs on them.
@@ -231,6 +273,11 @@ one eye per player with camera and HUD, and a `Presenter` that turns events into
 - **Cats behind things** (`hidden.ts`) show through as a dotted silhouette, one per player.
 - **Medals** in `medals.ts` are generated too: gold is a very good bot that knows every short cut. The runs behind the times are kept as well (`RUNS`: cat, seed, skill). `pace.ts` runs them again, live, in a second little
   `RaceSim` next to the player's, stretched so that the cat arrives exactly when the medal is due. `ghost.ts` shows it, the same way as one's own best run. Regenerate with `node tools/medals.ts` whenever a track or the physics change.
+- **The box** (`Game.open`): Meowna is unlocked by a scene, not by a card. `tussle.ts` is the struggle without a picture (`press()`, `giveUp()`, `update(dt)`, `bar()`): how deep she is, what the bar claims, who comes to help. A press closes
+  a part of what is left to 103 %, the more the longer the last one was ago (so five a second see everything, and fifteen are no short cut), a pause gives it back, from 99 % on there are only decimals, and after 5 to 10 s she comes up whatever anybody does. `boxset.ts` is the set (a little track, like the sets of the stage; what moves is a list of
+  `things`), `mitts.ts` the hands (one mould, two hands, bones in the fingers), `unboxing.ts` puts her, the hands and the camera where the struggle says; words and bar are `ui/unboxing.ts`. The set is built behind the closed iris and thrown away
+  under the card. `Nav.onAny` hands over every press of every device. The unlock is `BOXED` in `save.ts`: until the scene has been seen it is owed (after the next race, or in the main menu); `data.boxed` counts the attempts.
+  `?box` shows it at once (`?box=4` for four players, with `step` the test drives the frames through `__game.crate`).
 - **Mirror** (`track/mirror.ts`) turns the data round, not the picture: writing stays readable.
 - **Newer versions** (`desktop/update.cjs`, `core/updates.ts`): the desktop app asks the latest release for `update.json` (written by `tools/build.mjs`: version, size, sha256, shell), fetches that version's `zoomies.html` into its own
   folder and opens it at the next start. The page has to call `alive()`; a version that says `failed()`, or nothing at all on two starts, is given up for the one before. The program itself (`desktop/*.cjs`) only changes with a fresh download:

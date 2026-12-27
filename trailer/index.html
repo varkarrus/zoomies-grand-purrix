@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#171021">
-<meta name="description" content="The trailer of ZOOMIES! Grand Purrix, a racing game in which you are the cat.">
-<title>ZOOMIES! Grand Purrix: the trailer</title>
+<meta name="description" content="The trailers of ZOOMIES! Grand Purrix, a racing game in which you are the cat.">
+<title>ZOOMIES! Grand Purrix: the trailers</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M8 28L10 6Q11 2 15 4L26 13H38L49 4Q53 2 54 6L56 28C61 46 51 60 32 60S3 46 8 28Z' fill='%23ff9a3c' stroke='%232a1f3d' stroke-width='4'/%3E%3Ccircle cx='22' cy='34' r='5' fill='%232a1f3d'/%3E%3Ccircle cx='42' cy='34' r='5' fill='%232a1f3d'/%3E%3C/svg%3E">
 <style>
 html,body{margin:0;min-height:100%;background:#171021;color:#fff6e4;font:600 18px/1.4 ui-rounded,'Nunito','Segoe UI',system-ui,sans-serif}
@@ -18,12 +18,16 @@ a.quiet{color:#fff6e4;background:#3a2b55;box-shadow:0 5px 0 #241a38}a.quiet:hove
 </style>
 </head>
 <body>
-<video controls playsinline preload="metadata" poster="poster.jpg" src="zoomies-trailer.mp4">Your browser cannot play this film. <a href="zoomies-trailer.mp4">Download it</a> instead.</video>
-<nav><a href="../">Play the game</a><a class="quiet" id="home" hidden>Downloads and source</a></nav>
+<video controls playsinline preload="metadata" poster="there-and-cat-again.jpg" src="there-and-cat-again.mp4">Your browser cannot play this film. <a href="there-and-cat-again.mp4">Download it</a> instead.</video>
+<nav><a href="../">Play the game</a><a class="quiet" id="other" href="zoomies-trailer.mp4">The first trailer</a><a class="quiet" id="home" hidden>Downloads and source</a></nav>
 <script>
 // On <name>.github.io/<repository>/ the source lives at github.com/<name>/<repository>.
 const who = location.hostname.match(/^([^.]+)\.github\.io$/), what = location.pathname.split('/')[1], home = document.getElementById('home');
 if (who && what) { home.href = `https://github.com/${who[1]}/${what}`; home.hidden = false; }
+// Two films, one screen. The link shows the other one (#first opens with the older).
+const film = document.querySelector('video'), other = document.getElementById('other'), films = [['there-and-cat-again', 'there-and-cat-again', 'The new trailer'], ['zoomies-trailer', 'poster', 'The first trailer']]; let on = 0;
+const show = (n) => { on = n; film.poster = films[n][1] + '.jpg'; film.src = films[n][0] + '.mp4'; other.textContent = films[1 - n][2]; other.href = films[1 - n][0] + '.mp4'; };
+other.addEventListener('click', (e) => { e.preventDefault(); show(1 - on); film.play().catch(() => {}); }); if (location.hash === '#first') show(1);
 </script>
 </body>
 </html>

@@ -17,7 +17,7 @@ export function dressDeck(k: TrackKit): void { k.group({ at: [X, 0, 0] }, () => 
 function cabins(k: TrackKit): void {
   const y = 6, warm: Hex = '#f7d7a6', wall = { mat: 'paint', tint: '#fbf2e2', h: 7.5, t: 0.5, y, solid: false } as const;
   k.deco(() => {
-    for (const q of LR) { k.box(0.6, 9, 24, { ...flat('#fff9ee', [q * 13.1, y, 92]), grad: 0.1 }); for (const e of [80.3, 103.7]) k.box(7.6, 9, 0.6, { ...flat('#fff9ee', [q * 9.6, y, e]), grad: 0.1 }); k.box(0.12, 1.3, 23, flat(C.teal, [q * 5.76, y, 92])); k.box(0.16, 0.18, 23, flat(C.rope, [q * 5.74, y + 1.3, 92])); }
+    for (const q of LR) { k.box(0.6, 8.95, 24, { ...flat('#fff9ee', [q * 13.1, y, 92]), grad: 0.1, id: 0.36 }); for (const e of [80.3, 103.7]) k.box(7.6, 8.95, 0.6, { ...flat('#fff9ee', [q * 9.6, y, e]), grad: 0.1, id: 0.36 }); k.box(0.12, 1.3, 23, flat(C.teal, [q * 5.76, y, 92])); k.box(0.16, 0.18, 23, flat(C.rope, [q * 5.74, y + 1.3, 92])); }
     k.box(5, 0.06, 23.4, { mat: 'carpet', at: [0, y + 0.02, 92], world: true });
   });
   k.wall([5.8, 104], [5.8, 80], { ...wall, openings: [{ at: 14.6, w: 11.4, y: 2.5, h: 4, frame: 'edge', frameW: 0.35 }] }); k.wall([-5.8, 80], [-5.8, 104], { ...wall, openings: [{ at: 16.2, w: 11.4, y: 0.7, h: 6, frame: 'edge', frameW: 0.35 }] });

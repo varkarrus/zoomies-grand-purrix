@@ -43,7 +43,7 @@ export function deck(k: TrackKit, P: Plan, s0: number, s1: number, o: DeckOpts):
   }
 }
 /** A boost pad that lies flat on any road, however it bends and leans. */
-export function chevrons(k: TrackKit, P: Plan, s: number, w = 6, side = 0, l = 6.5): void { k.add(G.sweep(P.frames(s - l / 2, s + l / 2, 0.8), () => [[side - w / 2, 0.06], [side + w / 2, 0.06]], { smooth: true }), { mat: 'boost', surf: { type: 'boost', power: 1.1 } }); }
+export function chevrons(k: TrackKit, P: Plan, s: number, w = 6, side = 0, l = 6.5, power = 1.1): void { k.add(G.sweep(P.frames(s - l / 2, s + l / 2, 0.8), () => [[side - w / 2, 0.06], [side + w / 2, 0.06]], { smooth: true }), { mat: 'boost', surf: { type: 'boost', power } }); }
 /** Black and yellow: the road ends here, jump. Posts, because from a cat's height one hardly sees the edge itself; and the other side wears it on its face, so that one sees how far it is. */
 export function lip(k: TrackKit, P: Plan, s: number, far?: number): void {
   k.add(G.sweep(P.frames(s - 1.7, s - 0.04), (f) => [[-f.w, 0.05], [f.w, 0.05]], { smooth: true }), { mat: 'hazard', solid: false });
@@ -56,10 +56,10 @@ export function runner(k: TrackKit, P: Plan, s0: number, s1: number, mat: string
   for (const q of [-1, 1]) for (const [a, b] of [[0.55, 1.05], [1.4, 1.6]]) k.add(G.sweep(F, (f): [number, number][] => { const x = f.w - narrow; return q > 0 ? [[x - b, lift + 0.015], [x - a, lift + 0.015]] : [[a - x, lift + 0.015], [b - x, lift + 0.015]]; }, { smooth: true }), { mat: 'print', tint: trim, solid: false }); // woven border
 }
 
-/** Debris mesh on tubes along one side of a road (-1 left, 1 right). Slick, so nobody runs along it or climbs out. */
-export function fence(k: TrackKit, P: Plan, s0: number, s1: number, side: -1 | 1, h = 4.2, out = 0.9, mat = 'mesh'): void {
+/** Debris mesh on tubes along one side of a road (-1 left, 1 right). Slick, so nobody runs along it or climbs out. `rail`: how far the tubes are behind the net. */
+export function fence(k: TrackKit, P: Plan, s0: number, s1: number, side: -1 | 1, h = 4.2, out = 0.9, mat = 'mesh', rail = 0.25): void {
   const F = P.frames(s0, s1); k.add(G.sweep(F, (f): [number, number][] => { const x = side * (f.w + out), r: [number, number][] = [[x, -0.6], [x, h], [x + side * 0.12, h], [x + side * 0.12, -0.6]]; return side > 0 ? r : r.reverse(); }), { mat });
-  const T = new Sticks(), n = Math.max(1, Math.round((s1 - s0) / 7)); const at = (i: number, y: number): V3 => { const s = s0 + ((s1 - s0) * i) / n; return P.p(s, side * (P.w(s) + out + 0.25), y); };
+  const T = new Sticks(), n = Math.max(1, Math.round((s1 - s0) / 7)); const at = (i: number, y: number): V3 => { const s = s0 + ((s1 - s0) * i) / n; return P.p(s, side * (P.w(s) + out + rail), y); };
   for (let i = 0; i <= n; i++) { T.add(at(i, -1.2), at(i, h + 0.5), 0.2); if (i) { T.add(at(i - 1, h), at(i, h), 0.16); T.add(at(i - 1, h * 0.5), at(i, h * 0.5), 0.13); } } T.done(k, 'tube');
 }
 
@@ -87,7 +87,7 @@ export const arcPoints = (x: number, y: number, z: number, r: number, a0: number
 
 /** The same mesh along any line of points: round the rim of a platform, for instance. Its inner side is on the right of the direction of the points. */
 export function screen(k: TrackKit, P: V3[], h = 3.8, mat = 'mesh', posts = 1): void {
-  const T = new Sticks(); for (let i = 0; i < P.length; i++) { const p = P[i]; if (i % posts === 0 || i === P.length - 1) T.add([p[0], p[1] - 1, p[2]], [p[0], p[1] + h + 0.4, p[2]], 0.18); if (!i) continue; const q = P[i - 1]; k.quad([q[0], q[1] - 0.3, q[2]], [p[0], p[1] - 0.3, p[2]], [p[0], p[1] + h, p[2]], [q[0], q[1] + h, q[2]], { mat }); T.add([q[0], q[1] + h, q[2]], [p[0], p[1] + h, p[2]], 0.15); T.add([q[0], q[1] + h * 0.5, q[2]], [p[0], p[1] + h * 0.5, p[2]], 0.12); }
+  const T = new Sticks(); for (let i = 0; i < P.length; i++) { const p = P[i]; if (i % posts === 0 || i === P.length - 1) T.add([p[0], p[1] - 1, p[2]], [p[0], p[1] + h + 0.4, p[2]], 0.18); if (!i) continue; const q = P[i - 1]; k.quad([q[0], q[1] - 0.3, q[2]], [p[0], p[1] - 0.3, p[2]], [p[0], p[1] + h, p[2]], [q[0], q[1] + h, q[2]], { mat, only: 'collision' }); k.quad(q, p, [p[0], p[1] + h, p[2]], [q[0], q[1] + h, q[2]], { mat, only: 'visual' }); /* drawn from the floor up: below it the edge of the boards is in the same plane */ T.add([q[0], q[1] + h, q[2]], [p[0], p[1] + h, p[2]], 0.15); T.add([q[0], q[1] + h * 0.5, q[2]], [p[0], p[1] + h * 0.5, p[2]], 0.12); }
   T.done(k, 'tube');
 }
 

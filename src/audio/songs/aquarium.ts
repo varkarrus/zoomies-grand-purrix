@@ -22,12 +22,12 @@ const sinking = [
 ];
 const surface = 'E2!:4. E2:4 B1:8 D2:8 E2:8', trench = 'C#2!:4. C#2:4 G#2:8 F2:8 C#2:8';
 
-const bells = [
+export const bells = [
   // up for air, and down again
   'r:8 C#5:8 F#5 G#5 C#6!:2', '-:4 B5:8 A5 E5:2', 'r:8 C#5:8 E5 F#5 B5!:2', '-:4 A5:8 F#5 C#5:4 r:4',
   'r:8 A4:8 E5 F#5 A5:4. C#6:8', 'E6!:4. C#6:4. B5:4', 'A5:4. F#5:4. D5:4', 'F#5:8 G#5 B5:4. r:4.',
 ];
-const bells2 = [
+export const bells2 = [
   // the same breath, but this time there is something down there
   'r:8 C#5:8 F#5 G#5 C#6!:4. E6:8', 'C#6:4 B5:8 A5 E5:2', 'r:8 E5:8 F#5 B5 E6!:2', 'D#6:4. C#6:8 A5:4 r:4',
   'D6:4. C#6:4. A5:4', 'C#6:4. B5:4. E5:4', 'r:8 B4:8 D5 F#5 A5 B5 C#6 D6', 'C#6:4 A5:8 G#5 F5:4 r:4',
@@ -42,7 +42,7 @@ const above = [
   'r:2 r:8 A5:8 C#6 E6', 'r:2 r:8 E6:8 F#6 E6', 'r:4 D6:8 C#6 B5 F#5 A5 B5', 'C#6:4 A5:8 G#5 F5:4 r:4',
 ];
 // The motif, deep, and how it climbs.
-const motif = ['C#4:4 E4:4 F#4:2', 'C#4:4 E4:4 A4:2', 'G#4:4 F#4:4 E4:2', 'C#4:1'];
+export const motif = ['C#4:4 E4:4 F#4:2', 'C#4:4 E4:4 A4:2', 'G#4:4 F#4:4 E4:2', 'C#4:1'];
 const climb = ['C#4:4 E4:4 F#4:2', 'E4:4 A4:4 C#5:2', 'B4:4 A4:4 F#4:2', 'E4:2. r:4'];
 /** Bubbles: the time (in sixteenths, from 0) and the note of each. */
 const bubbles = (...at: [number, string][]): string => { const bar = Array<string>(16).fill('.'); for (const [t, n] of at) bar[t] = `${n}{doit}`; return bar.join(' '); };

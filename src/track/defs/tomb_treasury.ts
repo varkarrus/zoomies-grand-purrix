@@ -3,8 +3,8 @@ import type { V3 } from '../../core/types.ts';
 import type { Road, TrackKit } from '../kit.ts';
 import { BALCONY } from './tomb_goddess.ts';
 import { bench, queue } from './tomb_art.ts';
-import { walls } from './tomb_halls.ts';
-import { CARN, paint, sunbeam, torch } from './tomb_look.ts';
+import { type Hole, walls } from './tomb_halls.ts';
+import { CARN, CREAM, INKY, paint, sunbeam, torch } from './tomb_look.ts';
 import { curve, quad, shape } from '../geo.ts';
 import * as P from './tomb_plan.ts';
 
@@ -21,19 +21,21 @@ export const galleryPts = (): P.Pt[] => {
 
 /** The gallery comes down beside the main road, meets it at its own height at z = 328 and slips under the carpet; no kerb there. */
 const open = (z: number): number => P.smooth((334 - z) / 5) * P.smooth((z - 301) / 5);
-export function treasury(k: TrackKit): { way: Road; gallery: Road } {
+/** `o.gallery`: another golden way from the balcony, high over the coins, which then lie low; `o.west`: holes in the wall to the pillared hall. */
+export function treasury(k: TrackKit, o: { gallery?: P.Pt[]; west?: Hole[] } = {}): { way: Road; gallery: Road } {
   const [z0, z1] = TREASURY, h = 42;
-  const way = k.road(P.treasuryPts(), { mat: 'runner', thick: 0.5, step: 1.5 }); for (const s of [-1, 1]) k.sweep(P.treasuryPts(), (f) => (s > 0 ? [[f.w, -0.3], [f.w, P.mix(0.35, -0.12, open(f.pos.z))], [f.w + 0.9, P.mix(0.35, -0.12, open(f.pos.z))], [f.w + 0.9, -1]] : [[-f.w - 0.9, -1], [-f.w - 0.9, 0.35], [-f.w, 0.35], [-f.w, -0.3]]), { mat: 'gold', smooth: false });
-  const gal = galleryPts(), gallery = k.road(gal, { mat: 'sunFlat', thick: 0.6, side: 'gold', step: 1.5 });
+  const way = k.road(P.treasuryPts(), { mat: 'runner', thick: 0.5, step: 1.5, only: 'collision' }); k.sweep(P.treasuryPts(), (f) => { const up = Math.max(0, F + 0.05 - f.pos.y); return [[-f.w, up], [f.w, up]]; }, { mat: 'runner', step: 1.5, only: 'visual' }); const joint = (z: number): number => (o.gallery ? 0 : open(z)); // before it climbs it sags a little: the carpet is drawn on top of the floor all the same
+  for (const s of [-1, 1]) k.sweep(P.treasuryPts(), (f) => (s > 0 ? [[f.w, -0.3], [f.w, P.mix(0.35, -0.12, joint(f.pos.z))], [f.w + 0.9, P.mix(0.35, -0.12, joint(f.pos.z))], [f.w + 0.9, -1]] : [[-f.w - 0.9, -1], [-f.w - 0.9, 0.35], [-f.w, 0.35], [-f.w, -0.3]]), { mat: 'gold', smooth: false });
+  const gal = o.gallery ?? galleryPts(), gallery = k.road(gal, { mat: 'sunFlat', thick: 0.6, side: 'gold', step: 1.5 });
   // coins: they lie against both roads and pile up everywhere else
-  const A = way.frames, B = gallery.frames.filter((f) => f.pos.z < 404);
+  const A = way.frames, B = o.gallery ? [] : gallery.frames.filter((f) => f.pos.z < 404);
   const nearest = (F0: typeof A, x: number, z: number): [number, number] => { let d = 1e9, y = 0; for (const f of F0) { const e = Math.hypot(f.pos.x - x, f.pos.z - z); if (e < d) { d = e; y = f.pos.y; } } return [d, y]; };
   const heap = (x: number, z: number): number => {
     const [da, ya] = nearest(A, x, z), [db, yb] = nearest(B, x, z), a = Math.max(0, da - 7.6), b = Math.max(0, db - 4.8); const wa = 1 / (a * a + 0.4), wb = z < 420 ? 1 / (b * b + 0.4) : 0; const base = (ya * wa + yb * wb) / (wa + wb) - 0.55;
-    const d = Math.min(a, b), bump = 7 * (0.5 + 0.5 * Math.sin(x * 0.19 + Math.sin(z * 0.11) * 2)) * (0.5 + 0.5 * Math.cos(z * 0.16 + x * 0.05)); return base + P.smooth(d / 15) * (bump + d * 0.42) - Math.min(0.5, d * 0.1);
+    const d = Math.min(a, b), bump = 7 * (0.5 + 0.5 * Math.sin(x * 0.19 + Math.sin(z * 0.11) * 2)) * (0.5 + 0.5 * Math.cos(z * 0.16 + x * 0.05)); const y = base + P.smooth(d / 15) * (bump + d * 0.42) - Math.min(0.5, d * 0.1); return o.gallery ? Math.min(y, F + 9 - 3 * P.smooth((x + 62) / 14) + 0.7 * Math.sin(x * 0.3 + z * 0.21)) : y;
   };
   k.terrain(T0, z0, T1, z1, 3.2, heap, { mat: 'coins', world: false, surf: { type: 'rough', foot: 'metal' } });
-  walls(k, [T0, T1], [z0, z1], F, h, 'reliefGreen', { t: { w: 1.4, s: 1.6, n: 1 }, n: [{ at: -71, w: 20, h: 16 }, { at: -41.5, w: 15, y: BALCONY - F, h: 13 }], s: [{ at: EAST, w: 26, y: 0, h: 24, frame: 'gold', frameW: 1.4 }] });
+  walls(k, [T0, T1], [z0, z1], F, h, 'reliefGreen', { w: o.west, t: { w: 1.4, s: 1.6, n: 1 }, n: [{ at: -71, w: 20, h: 16 }, { at: -41.5, w: 15, y: BALCONY - F, h: 13 }], s: [{ at: EAST, w: 26, y: 0, h: 24, frame: 'gold', frameW: 1.4 }] });
   k.box(T1 - T0 + 6, 2, z1 - z0 + 6, { mat: 'reliefBlue', at: [(T0 + T1) / 2, F + h, (z0 + z1) / 2], world: true });
   for (const [x, z, o] of [[T0 + 0.2, 412, 90], [T0 + 0.2, 380, 90], [T0 + 0.2, 344, 90], [T1 - 0.2, 398, -90], [T1 - 0.2, 352, -90], [T1 - 0.2, 318, -90]] as const) torch(k, [x, F + 22, z], o, { r: 30, i: 1.4 });
   // four stone coffins; their lids lift now and then, and somebody looks out
@@ -57,7 +59,8 @@ export const PANS: [number, number][] = [[-63, 259], [-89, 259]]; export const P
 const PIVOT_Y = F + 25, HALF = 13, TILT = 0.13, BEAT = 6.4;
 const tilt = (t: number): number => TILT * Math.sin((t / BEAT) * Math.PI * 2);
 
-export function well(k: TrackKit): Road {
+/** `sunk`: how much deeper the southern doorway is cut, for the Backside, where one comes in by it. */
+export function well(k: TrackKit, sunk = 0): Road {
   const [z0, z1] = WELL, h = 38; const way = k.road(P.wellPts(), { mat: 'hallway', side: 'block', thick: 0.8, dome: 0.01, step: 1.5 }); // (the hint of a dome divides it across: whole quads in a falling bend are folded, and the inker takes the folds for steps)
   k.sweep(P.wellPts(), (f) => [[f.w + 0.45, -0.75], [f.w + 0.2, -11], [-f.w - 0.2, -11], [-f.w - 0.45, -0.75]], { mat: 'block', step: 1.5, smooth: false, caps: true }); // its foundation, down into the water
   k.box(1, 1.4, 1.5, { mat: 'gold', at: [EAST + 6.85, F + 2.7, 297.2] });
@@ -91,10 +94,10 @@ export function well(k: TrackKit): Road {
   k.extrude([[-72, -238.2], [-55.4, -238.2], [-56.8, -219.8], [-64, -219.8]], 10, { mat: 'block', top: 'hallway', at: [0, F - 5.06, 0], rot: [-90, 0, 0] });
   k.stairs({ mat: 'block', w: 15.8, rise: 9.4, run: 19, steps: 12, at: [-63.4, F - 9.45, 257.1], rot: 180 }); k.box(15.8, 3, 23, { mat: 'block', top: 'floor', at: [-63.4, F - 11.5, 268.2] });
   k.box(WX[1] - WX[0] + 6, 1, z1 - z0 + 6, { mat: 'pool', at: [(WX[0] + WX[1]) / 2, WATER - 1, (z0 + z1) / 2] });
-  walls(k, WX, [z0, z1], WATER - 1, h + F - WATER + 1, 'deep', { t: { n: 1.4 }, n: [{ at: EAST, w: 26, y: F - WATER + 1, h: 24 }], s: [{ at: EAST, w: 25, y: F - WATER + 1, h: 19 }] });
+  walls(k, WX, [z0, z1], WATER - 1, h + F - WATER + 1, 'deep', { t: { n: 1.4 }, n: [{ at: EAST, w: 26, y: F - WATER + 1, h: 24 }], s: [{ at: EAST, w: 25, y: F - WATER + 1 - sunk, h: 19 + sunk }] });
   k.box(WX[1] - WX[0] + 8, 2, z1 - z0 + 5, { mat: 'heaven', at: [(WX[0] + WX[1]) / 2, F + h, (z0 + z1 - 1) / 2], world: true });
   k.box(26, 10, 9, { mat: 'block', top: 'hallway', at: [EAST, F - 6.55, 301], world: true }); // sill between treasury and well
-  scales(k);
+  scales(k); devourer(k);
   bench(k, WX[0] + 2.4, 237, 281, F + 9);
   queue(k, WX[0] + 2.4, 283.4, 298.4, F + 9);
   // light comes up from the water
@@ -133,6 +136,19 @@ function scales(k: TrackKit): void {
   }
 }
 
+/** She who eats the hearts that are too heavy. She sits where the leap past the scales would come down, has put her napkin on and has waited for four thousand years. */
+function devourer(k: TrackKit): void {
+  k.group({ at: [-76.7, F, 248.4] }, () => { const S = 'statue';
+    k.box(10.4, 7.6, 6.4, { mat: 'relief', at: [0, WATER - F - 0.6, 0] }); k.ball(1, { mat: S, at: [0, 2.6, -0.4], scale: [5.2, 5.4, 3.3], seg: 20 }); k.ball(1, { mat: S, at: [0, 8.4, 0.5], scale: [4, 3.4, 3.2], seg: 18 });
+    for (const s of [-1, 1]) { k.cone(1.5, 2.9, { mat: S, at: [s * 2.3, 10.6, 0.2], rot: [0, 45, -s * 12], sides: 4 }); k.ball(1, { mat: S, at: [s * 2, -0.6, 2.7], scale: [1.25, 0.9, 1.6], seg: 12 }); }
+    k.deco(() => {
+      for (const s of [-1, 1]) { k.ball(1, { mat: 'eye', at: [s * 1.6, 9.1, 3.1], scale: [0.95, 0.7, 0.5], seg: 12 }); k.ball(1, { ...paint(INKY, [s * 1.6, 9.2, 3.5]), scale: [0.22, 0.6, 0.2], seg: 8 }); k.ball(0.9, { mat: S, at: [s * 0.75, 7.4, 3.6], seg: 10 }); }
+      k.ball(0.42, { ...paint(CARN, [0, 8.05, 4.3]), seg: 8 }); k.torus(3.5, 0.5, { mat: 'gold', at: [0, 6.5, 0.1], seg: 20, sides: 6, scale: [1.06, 1, 0.84] });
+      k.extrude([[-2.5, 6.1], [2.5, 6.1], [0, 0.4]], 0.25, { ...paint(CREAM, [0, 0, 3.15], { rot: [4, 0, 0] }) });
+    });
+  });
+}
+
 // ------------------------------------------------------------------------------------------------ the escape shaft
 
 export function shaft(k: TrackKit): Road {
@@ -143,7 +159,8 @@ export function shaft(k: TrackKit): Road {
   const o: [number, number][] = [[z1 + 2, F - 0.3]]; for (let i = 0; i <= 10; i++) { const a = (i / 10) * (Math.PI / 2); o.push([WALLZ + r - r * Math.sin(a) - 0.25, F + r - r * Math.cos(a) - 0.25]); } for (let i = 0; i <= 10; i++) { const a = (i / 10) * (Math.PI / 2); o.push([WALLZ - q + q * Math.cos(a) - 0.25, TOP - q + q * Math.sin(a) - 0.25]); } o.push([172, TOP - 0.25], [172, F - 8], [z1 + 2, F - 8]);
   k.extrude(o.map(([z, y]) => [-z, y]), w * 2 + 2, { mat: 'shaftWall', at: [EAST, 0, 0], rot: 90, surf: 'slick', uvRot: 180 });
   // the walls follow the steps of the pyramid up to the open sky; polished, or cats that miss the gold would hang on beside it
-  for (const s of [-1, 1]) { k.box(3, 33 - F, z1 - WALLZ + 5.7, { mat: 'shaftWall', at: [EAST + s * (w + 1.5), F - 1, (z1 + WALLZ) / 2 - 3.15], world: true, id: 0.5, surf: 'slick' }); for (let i = 4; i < 9; i++) { const z = PYR.z - PYR.b + PYR.step * i; for (const [mat, q] of [['relief', 0.75], ['pyramid', 2.25]] as const) k.box(1.5, PYR.rise, z1 + 3 - z, { mat, at: [EAST + s * (w + q), PYR.rise * i, (z + z1 + 3) / 2], world: true, id: 0.5 }); } }
+  for (const s of [-1, 1]) { k.box(3, 33 - F, z1 - WALLZ + 5.7, { mat: 'shaftWall', at: [EAST + s * (w + 1.5), F - 1, (z1 + WALLZ) / 2 - 3.15], world: true, id: 0.5, surf: 'slick' }); for (let i = 4; i < 9; i++) { const z = PYR.z - PYR.b + PYR.step * i + 0.3 /* behind the face of the course */; for (const [mat, q] of [['relief', 0.75], ['pyramid', 2.25]] as const) k.box(1.5, PYR.rise, z1 + 3 - z, { mat, at: [EAST + s * (w + q), PYR.rise * i, (z + z1 + 3) / 2], world: true, id: 0.5 }); } }
+  for (const s of [-1, 1]) k.deco(() => k.box(1.5, 5, 9.3, { mat: 'relief', at: [EAST + s * (w + 0.75), TOP - 5, 183.33], world: true, id: 0.5 })); // where the road rolls over the edge one looks under the courses
   k.box(w * 2 + 6, 33 - (F + 37), 2.6, { mat: 'shaftWall', at: [EAST, F + 37, z1 - 1.5], world: true, id: 0.5 }); k.box(w * 2 + 6, 39, 2.6, { mat: 'pyramid', at: [EAST, 33, z1 - 1.5], world: true, id: 0.5 }); // above the opening it is seen from the avenue
   for (const s of [-1, 1]) for (const y of [-16, 10]) torch(k, [EAST + s * (w - 0.2), y, 206], -s * 90, { r: 26, i: 1.5 });
   return road;

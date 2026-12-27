@@ -59,7 +59,7 @@ function course(k: TrackKit): void {
   k.boostPad(line(198, o, 0.06), yawAt(198), { w: 6, l: 7 }); k.boostPad(line(236, o, S.SQ.roof + 0.03), yawAt(236), { w: 6, l: 8 }); // dune
   k.boostPad([-52.7, 0.06, -105.5], 180, { w: 3.8, l: 7 }); k.boostPad([-14.7, STREET + 0.06, -156.5], 0, { w: 3.6, l: 7 }); // the two walls
   k.boostPad([45, BED + 0.06, -411], 90, { w: 5, l: 7, power: 0.8 }); // the rats
-  k.boostPad([T.BUS.x, STREET + 2.88, T.BUS.taxi - 12.2], [-18.7, 0, 0], { w: 5.6, l: 8 }); k.boostPad([T.BUS.x, STREET + T.BUS.h + 0.07, T.BUS.z0 + 20], 0, { w: 6, l: 9, power: 2.4 }); // bus
+  k.boostPad([T.BUS.x + 0.15, STREET + 2.98, T.BUS.taxi - 12.2], [-18.5, -1, 0], { w: 5.6, l: 8 }); /* the planks run up a little askew */ k.boostPad([T.BUS.x, STREET + T.BUS.h + 0.07, T.BUS.z0 + 20], 0, { w: 6, l: 9, power: 2.4 }); // bus
   // item boxes: four rows everybody passes, and a few for those who look elsewhere
   k.items([-50, HALL, 66], 180, { count: 6, gap: 3 }); k.items(line(197, S.mainOff(197)), yawAt(197), { count: 4, gap: 2.8 }); k.items([RX, DECK, -404], 0, { count: 5, gap: 2.8 }); k.items([50, STREET, -192], -72, { count: 5, gap: 2.8 });
   k.items([S.ESC.x[0], S.escY(28), 28], 180, { count: 2, gap: 3 }); k.items([58, BED, -411.2], 90, { count: 2, gap: 2.8 }); k.items([T.BUS.x, STREET + T.BUS.h, T.BUS.z1 - 7], 0, { count: 1 });
@@ -148,7 +148,7 @@ function routes(k: TrackKit): void {
 }
 
 /** Below the street only the walls and ceilings throw shadows: they keep the sun out, and what it cannot reach need not ask. Saves a tenth of what is drawn. */
-function unshade(t: TrackData): TrackData {
+export function unshade(t: TrackData): TrackData {
   const dark = (y: number, z: number): boolean => y < 37 && z < -30;
   for (const m of t.movers) if (/^(train|dot|calico|rats|small|busker|hurry|knead|dough|loaf|lids|litter|board-(one|two|way)|late-(one|two|way))/.test(m.name)) m.castShadow = false;
   const take = (g: GeoData, tris: number[]): GeoData => { const at = new Map<number, number>(), from: number[] = [], index = new Uint32Array(tris.length); tris.forEach((v, i) => { let n = at.get(v); if (n === undefined) { n = from.length; at.set(v, n); from.push(v); } index[i] = n; }); const of = (a: Float32Array, w: number): Float32Array => { const o = new Float32Array(from.length * w); from.forEach((v, i) => { for (let c = 0; c < w; c++) o[i * w + c] = a[v * w + c]; }); return o; }; return { position: of(g.position, 3), normal: of(g.normal, 3), uv: of(g.uv, 2), color: of(g.color, 3), id: of(g.id, 1), index }; };

@@ -1,6 +1,7 @@
 // The painted sky dome: gradient, clouds, stars, sun / moon / enormous cat's eye, plus a custom GLSL hook.
 import * as THREE from 'three';
 import { GLSL_NOISE } from './shaderlib.ts';
+import { G } from './toon.ts';
 import type { StyleSpec } from '../core/types.ts';
 
 const VERT = /* glsl */ `out vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; gl_Position.z = p.w*.999999; }`;
@@ -75,14 +76,45 @@ vec3 cumulus(vec3 col, vec3 dir, float an, float time){
   return col;
 }`;
 
+/**
+ * The sky of a painted background: a deep blue laid on in broad strokes, and one enormous bank of cloud that towers out of the haze, cut out of three tones
+ * with a hard edge: light, the shade of its own billows, and the haze at its foot. Higher up a few long brush strokes, dry at the end.
+ */
+const PAINTED = /* glsl */ `
+/** Billows: how deep inside the nearest of many balls. x goes round the horizon in n cells. */
+float billow(vec2 p, float n, float seed){ vec2 i = floor(p), f = p - i; float d = 9.; for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){ vec2 g = vec2(x, y), h = hash22(vec2(mod(i.x + g.x, n), i.y + g.y) + seed); vec2 o = g + .2 + .6*h - f; d = min(d, length(o)/(.62 + .5*h.x)); } return 1. - d; }
+/** How deep inside the bank a place is, and how much of that the big and the small billows do. */
+vec3 bank(float an, float el, float turn, vec2 off){
+  float u = an/6.2831853, x = fract(u + turn)*16. + off.x*2.546, y = el*2.546 + off.y*2.546, i = floor(x), f = x - i, k = f*f*(3. - 2.*f);
+  float a = hash11(mod(i, 16.) + 3.), b = hash11(mod(i + 1., 16.) + 3.), tall = mix(a*a, b*b, k)*2.3*uCloudAmt + .16; // towers and gaps
+  float big = billow(vec2(x, y)*1.5, 24., 5.)*.60 + billow(vec2(x, y)*4., 64., 9.)*.26, small = billow(vec2(x, y)*11., 176., 2.)*.10; return vec3((tall - y)*1.15 + big + small - .16, big, small);
+}
+vec3 painted(vec3 col, vec3 dir, float an, float time){
+  float el = asin(clamp(dir.y, -1., 1.)); if(el < -.12) return col; an += 3.1415927;
+  { // strokes of a wide brush in the blue
+    float n = noise(vec2(an*3.5 + el*5., el*13. - an*1.2)), m = noise(vec2(an*9., el*40. - an*5.)); col *= 1. + (floor(n*4. + m*.8)/4. - .45)*.10*smoothstep(.02, .4, el)*smoothstep(0., .25, abs(an - 6.2831853)); }
+  { // long dry strokes high up
+    vec2 p = dir.xz/(dir.y + .28)*1.15 + vec2(time*1.5, 0.); p = mat2(.86, .5, -.5, .86)*p; float body = noise(vec2(p.x*.55, p.y*2.1)) , dry = noise(vec2(p.x*2.2, p.y*26.)), v = body + (dry - .5)*.38*smoothstep(.45, .75, body); float e = fwidth(v) + .01;
+    col = mix(col, mix(uCloud, uMid, .30), smoothstep(.76 - e, .76 + e, v)*.55*smoothstep(.16, .5, dir.y)*smoothstep(.0, .3, uCloudAmt)); }
+  if(uRays > 0.){ // wide flat rays go out from the sun, one tone lighter than the sky, and melt away on their way up
+    vec3 s = uDiscDir.xyz, u = normalize(cross(s, vec3(0., 1., 0.))), v = cross(u, s); vec2 q = vec2(dot(dir, u), dot(dir, v)); float a = atan(q.y, q.x)/6.2831853*17. + .3, i = floor(a), f = abs(fract(a) - .5), wide = .16 + .13*hash11(mod(i, 17.) + 5.), w = fwidth(a) + .002; if(w > .5) w = .01;
+    float reach = .75 + .5*hash11(mod(i, 17.) + 11.), far = acos(clamp(dot(dir, s), -1., 1.)); col = mix(col, mix(col, uCloud*1.05, .34), smoothstep(wide + w, wide - w, f)*smoothstep(reach, .10, far)*uRays); }
+  float turn = time*.02; vec3 here = bank(an, el, turn, vec2(0.)); float d = here.x - 1.6*exp(-5.*max(length((dir - uDiscDir.xyz)*vec3(.62, 1., .62)) - uDiscDir.w, 0.)), /* the sun makes itself a hole */ e = max(fwidth(d), .004); if(d < -e || el > 1.05) return col;
+  float side = dot(uSunward.xz, vec2(-dir.z, dir.x)); vec2 L = normalize(vec2(side + .001, max(uSunward.y, .2) + .45)); vec3 to = bank(an, el, turn, L*.05);
+  float lit = here.y - to.y + (here.z - to.z)*.6, z = max(fwidth(lit), .006), rim = smoothstep(.20, .02, d); // every billow is light where it bulges towards the sun and has its shade on the other side
+  vec3 shade = mix(uCloudShade, uCloud, .34), c = mix(shade, uCloud, smoothstep(-z, z, lit + .035 + rim*.12)); c = mix(uCloudShade, c, smoothstep(-z, z, lit + .115 + rim*.2)); c = mix(c, uCloud*1.10, smoothstep(-z, z, lit - .085));
+  c = mix(c, uMid, smoothstep(.17, -.02, el)*.75); // the foot stands in the haze
+  return mix(col, c, smoothstep(-e, e, d));
+}`;
+
 function frag(s: StyleSpec): string {
   const k = s.sky, c = k.clouds, st = k.stars, d = k.disc;
   return /* glsl */ `
 precision highp float;
 layout(location=0) out vec4 oColor;
 in vec3 vDir; uniform float uTime;
-uniform vec3 uTop, uMid, uBot, uCloud, uCloudShade, uStar, uDisc; uniform vec4 uDiscDir; uniform float uDiscGlow, uCloudAmt, uCloudSpeed, uStarAmt, uTwinkle;
-${GLSL_NOISE}${c && (c.style ?? 'puffy') === 'puffy' ? CUMULUS : ''}
+uniform vec3 uTop, uMid, uBot, uCloud, uCloudShade, uStar, uDisc; uniform vec4 uDiscDir; uniform vec4 uWear; uniform float uDiscGlow, uCloudAmt, uCloudSpeed, uStarAmt, uTwinkle;
+${GLSL_NOISE}${c && (c.style ?? 'puffy') === 'puffy' ? CUMULUS : c?.style === 'painted' ? `uniform vec3 uSunward; uniform float uRays;${PAINTED}` : ''}
 // Noise round the horizon: the last stretch before the angle jumps from +pi to -pi fades over into what comes after the jump.
 #define ROUND(F, an, k, o, v) mix(F(vec2((an)*(k) + (o), v)), F(vec2(((an) - 6.2831853)*(k) + (o), v)), smoothstep(2.1, 3.1415927, an))
 vec3 sky(vec3 dir, vec3 base, float time){ ${k.glsl ?? 'return base;'} }
@@ -98,7 +130,7 @@ void main(){
       ? `for(int i=0;i<3;i++){ float fi = float(i); float b = .10 + fi*.13; float w = .035 + .02*fi; float n = ROUND(noise, an, 2.6, t*(3.+fi*2.) + fi*9., fi); float hw = w*smoothstep(1.-uCloudAmt, 1.15-uCloudAmt*.8, n+.25); float m = smoothstep(.004,-.004, abs(y - b - .018*sin(an*5.+fi*2.)) - hw); col = mix(col, mix(uCloudShade, uCloud, smoothstep(-hw,hw,y-b)), m); }`
       : c.style === 'scribble'
         ? `vec2 p = dir.xz/(abs(y)+.25)*2.2 + t*6.; float n = noise(p*.8); float m = smoothstep(1.-uCloudAmt*.8, 1.02-uCloudAmt*.8, n+.12)*step(.02,y); float sc = abs(fract((p.x+p.y*.4)*5.+noise(p*3.))-.5)*2.; col = mix(col, uCloud, m*(.55+.45*step(.35,sc)));`
-        : `col = cumulus(col, dir, an, t*2.5);`}
+        : c.style === 'painted' ? 'col = painted(col, dir, an, t*2.5);' : `col = cumulus(col, dir, an, t*2.5);`}
   }` : ''}
   col = sky(dir, col, uTime);
   oColor = vec4(col, 1.);
@@ -117,10 +149,10 @@ export class Sky {
     const fresh = new THREE.ShaderMaterial({
       name: 'sky', glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: frag(s), side: THREE.BackSide, depthWrite: false, depthFunc: THREE.LessEqualDepth,
       uniforms: {
-        uTime: { value: 0 }, uTop: { value: c(k.top) }, uMid: { value: c(k.mid) }, uBot: { value: c(k.bottom) },
+        uTime: { value: 0 }, uWear: G.uWear, uTop: { value: c(k.top) }, uMid: { value: c(k.mid) }, uBot: { value: c(k.bottom) },
         uCloud: { value: c(k.clouds?.color) }, uCloudShade: { value: c(k.clouds?.shadow) }, uCloudAmt: { value: k.clouds?.amount ?? 0 }, uCloudSpeed: { value: k.clouds?.speed ?? 1 },
         uStar: { value: c(k.stars?.color) }, uStarAmt: { value: k.stars?.amount ?? 0 }, uTwinkle: { value: k.stars?.twinkle ?? 0.5 }, uSunward: { value: new THREE.Vector3(...s.sun.dir).normalize() }, uPuffs: { value: 15 },
-        uDisc: { value: c(k.disc?.color) }, uDiscDir: { value: new THREE.Vector4(d.x, d.y, d.z, k.disc?.size ?? 0.06) }, uDiscGlow: { value: k.disc?.glow ?? 0.5 },
+        uDisc: { value: c(k.disc?.color) }, uDiscDir: { value: new THREE.Vector4(d.x, d.y, d.z, k.disc?.size ?? 0.06) }, uDiscGlow: { value: k.disc?.glow ?? 0.5 }, uRays: { value: s.cel?.rays ?? 0 },
       },
     });
     if (old.fragmentShader === fresh.fragmentShader) { Object.assign(old.uniforms, fresh.uniforms); return; } // other colours are no reason to translate a shader again

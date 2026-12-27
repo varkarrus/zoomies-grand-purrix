@@ -1,13 +1,14 @@
 // Trophies, cats, records and numbers, stuck into an album.
 import { catById, ROSTER } from '../cats/roster.ts';
 import { CUPS } from '../core/save.ts';
-import type { CC, TrackInfo } from '../core/types.ts';
+import type { SfxName } from '../audio/sfx.ts';
+import type { CC, CupId, TrackInfo } from '../core/types.ts';
 import { photographs } from './album.ts';
 import { CatSelect } from './catselect.ts';
 import { clock, el, pic, thousands } from './dom.ts';
 import { choresOn } from '../game/chores.ts';
 import { ALL_TINS, price, SILLY, tins, type SillyThing } from '../game/pantry.ts';
-import { cupEmblem, CUP_LOOK, INK, itemIcon, medal, medalFor, MEDALS, sardineTin, sign, stars, trophy } from './icons.ts';
+import { cupEmblem, CUP_LOOK, cupName, INK, itemIcon, medal, medalFor, MEDALS, sardineTin, sign, stars, trophy } from './icons.ts';
 import { backdrop, button, footer, glyph, hint, rename, Screen, snug, tape } from './kit.ts';
 import { focusable, type NavEvent } from './nav.ts';
 import { plate } from './plate.ts';
@@ -35,6 +36,8 @@ const remark = (v: number, ...list: [number, string][]): string => list.reduce((
 export class Scrapbook extends Screen {
   private tab = 0;
   private tabs: HTMLElement[] = [];
+  private leaf = 0; // which four cups lie open on the pages with lists of tracks
+  private over = false; // the trophies of the Backsides
   private page = el('div', { style: 'height:100%' });
   private foot: ReturnType<typeof footer>;
   private ok: HTMLElement; // the hint, on the pages where pressing it does something
@@ -49,6 +52,26 @@ export class Scrapbook extends Screen {
     this.open(0);
   }
 
+  private onSide(cup: CupId, back: boolean): TrackInfo[] { return this.ui.tracks.filter((t) => t.cup === cup && !!t.back === back); }
+
+  /** The lists hold four cups at a time: the first four, the other four, and then the same again for the Backsides. */
+  private leaves(): { cups: CupId[]; back: boolean }[] {
+    return [false, true].flatMap((back) => [CUPS.slice(0, 4), CUPS.slice(4)].map((all) => ({ cups: all.filter((c) => this.onSide(c, back).length), back }))).filter((l) => l.cups.length);
+  }
+
+  /** A setting pinned to the upper edge of the sheet. `nth` counts from the right. */
+  private pinned(nth: number, name: string, value: string, say: string, turn: () => void, sound: SfxName = 'uiToggle'): HTMLElement {
+    const id = `sb-pin${nth}`;
+    return focusable(plate(el(`div.set.sb-pin.${id}`, null, el('small', null, name), el('span.d', null, value), pic(sign('cycle'), 'ar2')), { seed: 340 + nth, cut: 0.2 }),
+      { ok: () => { const { ui } = this; turn(); ui.host.sfx(sound); this.open(this.tab); ui.quietly(() => ui.nav.focus(this.page.querySelector<HTMLElement>(`.${id}`))); }, sound: null, focus: () => { this.foot.say(say); this.offer('Change'); } });
+  }
+
+  /** Turns to the next four cups. */
+  private turner(nth: number): HTMLElement | null {
+    const all = this.leaves(), l = all[this.leaf] ?? all[0]; if (all.length < 2) return null;
+    return this.pinned(nth, l.back ? 'Backsides' : 'Cups', l.cups.map((c) => CUP_LOOK[c].name.replace(/ Cup$/, '')).filter((_, i, a) => i === 0 || i === a.length - 1).join(' to '), `Page ${all.indexOf(l) + 1} of ${all.length}.`, () => { this.leaf = (all.indexOf(l) + 1) % all.length; }, 'pageTurn');
+  }
+
   private offer(what: string | null): void { this.ok.style.display = what ? '' : 'none'; if (what) rename(this.ok, what); }
 
   private open(i: number): void {
@@ -61,16 +84,18 @@ export class Scrapbook extends Screen {
   private trophies(): HTMLElement {
     const { save } = this.ui, won = Object.values(save.data.cups).filter((c) => c.trophy).length;
     this.foot.say(remark(won, [0, 'Plenty of space on this shelf. Nothing has been knocked off it yet.'], [1, 'A start. Please do not push them off the shelf.'], [4, 'The shelf is beginning to bend.'], [12, 'The shelf has asked to be moved to a different department.']));
-    const spot = (row: number, col: string): string => `grid-area:${row} / ${col};`;
-    return el('div.sb-cups', null, save.data.seen.includes('ending') ? this.ticket() : null, ...ALL_CC.map((cc, j) => el('span.cc.d', { style: spot(1, String(j + 2)) }, save.ccs().includes(cc) ? `${cc}cc` : '???')),
-      ...CUPS.flatMap((cup, i) => {
+    const spot = (row: number, col: string): string => `grid-area:${row} / ${col};`, back = this.over, there = (side: boolean): CupId[] => CUPS.filter((c) => this.onSide(c, side).length || ALL_CC.some((cc) => save.cup(c, cc, side)?.trophy)), shelf = there(back);
+    const flip = back || there(true).length ? this.pinned(0, 'Side', back ? 'Backside' : 'Front', 'Every cup has a second side, and a second shelf.', () => { this.over = !back; }, 'pageTurn') : null;
+    const board = (cups: CupId[]): HTMLElement => el('div.sb-cups', null, ...ALL_CC.map((cc, j) => el('span.cc.d', { style: spot(1, String(j + 2)) }, save.ccs().includes(cc) ? `${cc}cc` : '???')),
+      ...cups.flatMap((cup, i) => {
         // Every trophy weighs on its board. They lean towards each other when it gives.
-        const all = ALL_CC.map((cc) => save.cup(cup, cc)), sag = all.filter((r) => r?.trophy).length * 0.42;
+        const all = ALL_CC.map((cc) => save.cup(cup, cc, back)), sag = all.filter((r) => r?.trophy).length * 0.42;
         const board = `M-1 4Q50 ${4 + sag * 20} 101 4V17Q50 ${17 + sag * 20} -1 17Z`;
-        return [el('div.cn', { style: spot(i + 2, '1') }, pic(cupEmblem(cup)), el('span.d', null, CUP_LOOK[cup].name)),
+        return [el('div.cn', { style: spot(i + 2, '1') }, pic(cupEmblem(cup), back ? 'pic over' : 'pic'), el('span.d', null, CUP_LOOK[cup].name)),
           el('div.board', { style: spot(i + 2, '2 / auto / 6'), html: `<svg viewBox="0 0 100 20" preserveAspectRatio="none" overflow="visible"><path d="${board}" fill="#d9995a" stroke="${INK}" stroke-width=".32rem" vector-effect="non-scaling-stroke"/></svg>` }),
           ...all.map((r, j) => { const t = (j + 0.5) / 4, down = 3 * t * (1 - t) * sag; return el('div.tr', { style: `${spot(i + 2, String(j + 2))}transform:translateY(${down.toFixed(2)}rem) rotate(${((0.5 - t) * sag * 8).toFixed(1)}deg)${r?.trophy ? '' : ';opacity:.3'}` }, pic(trophy(r?.trophy ?? null, cup)), r?.stars ? el('span', { html: stars(r.stars, true) }) : null); })];
       }));
+    return el(`div.sb-shelves${shelf.length > 4 ? '.two' : ''}`, null, save.data.seen.includes('ending') ? this.ticket() : null, board(shelf.slice(0, 4)), shelf.length > 4 ? board(shelf.slice(4)) : null, flip);
   }
 
   /** For whoever has been there: that morning, once more (game/ending.ts). */
@@ -80,11 +105,12 @@ export class Scrapbook extends Screen {
 
   private cats(): HTMLElement {
     const { save } = this.ui, by = save.data.stats.byCat, open = ROSTER.filter((c) => save.catUnlocked(c.id)).length, own = save.data.cats;
-    this.foot.say(open === ROSTER.length ? 'All sixteen. The food bill is considerable.' : own.length ? `${open} of ${ROSTER.length} have agreed to be photographed. Yours had to.` : `${open} of ${ROSTER.length} cats have agreed to be photographed.`);
-    return el(`div.sb-cats${own.length ? '.more' : ''}`, { 'data-wrap': 'both' }, ...[...ROSTER, ...own].map((c, i) => { // adopted ones two by two after the class photo
+    this.foot.say(open === ROSTER.length ? 'All twenty. The food bill is considerable.' : own.length ? `${open} of ${ROSTER.length} have agreed to be photographed. Yours had to.` : `${open} of ${ROSTER.length} cats have agreed to be photographed.`);
+    const cols = Math.ceil(ROSTER.length / 2) + Math.ceil(own.length / 2);
+    return el(`div.sb-cats${own.length ? '.more' : ''}`, { 'data-wrap': 'both', style: `--cols:${cols}` }, ...[...ROSTER, ...own].map((c, i) => { // adopted ones two by two after the class photo
       const known = save.catUnlocked(c.id), races = by[c.id] ?? 0;
-      const say = known ? `${c.name}, ${c.breed}. ${races ? `${races} race${races === 1 ? '' : 's'} together. ` : 'You have not raced together yet. '}${c.tagline}` : c.unlockHint ?? '';
-      return focusable(plate(el('div.pol.a', { style: `--r:${((i * 37) % 7 - 3) * 0.8}deg;--t:${known ? TILES[(i * 2 + (i >> 3)) % 5] : '#8d84a8'};--i:${i % 8}${i < ROSTER.length ? '' : `;grid-area:${(i & 1) + 1} / ${((i - ROSTER.length) >> 1) + 9}`}` }, el('span.tape'), el('div.ph', { html: catHead(c, { bust: true, close: true, dark: !known }) }), el('div.room', null, snug(known ? c.name : '???')), el('small', null, known ? (races ? `${races} race${races === 1 ? '' : 's'}` : 'never raced') : 'camera-shy'), i === ROSTER.length ? el('div.cs-yours', null, tape('Yours', 12)) : null), { seed: 320 + i, cut: 0.16, r: 0.3, ink: 0.22 }),
+      const say = known ? `${c.name}, ${c.breed}. ${races ? `${races} race${races === 1 ? '' : 's'} together. ` : 'You have not raced together yet. '}${c.id === 'meowna' && save.data.boxed ? `Put back in the box: 0 of ${save.data.boxed} time${save.data.boxed === 1 ? '' : 's'}.` : c.tagline}` : c.unlockHint ?? '';
+      return focusable(plate(el('div.pol.a', { style: `--r:${((i * 37) % 7 - 3) * 0.8}deg;--t:${known ? TILES[(i * 2 + (i >> 3)) % 5] : '#8d84a8'};--i:${i % 10}${i < ROSTER.length ? '' : `;grid-area:${(i & 1) + 1} / ${((i - ROSTER.length) >> 1) + (ROSTER.length >> 1) + 1}`}` }, el('span.tape'), el('div.ph', { html: catHead(c, { bust: true, close: true, dark: !known }) }), el('div.room', null, snug(known ? c.name : '???')), el('small', null, known ? (races ? `${races} race${races === 1 ? '' : 's'}` : 'never raced') : 'camera-shy'), i === ROSTER.length ? el('div.cs-yours', null, tape('Yours', 12)) : null), { seed: 320 + i, cut: 0.16, r: 0.3, ink: 0.22 }),
         { focus: () => { this.foot.say(say); this.offer(known ? 'Say hello' : null); }, ok: () => { if (known) this.ui.host.voice(c.id, 'meow'); else this.ui.deny(null); }, sound: null });
     }));
   }
@@ -92,18 +118,18 @@ export class Scrapbook extends Screen {
   private records(): HTMLElement {
     const { ui } = this, { save, host } = ui, cc = save.last.cc;
     this.foot.say(`Best race, best lap and the cat responsible, at ${cc}cc.`);
-    const chip = focusable(plate(el('div.set.sb-speed', null, el('small', null, 'Speed'), el('span.d', null, `${cc}cc`), pic(sign('cycle'), 'ar2')), { seed: 340, cut: 0.2 }),
-      { ok: () => { const all = save.ccs(); save.last.cc = all[(all.indexOf(cc) + 1) % all.length]; save.touch(); host.sfx('uiToggle'); this.open(2); ui.quietly(() => ui.nav.focus(this.page.querySelector<HTMLElement>('.sb-speed'))); }, sound: null, focus: () => { this.foot.say('Records are kept for each speed.'); this.offer('Change'); } });
+    const chip = this.pinned(0, 'Speed', `${cc}cc`, 'Records are kept for each speed.', () => { const all = save.ccs(); save.last.cc = all[(all.indexOf(cc) + 1) % all.length]; save.touch(); });
     const row = (t: TrackInfo, i: number): HTMLElement => {
       const r = save.record(t.id, cc), goal = host.medalTimes?.(t.id, cc) ?? null, won = goal && medalFor(r?.time, goal), next = goal && won !== 'gold' ? (won ? MEDALS.indexOf(won) : 3) - 1 : -1;
       const need = goal && next >= 0 ? ` ${['Gold', 'Silver', 'Bronze'][next]} needs ${clock(goal[next], 2)}.` : won ? ' Nothing beats gold, except lunch.' : '';
       const say = r?.time ? `${catById(r.timeCat).name} did it.${need}` : `Nobody has finished this at ${cc}cc yet.${need}`;
       return focusable(plate(el('div.rec', null, el('span.th', null, picture(t, false, host.thumbs?.[t.id])), el(`span.nm.d${t.name.length > 19 ? '.long' : ''}`, null, t.name), pic(won ? medal(won) : '', 'md'),
         ...(r?.time ? [el('span.t.num', null, clock(r.time, 2))] : [el('span.t.none', null, 'Not yet')]), el('span.t.lap.num', null, r?.lap ? clock(r.lap, 2) : ''), pic(r?.timeCat ? catHead(r.timeCat, { small: true }) : '', 'hd')), { seed: 700 + i, cut: 0.14, r: 0.6, ink: 0.2, drop: null }),
-      { focus: () => { this.foot.say(say); this.offer('Race the clock'); }, ok: () => { save.last.trackId = t.id; ui.flow = 'timetrial'; ui.push(new CatSelect(ui)); }, sound: 'uiSelect' });
+      { focus: () => { this.foot.say(say); this.offer('Race the clock'); }, ok: () => { save.last.trackId = t.id; save.last.back = !!t.back; ui.flow = 'timetrial'; ui.push(new CatSelect(ui)); }, sound: 'uiSelect' });
     };
-    return el('div.sb-rec', null, ...CUPS.map((cup, k) => plate(el('section.rc.a', { style: `--c:${CUP_LOOK[cup].main};--i:${k}` },
-      el('h3', null, pic(cupEmblem(cup)), el('span.d.o', null, CUP_LOOK[cup].name), el('small', null, 'Race'), el('small', null, 'Lap')), ...ui.tracks.filter((t) => t.cup === cup).map((t, i) => row(t, k * 4 + i))), { seed: 690 + k, cut: 0.3, r: 0.9, ink: 0.28, tone: 9 })), chip);
+    const { cups, back } = this.leaves()[this.leaf] ?? this.leaves()[0];
+    return el('div.sb-rec', null, ...cups.map((cup, k) => plate(el('section.rc.a', { style: `--c:${CUP_LOOK[cup].main};--i:${k}` },
+      el('h3', null, pic(cupEmblem(cup), back ? 'pic over' : 'pic'), el('span.d.o', null, cupName(cup, back)), el('small', null, 'Race'), el('small', null, 'Lap')), ...this.onSide(cup, back).map((t, i) => row(t, k * 4 + i))), { seed: 690 + k, cut: 0.3, r: 0.9, ink: 0.28, tone: 9 })), this.turner(1), chip);
   }
 
   private numbers(): HTMLElement {
@@ -139,7 +165,7 @@ export class Scrapbook extends Screen {
       const all = tins(t.id), n = Math.min(all, save.sardines(t.id).length);
       const say = !all ? 'Nothing is hidden here.' : n >= all ? `All ${all}. ${t.name} has no secrets left.` : `${n ? `${n} of ${all} found. The others` : `None of the ${all} found. They`} are where the road is not. Time trials mark them on the map.`;
       return focusable(plate(el('div.rec.tn', null, el(`span.nm.d${t.name.length > 19 ? '.long' : ''}`, null, t.name), el('span.tins', { style: `--gap:${Math.min(0.1, 10.2 / Math.max(1, all - 1) - 2.25).toFixed(2)}rem`, html: Array.from({ length: all }, (_, k) => sardineTin(k < n)).join('') })), { seed: 760 + i, cut: 0.14, r: 0.7, ink: 0.2, drop: null }),
-        { focus: () => { this.foot.say(say); this.offer('Go looking'); }, ok: () => { save.last.trackId = t.id; ui.flow = 'timetrial'; ui.push(new CatSelect(ui)); }, sound: 'uiSelect' });
+        { focus: () => { this.foot.say(say); this.offer('Go looking'); }, ok: () => { save.last.trackId = t.id; save.last.back = !!t.back; ui.flow = 'timetrial'; ui.push(new CatSelect(ui)); }, sound: 'uiSelect' });
     };
     const thing = (s: SillyThing, i: number): HTMLElement => {
       const cost = price(s), open = have >= cost, sw = plate(el('div.toggle', null, el('div.pawk', { html: sign('paw') })), { seed: 7, cut: 0.1, r: 1.3, ink: 0.24, drop: null }), draw = (): void => { sw.classList.toggle('on', on.includes(s.id)); }; draw();
@@ -148,9 +174,10 @@ export class Scrapbook extends Screen {
         ok: () => { if (!open) { ui.deny(null); return; } const at = on.indexOf(s.id); if (at < 0) on.push(s.id); else on.splice(at, 1); draw(); save.touch(); host.sfx('uiToggle'); host.applySettings(); this.offer(at < 0 ? 'Off' : 'On'); },
       });
     };
-    return el('div.sb-tin', null, el('div.lots', null, ...CUPS.map((cup, k) => plate(el('section.rc.a', { style: `--c:${CUP_LOOK[cup].main};--i:${k}` }, el('h3', null, pic(cupEmblem(cup)), el('span.d.o', null, CUP_LOOK[cup].name)),
-      ...ui.tracks.filter((t) => t.cup === cup).map((t, i) => row(t, k * 4 + i))), { seed: 750 + k, cut: 0.3, r: 0.9, ink: 0.28, tone: 13 }))),
-      plate(el('div.shop.a', { style: '--i:4' }, el('h3', null, el('span.d', null, 'Silly things'), el('span.purse.num', null, `${have} / ${ALL_TINS}`, pic(sardineTin(true)))), ...SILLY.map(thing)), { seed: 756, cut: 0.4, r: 1, ink: 0.3 }));
+    const { cups, back } = this.leaves()[this.leaf] ?? this.leaves()[0];
+    return el('div.sb-tin', null, el('div.lots', null, ...cups.map((cup, k) => plate(el('section.rc.a', { style: `--c:${CUP_LOOK[cup].main};--i:${k}` }, el('h3', null, pic(cupEmblem(cup), back ? 'pic over' : 'pic'), el('span.d.o', null, cupName(cup, back))),
+      ...this.onSide(cup, back).map((t, i) => row(t, k * 4 + i))), { seed: 750 + k, cut: 0.3, r: 0.9, ink: 0.28, tone: 13 }))),
+      plate(el('div.shop.a', { style: '--i:4' }, el('h3', null, el('span.d', null, 'Silly things'), el('span.purse.num', null, `${have} / ${ALL_TINS}`, pic(sardineTin(true)))), ...SILLY.map(thing)), { seed: 756, cut: 0.4, r: 1, ink: 0.3 }), this.turner(0));
   }
 
   private photographs(): HTMLElement { return photographs(this.ui, (s) => this.foot.say(s), (what) => this.offer(what)); }

@@ -8,18 +8,20 @@ import { spareCoats } from '../cats/adopted.ts';
 import { catById, guests, ROSTER } from '../cats/roster.ts';
 import { CatVisual } from '../cats/visual.ts';
 import { InputHub } from '../core/input.ts';
-import type { SaveStore } from '../core/save.ts';
+import { BOXED, type SaveStore } from '../core/save.ts';
 import type { CatVoice, CC, CupId, LightData, RaceConfig, RacerResult, TrackData, TrackInfo } from '../core/types.ts';
 import { FxSystem } from '../gfx/fx.ts';
 import { GfxRenderer, type QualityLevel, type RenderView } from '../gfx/renderer.ts';
 import { TrackView } from '../gfx/trackview.ts';
 import { POINTS } from '../sim/race.ts';
+import { lapEnd } from '../sim/route.ts';
 import { buildTrack, fetchTrack, hasTrack, TRACKS } from '../track/index.ts';
-import { cupTracks, INFO } from '../track/infos.ts';
+import { cupTracks, INFO, infoOf } from '../track/infos.ts';
 import { Credits } from '../ui/ending.ts';
-import { CUP_LOOK, ON_THE_DOT, RACING_CUPS } from '../ui/icons.ts';
+import { despite, Ordeal, verdict } from '../ui/unboxing.ts';
+import { CUP_LOOK, cupName, lastOfAll, ON_THE_DOT } from '../ui/icons.ts';
 import type { Source } from '../ui/nav.ts';
-import { raceOf } from '../ui/copy.ts';
+import { raceOf, UNLOCK_TEXT } from '../ui/copy.ts';
 import { UI, type Backdrop, type Player, type SessionRequest, type UiHost } from '../ui/ui.ts';
 import { MEDALS } from './medals.ts';
 import { Photographer, starring } from './photo.ts';
@@ -32,6 +34,7 @@ import type { Mood, Sound } from './sound.ts';
 import { Stage } from './stage.ts';
 import { Blackout } from './blackout.ts';
 import { Ending } from './ending.ts';
+import { Unboxing } from './unboxing.ts';
 
 /** What the desktop app offers to the page. */
 export interface Shell { quit(): void; fullscreen?(on: boolean): void; /** Writes a picture into the folder of the game and says what it is called there. */ picture?(name: string, bytes: ArrayBuffer): Promise<string> }
@@ -42,7 +45,7 @@ interface Loaded { id: string; mirror: boolean; track: TrackData; view: TrackVie
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, Math.max(0, ms)));
 /** Lets the browser draw once. */
 const breathe = (): Promise<void> => new Promise((r) => { let done = false; const go = (): void => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 120); });
-/** Tracks with a start gate of their own. The others get the ready-made one. */
+/** Older tracks with a start gate of their own; the younger ones say so themselves (TrackDef.gate). The others get the ready-made one. */
 const OWN_GATE = new Set(['school', 'kitchen', 'alley', 'harbor', 'library', 'tomb', 'aquarium', 'catmas', 'cardboard', 'dojo', 'yarnbow']);
 /** ...and these want nothing but the chequers. */
 const LINE_ONLY = new Set(['catmas', 'yarnbow']);
@@ -62,7 +65,7 @@ export class Game implements UiHost, Parts {
     const q = save.settings.quality; this.quality = q === 'auto' ? 'high' : q; this.gfx = new GfxRenderer(canvas, this.quality); this.fx = new FxSystem(this.gfx); this.ui = new UI(root, this);
     const fit = (): void => { this.gfx.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2)); this.session?.layout(); }; fit(); addEventListener('resize', fit);
     this.blackout = new Blackout(this.gfx, {
-      tracks: () => [this.loaded?.view, this.stage?.['view'], this.finale?.['view']], view: () => (this.finale ?? (this.scene === 'stage' ? this.stage : this.session))?.views[0],
+      tracks: () => [this.loaded?.view, this.stage?.['view'], this.finale?.['view'], this.crate?.['view']], view: () => (this.finale ?? this.crate ?? (this.scene === 'stage' ? this.stage : this.session))?.views[0],
       freeze: () => { this.save.flush(); this.pause(true); }, say: (text) => this.ui.notice(text), leave: () => { this.save.flush(); this.input.racing = false; },
     });
   }
@@ -73,14 +76,15 @@ export class Game implements UiHost, Parts {
   run(): void { this.last = performance.now(); const step = (now: number): void => { requestAnimationFrame(step); const dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000)); this.last = now; try { this.frame(dt); this.stumbles = 0; } catch (e) { this.stumble(e); } }; requestAnimationFrame(step); }
   /** One bad picture is nobody's business. When a race has nothing else any more, it is lost, but the evening is not. */
   private stumble(e: unknown): void {
-    if (!this.stumbles++) reportError(e); if (this.stumbles < 60 || this.scene !== 'race' || this.busy) return;
+    if (!this.stumbles++) reportError(e); if (this.stumbles > 60 && this.crate?.live) { this.crate.tussle.phase = 'over'; this.stumbles = 0; return; } if (this.stumbles < 60 || this.scene !== 'race' || this.busy) return;
     this.stumbles = 0; if (this.photographer) this.camera.away(); void this.home().then(() => this.ui.toast('That race has fallen behind the cupboard. Everything won before it is still here.', 'alert'));
   }
   private stumbles = 0;
 
   frame(dt: number): void {
     this.input.poll(); this.ui.update(dt); if (this.blackout.dark) { this.input.endFrame(); return; } let views: RenderView[] | null = null, clock = 0;
-    if (this.finale) { const e = this.finale; e.update(dt, innerWidth / innerHeight); if (e.visible) views = e.views; clock = e.clock; }
+    if (this.crate?.live) { const c = this.crate; c.update(dt, innerWidth / innerHeight); views = c.views; clock = c.clock; }
+    else if (this.finale) { const e = this.finale; e.update(dt, innerWidth / innerHeight); if (e.visible) views = e.views; clock = e.clock; }
     else if (this.scene === 'stage' && this.stage) { this.stage.update(dt, innerWidth / innerHeight); views = this.stage.views; clock = this.stage.clock; }
     else if (this.session && (this.scene === 'race' || this.scene === 'film')) { const s = this.session; s.update(dt); if (this.session === s) { views = s.views; clock = s.clock; } if (this.photographer) { this.photographer.update(dt); views = this.photographer.views; this.photographer.remember(); } if (this.scene === 'film' && !this.busy && (s.race.over || s.race.time > 150)) this.film(); }
     if (views) this.gfx.render(views, clock);
@@ -117,7 +121,7 @@ export class Game implements UiHost, Parts {
   readonly camera = {
     out: (by: Source): Photographer | null => {
       const s = this.session; if (!s || this.scene !== 'race' || this.busy || this.photographer) return null; const { players, cfg } = s.o, mine = players.findIndex(({ device: d }) => d.kind === by.kind && (d.kind !== 'keyboard' || by.kind !== 'keyboard' || d.layout === by.layout) && (d.kind !== 'gamepad' || by.kind !== 'gamepad' || d.index === by.index));
-      const p = new Photographer(s, this.gfx, s.phase === 'after' ? starring(s) : cfg.players[Math.max(0, mine)], (s.views[Math.max(0, mine)] ?? s.views[0]).camera), was = { paused: s.paused, tv: document.body.classList.contains('old-tv') }; s.paused = true; document.body.classList.remove('old-tv'); this.audio.music.muffle(0.93);
+      const p = new Photographer(s, this.gfx, s.phase === 'after' ? starring(s) : cfg.players[Math.max(0, mine)], s.views[Math.max(0, mine)] ?? s.views[0]), was = { paused: s.paused, tv: document.body.classList.contains('old-tv') }; s.paused = true; document.body.classList.remove('old-tv'); this.audio.music.muffle(0.93);
       this.putAway = () => { p.dispose(); s.paused = was.paused; document.body.classList.toggle('old-tv', was.tv); this.audio.music.muffle(was.paused ? 0.75 : 0); }; return (this.photographer = p);
     },
     away: (): void => { this.photographer = null; this.putAway?.(); this.putAway = null; },
@@ -163,12 +167,12 @@ export class Game implements UiHost, Parts {
     if (!this.loaded) return; if (this.scene === 'film' && this.session && !this.session.race.over && this.session.race.time < 150) return;
     const s = this.session; if (s && !s.o.cfg.players.length && s.track === this.loaded.track && !s.race.over && s.race.time < 150) { this.show('film'); return; } // it only stood behind a menu
     this.session?.dispose(); this.session = null;
-    const cats = shuffle([...this.save.data.cats, ...shuffle([...ROSTER])].slice(0, 8).map((c) => c.id)); this.scene = 'none'; this.session = new Session(this, { track: this.loaded.track, view: this.loaded.view, players: [], cfg: { mode: 'versus', trackId: this.loaded.id, cc: 100, laps: 9, mirror: this.loaded.mirror, cats, players: [], items: 'normal', seed: 1 + Math.floor(Math.random() * 1e6) } }); this.show('film');
+    const cats = shuffle([...this.save.data.cats, ...shuffle([...ROSTER])].slice(0, 8).map((c) => c.id)); this.scene = 'none'; this.ofTrack(); this.session = new Session(this, { track: this.loaded.track, view: this.loaded.view, players: [], cfg: { mode: 'versus', trackId: this.loaded.id, cc: 100, laps: 9, mirror: this.loaded.mirror, cats, players: [], items: 'normal', seed: 1 + Math.floor(Math.random() * 1e6) } }); this.show('film');
   }
 
   /** First thing after the page has opened. */
   async boot(on: (x: number) => void = () => undefined): Promise<void> { on(0.05); await this.ui.ready; await this.reel((x) => on(0.05 + x * 0.2)); this.film();
-    // the film and the cat select show any of the sixteen, and every coat is a shader of its own: this is where the loading screen meets them all
+    // the film and the cat select show any of the twenty, and every coat is a shader of its own: this is where the loading screen meets them all
     const all = [...ROSTER, ...guests(), ...spareCoats(ROSTER)].map((c) => { const v = new CatVisual(c, { lod: 1 }); v.root.visible = false; this.gfx.scene.add(v.root); return v; }); this.stage ??= this.newStage();
     all[0].prewarm(); /* cone, box and vacuum look the same on everybody */ on(0.3); await breathe(); await this.compile((x) => on(0.3 + x * 0.7)); for (const v of all) v.dispose(); this.ui.show('title'); this.idle(); void this.stockUp(); }
 
@@ -190,24 +194,27 @@ export class Game implements UiHost, Parts {
   // -------------------------------------------------------------------------------------------------- loading
 
   async load(id: string, mirror: boolean, progress: (x: number) => void = () => undefined): Promise<void> {
-    if (this.loaded?.id === id && this.loaded.mirror === mirror) { progress(1); return; }
-    await fetchTrack(id); // before anything is taken down: if this does not arrive, everything is still standing
+    if (this.loaded?.id === id && this.loaded.mirror === mirror) { this.ofTrack(); progress(1); return; }
+    const { gate = LINE_ONLY.has(id) ? 'line' : OWN_GATE.has(id) ? 'own' : null } = await fetchTrack(id); // before anything is taken down: if this does not arrive, everything is still standing
     this.session?.dispose(); this.session = null; this.loaded?.view.dispose(); this.loaded = null; progress(0.08); await breathe();
-    const track = await buildTrack(id, mirror); progress(0.5); await breathe();
-    this.gfx.setStyle(track.style); this.fx.setStyle(track.style); const view = new TrackView(this.gfx, track, { banner: LINE_ONLY.has(id) ? 'line' : !OWN_GATE.has(id) }); this.loaded = { id, mirror, track, view, lights: this.gfx.lights }; progress(0.9); await breathe();
+    const t0 = performance.now(), track = await buildTrack(id, mirror), t1 = performance.now(); progress(0.5); await breathe(); const t2 = performance.now();
+    this.gfx.setStyle(track.style); this.fx.setStyle(track.style); const view = new TrackView(this.gfx, track, { banner: gate === 'line' ? 'line' : gate !== 'own' }); this.loaded = { id, mirror, track, view, lights: this.gfx.lights }; this.log(`built ${(t1 - t0).toFixed(0)} ms, view ${(performance.now() - t2).toFixed(0)} ms`); progress(0.9); await breathe();
   }
+
+  /** Cats and shaders are made for the look that is on, and in between there may have been a stage with another one. */
+  private ofTrack(): void { const { style } = this.loaded!.track; this.gfx.setStyle(style); this.fx.setStyle(style); }
 
   start(req: SessionRequest): void { if (this.busy) return; this.req = req; this.cup = null; this.unlockAudio(); if (req.mode === 'gp' && req.cup) { const cup = this.newCup(req); if (!cup.order.length) { this.ui.toast('This cup is still being knocked together.', 'alert'); return; } this.cup = cup; } void this.go(false); }
 
   private newCup(req: SessionRequest): Cup {
-    const mine = req.players.map((p) => p.cat), cats = [...mine, ...this.rivals(mine)].slice(0, 8); const order = cupTracks(req.cup!).filter((t) => hasTrack(t.id));
+    const mine = req.players.map((p) => p.cat), cats = [...mine, ...this.rivals(mine)].slice(0, 8); const order = cupTracks(req.cup!, req.back).filter((t) => hasTrack(t.id));
     return { order, race: 0, cats, points: cats.map(() => 0), gained: cats.map(() => 0), rank: cats.map((_, i) => i), wins: 0, seen: 'race' };
   }
 
   /** Who else may turn up. Cats that have not been let in yet stay a surprise, the others who live with the player do not see why they should stay at home. */
   private rivals(mine: readonly string[]): string[] { return shuffle([...ROSTER.filter((c) => this.save.catUnlocked(c.id)), ...this.save.data.cats].map((c) => c.id).filter((c) => !mine.includes(c))); }
 
-  private get info(): TrackInfo { return this.cup ? this.cup.order[this.cup.race] : INFO[(this.req!.trackId ?? 'kitchen') as keyof typeof INFO]; }
+  private get info(): TrackInfo { return this.cup ? this.cup.order[this.cup.race] : infoOf(this.req!.trackId ?? '') ?? INFO.kitchen; }
 
   /** From wherever we are to the start line of the current race. `quick` = same track again, no ceremony. */
   private async go(quick: boolean): Promise<void> {
@@ -236,14 +243,14 @@ export class Game implements UiHost, Parts {
     const cfg: RaceConfig = { mode: req.mode, trackId: L.id, cc: out ? 100 : req.cc, laps: out ? 99 /* nobody counts */ : req.boxes ? ENDLESS : L.track.info.laps ?? (C || req.mode === 'timetrial' ? 3 : req.laps), mirror: req.mirror, ...(req.boxes && !solo ? { boxes: MUSICAL } : {}), cats, grid, players: mine.map((_, i) => i), items: out || req.mode === 'timetrial' ? 'none' : req.items, seed: this.seed || 1 + Math.floor(Math.random() * 1e6) };
     this.session?.dispose(); this.scene = 'none'; if (C) C.seen = 'race'; this.settle();
     const trial = req.mode === 'timetrial', { chase } = this.save.last, goal = this.medalTimes(L.id, req.cc), mineIs = trial ? this.save.record(L.id, req.cc, req.mirror) : null, won = goal ? goal.findIndex((t) => (mineIs?.time ?? Infinity) <= t + ON_THE_DOT) : -1;
-    this.session = new Session(this, { track: L.track, view: L.view, cfg, players: req.players, quick, robots: this.robots, ghost: trial && (chase === 'me' || chase === 'both') ? this.save.ghost(L.id, req.cc, req.mirror) : null, chase: trial && goal && (chase === 'next' || chase === 'both') ? Math.max(0, (won < 0 ? 3 : won) - 1) : undefined, event: C ? `${CUP_LOOK[req.cup!].name}. ${raceOf(C.race + 1, C.order.length, req.cup === 'catnip')}.` : undefined, onDone: (r) => this.finished(r), onHome: (place) => this.jingle(place <= 3 ? 'jingle_win' : 'jingle_lose', 4.6), tutor: req.mode === 'school' ? new Tutor(this.ui) : undefined, beat: mineIs ?? undefined });
+    this.session = new Session(this, { track: L.track, view: L.view, cfg, players: req.players, quick, robots: this.robots, ghost: trial && (chase === 'me' || chase === 'both') ? this.save.ghost(L.id, req.cc, req.mirror) : null, chase: trial && goal && (chase === 'next' || chase === 'both') ? Math.max(0, (won < 0 ? 3 : won) - 1) : undefined, event: C ? `${cupName(req.cup!, req.back)}. ${raceOf(C.race + 1, C.order.length, lastOfAll(req.cup!))}.` : undefined, onDone: (r) => this.finished(r), onHome: (place) => this.jingle(place <= 3 ? 'jingle_win' : 'jingle_lose', 4.6), tutor: req.mode === 'school' ? new Tutor(this.ui) : undefined, beat: mineIs ?? undefined });
     this.audio.setSpace(L.track.info.ambience); this.audio.prepareVoices(cats.map((id) => catById(id).voice));
   }
 
   // --------------------------------------------------------------------------------------------- after the race
 
   private finished(results: RacerResult[]): void {
-    const s = this.session!, { cfg } = s.o, C = this.cup, info = s.track.info; if (s.outing) { this.back(s, s.outing); return; } const o = this.save.finishRace({ mode: cfg.mode, trackId: cfg.trackId, cc: cfg.cc, laps: cfg.laps, mirror: cfg.mirror, results, players: cfg.players, distance: s.track.routes[0].length * cfg.laps, standardLaps: info.laps ?? 3 }); this.news.push(...o.unlocks);
+    const s = this.session!, { cfg } = s.o, C = this.cup, info = s.track.info; if (s.outing) { this.back(s, s.outing); return; } const o = this.save.finishRace({ mode: cfg.mode, trackId: cfg.trackId, cc: cfg.cc, laps: cfg.laps, mirror: cfg.mirror, results, players: cfg.players, distance: lapEnd(s.track, cfg.laps), standardLaps: info.laps ?? 3 }); this.news.push(...o.unlocks);
     // the ghost is the best run without items; the record may well be a Grand Prix with catnip in it
     if (s.recorder) { const r = results.find((x) => x.cat === cfg.players[0]), old = this.save.ghost(cfg.trackId, cfg.cc, cfg.mirror), best = old ? Number(old.split('|')[2]) : Infinity; if (r && !r.dnf && !(r.time >= best)) this.save.setGhost(cfg.trackId, cfg.cc, s.recorder.encode(r.time), cfg.mirror); }
     if (C) { C.seen = 'results'; for (const r of results) { C.gained[r.cat] = r.points; C.points[r.cat] += r.points; if (cfg.players.includes(r.cat) && r.place === 1) C.wins++; } }
@@ -259,10 +266,10 @@ export class Game implements UiHost, Parts {
 
   next(): void {
     const C = this.cup, req = this.req; if (!C || !req || this.busy) return; const players = req.players.map((_, i) => i), rows = C.cats.map((catId, cat) => ({ cat, catId, points: C.points[cat], gained: C.gained[cat], was: C.rank[cat] })).sort((x, y) => y.points - x.points || y.gained - x.gained);
-    if (C.seen === 'results') { C.seen = 'standings'; rows.forEach((r, i) => { C.rank[r.cat] = i; }); this.ui.show('standings', { cup: req.cup!, cc: req.cc, race: C.race + 1, races: C.order.length, rows, players, next: C.order[C.race + 1] }); return; }
+    if (C.seen === 'results') { C.seen = 'standings'; rows.forEach((r, i) => { C.rank[r.cat] = i; }); this.ui.show('standings', { cup: req.cup!, back: req.back, cc: req.cc, race: C.race + 1, races: C.order.length, rows, players, next: C.order[C.race + 1] }); return; }
     if (C.race + 1 < C.order.length) { C.race++; void this.go(false); return; }
-    C.seen = 'podium'; const place = 1 + rows.findIndex((r) => players.includes(r.cat)), best = rows[place - 1], o = this.save.finishCup({ cup: req.cup!, cc: req.cc, place, points: best.points, maxPoints: POINTS[0] * C.order.length, wins: C.wins, races: C.order.length }); this.news.push(...o.unlocks); this.bow = req.cup === RACING_CUPS[RACING_CUPS.length - 1] && place <= 3 ? { cats: rows.filter((r) => players.includes(r.cat)).map((r) => r.catId), cup: req.cup!, place } : null; if (this.bow) void this.audio.music.prepare(LULLABY());
-    this.busy = true; this.audio.music.stop(0.4); void this.ui.transition(() => { this.session?.dispose(); this.session = null; this.stage ??= this.newStage(); this.show('stage'); this.stage.podium(rows.map((r) => r.catId), place); this.ui.show('podium', { cup: req.cup!, cc: req.cc, rows, players, outcome: o }); this.audio.setSpace('menu'); this.busy = false; /* its buttons work as soon as they are there */ }, { color: CUP_LOOK[req.cup!].main }).catch((e) => { this.busy = false; console.error(e); });
+    C.seen = 'podium'; const place = 1 + rows.findIndex((r) => players.includes(r.cat)), best = rows[place - 1], o = this.save.finishCup({ cup: req.cup!, back: req.back, cc: req.cc, place, points: best.points, maxPoints: POINTS[0] * C.order.length, wins: C.wins, races: C.order.length }); this.news.push(...o.unlocks); this.bow = lastOfAll(req.cup!) && place <= 3 ? { cats: rows.filter((r) => players.includes(r.cat)).map((r) => r.catId), cup: req.cup!, place } : null; if (this.bow) void this.audio.music.prepare(LULLABY());
+    this.busy = true; this.audio.music.stop(0.4); void this.ui.transition(() => { this.session?.dispose(); this.session = null; this.stage ??= this.newStage(); this.show('stage'); this.stage.podium(rows.map((r) => r.catId), place); this.ui.show('podium', { cup: req.cup!, back: req.back, cc: req.cc, rows, players, outcome: o }); this.audio.setSpace('menu'); this.busy = false; /* its buttons work as soon as they are there */ }, { color: CUP_LOOK[req.cup!].main }).catch((e) => { this.busy = false; console.error(e); });
   }
 
   pause(on: boolean): void {
@@ -274,7 +281,10 @@ export class Game implements UiHost, Parts {
   carry(who: number): void { const s = this.session, i = s?.o.cfg.players[Math.max(0, who)]; if (s && i !== undefined && s.race.time > 0 && !s.race.finished[i] && !s.race.cats[i].retired) s.race.rescue(i); }
   restart(): void { if (this.busy || !this.req) return; void this.celebrate().then(() => this.go(true)); }
   quit(): void { if (this.busy) return; const last = this.bow; this.bow = null; void this.celebrate().then(() => (last ? this.ending(last.cats, last.cup, last.place) : undefined)).then(() => this.home()); }
-  private async celebrate(): Promise<void> { const list = this.news.splice(0); if (list.length) await this.ui.unlocks(list); }
+  private async celebrate(): Promise<void> {
+    const list = this.news.splice(0).filter((id) => id !== BOXED), { unlocks, seen } = this.save.data; if (list.length) await this.ui.unlocks(list);
+    if (unlocks.includes(BOXED) && !seen.includes(BOXED)) await this.open(true); // also if somebody closed the page on her the last time
+  }
 
   private async home(): Promise<void> {
     if (this.busy) return; this.busy = true; this.audio.music.stop(0.4); this.song = ''; this.rings = 0;
@@ -303,9 +313,29 @@ export class Game implements UiHost, Parts {
   }
   /** Once more, from the scrapbook: with the cat that has raced the most, on the best cup it could find. */
   encore(): void {
-    if (this.busy) return; const { save, ui } = this, { byCat } = save.data.stats, cat = [...ROSTER, ...save.data.cats].map((c) => c.id).sort((a, b) => (byCat[b] ?? 0) - (byCat[a] ?? 0))[0], won = save.ccs().map((cc) => MEDALS_OF.indexOf(save.cup('catnip', cc)?.trophy ?? 'bronze'));
+    if (this.busy) return; const { save, ui } = this, { byCat } = save.data.stats, cat = [...ROSTER, ...save.data.cats].map((c) => c.id).sort((a, b) => (byCat[b] ?? 0) - (byCat[a] ?? 0))[0], won = (['catnip', 'moonbeam'] as const).flatMap((cup) => save.ccs().flatMap((cc) => [false, true].map((back) => MEDALS_OF.indexOf(save.cup(cup, cc, back)?.trophy ?? 'bronze'))));
     void this.ending([cat], 'catnip', 1 + Math.min(...won)).then(() => { ui.goingTo = 'scrapbook'; return this.home(); });
   }
+
+  // ------------------------------------------------------------------------------------------------- the box
+
+  crate: Unboxing | null = null;
+  /** A reward that not everybody is sure about, with a hand on its head. Everybody loses; how, says the card afterwards. */
+  async open(first: boolean): Promise<void> {
+    if (this.busy) return; this.busy = true; this.song = ''; this.rings = 0; const { ui, audio, save } = this, { settings: S, data } = save, NEWS = first ? 'Something new' : 'Nothing new'; let line = '', aside = '';
+    try {
+      const words = new Ordeal(ui, () => (this.crate?.live ? this.crate : null), NEWS); audio.music.stop(0.4);
+      await ui.transition(async () => {
+        this.show('none'); ui.set([words]); audio.music.muffle(0); audio.setSpace('menu'); await breathe(); const c = this.crate = new Unboxing(this.gfx, this.fx, audio, { tag: ['a cat', 'still a cat', 'a cat, honestly'][data.boxed % 3], shake: S.shake, soft: !S.flashes });
+        c.rehearse(innerWidth / innerHeight); await this.blackout.warm(c.eye); c.begin();
+      }, { color: '#7b5cff' });
+      while (this.crate && this.crate.tussle.phase !== 'over') await breathe(); if (this.crate) { line = verdict(this.crate.tussle); aside = despite(this.crate.tussle); }
+    } catch (e) { console.error(e); /* then she has let herself out */ }
+    ui.set([]); data.boxed++; if (!data.seen.includes(BOXED)) data.seen.push(BOXED); save.touch(); const read = ui.unboxed('meowna', first ? UNLOCK_TEXT[BOXED].head : 'Meowna is out again', aside, line || 'Nobody saw how she got out.', NEWS);
+    await wait(250); try { this.crate?.dispose(); } catch (e) { console.error(e); } finally { this.crate = null; } await read; this.busy = false; // what was on the canvas stays there until somebody paints over it
+  }
+  /** Once more, because somebody thinks it can be done. */
+  unbox(first = false): void { if (this.busy) return; void this.open(first).then(() => { if (!first) this.ui.goingTo = 'cats'; return this.home(); }); }
 
   // --------------------------------------------------------------------------------------- for automated runs
 

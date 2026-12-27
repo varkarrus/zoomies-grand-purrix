@@ -29,7 +29,7 @@ export function coldFrame(k: TrackKit, s: number): void {
   k.deco(() => {
     k.road(P, { mat: 'lid', thick: 0 }); k.road([1.8, 8, 14, LONG - 0.2].map((d) => ({ p: on(d, 0, 0.2), w: 7.9 })), { mat: 'soil', thick: 0 }); const F = curve(P, { step: 3 });
     for (const x of [-7.9, -4, 0, 4, 7.9]) k.add(sweep(F, () => [[x - 0.2, 0.02], [x - 0.2, 0.15], [x + 0.2, 0.15], [x + 0.2, 0.02]], { smooth: false }), flat(CREAM)); for (const d of [0.1, 5, 10, 15, LONG - 0.2]) k.box(16, 0.14, 0.42, flat(CREAM, on(d, 0, rise(d)), { rot: [-8.5, at(s + d).yaw, 0] }));
-    for (const q of [-1, 1]) k.add(sweep(F, (f) => { const h = f.pos.y - y + 0.4, r: [number, number][] = [[7.9, -h], [7.95, 0.12], [8.55, 0.12], [8.55, -h]]; return q > 0 ? r : r.map(([a, b]): [number, number] => [-a, b]).reverse(); }, { smooth: false }), { mat: 'sleeper' }); k.box(17.1, HIGH + 0.45, 0.5, { mat: 'sleeper', at: on(LONG, 0, -0.35), rot: at(s + LONG).yaw });
+    for (const q of [-1, 1]) k.add(sweep(F, (f) => { const h = f.pos.y - y + 0.4, r: [number, number][] = [[7.9, -h], [7.95, 0.12], [8.55, 0.12], [8.55, -h]]; return q > 0 ? r : r.map(([a, b]): [number, number] => [-a, b]).reverse(); }, { smooth: false }), { mat: 'sleeper' }); k.box(17.4, HIGH + 0.45, 0.5, { mat: 'sleeper', at: on(LONG, 0, -0.35), rot: at(s + LONG).yaw });
   });
   salad(k);
   const r = new Rng(`salad ${s}`), spa = s > 580; for (let d = 2.6; d < 19.4;) { const size = Math.min(0.3 + (1.15 * d) / 19.6, (rise(d) - 0.3) / 0.95), n = Math.floor(15 / (2.2 * size)); for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * (15 / n); if (spa && d > 12 && x < -1) continue; k.place(size > 0.6 ? 'lettuce' : 'seedling', { at: on(d, x + r.range(-0.15, 0.15), 0.18), rot: r.range(0, 360), scale: size, tint: (i + Math.floor(d)) % 5 === 0 ? '#ffb7c4' : undefined, solid: false }); } d += 2.15 * Math.max(0.35, size); }
@@ -51,11 +51,12 @@ function chalked(k: TrackKit): void {
 }
 
 /** And up the ramp home: a hopscotch with nine squares, one for each life. */
-function hopscotch(k: TrackKit): void {
+/** `back`: written for those who leave. */
+export function hopscotch(k: TrackKit, back = false): void {
   const hues: Hex[] = [CHALK, '#ffb3cf', '#ffe27a', '#a8dcff'], on = (s: number, x: number, fn: () => void): void => { const slope = Math.atan2(heightAt(s + 2) - heightAt(s - 2), 4) / RAD; k.group({ at: off(s, -x, 0.08), rot: [-slope, at(s).yaw, 0] }, () => k.deco(fn)); };
-  const text = (t: string, w: number, h: number, fg: Hex): void => { k.sign({ at: [0, 0.03, 0], rot: [-90, 180, 0], size: [w, h], text: t, fg, font: 'hand' }); }, W = 4.9;
-  [[0], [0], [0], [1, -1], [0], [1, -1], [0]].flatMap((row, r) => row.map((x) => [1069 + r * 5.6, x * 2.6])).forEach(([s, x], i) => on(s, x, () => { const o = { mat: 'chalk', tint: hues[i % 4] }; for (const e of [-1, 1]) { k.box(W, 0.03, 0.26, { ...o, at: [0, 0, (e * W) / 2] }); k.box(0.26, 0.03, W, { ...o, at: [(e * W) / 2, 0, 0] }); } text(String(i + 1), 3.2, 3.6, hues[i % 4]); }));
-  on(1112, 0, () => { const a = Array.from({ length: 13 }, (_, i): V3 => { const w = (i / 12) * Math.PI; return [Math.cos(w) * 6, 0, Math.sin(w) * 5 - 2.6]; }); for (let i = 0; i < 12; i++) k.quad(...band(a[i], a[i + 1], 0.13), { mat: 'chalk' }); k.box(12, 0.03, 0.26, { mat: 'chalk', at: [0, 0, -2.6] }); text('HOME', 8.4, 3.4, CHALK); });
+  const text = (t: string, w: number, h: number, fg: Hex): void => { k.sign({ at: [0, 0.03, 0], rot: [-90, back ? 0 : 180, 0], size: [w, h], text: t, fg, font: 'hand' }); }, W = 4.9;
+  [[0], [0], [0], [1, -1], [0], [1, -1], [0]].flatMap((row, r) => row.map((x) => [1069 + r * 5.6, x * 2.6])).forEach(([s, x], i) => on(s, x, () => { const o = { mat: 'chalk', tint: hues[i % 4] }; for (const e of [-1, 1]) { k.box(W, 0.03, 0.26, { ...o, at: [0, 0, (e * W) / 2] }); k.box(0.26, 0.03, W, { ...o, at: [(e * W) / 2, 0, 0] }); } text(String(back ? 9 - i : i + 1), 3.2, 3.6, hues[i % 4]); }));
+  on(1112, 0, () => { const a = Array.from({ length: 13 }, (_, i): V3 => { const w = (i / 12) * Math.PI; return [Math.cos(w) * 6, 0, Math.sin(w) * 5 - 2.6]; }); for (let i = 0; i < 12; i++) k.quad(...band(a[i], a[i + 1], 0.13), { mat: 'chalk' }); k.box(12, 0.03, 0.26, { mat: 'chalk', at: [0, 0, -2.6] }); text(back ? 'AWAY' : 'HOME', 8.4, 3.4, CHALK); });
 }
 /** A chalk line from a to b, as a flat strip that shows upwards. */
 const band = (a: V3, b: V3, w: number): [V3, V3, V3, V3] => { const l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, x = ((b[2] - a[2]) / l) * w, z = (-(b[0] - a[0]) / l) * w; return [[a[0] - x, a[1], a[2] - z], [b[0] - x, b[1], b[2] - z], [b[0] + x, b[1], b[2] + z], [a[0] + x, a[1], a[2] + z]]; };
@@ -63,7 +64,7 @@ const band = (a: V3, b: V3, w: number): [V3, V3, V3, V3] => { const l = Math.hyp
 // ------------------------------------------------------------------------------------------------------ the roadside
 
 /** He has been sitting here since spring. Last week something bit. */
-function angler(k: TrackKit): void {
+export function angler(k: TrackKit): void {
   const x = -143, z = 211, y = ground(x, z), r = new Rng('angler'); k.group({ at: [x, y, z], rot: 214 }, () => {
     k.deco(() => {
       k.cyl(1, 0.1, { mat: 'pond', at: [0, 0.05, 0], sides: 22, scale: [7, 1, 5] }); for (let i = 0; i < 19; i++) { const a = (i / 19) * Math.PI * 2; k.ball(0.95 + r.range(-0.2, 0.3), { ...flat((['#cfc4b8', '#b9aea8', '#ddd0bd'] as const)[i % 3], [Math.sin(a) * 7.2, 0.1, Math.cos(a) * 5.2], { scale: [1.15, 0.6, 1], rot: r.range(0, 360) }), seg: 6 }); }
@@ -77,7 +78,7 @@ function angler(k: TrackKit): void {
 }
 
 /** Please do not pull. (Nobody said anything about pulling from below.) */
-function burglar(k: TrackKit): void {
+export function burglar(k: TrackKit): void {
   const x = -50, z = 221, y = ground(x, z), spot = (i: number): number => (i - 2) * 2.9; const carrot = (): void => { k.cone(0.62, 2.7, { ...flat('#ff8d2e', [0, 0.55, 0], { rot: [180, 0, 0] }), sides: 8 }); k.ball(0.6, { ...flat('#ff8d2e', [0, 0.5, 0], { scale: [1, 0.4, 1] }), seg: 8 }); for (let i = 0; i < 5; i++) k.cone(0.2, 1.7, { ...flat(i % 2 ? '#5fae4a' : '#79c455', [0, 0.6, 0], { rot: [i ? 24 : 0, i * 90, 0] }), sides: 4 }); };
   k.group({ at: [x, y, z], rot: 38 }, () => { k.deco(() => { k.ball(1, { mat: 'soil', at: [0, -0.1, 0], scale: [8.6, 0.8, 2.1], seg: 14, part: 0.5 }); for (let i = 0; i < 5; i++) if (i !== 2) k.group({ at: [spot(i), 0.55, 0], rot: [0, i * 70, i % 2 ? 7 : -5] }, carrot); k.cyl(1.25, 0.14, { mat: 'dark', at: [0, 0.62, 0], sides: 12 }); }); notice(k, { at: [0.8, 0, 3.4], rot: 176, w: 7.6, posts: 3.3, tilt: -3, lines: [['PLEASE DO', 1.3], ['NOT PULL', 1.3]] }); });
   const T = 8.5, at0 = (up: number): V3 => [x, y + up, z]; // wiggle, gone; somebody has a look round; and in the next row there is always another one
@@ -88,7 +89,7 @@ function burglar(k: TrackKit): void {
 }
 
 /** The gnomes have borrowed a hair dryer. */
-function patrol(k: TrackKit): void {
+export function patrol(k: TrackKit): void {
   const x = 104, z = 62.5, y = ground(x, z); k.group({ at: [x, y, z], rot: -34 }, () => {
     gnome(k, { at: [-3.6, 0, 0], rot: 4, hat: BLUE, coat: '#3f5f9f', arm: 'side' }); gnome(k, { at: [5.8, 0, -1.6], rot: -14, scale: 0.88, hat: BLUE, coat: '#3f5f9f', arm: 'up' }); notice(k, { at: [1.4, 0, -0.4], w: 7.2, posts: 1.6, tilt: 2, lines: [['SPEED CHECK', 1.3, '#2f4f8f', 'display'], ['faster, please', 1.15]] });
     k.deco(() => { k.group({ at: [-6, 2.6, 0.7], rot: [-6, 0, 0] }, () => { k.cyl(0.72, 1.9, { ...gloss('#ff8fb4', [0, 0.6, -0.8], { rot: [90, 0, 0] }), r2: 0.55, sides: 10 }); k.cyl(0.62, 0.2, { ...gloss('#3a2f4f', [0, 0.6, 1.05], { rot: [90, 0, 0] }), sides: 10 }); k.box(0.5, 1.4, 0.6, gloss('#ff8fb4', [0, -0.9, -0.3], { rot: [12, 0, 0] })); k.ball(0.74, gloss('#ff8fb4', [0, 0.6, -0.85], { seg: 9 })); }); });

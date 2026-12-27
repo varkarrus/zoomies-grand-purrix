@@ -8,6 +8,10 @@
 import { SR, Noise, WaveSet, ad, adsr, amp, curve, db, drive, fades, filt, fm, harmonics, midiHz, modes, noise, osc, pluck, scale, secs, soften, wander, xpts, type Ctl, type Mode, type PluckOpts, type Wave } from './dsp.ts';
 import { applyFx, type FxSpec } from './fx.ts';
 import { sungMeow } from './voice.ts';
+import { sing, sungNote, type SungNote } from './singer.ts';
+import { drill, sungAria, thunder } from './haunts.ts';
+import { calliope } from './calliope.ts';
+import { cuica } from './cuica.ts';
 
 export interface Note {
   f: number; // Hz
@@ -38,6 +42,8 @@ export interface Instrument {
   spread?: number;
   /** Milliseconds between the notes of a chord. */
   strum?: number;
+  /** A singer: gets the whole track at once and returns it phrase by phrase, each with its start in seconds. `render` is then only for auditions. */
+  line?: (notes: SungNote[], seed: number, human: number) => Iterable<{ at: number; x: Float32Array }>;
   /** Humanisation: timing in ms, velocity 0..1. */
   human?: [number, number];
 }
@@ -408,6 +414,15 @@ const pan = (n: Note): Float32Array => {
   return out;
 };
 
+/** A bell round the neck of a cow: folded sheet iron, so more clank than ring, and a loose clapper that always knocks twice. */
+const cowBell = (n: Note): Float32Array => {
+  const once: Struck = { partials: [[1, 0.8, 1], [2.02, 0.34, 0.62], [2.71, 0.26, 0.45], [4.13, 0.17, 0.3], [5.62, 0.1, 0.2]], decay: (f) => 1.35 * (523 / f) ** 0.45, hard: 0.35, knock: [0.2, 2600, 0.008], knockModes: [[n.f * 1.47, 0.14, 0.07]], beat: 6 };
+  const out = struck(n, once), again = struck({ ...n, vel: n.vel * 0.4, seed: n.seed + 5 }, { ...once, hard: 0.6 }), at = secs(0.085 + 0.025 * vary(n.seed, 31));
+  for (let i = at; i < out.length; i++) out[i] += again[i - at] * 0.3;
+  fades(out, 0, 0.01);
+  return out;
+};
+
 const lead303 = (n: Note): Float32Array => {
   const hot = n.vel > 0.8, out = buf(n.dur + 0.04);
   osc(out, 0, out.length, { f: n.f, a: 0.8, wave: 'saw' });
@@ -433,6 +448,36 @@ const slap = (n: Note): Float32Array => {
 };
 
 const spooky = (n: Note): Float32Array => blown(n, { id: 'there', dark: (k) => [0, 1, 0.22, 0.08, 0.03, 0.015][k] ?? 0, env: [0.09, 0.2, 1, 0.16], vib: [5.4, 34, 0.12], scoop: [-60, 0.07], drift: 7 });
+/** A theremin for tunes: rounder and closer than `spooky`, with a vowel in it that stays put while the pitch moves, and a hand that only starts to tremble once it has found the note. */
+const ether = (n: Note): Float32Array => {
+  const throat = (hz: number): number => 0.25 + formants(hz, [[780, 1, 260], [1250, 0.55, 300], [2700, 0.4, 500]]);
+  return blown(n, {
+    id: 'ether', dark: (k, hz) => (k === 1 ? 1 : (0.55 / k ** 1.5) * throat(hz)), bright: (k, hz) => (k === 1 ? 1 : (0.95 / k ** 1.15) * throat(hz)),
+    bloom: (t, v) => v * (0.35 + 0.65 * Math.min(1, t / 0.5)), env: [0.055, 0.3, 0.94, 0.14], vib: [5.7, 30, 0.2], scoop: [-35, 0.05], drift: 5,
+  });
+};
+/** Ping. The loudness stays put for a tenth of a second, which is what makes it a machine and not a bell. */
+const beep = (n: Note): Float32Array => {
+  const hold = 0.075, dec = 0.95 * (700 / n.f) ** 0.25, o = buf(hold + dec), v = 0.3 + 0.7 * n.vel;
+  const env = (d: number) => (t: number): number => (t < 0.003 ? t / 0.003 : t < hold ? 1 : Math.exp((-6.9 * (t - hold)) / d));
+  const e1 = env(dec), e2 = env(dec * 0.35);
+  osc(o, 0, o.length, { f: n.f, a: (t) => v * e1(t) });
+  osc(o, 0, o.length, { f: n.f * 2, a: (t) => v * 0.1 * e2(t) });
+  osc(o, 0, o.length, { f: n.f * 3, a: (t) => v * (0.05 + 0.14 * n.vel) * e2(t) });
+  fades(o, 0, 0.02);
+  return o;
+};
+
+/** A record under a paw: forth and back once. The pitch, the loudness and the hiss all follow the speed of the groove. */
+const paw = (n: Note): Float32Array => {
+  const o = buf(n.dur + 0.02), N = o.length, T = Math.max(0.05, n.dur), v = 0.3 + 0.7 * n.vel, turn = T < 0.13 ? 1 : 0.46;
+  const speed = (t: number): number => (t >= T ? 0 : t < T * turn ? Math.sin((Math.PI * t) / (T * turn)) : 0.8 * Math.sin((Math.PI * (t - T * turn)) / (T * (1 - turn))));
+  osc(o, 0, N, { f: (t) => n.f * (0.2 + 1.5 * speed(t)), a: (t) => 0.5 * v * speed(t) ** 0.7, wave: 'saw' });
+  const x = new Float32Array(N); noise(x, 0, N, (t) => 0.7 * v * speed(t), n.seed); filt(x, 'bp', (t) => 700 + 2600 * speed(t), 0.8);
+  for (let i = 0; i < N; i++) o[i] += x[i];
+  filt(o, 'bp', 1150, 0.55); fades(o, 0.002, 0.004);
+  return o;
+};
 
 const glass = (n: Note): Float32Array => {
   const out = buf(n.dur + 1.1), N = out.length, env = adsr(0.28, 0.6, 0.85, 1.05, n.dur, 0.3 + 0.55 * n.vel);
@@ -478,6 +523,41 @@ function howl(n: Note): Float32Array {
   return o;
 }
 
+/** One steel tongue on one note, and a mouth around it that says "boing": all the music is in the resonance that wanders about. */
+function boing(n: Note): Float32Array {
+  const T = Math.min(1.1, n.dur + 0.3), o = buf(T), e = ad(0.0015, 1.1 + 0.5 * n.vel, 0.3 + 0.7 * n.vel);
+  osc(o, 0, o.length, { f: (t) => n.f * (1 + 0.012 * n.vel * Math.exp(-t / 0.03)), a: (t) => e(t) * (t < n.dur ? 1 : Math.exp((-6.9 * (t - n.dur)) / 0.28)), wave: table('jaw', n.f, (k) => 1 / k ** 0.55, 7000) });
+  const body = o.slice(), wide = 0.75 + 0.35 * vary(n.seed, 1), rate = 5.2 + 1.6 * vary(n.seed, 2), up = vary(n.seed, 3) > 0 ? 1 : -1;
+  const mouth = (t: number): number => 880 * 2 ** (wide * up * Math.cos(2 * Math.PI * rate * t) * Math.exp(-t * 2.6) + 0.35 * n.vel);
+  filt(o, 'bp', mouth, 5); filt(body, 'bp', (t) => mouth(t) * 2.4, 3);
+  for (let i = 0; i < o.length; i++) o[i] = o[i] * 2.4 + body[i] * 0.8;
+  const x = buf(0.03); noise(x, 0, x.length, ad(0.0004, 0.012, 0.16 * n.vel), n.seed); filt(x, 'bp', 2400, 1);
+  for (let i = 0; i < x.length && i < o.length; i++) o[i] += x[i];
+  fades(o, 0.0006, 0.02);
+  return o;
+}
+/** Trombones a hair apart with a tuba holding up the floor beneath them. */
+function platform(n: Note): Float32Array {
+  const o = buf(n.dur + 0.14), mix = (c: number, k: number, id: string, dark: Recipe, bright: Recipe, g: number): void => {
+    const p = blown({ ...n, f: n.f * 2 ** (c / 1200), seed: n.seed + k * 41 }, { id, dark, bright, bloom: blow(0.04, 1.1, 0.85), env: [0.02 + k * 0.004, 0.22, 0.84, 0.1], vib: [4.7 + k * 0.3, 7, 0.4], scoop: [-70, 0.03], chiff: 0.06, air: 5 });
+    for (let j = 0; j < p.length && j < o.length; j++) o[j] += p[j] * g;
+  };
+  mix(-6, 0, 'trom', boneDark, boneBright, 0.55); mix(6, 1, 'trom', boneDark, boneBright, 0.55);
+  if (n.f > 80) mix(-1200, 2, 'low', (k, hz) => Math.exp(-hz / 210) * 2 / k ** 0.2, (k, hz) => (0.5 + formants(hz, [[330, 1, 200], [800, 0.3, 400]])) / k ** 1.05, 0.3);
+  return o;
+}
+/** Four small people who have seen something very large, and have had singing lessons. */
+function aaah(n: Note): Float32Array {
+  const R = 0.16, o = buf(n.dur + R + 0.05), wave = table('eek', n.f, sung([[930, 1, 170], [1450, 0.75, 200], [3100, 0.3, 350], [4300, 0.12, 400]]), 12000);
+  for (let i = 0; i < 4; i++) {
+    const late = 0.028 * Math.abs(vary(n.seed, i)), off = 11 * vary(n.seed, 8 + i), rate = 6.3 + 0.7 * vary(n.seed, 16 + i), ph = vary(n.seed, 24 + i), drop = 260 + 120 * vary(n.seed, 32 + i), e = adsr(0.035, 0.4, 0.8, R, n.dur, (0.3 + 0.7 * n.vel) / 2);
+    osc(o, 0, o.length, { wave, phase: Math.abs(ph), a: (t) => e(t - late), f: (t) => n.f * 2 ** ((off - (n.slur ? 0 : 420) * Math.exp(-t / 0.035) + 32 * Math.min(1, t / 0.25) * Math.sin(2 * Math.PI * (rate * t + ph)) - (t > n.dur - 0.05 ? drop * Math.min(1, (t - n.dur + 0.05) / 0.2) : 0)) / 1200) });
+  }
+  const x = buf(n.dur + R); noise(x, 0, x.length, adsr(0.03, 0.2, 0.5, R, n.dur, 0.05 * n.vel), n.seed); filt(x, 'bp', 3200, 0.7);
+  for (let i = 0; i < x.length && i < o.length; i++) o[i] += x[i];
+  return o;
+}
+
 export const INSTRUMENTS = {
   // ---- bass
   uprightBass: { family: 'bass', about: 'plucked double bass: woody thump, a growl when played hard. Walking lines.', lo: 'E1', hi: 'G3', render: (n) => upright(n), gate: 0.94, mono: true, rev: 0.08, human: [7, 0.07], fx: { body: [[98, 3, 1.2], [230, 2, 1]], lp: 3400 } },
@@ -503,6 +583,8 @@ export const INSTRUMENTS = {
   gospelOrgan: { family: 'keys', about: 'all stops out, speaker spinning fast: joy.', lo: 'C2', hi: 'C6', render: (n) => drawbar(n, 'gospel', 0), gate: 0.97, rev: 0.14, human: [5, 0.03], fx: { drive: 0.32, rotary: 1 } },
   pipeOrgan: { family: 'keys', about: 'church organ: grand, breathy, a little haunted.', lo: 'C2', hi: 'C6', render: pipes, gate: 0.98, rev: 0.4, spread: 0.3 },
   accordion: { family: 'keys', about: 'musette accordion with three wheezing reeds.', lo: 'F2', hi: 'E6', render: (n) => squeeze(n, [[1, 0, 0.42], [1, 13, 0.36], [0.5, -3, 0.2]]), gate: 0.95, rev: 0.12, spread: 0.3, human: [7, 0.05], fx: { hp: 110 } },
+  calliope: { family: 'keys', about: 'steam organ on a circus cart: whistles, hiss, and only one volume.', lo: 'G3', hi: 'C7', render: (n) => calliope(n), gate: 0.86, rev: 0.16, spread: 0.3, human: [3, 0.03], fx: { hp: 140 } },
+  coldCalliope: { family: 'keys', about: 'the same steam organ with the fire nearly out: late, wheezing, every pipe wrong in its own way, long notes sink.', lo: 'C3', hi: 'C6', render: (n) => calliope(n, 1), gate: 0.95, rev: 0.26, spread: 0.4, human: [14, 0.08], fx: { hp: 90 } },
   harmonica: { family: 'keys', about: 'mouth organ: lonesome bends, hand vibrato.', lo: 'C4', hi: 'C7', render: (n) => { const o = squeeze(n, [[1, 0, 0.7], [1, 5, 0.3]]); const d = 0.35; amp(o, (t) => 1 - d * Math.min(1, Math.max(0, (t - 0.18) / 0.3)) * (0.5 + 0.5 * Math.sin(2 * Math.PI * 5.3 * t))); return o; }, gate: 0.96, rev: 0.18, fx: { hp: 260, drive: 0.12 } },
 
   // ---- mallets, bells
@@ -517,6 +599,10 @@ export const INSTRUMENTS = {
   steelDrum: { family: 'mallets', about: 'steel pan: sunny, round, a bloom after every hit.', lo: 'C3', hi: 'C6', render: pan, ring: true, rev: 0.16, spread: 0.35, human: [5, 0.08] },
   tubularBells: { family: 'mallets', about: 'long orchestral chimes for big moments.', lo: 'C4', hi: 'G5', render: (n) => struck(n, { partials: [[1, 0.16, 0.7], [2, 0.6, 1], [3.01, 0.45, 0.8], [4.17, 0.3, 0.5], [5.43, 0.2, 0.35], [6.8, 0.1, 0.22]], decay: () => 5.5, hard: 0.5, knock: [0.1, 3500, 0.006] }), ring: true, rev: 0.4 },
   churchBell: { family: 'mallets', about: 'a cast bell with its sour minor third: towers, midnight.', lo: 'C3', hi: 'C5', render: (n) => struck(n, { partials: [[0.5, 0.35, 1.2], [1, 0.5, 1], [1.19, 0.35, 0.75], [1.5, 0.16, 0.6], [2, 0.5, 0.55], [2.52, 0.14, 0.35], [3.01, 0.18, 0.3], [4.1, 0.12, 0.2], [5.4, 0.06, 0.12]], decay: () => 6.5, hard: 0.55, knock: [0.14, 3000, 0.008], beat: 3 }), ring: true, rev: 0.4 },
+  rail: { family: 'mallets', about: 'a hammer on a railway rail: a clank with a real note in it, and a sleeper underneath. Mines, forges, chain gangs.', lo: 'G2', hi: 'D5', render: (n) => struck(n, { partials: [[1, 0.7, 1], [2, 0.6, 0.75], [2.756, 0.3, 0.45], [5.404, 0.34, 0.32], [8.93, 0.24, 0.18], [13.34, 0.14, 0.1]], decay: (f) => 1.7 * (150 / f) ** 0.4, hard: 0.6, knock: [0.34, 5200, 0.005], knockModes: [[118, 0.16, 0.07], [330, 0.09, 0.04]], stop: 0.3, beat: 4 }), rev: 0.24, spread: 0.2, human: [5, 0.08] },
+  ping: { family: 'mallets', about: 'a machine that goes ping: a pure tone, held for a moment, then let go into space. Monitors, sonars, laboratories.', lo: 'C4', hi: 'C7', render: beep, ring: true, rev: 0.26, spread: 0.3, strum: 0, human: [1, 0.04] },
+  cowBells: { family: 'mallets', about: 'a herd of tuned cowbells: iron, clanky, homely. Each clapper knocks twice.', lo: 'C4', hi: 'C6', render: cowBell, ring: true, rev: 0.22, spread: 0.6, human: [9, 0.09] },
+  saucepans: { family: 'mallets', about: 'a row of saucepans hung up by size and played with two wooden spoons.', lo: 'D3', hi: 'D6', render: (n) => struck(n, { partials: [[1, 0.9, 1], [2.63, 0.3, 0.5], [4.52, 0.18, 0.32], [6.9, 0.08, 0.2]], decay: (f) => 0.62 * (440 / f) ** 0.35, hard: 0.35, knock: [0.3, 2300, 0.009], knockModes: [[610, 0.1, 0.035]], beat: 4 }), ring: true, rev: 0.1, spread: 0.45, strum: 6, human: [6, 0.08] },
   glassPad: { family: 'pads', about: 'wet fingers on wine glasses: still, cold, beautiful.', lo: 'C3', hi: 'C6', render: glass, gate: 1, rev: 0.4, spread: 0.4, strum: 25 },
 
   // ---- plucked
@@ -529,6 +615,7 @@ export const INSTRUMENTS = {
   distGuitar: { family: 'plucked', about: 'overdriven rock guitar: power chords (5ths) and riffs.', lo: 'D2', hi: 'E5', render: pow, gate: 0.94, rev: 0.1, strum: 4, human: [4, 0.05], fx: { hp: 120, drive: 0.85, cab: true } },
   ukulele: { family: 'plucked', about: 'small, sunny, instantly innocent.', lo: 'G3', hi: 'A5', render: (n) => strung(n, { decay: 0.95 * (330 / n.f) ** 0.4, damp: 0.33, pos: 0.2, bright: 3000, grit: 0.1, bend: 6, stop: 0.07, click: [0.05, 2200] }), rev: 0.1, strum: 14, human: [8, 0.1], fx: { body: [[290, 4, 1.6], [560, 3, 1.6]], hp: 150 } },
   banjo: { family: 'plucked', about: 'plunky, bright, quick to stop. Chases and barnyards.', lo: 'D3', hi: 'G5', render: (n) => strung(n, { decay: 0.95 * (262 / n.f) ** 0.35, damp: 0.13, pos: 0.1, bright: 6800, grit: 0.12, bend: 10, stop: 0.05, click: [0.12, 2800] }), rev: 0.08, strum: 10, human: [5, 0.08], fx: { hp: 180, body: [[620, 5, 1.3], [1250, 3, 1.3]], high: -2 } },
+  jawHarp: { family: 'plucked', about: 'a steel tongue between the teeth: boing, on whatever single note it was forged on. Low drones, dry humour.', lo: 'E2', hi: 'E3', render: boing, gate: 0.9, rev: 0.12, human: [6, 0.12], fx: { hp: 110 } },
   mandolin: { family: 'plucked', about: 'paired steel strings; {roll} gives the shimmering tremolo.', lo: 'G3', hi: 'C6', render: (n) => strung(n, { decay: 1.7 * (330 / n.f) ** 0.4, damp: 0.12, pos: 0.12, bright: 6800, grit: 0.12, courses: 2, detune: 5, stop: 0.07, click: [0.08, 3600] }), rev: 0.14, strum: 9, spread: 0.2, human: [6, 0.08], fx: { hp: 180, body: [[420, 3, 1.4], [2400, 2, 1]], high: -2 } },
   harp: { family: 'plucked', about: 'concert harp: glissandi, dream sequences, gentle arpeggios.', lo: 'C2', hi: 'G6', render: (n) => strung(n, { decay: 3.8 * (262 / n.f) ** 0.4, damp: 0.24, pos: 0.32, bright: 3000, grit: 0.04, stop: 0.9 }), ring: true, rev: 0.28, spread: 0.55, strum: 22, human: [6, 0.08], fx: { body: [[180, 2, 1]] } },
   koto: { family: 'plucked', about: 'Japanese zither: sharp plectrum, singing decay. Scoop and fall suit it.', lo: 'G2', hi: 'D6', render: (n) => strung(n, { decay: 2.7 * (293 / n.f) ** 0.4, damp: 0.15, pos: 0.09, bright: 5600, grit: 0.12, bend: 22 * n.vel, stop: 0.4, click: [0.1, 3300] }), ring: true, rev: 0.24, spread: 0.35, strum: 18, human: [6, 0.09], fx: { body: [[300, 3, 1.3], [720, 2, 1.2]], hp: 90 } },
@@ -543,6 +630,7 @@ export const INSTRUMENTS = {
   tinWhistle: { family: 'winds', about: 'Irish whistle: quick, bright, good with grace notes.', lo: 'D5', hi: 'D7', render: (n) => blown(n, { id: 'tinw', dark: (k) => [0, 1, 0.3, 0.14, 0.07, 0.03][k] ?? 0, env: [0.018, 0.1, 0.93, 0.05], vib: [5.4, 8, 0.3], breath: 0.035, chiff: 0.18 }), mono: true, gate: 0.93, rev: 0.2, human: [5, 0.06] },
   recorder: { family: 'winds', about: 'school recorder, played well for once.', lo: 'C4', hi: 'D7', render: (n) => blown(n, { id: 'recd', dark: (k) => [0, 1, 0.1, 0.2, 0.04, 0.06][k] ?? 0, env: [0.022, 0.1, 0.95, 0.05], vib: [4.8, 5, 0.35], breath: 0.03, chiff: 0.16, drift: 6 }), mono: true, gate: 0.9, rev: 0.18, human: [6, 0.05] },
   ocarina: { family: 'winds', about: 'clay ocarina: round, hollow, a little magic.', lo: 'A4', hi: 'F6', render: (n) => blown(n, { id: 'ocar', dark: (k) => [0, 1, 0.05, 0.1, 0.015][k] ?? 0, env: [0.03, 0.12, 0.95, 0.07], vib: [5, 12, 0.25], scoop: [-35, 0.025], breath: 0.03, chiff: 0.12, air: 1.5 }), mono: true, gate: 0.93, rev: 0.28, human: [6, 0.06] },
+  boneFlute: { family: 'winds', about: 'five holes in the wing of a vulture: hollow, windy, never quite sure of the note. Forty thousand years old and still cheeky.', lo: 'G4', hi: 'D6', render: (n) => blown(n, { id: 'bone', dark: (k) => [0, 1, 0.24, 0.13, 0.05, 0.03][k] ?? 0, env: [0.026, 0.1, 0.92, 0.07], vib: [4.4, 17, 0.28], scoop: [-60, 0.045], breath: 0.1, chiff: 0.34, air: 1.25, drift: 13 }), mono: true, gate: 0.88, rev: 0.3, human: [9, 0.09] },
   panFlute: { family: 'winds', about: 'breathy reeds with a soft pop at the start of each note.', lo: 'G3', hi: 'G6', render: (n) => blown(n, { id: 'panf', dark: (k) => [0, 1, 0.09, 0.24, 0.03, 0.08, 0.01, 0.03][k] ?? 0, env: [0.03, 0.18, 0.85, 0.12], vib: [5, 9, 0.3], breath: 0.13, chiff: 0.42, air: 1.4 }), mono: true, gate: 0.9, rev: 0.32, human: [7, 0.07] },
   shakuhachi: { family: 'winds', about: 'bamboo flute: wind, silence, a note that arrives from below.', lo: 'D4', hi: 'D6', render: (n) => blown(n, { id: 'shak', dark: (k) => [0, 1, 0.42, 0.2, 0.08, 0.05][k] ?? 0, bright: (k) => [0, 0.7, 0.75, 0.42, 0.25, 0.14, 0.08][k] ?? 0, bloom: (t, v) => v * Math.min(1, t * 3), env: [0.085, 0.3, 0.9, 0.18], vib: [4.4, 26, 0.4], scoop: [-130, 0.07], breath: 0.17, chiff: 0.4, air: 1.6, drift: 8 }), mono: true, gate: 0.96, rev: 0.36, human: [10, 0.08] },
   ney: { family: 'winds', about: 'Egyptian reed flute: smoky, ancient, breath first and note second.', lo: 'C4', hi: 'C6', render: (n) => blown(n, { id: 'ney', dark: (k) => [0, 0.9, 0.65, 0.4, 0.2, 0.12, 0.05][k] ?? 0, env: [0.07, 0.25, 0.9, 0.14], vib: [5.2, 20, 0.3], scoop: [-60, 0.05], breath: 0.15, chiff: 0.28, air: 2.2, drift: 9 }), mono: true, gate: 0.97, rev: 0.36, human: [10, 0.07] },
@@ -556,6 +644,7 @@ export const INSTRUMENTS = {
   trombone: { family: 'brass', about: 'slides (>), falls and wobbles; noble or ridiculous as required.', lo: 'E2', hi: 'A4', render: (n) => blown(n, { id: 'trom', dark: boneDark, bright: boneBright, bloom: blow(0.055, 0.85, 0.5), env: [0.032, 0.2, 0.86, 0.09], vib: [5, 9, 0.35], scoop: [-60, 0.035], chiff: 0.05, air: 4 }), mono: true, gate: 0.9, rev: 0.2, human: [8, 0.07] },
   horn: { family: 'brass', about: 'French horn: heroic from a distance, soft pads up close.', lo: 'A2', hi: 'F5', render: (n) => blown(n, { id: 'horn', dark: (k, hz) => Math.exp(-hz / 430) * 1.7 / k ** 0.1, bright: (k, hz) => (0.4 + formants(hz, [[480, 0.9, 260], [1100, 0.3, 400]])) / k ** 1.05, bloom: blow(0.08, 0.7, 0.45), env: [0.05, 0.25, 0.88, 0.14], vib: [4.8, 5, 0.4], scoop: [-35, 0.03], chiff: 0.03 }), gate: 0.95, rev: 0.34, human: [8, 0.06] },
   brass: { family: 'brass', about: 'three-piece section: stabs, swells, big-band punctuation.', lo: 'C3', hi: 'C6', render: (n) => { const o = buf(n.dur + 0.12); [-5, 1, 6].forEach((c, i) => { const p = blown({ ...n, f: n.f * 2 ** (c / 1200), seed: n.seed + i * 41 }, { id: 'sect', dark: brassDark, bright: brassBright, bloom: blow(0.05, 0.9, 0.5), env: [0.024 + i * 0.004, 0.2, 0.84, 0.08], vib: [5 + i * 0.3, 8, 0.4], scoop: [-50, 0.03], chiff: 0.03, air: 4 }); for (let j = 0; j < p.length && j < o.length; j++) o[j] += p[j] * 0.5; }); return o; }, gate: 0.82, rev: 0.2, spread: 0.25, human: [6, 0.05], fx: { chorus: 0.2, high: -1 } },
+  bigBrass: { family: 'brass', about: 'trombones with a tuba an octave below: a building walking. Riffs in single notes, C2 to C4.', lo: 'C2', hi: 'C4', render: platform, mono: true, gate: 0.86, rev: 0.22, human: [6, 0.05], fx: { chorus: 0.15 } },
 
   // ---- strings
   strings: { family: 'strings', about: 'string section: sustained chords, sweeping lines.', lo: 'C2', hi: 'C7', render: (n) => section(n, { id: 'strs', recipe: bowed(violinBody), players: 4, env: [0.14, 0.4, 0.9, 0.32], spread: 9, vib: 10, air: 0.014 }), gate: 1, rev: 0.3, spread: 0.5, human: [8, 0.05], fx: { ensemble: 0.45, high: -1.5 } },
@@ -567,9 +656,12 @@ export const INSTRUMENTS = {
   // ---- voices
   choir: { family: 'voices', about: 'mixed choir singing "aah": awe, cathedrals, victory.', lo: 'C3', hi: 'C6', render: (n) => section(n, { id: 'aah', recipe: sung(AAH), players: 4, env: [0.16, 0.4, 0.92, 0.35], spread: 12, vib: 16, air: 0.02 }), gate: 1, rev: 0.4, spread: 0.45, human: [10, 0.05], fx: { ensemble: 0.4 } },
   choirOoh: { family: 'voices', about: 'the same choir with round lips: "ooh". Soft wonder.', lo: 'C3', hi: 'C6', render: (n) => section(n, { id: 'ooh', recipe: sung(OOH), players: 4, env: [0.18, 0.4, 0.92, 0.4], spread: 11, vib: 14, air: 0.016 }), gate: 1, rev: 0.4, spread: 0.45, human: [10, 0.05], fx: { ensemble: 0.4 } },
+  screamers: { family: 'voices', about: 'a small choir screaming politely: swoops up to the note, holds it properly, runs away downwards.', lo: 'F4', hi: 'C6', render: aaah, gate: 0.85, rev: 0.3, spread: 0.6, human: [14, 0.08] },
 
+  catsune: { family: 'voices', about: 'Catsune Myew, number 09, the singing nekomata: bright, tireless, a little robotic. Give her `words`, one syllable per note.', lo: 'A3', hi: 'A5', render: (n) => sungNote(n.midi, n.dur, n.vel, n.seed), line: sing, mono: true, gate: 1, rev: 0.16, human: [0, 0.03], fx: { hp: 170 } },
   meow: { family: 'voices', about: 'a cat singing "meow" on every note. Short notes say "mew", slurred ones slide. Use sparingly, or do not.', lo: 'A3', hi: 'C6', render: (n) => sungMeow(n.f, n.dur, n.vel, n.seed, n.slur), gate: 0.95, rev: 0.12, human: [6, 0.05] },
   meowChoir: { family: 'voices', about: 'four cats per note, almost in tune: carols on the garden wall.', lo: 'C3', hi: 'C6', render: catChoir, gate: 0.97, rev: 0.28, spread: 0.6 },
+  cuica: { family: 'voices', about: 'the drum that is rubbed until it sounds like a monkey. Short (^) = muted grunt, longer = "hoo", held = a laugh, loud = squeaks; slides (>) welcome.', lo: 'A3', hi: 'A5', render: cuica, mono: true, gate: 0.9, rev: 0.12, human: [5, 0.08] },
 
   // ---- pads, leads
   warmPad: { family: 'pads', about: 'soft analogue bed that fills the room without being noticed.', lo: 'C2', hi: 'C6', render: (n) => analog(n, { waves: [['saw', 0, 0.3, -6], ['saw', 0, 0.3, 7], ['tri', -12, 0.3, 0]], env: [0.35, 0.8, 0.85, 0.8], cut: 420, open: 1.7, fenv: [0.7, 1.5, 0.5], q: 0.7, track: 0.4, free: true }), gate: 1, rev: 0.3, spread: 0.4, fx: { ensemble: 0.6 } },
@@ -579,6 +671,7 @@ export const INSTRUMENTS = {
   squareLead: { family: 'leads', about: 'hollow, friendly synth lead: toys, puzzles, daydreams.', lo: 'C3', hi: 'C7', render: (n) => analog(n, { waves: [['pulse', 0, 0.45], ['sine', 0, 0.3]], env: [0.008, 0.3, 0.8, 0.08], cut: 1100, open: 1.8, fenv: [0.01, 0.4, 0.45], q: 0.8, track: 0.6, vib: [5.4, 11, 0.25], pw: 0.42 }), mono: true, gate: 0.93, rev: 0.18 },
   softLead: { family: 'leads', about: 'almost a sine: smooth, liquid, hums the tune.', lo: 'C3', hi: 'C7', render: (n) => analog(n, { waves: [['tri', 0, 0.8], ['sine', 12, 0.08]], env: [0.02, 0.4, 0.9, 0.12], cut: 1600, open: 1, fenv: [0.02, 0.5, 0.6], track: 0.6, vib: [5.2, 12, 0.25] }), mono: true, gate: 0.96, rev: 0.24 },
   theremin: { family: 'leads', about: 'spooky sliding wail: ghosts, flying saucers, 3 AM.', lo: 'C3', hi: 'C6', render: spooky, mono: true, gate: 1, rev: 0.32 },
+  etherphone: { family: 'leads', about: 'the theremin again, played by somebody who can: sings like a cello and a soprano at once. Slide (>) from note to note.', lo: 'C3', hi: 'C6', render: ether, mono: true, gate: 1, rev: 0.26, human: [7, 0.04] },
   fmPluck: { family: 'leads', about: 'glassy digital pluck: arpeggios that twinkle and bounce.', lo: 'C3', hi: 'C7', render: (n) => { const T = 0.9 * (440 / n.f) ** 0.25, o = buf(Math.min(T, n.dur + 0.3)); fm(o, 0, o.length, { f: n.f, a: ad(0.0015, T, 0.3 + 0.65 * n.vel), ratio: 3.003, index: (t) => (0.5 + 1.9 * n.vel) * Math.exp(-t * 14) + 0.12, ratio2: 7.01, index2: (t) => 0.5 * n.vel * Math.exp(-t * 40) }); amp(o, (t) => (t < n.dur + 0.12 ? 1 : Math.exp(-(t - n.dur - 0.12) * 30))); fades(o, 0, 0.01); return o; }, ring: true, rev: 0.22, spread: 0.4, human: [3, 0.06] },
   synthPluck: { family: 'leads', about: 'short filtered saw: the workhorse of electronic arpeggios.', lo: 'C2', hi: 'C6', render: (n) => analog(n, { waves: [['saw', 0, 0.42, -5], ['saw', 0, 0.42, 6], ['pulse', 0, 0.2]], env: [0.003, 0.32, 0.12, 0.12], cut: 330, open: 3.6, fenv: [0.003, 0.22, 0.06], q: 1.4, track: 0.5, free: true }), gate: 0.6, rev: 0.2, spread: 0.3, human: [2, 0.05], fx: { chorus: 0.3 } },
   synthBrass: { family: 'leads', about: 'big analogue brass: heroic eighties sunsets.', lo: 'C2', hi: 'C6', render: (n) => analog(n, { waves: [['saw', 0, 0.42, -6], ['saw', 0, 0.42, 7], ['saw', -12, 0.16, 2]], env: [0.03, 0.5, 0.85, 0.16], cut: 420, open: 2.9, fenv: [0.055, 0.55, 0.45], q: 0.9, slope: 24, track: 0.35, vib: [5, 6, 0.4], free: true }), gate: 0.9, rev: 0.22, spread: 0.3, fx: { chorus: 0.4 } },
@@ -590,10 +683,15 @@ export const INSTRUMENTS = {
   chipTri: { family: 'chip', about: 'gritty four-bit triangle: chip basslines (C2..C4) and flutes (C5 up).', lo: 'C2', hi: 'C6', render: (n) => chip(n, 'tri', 0, 1), gate: 0.9, rev: 0.02, human: [0, 0] },
 
   // ---- effects: the note says how high, its length how long
+  scratch: { family: 'effects', about: 'a paw on the record: every note is one push and pull, higher notes are pushed faster. Short ones (^) say wik, eighths say wicka.', lo: 'C3', hi: 'C6', render: paw, mono: true, gate: 0.95, rev: 0.05, human: [4, 0.08] },
   riser: { family: 'effects', about: 'noise that climbs to the written note and stops dead: write one bar, land on the next.', lo: 'C4', hi: 'C8', render: (n) => sweep(n, true), gate: 1, rev: 0.12, human: [0, 0] },
   downer: { family: 'effects', about: 'the opposite: noise that starts at the written note and sinks away over its length.', lo: 'C4', hi: 'C8', render: (n) => sweep(n, false), gate: 1, rev: 0.2, human: [0, 0] },
   windHowl: { family: 'effects', about: 'wind singing the written note through a gap in the window.', lo: 'C3', hi: 'C6', render: howl, gate: 1, rev: 0.25, human: [0, 0] },
   boom: { family: 'effects', about: 'a huge soft sub drop that falls to the written note: the floor disappears.', lo: 'C1', hi: 'C3', render: (n) => { const T = Math.max(1.2, n.dur), o = buf(T); osc(o, 0, o.length, { f: (t) => n.f * (1 + 2.2 * Math.exp(-t / 0.09)), a: ad(0.003, T, 0.35 + 0.6 * n.vel) }); drive(o, 1.8, 0.1); filt(o, 'hp', 22, 0.7); fades(o, 0, 0.1); return o; }, ring: true, rev: 0.1, human: [0, 0] },
+  // ---- the manor and the vet (haunts.ts)
+  baritone: { family: 'voices', about: 'an operatic baritone who is a cat: "mi-a-ooo" on long notes, "ma" on short ones, legato when slurred. Lord Nosfuratu.', lo: 'F2', hi: 'B4', render: sungAria, mono: true, gate: 0.97, rev: 0.34, human: [9, 0.05], fx: { body: [[2800, 8, 1.1]] } },
+  drill: { family: 'effects', about: 'a dentist\'s drill down the corridor: spins up to the written note, and runs down afterwards. In tune, alas.', lo: 'C5', hi: 'C7', render: drill, mono: true, gate: 1, rev: 0.4, human: [0, 0.04] },
+  thunder: { family: 'effects', about: 'thunder: the note says how near (C1 behind the hills, C4 in the chimney), its length how long it rolls.', lo: 'C1', hi: 'C4', render: thunder, ring: true, rev: 0.3, human: [0, 0.05] },
 } satisfies Record<string, Instrument>;
 
 export type InstrumentName = keyof typeof INSTRUMENTS;
@@ -605,18 +703,23 @@ export const instrument = (name: string): Instrument | undefined => (INSTRUMENTS
  * level, so a drive or a wah reacts predictably; the second makes them all feel equally loud (-20 LUFS at velocity 0.75).
  */
 export const LEVEL: Record<string, [number, number]> = {
+  cowBells: [-2.6, -6], saucepans: [-1, -6],
   uprightBass: [0, -8.7], bowedBass: [-13.9, -6], fingerBass: [-2.4, -8], slapBass: [1.7, -6.8], synthBass: [-3.2, -6], acidBass: [-1.8, -6], subBass: [-7.5, -6], reeseBass: [-5.2, -6],
   fmBass: [-4.5, -6], tuba: [-13, -6], piano: [-7, -6], feltPiano: [-4.8, -6], tackPiano: [-7.1, -6], epiano: [-6.6, -5.5], wurli: [-6.1, -9.4], clav: [3.3, -8.5],
-  harpsichord: [-0.9, -5.8], organ: [-6.6, -8.4], gospelOrgan: [-9.3, -10.2], pipeOrgan: [-7, -6], accordion: [-7.2, -6], harmonica: [-10.5, -7.1], vibraphone: [-6.7, -4.7], marimba: [-2.3, -6],
+  harpsichord: [-0.9, -5.8], organ: [-6.6, -8.4], gospelOrgan: [-9.3, -10.2], pipeOrgan: [-7, -6], accordion: [-7.2, -6], calliope: [-5.9, -6], coldCalliope: [-4.9, -6], harmonica: [-10.5, -7.1], vibraphone: [-6.7, -4.7], marimba: [-2.3, -6],
   xylophone: [-0.6, -5.4], glockenspiel: [-5.3, -6], celesta: [-4.1, -6], musicBox: [-2.8, -6], toyPiano: [-1.6, -6], kalimba: [-3.5, -6], steelDrum: [-5.8, -6], tubularBells: [-7.2, -6],
   churchBell: [-6.9, -6], glassPad: [-5.9, -6], nylonGuitar: [-1, -8.8], steelGuitar: [-1.1, -7.1], jazzGuitar: [-1.7, -7.9], surfGuitar: [0.9, -5.8], mutedGuitar: [7.2, -5.9], funkGuitar: [4.8, -6.9],
   distGuitar: [-0.4, -15.4], ukulele: [3.6, -9.1], banjo: [5.2, -9.6], mandolin: [2.9, -7.5], harp: [-3.6, -6.8], koto: [2.4, -7.5], shamisen: [5.1, -7.5], oud: [4, -8.9],
+  boneFlute: [-12, -6], scratch: [-0.5, -6],
   sitar: [-5.6, -7.1], pizzicato: [3.4, -7.6], flute: [-12.7, -6], whistle: [-12.3, -6], tinWhistle: [-13.3, -6], recorder: [-12.4, -6], ocarina: [-11.9, -6], panFlute: [-11.2, -6],
   shakuhachi: [-12.6, -6], ney: [-13.3, -6], clarinet: [-11.9, -6], sax: [-12.3, -7.4], oboe: [-12, -6], trumpet: [-13.6, -5.9], mutedTrumpet: [-11.1, -6], trombone: [-13.6, -6],
   horn: [-11.8, -6], brass: [-13, -5.4], strings: [-11.4, -4.7], spiccato: [-7.1, -4.7], tremoloStrings: [-9.2, -4.8], violin: [-14.3, -5.8], cello: [-15.1, -6], choir: [-8.9, -5.1],
-  choirOoh: [-10.1, -5.3], meow: [-9.9, -6], meowChoir: [-6.7, -6], warmPad: [-1.6, -4], airPad: [0.2, -4.7], superSaw: [-2.9, -5.1], sawLead: [-5.9, -5.4], squareLead: [-9.3, -6],
+  choirOoh: [-10.1, -5.3], catsune: [-11.3, -6], meow: [-9.9, -6], meowChoir: [-6.7, -6], cuica: [-14.1, -6], warmPad: [-1.6, -4], airPad: [0.2, -4.7], superSaw: [-2.9, -5.1], sawLead: [-5.9, -5.4], squareLead: [-9.3, -6],
   softLead: [-7.3, -6], theremin: [-11.8, -6], fmPluck: [-4.8, -6], synthPluck: [0.1, -5.3], synthBrass: [-3.5, -5.3], chipSquare: [-8.4, -6], chipPulse: [-7.1, -6], chipThin: [-1.8, -6],
+  rail: [-4, -6], ping: [-7.7, -6], etherphone: [-12.1, -6],
   chipTri: [-6, -6], riser: [3.9, -8.7], downer: [0.6, -6], windHowl: [-0.7, -6], boom: [-4.7, -6],
+  jawHarp: [-9.1, -5.9], bigBrass: [-14.6, -5.5], screamers: [-8.3, -6],
+  baritone: [-11.3, -8.1], drill: [-9.4, -6], thunder: [1.1, -6],
 };
 
 /** Renders one note the way it sounds in the band, effects included, for auditions and one-off uses. Stereo. */

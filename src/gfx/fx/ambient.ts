@@ -7,6 +7,7 @@ import { FACE, M, overlayMaterial, PARTICLE_FRAG, sharedUniforms, VERT_LIB } fro
 import { PROC0, SPRITE } from './sprites.ts';
 import type { SpriteName } from './sprites.ts';
 import { packHex } from './particles.ts';
+import { G } from '../toon.ts';
 
 type AmbientKind = NonNullable<StyleSpec['ambientFx']>[number]['kind'];
 
@@ -110,11 +111,13 @@ function field(n: number): THREE.InstancedBufferGeometry {
 
 export class Ambient {
   readonly group = new THREE.Group();
+  private worn: { mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>; look: number; many: number; alpha: number }[] = [];
   private now = { value: 0 }; private camVel: THREE.IUniform;
   constructor(camVel: THREE.IUniform) { this.camVel = camVel; }
   set(style: StyleSpec): void {
-    this.dispose();
+    this.dispose(); this.worn.length = 0; const names = ['', ...Object.keys(style.looks ?? {})];
     for (const a of style.ambientFx ?? []) {
+      const before = this.group.children.length;
       const f = FIELDS[a.kind], cols = (a.color ? [[a.color, '#ffffff'] as const] : f.cols).slice(0, MAX_COLS), pad = <T>(l: T[], n: number, v: T) => [...l, ...new Array<T>(Math.max(0, n - l.length)).fill(v)].slice(0, n);
       this.add(field(f.n * a.amount), overlayMaterial('fx-ambient', FIELD_VERT, PARTICLE_FRAG, {
         ...sharedUniforms(), uNow: this.now, uCamVel: this.camVel, uBox: { value: new THREE.Vector3(...f.box) }, uDrift: { value: new THREE.Vector3(...(f.drift ?? [0, 0, 0])) },
@@ -122,9 +125,13 @@ export class Ambient {
         uMode: { value: FACE[f.face ?? 'cam'] | (f.mode ?? 0) }, uSpr: { value: pad(f.sprites.map((s, i) => SPRITE[s] + 0.25 * (f.scales?.[i] ?? 1)), 6, 0) }, uSprN: { value: f.sprites.length }, uCols: { value: pad(cols.flatMap(([x, y]) => [packHex(x), packHex(y)]), MAX_COLS * 2, 0) }, uColN: { value: cols.length },
       }));
       if (a.kind === 'rain') this.add(field(420 * a.amount), overlayMaterial('fx-splashes', SPLASH_VERT, PARTICLE_FRAG, { ...sharedUniforms(), uNow: this.now, uAlpha: { value: 0.85 } }));
+      if (a.look !== undefined) for (const m of this.group.children.slice(before) as typeof this.worn[0]['mesh'][]) { const u = m.material.uniforms; this.worn.push({ mesh: m, look: names.indexOf(a.look), many: m.geometry.instanceCount, alpha: u.uAlpha?.value ?? u.uLook.value.w }); }
     }
   }
   private add(g: THREE.BufferGeometry, m: THREE.ShaderMaterial): void { const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 30; mesh.name = m.name; this.group.add(mesh); }
-  prepare(now: number): void { this.now.value = now % 7200; }
+  prepare(now: number): void {
+    this.now.value = now % 7200; const w = G.uWear.value;
+    for (const x of this.worn) { const k = x.look > 0 ? w.getComponent(x.look - 1) : 1 - w.x - w.y - w.z - w.w, u = x.mesh.material.uniforms; x.mesh.geometry.instanceCount = k > 0.01 ? x.many : 1; if (u.uAlpha) u.uAlpha.value = x.alpha * k; else u.uLook.value.w = x.alpha * k; }
+  }
   dispose(): void { for (const c of [...this.group.children] as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>[]) { c.geometry.dispose(); c.material.dispose(); this.group.remove(c); } }
 }

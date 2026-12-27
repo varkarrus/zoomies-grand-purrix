@@ -23,7 +23,7 @@ export class Stuck {
   /** One tick of one player. True: fetch that cat. */
   step(cat: Cat, inp: CatInput, tr: Tracker, world: World, dt: number): boolean {
     const p = cat.pos, st = cat.state, q = tr.sample; this.last ??= p.clone(); this.go.lerp(this.last.sub(p).divideScalar(-dt), damp(4, dt)); this.last.copy(p); this.hop = inp.jump ? 0 : this.hop + dt;
-    const v = Math.hypot(this.go.x, this.go.z); // on average: whoever is wedged into a corner trembles
+    const v = cat.bent ? this.go.length() : Math.hypot(this.go.x, this.go.z); // on average: whoever is wedged into a corner trembles
     const away = (from: Vector3, o: Place): boolean => !((from.x - p.x) ** 2 + (from.z - p.z) ** 2 < o.far ** 2 && Math.abs(from.y - p.y) < o.high) || st === 'ride' || st === 'launch';
     if (cat.grounded) this.beside = !(q.flags & (RF.CLIMB | RF.WALL_L | RF.WALL_R)) && (tr.off > q.halfWidth + 0.5 || Math.abs(a.copy(p).sub(q.pos).dot(q.up)) > 2.2);
     const pushes = (inp.throttle >= 0.3 || inp.brake >= 0.3) && cat.drift === 0, waits = cat.mover >= 0 || (this.t > 0.6 && world.ray(a.copy(p).addScaledVector(cat.up, 0.9), cat.h, 2.2, hit) && hit.mover >= 0); // on a lift, or at a door

@@ -2,9 +2,9 @@
 //
 // Reflecting is S = diag(-1, 1, 1). Points and directions get S·v, triangles are wound the other way round, a rotation R becomes S·R·S
 // (the quaternion x, -y, -z, w), and so a placed thing S·M·p = (S·M·S)·(S·p): reflect its shape, conjugate its matrix.
-import type { Vector3 } from 'three';
+import type { Quaternion, Vector3 } from 'three';
 import { RF } from '../core/types.ts';
-import type { CollisionTris, GeoData, MeshPart, SignData, TrackData, V3 } from '../core/types.ts';
+import type { CollisionTris, DeepPartial, GeoData, MeshPart, SignData, StyleSpec, TrackData, V3 } from '../core/types.ts';
 
 const flip = (v: V3): V3 => [-v[0], v[1], v[2]];
 type Quat = [number, number, number, number];
@@ -58,6 +58,8 @@ export function mirrorTrack(t: TrackData): TrackData {
   }
   t.surfaces = t.surfaces.map((s) => (s.push ? { ...s, push: flip(s.push) } : s));
   for (const r of t.rails) { r.points.forEach(flipV); r.tangents.forEach(flipV); }
+  // The road is copied and not turned round in place: whoever follows it (a lord, a dog) goes on reading it as it was laid, and is reflected with all the other movers.
+  t.routes = t.routes.map((r) => ({ ...r, samples: r.samples.map((q) => ({ ...q, pos: q.pos.clone(), tan: q.tan.clone(), up: q.up.clone() })) }));
   for (const r of t.routes) for (const s of r.samples) {
     flipV(s.pos); flipV(s.tan); flipV(s.up); s.curv = -s.curv;
     const l = s.flags & RF.WALL_L, w = s.flags & RF.WALL_R;
@@ -70,10 +72,19 @@ export function mirrorTrack(t: TrackData): TrackData {
   for (const g of t.grid) { g.pos = flip(g.pos); g.yaw = -g.yaw; }
   for (const l of t.lights) l.pos = flip(l.pos);
   t.signs = t.signs.map(flipSign);
-  for (const z of t.zones) { z.center = flip(z.center); z.quat = flipQ(z.quat); if (z.dir) z.dir = flip(z.dir); if (z.path) z.path = z.path.map(flip); }
+  if (t.stars) for (const s of t.stars) {
+    s.pos = flip(s.pos); s.quat = flipQ(s.quat); const move = s.motion; if (!move) continue;
+    const turn = (p: Vector3, q: Quaternion): void => { p.x = -p.x; q.set(q.x, -q.y, -q.z, q.w); };
+    s.motion = (time, pos, quat, ctx) => { turn(pos, quat); move(time, pos, quat, ctx); turn(pos, quat); }; // it starts from where it stands
+  }
+  if (t.boards) for (const b of t.boards) { b.pos = flip(b.pos); b.quat = flipQ(b.quat); }
+  if (t.floods) for (const f of t.floods) f.path.forEach(flipV);
+  if (t.mirrors) for (const m of t.mirrors) { m.at = flip(m.at); m.quat = flipQ(m.quat); }
+  for (const m of t.movers) if (m.carry) m.carry = { ...m.carry, seat: flip(m.carry.seat), offset: m.carry.offset && flip(m.carry.offset) };
+  for (const z of t.zones) { if (z.at) z.at = flip(z.at); if (z.axis) z.axis = z.axis.map(flip); if (z.to) z.to = { pos: flip(z.to.pos), quat: flipQ(z.to.quat) }; z.center = flip(z.center); z.quat = flipQ(z.quat); if (z.dir) z.dir = flip(z.dir); if (z.path) z.path = z.path.map(flip); }
   for (const f of t.flyover) { f.from = flip(f.from); f.to = flip(f.to); f.lookFrom = flip(f.lookFrom); f.lookTo = flip(f.lookTo); }
   t.bounds = { min: [-t.bounds.max[0], t.bounds.min[1], t.bounds.min[2]], max: [-t.bounds.min[0], t.bounds.max[1], t.bounds.max[2]] };
-  const s = t.style;
-  t.style = { ...s, sun: { ...s.sun, dir: flip(s.sun.dir) }, sky: { ...s.sky, ...(s.sky.disc ? { disc: { ...s.sky.disc, dir: flip(s.sky.disc.dir) } } : {}), ...(s.sky.glsl ? { glsl: `dir.x = -dir.x; ${s.sky.glsl}` } : {}) }, ...(s.wind ? { wind: { ...s.wind, dir: flip(s.wind.dir) } } : {}) };
+  const s = t.style, turn = (o: DeepPartial<StyleSpec>): DeepPartial<StyleSpec> => ({ ...o, ...(o.sun?.dir ? { sun: { ...o.sun, dir: flip(o.sun.dir as V3) } } : {}), ...(o.sky?.disc?.dir ? { sky: { ...o.sky, disc: { ...o.sky.disc, dir: flip(o.sky.disc.dir as V3) } } } : {}), ...(o.wind?.dir ? { wind: { ...o.wind, dir: flip(o.wind.dir as V3) } } : {}) });
+  t.style = { ...s, sun: { ...s.sun, dir: flip(s.sun.dir) }, sky: { ...s.sky, ...(s.sky.disc ? { disc: { ...s.sky.disc, dir: flip(s.sky.disc.dir) } } : {}), ...(s.sky.glsl ? { glsl: `dir.x = -dir.x; ${s.sky.glsl}` } : {}) }, ...(s.wind ? { wind: { ...s.wind, dir: flip(s.wind.dir) } } : {}), ...(s.mist?.box ? { mist: { ...s.mist, box: [-s.mist.box[0] - s.mist.box[2], s.mist.box[1], s.mist.box[2], s.mist.box[3]] } } : {}), ...(s.looks ? { looks: Object.fromEntries(Object.entries(s.looks).map(([k, l]) => [k, turn(l)])) } : {}) };
   return t;
 }

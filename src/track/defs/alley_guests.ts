@@ -56,7 +56,7 @@ export function guests(k: TrackKit, seats: number[], v: number): void {
 export function kitchenWall(k: TrackKit): void {
   const u = -209.4; k.deco(() => {
     k.tube([P(u, 30.6, -24.5), P(u, 30.6, -11.5)], 0.22, { mat: 'steelTrain', sides: 6, straight: true, step: 20 }); for (const v of [-24, -18, -12]) k.box(1.6, 0.3, 0.3, { mat: 'steelTrain', at: P(u - 0.8, 30.5, v) });
-    for (const [i, v] of [-23, -20, -16.6, -13.4].entries()) { const r = [1.3, 1.9, 1.55, 1.1][i], y = 26.6; k.box(0.24, 3.4, 0.36, { mat: 'dark', at: P(u, y + r * 0.8, v) }); k.cyl(r, 0.7, { mat: i % 2 ? 'gold' : 'iron', at: P(u - 0.2, y - r * 0.2, v), rot: [0, 0, 90], sides: 18 }); k.cyl(r * 0.8, 0.1, { mat: 'dark', at: P(u + 0.62, y - r * 0.2, v), rot: [0, 0, 90], sides: 18 }); }
+    for (const [i, v] of [-23, -20, -16.6, -13.4].entries()) { const r = [1.3, 1.9, 1.55, 1.1][i], y = 26.6; k.box(0.24, 3.4, 0.36, { mat: 'dark', at: P(u, y + r * 0.8, v) }); k.cyl(r, 0.7, { mat: i % 2 ? 'gold' : 'iron', at: P(u - 0.2 + (i % 2) * 0.05, y - r * 0.2, v), rot: [0, 0, 90], sides: 18 }); k.cyl(r * 0.8, 0.1, { mat: 'dark', at: P(u + 0.62, y - r * 0.2, v), rot: [0, 0, 90], sides: 18 }); }
   });
   for (const [v, y, w, h, r, text] of [[16, 31.5, 6, 4.4, 3, 'HYGIENE: 9/9\n(LIVES)'], [23, 31.2, 5, 5.4, -4, 'EMPLOYEE OF THE\nMONTH: THE CAT\n(AGAIN)']] as const) k.sign({ at: P(-210.8, y, v), rot: [0, -90, r], size: [w, h], text, font: 'hand', fg: INK, bg: '#fff1dc', border: '#ffbe3d' });
   // somebody stepped in the soy sauce, and somebody else put down a wet glass

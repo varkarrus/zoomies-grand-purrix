@@ -27,7 +27,7 @@ function clouds(k: TrackKit): void {
 }
 
 /** Too far away to ever reach. Some stand, some hang, some grow out sideways, and people up there go for walks. */
-function farTowers(k: TrackKit): void {
+export function farTowers(k: TrackKit): void {
   const tints: Pastel[] = ['lilac', 'peach', 'rose', 'skyb', 'sand', 'milk'];
   k.deco(() => {
     const list: [number, number, number, number, number][] = [[-250, 60, 9, 120, 0], [-232, 85, 5, 90, 0], [-265, -90, 12, 150, 0], [-240, -110, 6, 105, 0], [-150, -320, 11, 140, 0], [-60, -350, 8, 175, 0], [60, -340, 14, 130, 0], [82, -330, 6, 165, 0], [230, -220, 12, 160, 0], [262, -40, 9, 135, 0], [248, -22, 5, 170, 0], [240, 120, 13, 125, 0], [90, 330, 10, 185, 0], [-60, 310, 9, 160, 0], [-250, -230, 10, 190, 180], [200, -330, 9, 180, 180], [290, 60, 8, 150, 180]];
@@ -45,7 +45,7 @@ function farTowers(k: TrackKit): void {
 }
 
 /** The other side of the ceiling is a hill with a town on it, as seen from the bridge. On its top sits the cat that is probably dreaming all this. */
-function hill(k: TrackKit): void {
+export function hill(k: TrackKit): void {
   const terrace = (t0: number, t1: number, x0: number, x1: number, h: number, mat: Pastel) => leaf(k, paper, t0, t1, x0, x1, { mat, h, th: 3, plain: true });
   const out = (x: number, t: number, h: number, yaw: number, fn: () => void) => { const p = paper.on(x, t, h); k.group({ at: [p[0], p[1] - 1.6, p[2]], rot: yaw }, fn); }; // plumb, whatever the slope
   k.deco(() => {

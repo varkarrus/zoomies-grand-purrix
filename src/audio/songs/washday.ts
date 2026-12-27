@@ -6,26 +6,26 @@
 // chord that leads back to the beginning.
 import { shift, song } from '../sequencer.ts';
 
-const at = (n: number, hits: Record<number, string>): string => Array.from({ length: n }, (_, i) => hits[i + 1] ?? '.').join(' | ');
+export const at = (n: number, hits: Record<number, string>): string => Array.from({ length: n }, (_, i) => hits[i + 1] ?? '.').join(' | ');
 /** One, two or four chords a bar, dealt out to its four beats. */
-const deal = (bars: string, play: (c: string[]) => string): string => bars.split('|').map((bar) => { const c = bar.trim().split(/\s+/), n = c.length; return play([0, 1, 2, 3].map((i) => c[Math.floor((i * n) / 4)])); }).join(' | ');
+export const deal = (bars: string, play: (c: string[]) => string): string => bars.split('|').map((bar) => { const c = bar.trim().split(/\s+/), n = c.length; return play([0, 1, 2, 3].map((i) => c[Math.floor((i * n) / 4)])); }).join(' | ');
 /** Ska: the guitar only ever plays the last third of a beat. */
-const skank = (bars: string): string => deal(bars, (c) => c.map((x) => `r r *${x}^`).join(' '));
+export const skank = (bars: string): string => deal(bars, (c) => c.map((x) => `r r *${x}^`).join(' '));
 /** Tarantella: oom from the tuba, pah from here. */
-const pah = (bars: string): string => deal(bars, (c) => `r *${c[1]}^ r *${c[3]}^`);
+export const pah = (bars: string): string => deal(bars, (c) => `r *${c[1]}^ r *${c[3]}^`);
 
-const chords = 'Am | G | F | E7 | Am | Dm6 | Bm7b5 Bm7b5 Am E7';
-const tune = [
+export const chords = 'Am | G | F | E7 | Am | Dm6 | Bm7b5 Bm7b5 Am E7';
+export const tune = [
   'E5 F5 E5 D#5 E5 A5 C6! - B5 A5 - -', 'D5 E5 D5 C#5 D5 G5 B5! - A5 G5 - -', 'C5 D5 C5 B4 C5 F5 A5! - G5 F5 - -', 'B4 C5 B4 A#4 B4 E5 G#5! - F5 E5 - -',
   'E5 F5 E5 D#5 E5 A5 C6! - B5 A5 - -', 'D6 - A5 F5 A5 D6 E6! - D6 C6 - -', 'B5 C6 B5 A5 B5 D6 C6 - B5 G#5 - -',
 ];
-const spinning = [
+export const spinning = [
   'E5 F5 E5 D#5 E5 A5 C6! D6 B5 A5 C6 A5', 'D5 E5 D5 C#5 D5 G5 B5! C6 A5 G5 B5 G5', 'C5 D5 C5 B4 C5 F5 A5! Bb5 G5 F5 A5 F5', 'B4 C5 B4 A#4 B4 E5 G#5! A5 F5 E5 G#5 E5',
   'E5 F5 E5 D#5 E5 A5 C6! D6 B5 A5 C6 A5', 'D6 C6 A5 F5 A5 D6 E6! C6 D6 C6 A5 F5', 'B5 C6 B5 A5 B5 D6 C6! D6 B5 G#5 B5 E5',
 ];
 // The motif as a street party would shout it, two beats of tune and room for the hands. In C; it is moved up twice.
-const shout = ['G5:4 A5:8 C6!:2. r:4.', 'G5:4 A5:8 E6!:2. r:4.', 'D6:4 C6:8 A5!:2. r:4.'];
-const chorusLine = ['E5:4 C#5:8 E5:4 A5!:8 -:2.', 'G#5:4 A5:8 B5:4 A5:8 E5:2.', 'F#5:4 D5:8 F#5:4 B5!:8 -:2.', 'A5:4 B5:8 C6:4 B5:8 F#5:2.', 'C#6:4 B5:8 A5:4 E5:8 C#6:4. A5:4.', 'A#5:4 B5:8 C#6:4 D6!:8 C#6:2.', 'B5:4 A5:8 F#5:4 D#5:8 B5:4. A5:4.'];
+export const shout = ['G5:4 A5:8 C6!:2. r:4.', 'G5:4 A5:8 E6!:2. r:4.', 'D6:4 C6:8 A5!:2. r:4.'];
+export const chorusLine = ['E5:4 C#5:8 E5:4 A5!:8 -:2.', 'G#5:4 A5:8 B5:4 A5:8 E5:2.', 'F#5:4 D5:8 F#5:4 B5!:8 -:2.', 'A5:4 B5:8 C6:4 B5:8 F#5:2.', 'C#6:4 B5:8 A5:4 E5:8 C#6:4. A5:4.', 'A#5:4 B5:8 C#6:4 D6!:8 C#6:2.', 'B5:4 A5:8 F#5:4 D#5:8 B5:4. A5:4.'];
 const chorusBelow = ['C#5:4 A4:8 C#5:4 E5!:8 -:2.', 'E5:4 F#5:8 G#5:4 F#5:8 C#5:2.', 'D5:4 A4:8 D5:4 F#5!:8 -:2.', 'F#5:4 F#5:8 A5:4 F#5:8 D#5:2.', 'A5:4 G#5:8 E5:4 C#5:8 A5:4. E5:4.', 'F#5:4 G#5:8 A#5:4 B5!:8 A#5:2.', 'F#5:4 F#5:8 D#5:4 B4:8 F#5:4. D#5:4.'];
 const chorusChords = 'A | A | D | D#dim7 | A | F#7 | B7 | E7';
 

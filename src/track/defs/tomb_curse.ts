@@ -19,6 +19,9 @@ export const MOUTH: V3 = [0, 21.5, 71];
 export const awake = (c: MotionContext): number => (c.finalT < 0 ? 0 : P.smooth((c.finalT - 0.3) / 0.5));
 export const gape = (c: MotionContext): number => { if (c.finalT < 0) return 0; const period = BALL.every, u = c.finalT - BALL.first, v = u < -2 ? -2 : ((((u + 1.4) % period) + period) % period) - 1.4; return P.smooth((v + 0.9) / 0.5) * (1 - P.smooth((v - 0.7) / 0.6)); };
 
+/** A ball of yarn as the pharaohs knew it: stone, with the thread laid round it. */
+export function ballOfYarn(k: TrackKit, r: number): void { k.ball(r, { mat: 'yarnStone', seg: 26 }); k.deco(() => { for (const [x, y, z, s] of [[1, 0.2, 0, 1.012], [0, 0.4, 1, 1.02], [0.5, -0.8, 0.4, 1.016]] as const) { const n = new Vector3(x, y, z).normalize(), e = new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), n), u = new Vector3(), pts: V3[] = []; for (let j = 0; j < 14; j++) { const w = (j / 14) * Math.PI * 2; u.set(Math.cos(w) * r * s, Math.sin(w) * r * s, 0).applyQuaternion(e); pts.push([u.x, u.y, u.z]); } k.tube(pts, 0.34, { mat: 'yarnDark', closed: true, sides: 6, step: 2 }); } }); }
+
 /** The way the balls take: through the door, down the slide, through the blades and the columns, and straight on where everybody else turns right. */
 export function yarnBalls(k: TrackKit): void {
   const slide = P.slidePts().map((q) => q.p), hall = P.hallPts().map((q) => q.p).filter((p) => p[2] < 432);
@@ -35,7 +38,7 @@ export function yarnBalls(k: TrackKit): void {
       const j = place(s, p), A = pos[j], B = pos[j + 1]; const hop = u < AIR + 0.42 ? Math.sin(((u - AIR) / 0.42) * Math.PI) * 1.7 : 0;
       p.y += r + hop; side.set(B.z - A.z, 0, A.x - B.x).normalize(); q.setFromAxisAngle(side, s / r); qa.setFromAxisAngle(a.set(0, 0, 1), 0.5 + i); q.multiply(qa);
     },
-    build: () => { k.ball(r, { mat: 'yarnStone', seg: 26 }); k.deco(() => { for (const [x, y, z, s] of [[1, 0.2, 0, 1.012], [0, 0.4, 1, 1.02], [0.5, -0.8, 0.4, 1.016]] as const) { const n = new Vector3(x, y, z).normalize(), e = new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), n), u = new Vector3(), pts: V3[] = []; for (let j = 0; j < 14; j++) { const w = (j / 14) * Math.PI * 2; u.set(Math.cos(w) * r * s, Math.sin(w) * r * s, 0).applyQuaternion(e); pts.push([u.x, u.y, u.z]); } k.tube(pts, 0.34, { mat: 'yarnDark', closed: true, sides: 6, step: 2 }); } }); },
+    build: () => ballOfYarn(k, r),
   });
   // their shadows, there from the cough on: this is where it will land
   for (let i = 0; i < BALL.count; i++) k.mover(`yarnShade${i}`, {
@@ -46,7 +49,7 @@ export function yarnBalls(k: TrackKit): void {
 }
 
 /** Every tomb has a false door. This one stays false until the first ball gets there. */
-function falseDoor(k: TrackKit, hit: number): void {
+export function falseDoor(k: TrackKit, hit: number): void {
   const z = ROOM[1], x1 = new Vector3(1, 0, 0);
   k.mover('falseDoor', { motion: (_t, p, q, c) => { const u = c.finalT - hit; const a = u <= 0 ? 0 : Math.min(1, u / 0.42) ** 2 * 1.5 + (u > 0.42 ? 0.05 * Math.exp(-(u - 0.42) * 6) * Math.sin((u - 0.42) * 30) : 0); p.set(0, F, z + 1.4); q.setFromAxisAngle(x1, a); }, build: () => { k.box(15.2, 13.6, 1.4, { mat: 'relief', at: [0, 0, 0] }); k.box(9, 10.5, 0.5, { mat: 'reliefBlue', at: [0, 0, -0.8] }); k.box(2.2, 9.6, 0.5, { mat: 'dark', at: [0, 0, -1.1] }); k.deco(() => k.box(11, 2.2, 0.3, { ...paint(CREAM, [0, 10.9, -0.85]) })); k.sign({ at: [0, 12, -1.02], rot: 180, size: [10.4, 1.9], text: 'NOT A DOOR', fg: '#7a2a1c', font: 'serif' }); } });
   // behind it: a few steps of passage, then the well where all lost balls of yarn are

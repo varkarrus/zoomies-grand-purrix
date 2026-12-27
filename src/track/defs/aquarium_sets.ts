@@ -22,7 +22,7 @@ export function tankWindow(k: TrackKit, p: V3, yaw: number, w: number, h: number
 }
 /** A pillar of water with bubbles in it. */
 export function bubbleTube(k: TrackKit, p: V3, r: number, h: number, solid = true): void {
-  k.cyl(r, h, { mat: 'bubbles', at: p, sides: 18, solid }); for (const [y, s, t] of [[-0.05, 1.35, 1], [h - 0.5, 1.3, 0.9]]) k.cyl(r * s, t, { ...flat(C.navy, [p[0], p[1] + y, p[2]]), sides: 18, solid }); k.torus(r * 1.18, 0.16, { ...lamp(C.aqua, [p[0], p[1] + 1.05, p[2]]), seg: 20, sides: 6 }); k.torus(r * 1.16, 0.16, { ...lamp(C.aqua, [p[0], p[1] + h - 0.6, p[2]]), seg: 20, sides: 6 });
+  k.cyl(r, h, { mat: 'bubbles', at: p, sides: 18, solid, surf: 'slick' }); for (const [y, s, t] of [[-0.05, 1.35, 1], [h - 0.5, 1.3, 0.9]]) k.cyl(r * s, t, { ...flat(C.navy, [p[0], p[1] + y, p[2]]), sides: 18, solid, surf: 'slick' }); k.torus(r * 1.18, 0.16, { ...lamp(C.aqua, [p[0], p[1] + 1.05, p[2]]), seg: 20, sides: 6 }); k.torus(r * 1.16, 0.16, { ...lamp(C.aqua, [p[0], p[1] + h - 0.6, p[2]]), seg: 20, sides: 6 });
 }
 
 // ------------------------------------------------------------------------------------------------------ entrance hall
@@ -35,12 +35,12 @@ export function watchdog(k: TrackKit, awake: boolean): void {
   k.group({ at: [0, 7.3, 0.5], rot: awake ? [-6, 0, 0] : [16, 0, 9] }, () => {
     k.ball(1.75, flat(fur, [0, 0, 0], { scale: [1.12, 0.95, 1], seg: 14, ...S })); for (const q of [-1, 1]) { k.ball(0.95, flat('#ecd0a8', [q * 0.62, -0.62, 1.25], { scale: [1, 0.85, 0.9], seg: 10, ...S })); k.ball(0.62, flat(dark, [q * 1.75, 0.35, -0.1], { scale: [0.55, 1.35, 0.9], rot: [0, 0, q * 18], seg: 9, ...S })); if (awake) k.ball(0.52, { mat: 'eye', at: [q * 0.7, 0.42, 1.3], seg: 14, ...S }); else k.tube([[q * 0.35, 0.36, 1.62], [q * 0.72, 0.2, 1.62], [q * 1.08, 0.34, 1.4]], 0.09, { ...flat('#3d2a26'), sides: 5, ...S }); }
     k.ball(0.42, shine('#2a1c22', [0, 0.02, 1.95], { scale: [1.2, 0.8, 0.8], seg: 9, ...S })); if (awake) k.ball(0.6, flat('#5a1d2b', [0, -1.25, 1.15], { scale: [1, 1.1, 0.7], seg: 9, ...S })); else k.ball(0.4, flat('#ff8fa0', [0.35, -1.25, 1.7], { scale: [0.8, 1.5, 0.4], seg: 7, ...S }));
-    k.group({ at: [0, 1.25, -0.1], rot: awake ? [-14, 0, 0] : [10, 0, -8] }, () => { k.cyl(1.55, 0.85, { ...flat('#22355f'), r2: 1.8, sides: 14, ...S }); k.cyl(1.35, 0.14, { ...flat('#141d38', [0, 0, 1.1]), sides: 12, ...S }); k.sign({ at: [0, 0.45, 1.72], size: [0.9, 0.7], icon: 'fish', fg: C.gold }); });
+    k.group({ at: [0, 1.25, -0.1], rot: awake ? [-14, 0, 0] : [10, 0, -8] }, () => { k.cyl(1.55, 0.85, { ...flat('#22355f'), r2: 1.8, sides: 14, ...S }); k.cyl(1.35, 0.14, { ...flat('#141d38', [0, -0.05, 1.1]), sides: 12, ...S }); k.sign({ at: [0, 0.45, 1.72], size: [0.9, 0.7], icon: 'fish', fg: C.gold }); });
   });
   k.sign({ at: [3.6, awake ? 12 : 11, 1], rot: 0, size: awake ? [3, 4.4] : [6.4, 3.4], text: awake ? '!' : 'zzz', fg: awake ? C.red : C.moon, glow: 0.9, font: 'hand' });
 }
 
-export function hallSet(k: TrackKit): void {
+export function hallSet(k: TrackKit, { gates = [-29, -24, -19, -14, 14, 19] } = {}): void {
   const { x: X } = HALL;
   // the finish: chequers on the carpet, and overhead what the aquarium thinks about that
   k.box(17.2, 0.03, 2.8, { mat: 'finish', at: [0, 0.11, 0] }); for (const q of [-1, 1]) { bubbleTube(k, [q * 16.6, 0, 0], 1.5, 14); for (const z of [-0.7, 0.7]) k.sign({ at: [q * 12.6, 12.3, z], rot: z < 0 ? 180 : 0, size: [3, 2.5], icon: 'paw', fg: C.aqua }); } k.box(36.6, 3.4, 1.3, { ...flat(C.navy, [0, 10.6, 0]) }); for (const y of [10.45, 14]) k.box(36.6, 0.22, 1.5, lamp(C.aqua, [0, y, 0]));
@@ -60,7 +60,7 @@ export function hallSet(k: TrackKit): void {
   // a model shark on wires: the one everybody's nephew has touched
   k.mover('model shark', { solid: false, motion: (t, p, q) => { p.set(26, 24, 58); q.setFromAxisAngle(UP, (208 + 5 * Math.sin(t * 0.45)) * RAD); }, build: () => { shark(k, 21, '#58789c'); for (const z of [-5, 5]) k.tube([[0, 2.2, z], [0, 38, z * 0.8]], 0.1, { ...flat(C.steel), sides: 4, straight: true, step: 40, solid: false }); k.group({ at: [2.6, -2.6, 1], rot: 90 }, () => { k.box(3, 2, 0.12, flat(C.cream, [0, -2.6, 0])); k.sign({ at: [0, -1.6, 0.1], size: [2.8, 1.8], text: 'NOT\nFOR SALE', fg: C.red }); }); } });
   // turnstiles left and right of the road; the staff gate in the middle stands open, as always
-  for (const x of [-29, -24, -19, -14, 14, 19]) { k.box(1.6, 3.6, 4.4, flat(C.steel, [x, 0, 47])); k.cyl(0.5, 0.5, { ...lamp(Math.abs(x) < 15 ? C.exit : C.red, [x, 3.6, 45.6]), sides: 8 }); for (const a of [0, 120, 240]) k.tube([[x + 0.8, 2.6, 47], [x + 3, 2.6 + 1.5 * Math.sin((a + 20) * RAD), 47 + 1.7 * Math.cos((a + 20) * RAD)]], 0.14, { ...flat(C.moon), sides: 5 }); }
+  for (const x of gates) { k.box(1.6, 3.6, 4.4, flat(C.steel, [x, 0, 47])); k.cyl(0.5, 0.5, { ...lamp(Math.abs(x) < 15 ? C.exit : C.red, [x, 3.6, 45.6]), sides: 8 }); for (const a of [0, 120, 240]) k.tube([[x + 0.8, 2.6, 47], [x + 3, 2.6 + 1.5 * Math.sin((a + 20) * RAD), 47 + 1.7 * Math.cos((a + 20) * RAD)]], 0.14, { ...flat(C.moon), sides: 5 }); }
   exitSign(k, [-23, 13, HALL.z0 + 0.9], 0, 1.1); exitSign(k, [X - 1, 16.4, -42], -90, 1.1);
   k.sign({ at: [15.2, RIM + 4.4, 65.6], size: [6.4, 4.4], text: 'DO NOT CLIMB\nON THE WHALE', fg: C.cream, bg: C.red, border: C.cream, shape: 'round' }); k.box(0.35, 2.4, 0.35, flat(C.steel, [15.2, RIM - 0.1, 65.4]));
   k.spectator([15, RIM, 78], 235); k.spectator([15.6, RIM, 83], 250); k.spectator([28, 4.5, 24.8], 215); k.spectator([34, 4.5, 28], 200, { pose: 'sleep' });

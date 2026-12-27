@@ -9,8 +9,10 @@ import { LANE1, LANE4, ROAD_A, ROAD_B, ROOM, type Pt } from './school_plan.ts';
 
 const { x0, x1, z: Z } = ROOM, YELLOW: Hex = '#ffe04a', PINK: Hex = '#ef5f86', BLUE: Hex = '#3f74dd', WHITE: Hex = '#fffdf2', AMBER: Hex = '#ff9a3d';
 const wax = (c: Hex, at?: V3, o: Partial<Prim> = {}): Prim => ({ mat: 'wax', tint: c, at, solid: false, ...o });
+/** Wax on wax: each colour lies a little higher than the one before, so that lines may cross. */
+const LAYERS = [YELLOW, AMBER, PINK, BLUE, WHITE];
 /** One go with a crayon. */
-const scrawl = (k: TrackKit, pts: P2[], c: Hex, w = 0.6, z = 0): void => { k.add(stroke(curved(pts, 6), w), wax(c, [0, 0, z])); };
+const scrawl = (k: TrackKit, pts: P2[], c: Hex, w = 0.6, z = 0): void => { k.add(stroke(curved(pts, 6), w), wax(c, [0, 0, z + LAYERS.indexOf(c) * 0.03], { id: 0.35 })); };
 const said = (k: TrackKit, x: number, y: number, text: string, c: Hex, w = 5, tilt = 0): void => { k.sign({ at: [x, y, 0.1], rot: [0, 0, tilt], size: [w, 2.6], text, font: 'hand', fg: c }); };
 const ring = (x: number, y: number, r: number, n = 11): P2[] => Array.from({ length: n + 1 }, (_, i): P2 => { const a = 0.6 + (i / n) * 6.5; return [x + Math.cos(a) * r, y + Math.sin(a) * r * 0.95]; });
 /** A fish in one line, looking left or right. */

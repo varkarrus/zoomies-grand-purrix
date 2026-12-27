@@ -55,7 +55,7 @@ export function ways(k: TrackKit, r: Roads): void {
   k.alt('banister', { from: 'sky', to: 'sand', weight: 0.3, skill: 0.3 }, [...up.map((q, i): RouteNode => ({ ...q, p: [q.p[0] - 6 * P.smooth((i + 1) / up.length), q.p[1], q.p[2]] })).filter((q) => q.p[2] > 184), n(EAST - 6.8, TOP, 180, 2.6), n(EAST - 9, TOP, 172.6, 2.2, { jump: 'tap' }), ...[162, 145, 128, 111].map((z) => rail(z)), rail(92.5, { air: true }), n(EAST - 12, 0.06, 84, 2.4), n(EAST - 11.6, 0.3, 74, 3), n(EAST - 10.6, 1, 65, 4)]);
 
   // sun discs: the golden road is not shorter, it is faster
-  for (const [x, y, z] of [[22, -23, 443.4], [22, 9, 450.8], [-20.5, P.VAULT, 471], [P.GOD[0], P.VAULT, 505], [P.GOD[0], 11, 521], [P.GOD[0], P.HEAD, 498], [P.GOD[0] - 2, -5.4, 474]] as const) pad(k, r.sun, where(r.sun, x, y, z), { lift: 0.24 });
+  for (const [x, y, z] of [[22, -23, 443.4], [22, 9, 450.8], [-20.5, P.VAULT, 471], [P.GOD[0], P.VAULT, 505], [P.GOD[0], 11, 521], [P.GOD[0], P.HEAD, 498], [P.GOD[0] - 2, -5.4, 474]] as const) pad(k, r.sun, where(r.sun, x, y, z), { lift: 0.24, l: y === 11 ? 4.5 : 7 }); // that one lies in a hollow
   for (const z of [414, 378]) pad(k, r.gallery, where(r.gallery, -50, P.mix(BALCONY, F, 1 - (z - 310) / 110), z));
   k.boostPad([9.5, F + 1.75, 246], [-(Math.atan(5.6 / 19) * 180) / Math.PI, 0, 0], { w: 4.4, l: 6, color: DISC, color2: '#fff3c2' });
   // ... and four for everybody: in the trough of the slide, on the way out of the well, halfway up the golden wall, on the last straight of the dunes. None before a bend or in it

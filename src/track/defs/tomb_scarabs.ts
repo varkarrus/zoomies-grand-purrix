@@ -55,12 +55,12 @@ function scarab(k: TrackKit, name: string, s: number, u0: number, u1: number, st
   });
 }
 
-export function scarabs(k: TrackKit): void {
+export function scarabs(k: TrackKit, sign: { at: V3; rot: number } = { at: [-92.6, 0.4, 60], rot: 14 }): void {
   k.mat('scarabBack', { tex: 'dots', color: '#c94a34', color2: CREAM, scale: 1.7, spec: 0.7, emissive: 0.08 });
   k.mat('littleSun', { color: '#ff8a1e', scale: 1, glsl: 'float lava = noise(uv * 1.3) * .65 + noise(uv * 3.1 + 7.) * .35; albedo = mix(vec3(.8, .16, .03), vec3(1., .42, .05), smoothstep(.3, .66, lava)); emissive += albedo * .3;' });
   scarab(k, 'khepri', 49, -14.5, 9.5, 0); scarab(k, 'khephren', 116, -17, 7.5, 0.55);
   // you have been warned
-  k.group({ at: [-92.6, 0.4, 60], rot: 14 }, () => {
+  k.group(sign, () => {
     k.cyl(0.45, 6, { mat: 'wood', sides: 8 }); k.deco(() => {
       const flat = (x: number, y: number, w: number, h: number, roll = 0) => k.ball(1, { ...paint(INKY, [x, y, 0.34]), scale: [w, h, 0.12], rot: [0, 0, roll], seg: 18 }), line = (q: [number, number][], r = 0.14) => k.tube(q.map(([x, y]): V3 => [x, y, 0.36]), r, { ...paint(INKY, [0, 0, 0]), sides: 5 });
       k.group({ at: [0, 9.6, 0.5] }, () => {

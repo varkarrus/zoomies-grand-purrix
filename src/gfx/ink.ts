@@ -19,7 +19,7 @@ vec3 viewPos(vec2 uv, float z){ return vec3((uv*2.-1.+uShift)*uCam.zw*z, -z); }
 `;
 
 /** The ink channel, whether or not racers wear bright outlines (then ink lives in its lower half, and marks above it). */
-const INK_OF = 'float inkOf(float w){ return uMarks > 0. ? (w > .515 ? 1. : w*2.) : w; }';
+export const INK_OF = 'float inkOf(float w){ return uMarks > 0. ? (w > .515 ? 1. : w*2.) : w; }';
 
 export const EDGE_FRAG = /* glsl */ `
 uniform sampler2D tInfo; uniform float uMarks; uniform vec4 uInkB; uniform vec2 uInkFade;
@@ -95,6 +95,8 @@ uniform vec4 uInkA; // width, strength, wobble, boil
 uniform vec4 uInkB; // depth, normal, id, glow
 uniform vec4 uPen;  // half widths of the heaviest contour and fine line, size of the brush (all in pixels), level of the edge map that fits it
 uniform vec4 uBell; // for contours and fine lines: how wide the bell curve is and what makes its top 1
+uniform vec4 uCelB; // the animated look: how bold racers are drawn, glow, film, streaks
+uniform vec3 uCelC; // size of the brush, how much a line swells, light along the edge
 uniform vec2 uInkFade, uSun; // uSun: towards the light, on the screen
 uniform float uAoStrength; uniform vec3 uAoColor; uniform float uMarks; uniform vec3 uMarkColors[9];
 ${DEPTH_LIB}${GLSL_NOISE_TABLE}${INK_OF}
@@ -105,7 +107,17 @@ float stroke(float s, float w, float sigma){
 }
 void main(){
   vec3 col = texture(tColor, vUv).rgb; vec4 here = texture(tInfo, vUv);
+  #ifdef CEL
+  if(uAoStrength > 0. && here.w > 0. && inkOf(here.w) < .92) col *= mix(vec3(1.), mix(uAoColor, vec3(1.), .3 + .7*smoothstep(.52, .60, texture(tAO, vUv).r)), uAoStrength); else // in corners lies one more tone, with an edge. Not on a cel
+  #endif
   if(uAoStrength > 0. && (here.w > 0. || here.z > 0.)) col *= mix(vec3(1.), mix(uAoColor, vec3(1.), smoothstep(.25,.95, texture(tAO, vUv).r)), uAoStrength);
+  #ifdef CEL
+  if(uCelC.z > 0. && inkOf(here.w) > .92){ // light along the edge that looks to the sun, as wide on a cat far off as on one close by. Only where something further away begins: a back goes on as it came
+    float z = viewDist(vUv), d0 = textureLod(tDepth, vUv, 0.).r, k = (uCam.y - uCam.x)/(uCam.x*uCam.y)*z*z, open = 0., sun = smoothstep(.997, .999, texture(tColor, vUv).a); vec2 to = normalize(uSun + vec2(0., .35))/uRes*uCelC.z*11.*uPx*mix(.7, 1., sun)*mix(1., .55, smoothstep(12., 60., z));
+    for(int i = 0; i < 3; i++){ vec2 off = to*(.82 + .16*float(i)); float a = textureLod(tDepth, vUv + off, 0.).r - d0, b = d0 - textureLod(tDepth, vUv - off, 0.).r; open += step(.26 + .03*z, min(a - b, a)*k); }
+    col = mix(col, mix(max(col*1.7, vec3(.13, .14, .27)), vec3(1.10, 1.06, 1.) + col*.2, sun), open/3.*smoothstep(200., 90., z));
+  }
+  #endif
   // most of a picture is nowhere near a line, as a coarse level of the edge map knows
   if(uInkA.y > 0. && dot(textureLod(tEdge, vUv, uPen.w + 3.6).zw, vec2(1.)) > 0.){
     // the hand: a slow sway and a little tremor, drawn anew a few times a second
@@ -115,16 +127,33 @@ void main(){
     for(int i = 0; i < 4; i++) a += textureLod(tEdge, uv + vec2((i & 1)*2 - 1, (i & 2) - 1)*.566*t, uPen.w);
     for(int i = 0; i < 8; i++){ float an = float(i)*.7853982 + .3926991; b += textureLod(tEdge, uv + vec2(cos(an), sin(an))*1.9*t, uPen.w); }
     vec2 away = ((a.xy + b.xy*.55)*255. - 128.*8.4)/127.; float wide = length(away)*uBell.y, fine = length(a.zw)*uBell.w;
+    #ifdef CEL
+    float over = 0.; if(fine < .5){ // a quick hand does not stop dead at a corner: long lines that run straight up or straight across go a little further
+      vec2 on = (5. + 5.*noise(fp/40.))*uPx/uRes, up = vec2(0., on.y); on.y = 0.; float lv = uPen.w;
+      vec4 l1 = textureLod(tEdge, uv - on, lv), l2 = textureLod(tEdge, uv - on*3., lv), r1 = textureLod(tEdge, uv + on, lv), r2 = textureLod(tEdge, uv + on*3., lv), d1 = textureLod(tEdge, uv - up, lv), d2 = textureLod(tEdge, uv - up*3., lv), u1 = textureLod(tEdge, uv + up, lv), u2 = textureLod(tEdge, uv + up*3., lv);
+      vec4 go = vec4(min(l1.w, l2.w) - r2.w*2., min(r1.w, r2.w) - l2.w*2., min(d1.z, d2.z) - u2.z*2., min(u1.z, u2.z) - d2.z*2.); over = 9.*uBell.w*max(max(go.x, go.y), max(go.z, go.w));
+      if(over > .04) for(int i = 0; i < 4; i++) over *= step(inkOf(textureLod(tInfo, uv + (i < 2 ? on : up)*(float(i & 1)*4. - 2.), 0.).w), .92); /* but not off a cat: fur has no corners */ }
+    if(max(max(wide, fine), over) > .04){
+    #else
     if(max(wide, fine) > .04){
+    #endif
       vec2 q = 1.6*t, at = vUv; float z = viewDist(vUv), behind = z; // the nearest thing around owns the line
       float lit = luma(col);
       for(int i = 0; i < 4; i++){
         vec2 p = vUv + vec2((i & 1)*2 - 1, (i & 2) - 1)*q; float zp = viewDist(p); behind = max(behind, zp); if(zp < z){ z = zp; at = p; } lit = max(lit, luma(textureLod(tColor, p, 0.).rgb));
       }
+      #ifdef CEL
+      float ink_ = inkOf(texture(tInfo, at).w), actor = step(.92, ink_), press = mix(1., .42 + 1.25*smoothstep(.15, .85, noise(fp/70. + 9. + .16*sin(seed))), uCelC.y*mix(1., clamp(16./z, .25, 1.), actor))*mix(.4, 1., ink_)*mix(mix(1., .42, smoothstep(20., 100., z)), mix(1., uCelB.x, min(1., 14./z))*sqrt(min(1., 16./z))/clamp(uPx*1.25, .55, 1.) /* bolder in a small window */, actor); fine = max(fine, over*(1. - actor)); // strokes of a brush that swell and taper, at nearly the same places in every drawing: a line that is thick now and thin then flickers. The heavy ones belong to whoever plays a part, as long as they are not wider than a small cat far off, and the town in the distance is only hinted at
+      #else
       float ink_ = inkOf(texture(tInfo, at).w), press = (.82 + .36*noise(fp/85. + 9.))*mix(.4, 1., ink_); // the hand presses now more, now less
+      #endif
       // where lines crowd, a good inker holds back
       vec2 near = textureLod(tEdge, uv, uPen.w + 2.5).zw, around = textureLod(tEdge, uv, uPen.w + 4.).zw;
-      press *= 1. - .55*smoothstep(.2, .56, max(near.x + near.y, (around.x + around.y)*1.3)*uPen.z);
+      press *= 1. - .55*smoothstep(.2, .56, max(near.x + near.y, (around.x + around.y)*1.3)*uPen.z)
+        #ifdef CEL
+        *(1. - .8*actor) // long fur is all edges, and a white Persian needs her outline most of all
+        #endif
+        ;
       // A contour is heavier the further back the background is, heaviest against the sky, and on the side that is turned away from the light. Far lines
       // are thinner, and fine ones leave the picture first.
       float heavy = (.74 + .34*smoothstep(.2 + .02*z, 3. + .3*z, behind - z))*(1. - .24*dot(away/max(length(away), .01), uSun));
@@ -133,6 +162,12 @@ void main(){
       float mist = clamp((z - uFog.x)/max(uFog.y - uFog.x, .01), 0., 1.); mist = min(1. - (1. - mist)*(1. - mist), uFog.z);
       // contours are nearly pure ink; fine lines, and all lines on leaves, take on a dark shade of their owner
       vec3 own = texture(tColor, at).rgb, ink = uInkB.w > 0. ? uInkColor*(1. + uInkB.w) : mix(uInkColor, own*.24, mix(.8, mix(.5, .25, wide), smoothstep(.3, .8, ink_)));
+      #ifdef CEL
+      if(uInkB.w <= 0.){ // coloured lines: a deep shade of what they run along, darker round the cast. The scenery is painted, a line there is a pencil that skips
+        float l = luma(own); vec3 deep = max(mix(vec3(l), own, 1.5), 0.)*mix(.20, .13, actor); ink = mix(uInkColor, deep, mix(.72, .5, actor));
+        fine *= mix(smoothstep(.30, .46, noise(fp/9. + seed) + .25*noise(fp/31.)), 1., max(actor, smoothstep(26., 8., z)));
+      }
+      #endif
       // In the middle of something black no black line will show. An inker leaves such lines open, in a light shade of what is there. (Racers have their own light.)
       if(lit < .017 && ink_ < .9 && luma(ink) < .04){
         for(int i = 0; i < 4; i++) lit = max(lit, luma(textureLod(tColor, vUv + vec2(i < 2 ? i*2 - 1 : 0, i < 2 ? 0 : i*2 - 5)*9.*uPx/uRes, 0.).rgb));

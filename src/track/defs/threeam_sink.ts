@@ -11,7 +11,7 @@ import { PIPE, ease, mix, pipePts, sinkAt, sinkPts, whirl } from './threeam_plan
 type P2 = [number, number];
 const RAD = Math.PI / 180, UP = new Vector3(0, 1, 0);
 
-function mats(k: TrackKit): void {
+export function mats(k: TrackKit): void {
   const c = sinkAt(), q = `vec2(wpos.x - (${c.x.toFixed(1)}), wpos.z - (${c.z.toFixed(1)}))`;
   k.mat('basin', { color: '#cfc4ff', spec: 1, surf: 'slick' });
   // stars and suds, going down
@@ -48,14 +48,14 @@ function drain(k: TrackKit, at: V3): void {
   }
 }
 
-function basin(k: TrackKit): Road {
-  const c = sinkAt(), at: V3 = [c.x, 0, c.z], R = k.curve(sinkPts(), { step: 1.5 }), F = R.frames, W = 7; stream(k, R, W, 0, R.length, 0.6); plug(k, R);
+export function basin(k: TrackKit, o: { push?: number; middle?: (at: V3, R: Road) => void } = {}): Road {
+  const c = sinkAt(), at: V3 = [c.x, 0, c.z], R = k.curve(sinkPts(), { step: 1.5 }), F = R.frames, W = 7; stream(k, R, W, 0, R.length, o.push ?? 0.6); if (!o.middle) plug(k, R);
   // outside: the enamel wall that keeps you in. Inside: over the edge and gone
   const wall = (A: Frame[], P: P2[] | ((f: Frame) => P2[]), o: { mat: string; id: number }): void => { k.add(G.sweep(A, P, { smooth: true }), o); }; const round = F.filter((f) => f.s > 24); wall(round, [[W, 0], [W + 2, 0.7], [W + 3.8, 2.1], [W + 5, 4.2], [W + 5.4, 5.8]], { mat: 'nightwall', id: 0.48 }); wall(round, [[W + 5.4, 5.8], [W + 5.8, 6.3], [W + 6.6, 6.3], [W + 6.9, 5.6]], { mat: 'basin', id: 0.47 }); wall(round, [[W + 6.9, 5.6], [W + 6.2, 3], [W + 4, 0], [W, -1.6], [-W, -1.2], [-W, 0]], { mat: 'nightwall', id: 0.48 });
   const strip0 = F.filter((f) => f.s <= 25.6); for (const q of [-1, 1]) wall(strip0, (f) => { const o = mix(q > 0 ? 13 : 11, W, Math.min(1, f.s / 18)); /* a funnel: as wide as the cupboard's door at first */ return q > 0 ? [[W - 0.1, -0.02], [o, 0], [o + 1.2, 0.5], [o + 2, 1.9], [o + 2.6, 1.9], [o + 2.6, -1.6], [-W, -1.6]] : [[-o - 2.6, -1.6], [-o - 2.6, 1.9], [-o - 2, 1.9], [-o - 1.2, 0.5], [-o, 0], [-W + 0.1, -0.02]]; }, { mat: 'basin', id: 0.49 });
   // the galaxy itself, a funnel below everything
-  drain(k, at);
-  k.lathe([[3, -30], [5, -20], [7, -8], [8.6, 4], [11, 16], [16, 27]], { mat: 'spout', at, sides: 40 }); k.lathe([[2, -30], [3.4, -18], [5, -6], [6.6, 6], [9, 18]], { mat: 'spout', at, sides: 30, solid: false });
+  if (o.middle) o.middle(at, R); else drain(k, at);
+  if (!o.middle) k.lathe([[3, -30], [5, -20], [7, -8], [8.6, 4], [11, 16], [16, 27]], { mat: 'spout', at, sides: 40 }); if (!o.middle) k.lathe([[2, -30], [3.4, -18], [5, -6], [6.6, 6], [9, 18]], { mat: 'spout', at, sides: 30, solid: false });
   for (const [a, y, col] of [[40, 14, N.pink], [130, 6, N.mint], [215, -2, '#a06bff']] as [number, number, Hex][]) k.light([c.x + Math.cos(a * RAD) * 30, y, c.z - Math.sin(a * RAD) * 30], col, { intensity: 1.2, radius: 44 });
   // the tap, dripping slowly, always has been
   k.deco(() => k.group({ at: [c.x - 58, 24, c.z - 6], rot: 90 }, () => { k.cyl(5, 4, { mat: 'chromeg', sides: 20 }); k.tube([[0, 2, 0], [0, 26, 0], [0, 38, 8], [0, 40, 22], [0, 36, 34], [0, 29, 36]], 3.2, { mat: 'chromeg', sides: 14 }); k.cyl(3.9, 3, { mat: 'chromeg', at: [0, 26, 36], sides: 16 }); for (const q of [-1, 1]) { k.cyl(1, 9, { mat: 'chromeg', at: [0, 6, 0], rot: [0, 0, q * 70], sides: 8 }); k.ball(2.4, { mat: q > 0 ? 'glowPink' : 'glowMint', at: [q * 9.4, 9.4, 0], seg: 12 }); } }));
@@ -64,11 +64,11 @@ function basin(k: TrackKit): Road {
 
 /** Cereal, still floating since the first race. */
 export const LOOPS: V3[] = ([[72, 29, 5], [165, 17, -6]] as const).map(([a, r, y]) => { const c = sinkAt(); return [c.x + Math.cos(a * RAD) * r, y, c.z - Math.sin(a * RAD) * r]; });
-function cereal(k: TrackKit): void { LOOPS.forEach(([x, y, z], i) => k.mover(`loop${i}`, { motion: (t, p, q) => { p.set(x, y + Math.sin(t * 1.1 + i * 2) * 0.35, z); q.setFromAxisAngle(UP, t * 0.35 + i); }, build: () => { k.torus(4.6, 1.9, { mat: 'cereal', at: [0, -0.9, 0], seg: 28, sides: 10, solid: false }); k.cyl(6.4, 1.6, { mat: 'cereal', at: [0, -1.2, 0], only: 'collision', surf: { type: 'road', foot: 'dirt' } }); k.cyl(2.8, 0.1, { mat: 'glowPink', at: [0, -0.1, 0], sides: 20, solid: false }); k.torus(6.4, 0.25, { mat: 'glowMint', at: [0, -0.6, 0], seg: 32, sides: 5, solid: false }); } })); }
+export function cereal(k: TrackKit): void { LOOPS.forEach(([x, y, z], i) => k.mover(`loop${i}`, { motion: (t, p, q) => { p.set(x, y + Math.sin(t * 1.1 + i * 2) * 0.35, z); q.setFromAxisAngle(UP, t * 0.35 + i); }, build: () => { k.torus(4.6, 1.9, { mat: 'cereal', at: [0, -0.9, 0], seg: 28, sides: 10, solid: false }); k.cyl(6.4, 1.6, { mat: 'cereal', at: [0, -1.2, 0], only: 'collision', surf: { type: 'road', foot: 'dirt' } }); k.cyl(2.8, 0.1, { mat: 'glowPink', at: [0, -0.1, 0], sides: 20, solid: false }); k.torus(6.4, 0.25, { mat: 'glowMint', at: [0, -0.6, 0], seg: 32, sides: 5, solid: false }); } })); }
 
 /** The waste pipe: from the last quarter of the whirl to the doorstep. */
-function pipe(k: TrackKit): void {
-  const e: { p: V3; w: number }[] = [0.9, 0.95].map((q) => ({ p: whirl(q).p, w: 6 })), P = [...e, ...pipePts()], R = k.curve(P, { step: 2 }), r = 8.6;
+export function pipe(k: TrackKit, way?: { p: V3; w: number }[]): void {
+  const e: { p: V3; w: number }[] = [0.9, 0.95].map((q) => ({ p: whirl(q).p, w: 6 })), P = way ?? [...e, ...pipePts()], R = k.curve(P, { step: 2 }), r = 8.6;
   const ring: P2[] = [[-5.5, 0], [5.5, 0], ...Array.from({ length: 14 }, (_, i): P2 => { const a = (-42 + ((i + 0) * 264) / 13) * RAD; return [Math.cos(a) * r, 6.6 + Math.sin(a) * r]; })]; // a floor to run on, the rest is round
   // it opens like a trumpet, so that nobody who comes in along the edge ends up between its two skins
   const flare = (s: number): number => 1 + 0.34 * Math.max(0, 1 - s / 10) ** 1.5, skin = (f: G.Frame, m = 1): P2[] => [...ring, [-5.5, 0] as P2].map(([x, y]): P2 => [x * m * flare(f.s), (y - 6.6) * m + 6.6]);
@@ -79,12 +79,12 @@ function pipe(k: TrackKit): void {
 }
 
 /** The doorstep, the mat, and the largest cat flap you ever came home through. */
-function doorstep(k: TrackKit): void {
-  const x0 = PIPE.end - 1, W = -151.5; k.box(W - x0 + 0.6, 1.4, 34, { mat: 'enamel', tint: '#a58fe8', at: [(W + x0) / 2, -1.4, -78] }); k.box(W - x0 - 2, 3, 30, { mat: 'facade', at: [(W + x0) / 2 + 1, -4.4, -78], tint: '#8d6bd8', solid: false });
-  k.deco(() => { k.box(15, 0.35, 15, { mat: 'p-home-rug', tint: '#8f5be8', at: [-161, 0, -78] }); k.box(1.2, CEILING, 52, { mat: 'facade', tint: '#8d6bd8', at: [-153.4, 14.5, -75.5], world: true }); for (const [z, d] of [[-58.6, 19.8], [-95.2, 14]]) k.box(1.2, 14.6, d, { mat: 'facade', tint: '#8d6bd8', at: [-153.4, 0, z], world: true }); H.bottle(k, [-158, 0, -64.4], { kind: 'milk', scale: 2.6 }); H.bottle(k, [-161, 0, -65.6], { kind: 'milk', scale: 2.6 }); H.plant(k, [-160, 0, -91.4], { kind: 'cactus', scale: 2.2 }); });
+export function doorstep(k: TrackKit): void {
+  const x0 = PIPE.end - 1, W = -151.5; for (const [end, only] of [[W + 0.3, 'collision'], [-154, 'visual']] as const) k.box(end - x0 + 0.3, 1.4, 34, { mat: 'enamel', tint: '#a58fe8', at: [(end + x0 - 0.3) / 2, -1.4, -78], only }); /* drawn up to the tiles */ k.box(W - x0 - 2, 3, 30, { mat: 'facade', at: [(W + x0) / 2 + 1, -4.4, -78], tint: '#8d6bd8', solid: false });
+  k.deco(() => { k.box(15, 0.35, 15, { mat: 'p-home-rug', tint: '#8f5be8', at: [-161, 0, -78] }); k.box(1.2, CEILING, 52, { mat: 'facade', tint: '#8d6bd8', at: [-153.4, 14.56, -75.5], world: true }); for (const [z, d] of [[-58.5, 19.6], [-95.2, 14]]) k.box(1.2, 14.56, d, { mat: 'facade', tint: '#8d6bd8', at: [-153.4, 0, z], world: true }); H.bottle(k, [-158, 0, -64.4], { kind: 'milk', scale: 2.6 }); H.bottle(k, [-161, 0, -65.6], { kind: 'milk', scale: 2.6 }); H.plant(k, [-160, 0, -91.4], { kind: 'cactus', scale: 2.2 }); });
   k.sign({ at: [-161, 0.42, -78], rot: [-90, -90, 0], size: [13, 11], text: 'WELCOME\nBACK.\nAGAIN.', fg: '#ffe9f2', font: 'display' }); k.sign({ at: [-154.1, 20.6, -78], rot: -90, size: [22, 5], text: 'YOU ARE STILL UP?', fg: N.pink, font: 'brush', glow: 1 });
   // the frame, with a bolt that has four opinions
-  const y1 = 14.5, w = 19, frame: P2[] = [[-w / 2 - 2.6, -0.4], [w / 2 + 2.6, -0.4], [w / 2 + 2.6, y1 + 1.4], [w / 2 + 1, y1 + 3], [-w / 2 - 1, y1 + 3], [-w / 2 - 2.6, y1 + 1.4]], hole: P2[] = [[-w / 2, 0], [w / 2, 0], [w / 2, y1 - 1.6], [w / 2 - 1.6, y1], [-w / 2 + 1.6, y1], [-w / 2, y1 - 1.6]]; for (const x of [-149.6, -154.2]) k.extrude(frame, 0.9, { mat: 'glowPale', at: [x, 0, -78], rot: 90, holes: [hole], solid: false });
+  const y1 = 14.5, w = 19, frame: P2[] = [[-w / 2 - 2.6, -0.4], [w / 2 + 2.6, -0.4], [w / 2 + 2.6, y1 + 1.4], [w / 2 + 1, y1 + 3], [-w / 2 - 1, y1 + 3], [-w / 2 - 2.6, y1 + 1.4]], e = w / 2 - 0.05, hole: P2[] = [[-e, -0.1], [e, -0.1], [e, y1 - 1.65], [e - 1.6, y1 - 0.05], [-e + 1.6, y1 - 0.05], [-e, y1 - 1.65]]; /* it lines the hole in the wall and dips under the floor */ for (const x of [-149.6, -154.2]) k.extrude(frame, 0.9, { mat: 'glowPale', at: [x, 0, -78], rot: 90, holes: [hole], solid: false });
   k.mover('flap', { solid: false, motion: (t, p, q) => { p.set(-151.5, y1 - 0.2, -78); q.setFromAxisAngle(new Vector3(0, 0, 1), (68 + 17 * Math.sin(t * 2.3) + 5 * Math.sin(t * 6.1)) * RAD); }, build: () => { k.box(0.5, 13.4, w - 0.8, { mat: 'flapglass', at: [0, -13.6, 0] }); k.box(0.7, 1, w - 0.8, { mat: 'glowPale', at: [0, -13.8, 0] }); } }); k.sign({ at: [-148.9, y1 + 1.7, -78], rot: 90, size: [12, 1.8], text: 'IN - OUT - IN - NO', fg: N.violet, font: 'pixel' });
   k.light([-160, 9, -78], N.pink, { intensity: 1.1, radius: 34 }); k.light([-141, 9, -78], '#ffb27a', { intensity: 0.8, radius: 30 });
 }

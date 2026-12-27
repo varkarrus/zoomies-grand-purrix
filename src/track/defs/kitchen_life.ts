@@ -67,15 +67,16 @@ function note(k: TrackKit, i: number): void {
 /**
  * THE HUMAN. All that anybody ever sees of him: tartan slippers and pyjama legs, on his way to the coffee and back; the rest is still asleep. Walks 56 units toward +z of the
  * group and returns; a shadow grows where the next slipper will come down, and only then does it hurt. Between steps they are just furniture. On the final lap the coffee works.
+ * `evening`: there is no more coffee, so he keeps his rhythm to the end. What he says instead: in his pauses, and on the final lap.
  */
-export function human(k: TrackKit): void {
+export function human(k: TrackKit, evening?: { pause: string; last: string }): void {
   const awake = !k.hasMat('pyjama'); if (awake) { // a house that brings its own gets the slippers alone: at 3:00 AM he is in bed
     k.mat('pyjama', { color: '#fff6e6', scale: 1, glsl: 'float s = fract(uv.x/18.85*8.), w = fwidth(uv.x)*.4 + .004; albedo = mix(albedo, vec3(.10,.30,.66), smoothstep(w, -w, abs(s - .5) - .2)); albedo = mix(albedo, vec3(.80,.13,.10), smoothstep(w, -w, abs(s - .02) - .03));' }); // eight stripes round a leg of radius 3
     k.mat('gloom', { color: '#3d2a6b', shade: 'unlit', alpha: 0.42, ink: 0 });
   }
   const W = walk(), put = here(k), o = foot(), o2 = foot(), Y = new Vector3(0, 1, 0), hip = new Vector3(), way = new Vector3(), q1 = new Quaternion();
   /** His own time: half as fast again once he is awake. */
-  const pace = (t: number, c: MotionContext): number => (awake ? t + 0.45 * Math.max(0, c.finalT) : t);
+  const pace = (t: number, c: MotionContext): number => (awake && !evening ? t + 0.45 * Math.max(0, c.finalT) : t);
   const turn = (q: { set: (x: number, y: number, z: number, w: number) => unknown }, yaw: number, pitch: number): void => { const cy = Math.cos((yaw * RAD) / 2), sy = Math.sin((yaw * RAD) / 2), cp = Math.cos((pitch * RAD) / 2), sp = Math.sin((pitch * RAD) / 2); q.set(cy * sp, sy * cp, -sy * sp, cy * cp); };
   const lift = (f: Foot): number => f.y + Math.abs(Math.sin(f.pitch * RAD)) * 3.4;
   /** Where the legs meet: between the feet, over the one that stands, a little higher with every step. Returns the way he is facing. */
@@ -105,8 +106,8 @@ export function human(k: TrackKit): void {
     k.mover(`note${i}`, { solid: false, castShadow: false, motion: (t, pos, q, c) => beside(t, c, pos, q, ease((c.finalT - 0.8 - 0.2 * i) / 0.5), x, y + 1.3 * Math.abs(Math.sin(pace(t, c) * 4.5 + i * 1.57))), build: () => note(k, i) });
   });
   // the coffee, or what one hears of it: jumps out of the cloud in every pause, until there is something better to say
-  k.mover('slurp', { solid: false, castShadow: false, motion: (t, pos, q, c) => { const s = c.finalT > 0 ? -1 : W.sip(t); beside(t, c, pos, q, ease((s - 0.2) / 0.12) * (1 - ease((s - 0.82) / 0.12)), -13, 2 + 1.2 * Math.abs(Math.sin(t * 9)) * (s < 0.45 ? 1 : 0)); }, build: () => k.sign({ at: [0, 0, 0], rot: 180, size: [10, 5], text: 'slurp', font: 'display', fg: TOMATO, bg: WHITE, border: INK, shape: 'cloud', double: true }) });
-  k.mover('morning', { solid: false, castShadow: false, motion: (t, pos, q, c) => beside(t, c, pos, q, ease((c.finalT - 1.4) / 0.4), -14.5, 0.7 * Math.abs(Math.sin(pace(t, c) * 4.5))), build: () => k.sign({ at: [0, 0, 0], rot: 180, size: [11.5, 6.2], text: 'GOOD\nMORNING!', font: 'display', fg: TOMATO, bg: '#ffe08a', border: INK, shape: 'cloud', double: true }) });
+  k.mover('slurp', { solid: false, castShadow: false, motion: (t, pos, q, c) => { const s = c.finalT > 0 ? -1 : W.sip(t); beside(t, c, pos, q, ease((s - 0.2) / 0.12) * (1 - ease((s - 0.82) / 0.12)), -13, 2 + 1.2 * Math.abs(Math.sin(t * 9)) * (s < 0.45 ? 1 : 0)); }, build: () => k.sign({ at: [0, 0, 0], rot: 180, size: [10, 5], text: evening?.pause ?? 'slurp', font: 'display', fg: TOMATO, bg: WHITE, border: INK, shape: 'cloud', double: true }) });
+  k.mover('morning', { solid: false, castShadow: false, motion: (t, pos, q, c) => beside(t, c, pos, q, ease((c.finalT - 1.4) / 0.4), -14.5, 0.7 * Math.abs(Math.sin(pace(t, c) * 4.5))), build: () => k.sign({ at: [0, 0, 0], rot: 180, size: [11.5, 6.2], text: evening?.last ?? 'GOOD\nMORNING!', font: 'display', fg: TOMATO, bg: '#ffe08a', border: INK, shape: 'cloud', double: true }) });
 }
 const YAW = new Quaternion(), turned = (yaw: number): Quaternion => YAW.set(0, Math.sin((yaw * RAD) / 2), 0, Math.cos((yaw * RAD) / 2));
 

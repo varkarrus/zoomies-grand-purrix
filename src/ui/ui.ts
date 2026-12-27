@@ -41,7 +41,7 @@ export type InputDevice = { kind: 'keyboard'; layout: 0 | 1 } | { kind: 'gamepad
 export interface Player { cat: string; device: InputDevice }
 
 export interface SessionRequest {
-  mode: RaceMode; cup?: CupId; trackId?: string; cc: CC; laps: number; mirror: boolean; items: 'normal' | 'none' | 'frantic';
+  mode: RaceMode; cup?: CupId; /** The cup's Backsides. */ back?: boolean; trackId?: string; cc: CC; laps: number; mirror: boolean; items: 'normal' | 'none' | 'frantic';
   /** Musical boxes instead of laps. */
   boxes?: boolean;
   players: Player[]; // 1-4 local players
@@ -88,6 +88,8 @@ export interface UiHost {
   camera?: CameraBag;
   /** Optional: the last scene once more, for those who have been there. */
   encore?(): void;
+  /** Optional: puts somebody who has come out of a box back into it. Not for long. */
+  unbox?(first?: boolean): void;
 }
 
 export interface ScreenData {
@@ -226,11 +228,13 @@ export class UI {
   }
 
   /** Something appeared by itself: a button that is still being mashed is not an answer to it. */
-  hush(ms: number): void { this.early = Math.max(this.early, performance.now() + ms); }
+  hush(ms: number): void { this.early = Math.max(this.early, performance.now() + ms); this.mash = 0; }
+  /** Somebody has been told to hammer on a button: until then, every further press of it only makes the card wait for them to notice. */
+  private mash = 0;
 
   private event(e: NavEvent): void {
     if (this.iris.busy) return;
-    if ((e.key === 'ok' || e.key === 'start') && performance.now() < this.early) return;
+    if ((e.key === 'ok' || e.key === 'start') && performance.now() < this.early) { if (this.mash) this.early = Math.min(this.mash, Math.max(this.early, performance.now() + 420)); return; }
     this.clicked = e.from.kind === 'mouse' || e.from.kind === 'touch';
     if (this.reveal) {
       if (e.key === 'ok' || e.key === 'back' || e.key === 'start') this.reveal.close();
@@ -362,9 +366,9 @@ export class UI {
   }
 
   /** The route for the minimap: world positions along the main route, optionally more lines for the alternatives. */
-  setMinimap(route: readonly { x: number; y: number; z: number }[], colors: readonly [Hex, Hex, Hex], o: { mirror?: boolean; others?: readonly (readonly { x: number; y: number; z: number }[])[]; marks?: readonly { x: number; y: number; z: number }[] } = {}): void {
-    HudView.route = { route, colors, mirror: o.mirror ?? false, others: o.others ?? [], marks: o.marks };
-    for (const h of this.huds) h.redrawMap();
+  setMinimap(route: readonly { x: number; y: number; z: number }[], colors: readonly [Hex, Hex, Hex], o: { mirror?: boolean; others?: readonly (readonly { x: number; y: number; z: number }[])[]; marks?: readonly { x: number; y: number; z: number }[]; breaks?: readonly number[]; open?: boolean; /** Only for this view (0 to 3): laps can be different roads. */ view?: number } = {}): void {
+    const map = { route, colors, mirror: o.mirror ?? false, others: o.others ?? [], marks: o.marks, breaks: o.breaks, open: o.open }; if (o.view === undefined) HudView.route = map;
+    this.huds.forEach((h, i) => { if (o.view !== undefined && o.view !== i) return; h.own = o.view === undefined ? null : map; h.redrawMap(); });
   }
 
   /** The part of the window the menus leave free for a cat on the selection screen, in fractions from the top left. Feet go on its lower edge. */
@@ -412,18 +416,21 @@ export class UI {
     this.save.touch();
   }
 
-  private celebrate(id: string, head: string, line: string, cat?: string): Promise<void> {
+  /** The card after somebody has come out of a box. There is nothing splendid about it, and whoever is still hammering on a button has not read it yet. */
+  unboxed(cat: string, head: string, aside: string, line: string, news: string): Promise<void> { const card = this.celebrate('', head, line, cat, { ok: 'Fine', hush: 1700, sound: 'sticker', says: 'sheSays', news, aside }); this.mash = performance.now() + 3900; return card; }
+
+  private celebrate(id: string, head: string, line: string, cat?: string, o: { ok: string; hush: number; sound: SfxName; /** A word instead of a voice, and a face to go with it. */ says?: SfxName; news?: string; /** Under the name, after a pause for thought. */ aside?: string } = { ok: 'Splendid', hush: 1100, sound: 'unlock' }): Promise<void> {
     return new Promise((done) => {
       const twin = catHead('miso', { bust: true, mood: 'happy', cut: true });
-      const art = cat ? catHead(cat, { bust: true, mood: 'happy', cut: true }) : id === 'mirror' ? `<span class="twins">${twin}${twin}</span>` : armchair;
-      const box = el('div.reveal', { 'data-key': 'ok' }, el('div.rays'), el('div.new', null, tape('Something new')),
-        el('div.card2', null, pic(art, 'pic hero'), el('span.d.o.h', null, head), plate(el('div.say2', null, line), { cut: 0.25 })),
-        el('div.hints', null, hint(this, 'ok', 'Splendid')));
+      const art = cat ? catHead(cat, { bust: true, mood: o.says ? 'neutral' : 'happy', cut: true }) : id === 'mirror' ? `<span class="twins">${twin}${twin}</span>` : armchair;
+      const box = el(o.aside ? 'div.reveal.wry' : 'div.reveal', { 'data-key': 'ok' }, el('div.rays'), el('div.new', null, tape(o.news ?? 'Something new')),
+        el('div.card2', null, pic(art, 'pic hero'), el('span.d.o.h', null, head), o.aside ? el('span.d.o.aside', null, o.aside) : null, plate(el('div.say2', null, line), { cut: 0.25 })),
+        el('div.hints', null, hint(this, 'ok', o.ok)));
       this.root.appendChild(box);
       this.root.appendChild(this.iris.canvas); // stays on top
-      this.hush(1100);
-      this.host.sfx('unlock');
-      if (cat) this.host.voice(cat, 'happy');
+      this.hush(o.hush);
+      this.host.sfx(o.sound);
+      if (o.says) setTimeout(() => this.host.sfx(o.says!), 420); else if (cat) this.host.voice(cat, 'happy');
       this.nav.active = true;
       this.reveal = { el: box, close: () => { box.remove(); this.reveal = null; this.nav.active = !!this.top(); this.host.sfx('uiSelect'); done(); } };
     });

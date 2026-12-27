@@ -9,6 +9,7 @@ import { CHUTE, CLIMB, DIVE, DRUM, DRUM_R, HOME, LANE, LAST, POOL, RAMP, RIM, SE
 import type { Pt } from './aquarium_plan.ts';
 
 const RAD = Math.PI / 180;
+const SEA = 0.36; // one outline for the big tank and the channel through the terrace: their waters overlap
 type P2 = [number, number];
 
 // ------------------------------------------------------------------------------------------------------------ helpers
@@ -58,7 +59,7 @@ export const BELT = { x: -23, w: 4.6, z0: 14, z1: -64 };
 
 export function hall(k: TrackKit): { home: Road; dive: Road } {
   const { x: X, z0, z1, h: H } = HALL;
-  k.box(X * 2, 3, 60.4 - z0, { mat: 'floor', at: [0, -3, (55.6 + z0) / 2], world: true }); for (const s of [-1, 1]) { k.box(X - 9.2, 3, z1 - 58, { mat: 'floor', at: [s * (X + 9.2) / 2, -3, (58 + z1) / 2], world: true }); } throat(k);
+  k.box(X * 2, 3, 60 - z0, { mat: 'floor', at: [0, -3, (56 + z0) / 2], world: true }); /* to where the snow begins */ for (const s of [-1, 1]) { k.box(X - 9.2, 3, z1 - 58, { mat: 'floor', at: [s * (X + 9.2) / 2, -3, (58 + z1) / 2], world: true }); } throat(k);
   const home = k.road(lift(HOME.pts, 0.1), { mat: 'runner', thick: 0.2, curb: 'flat', curbH: 0.1, curbW: 0.5 }), dive = k.road(lift(DIVE.pts, 0.1), { mat: 'runner', thick: 0.8, step: 1 });
   // walls
   k.wall([-X, z0 - 1], [X, z0 - 1], { mat: 'wall', h: H, t: 2, openings: [{ at: X, w: 26, y: 8.5, h: 34, frame: 'flat', frameW: 1.2 }, { at: X - 23, w: 13, h: 10, frame: 'flat', frameW: 0.8 }] });
@@ -94,7 +95,7 @@ export function tank(k: TrackKit): void {
     for (const [a, b] of [[x0 - 2, x0 + 9.1], [x1 - 12, x1 + 2]]) k.quad([b, y0 - 2, z1 + 0.5], [a, y0 - 2, z1 + 0.5], [a, y1, z1 + 0.5], [b, y1, z1 + 0.5], { mat: 'deep' }); // both corners beside the rotunda, facing -z
   });
   // the surface: water from above, a net of light from below
-  k.box(x1 - x0, 0.4, z1 - z0, { mat: 'water', at: [cx, WATER - 0.4, cz], surf: 'water' }); k.deco(() => k.quad([x0, WATER - 0.6, z0], [x1, WATER - 0.6, z0], [x1, WATER - 0.6, z1], [x0, WATER - 0.6, z1], { mat: 'skin' }));
+  k.box(x1 - x0, 0.4, z1 - z0, { mat: 'water', id: SEA, at: [cx, WATER - 0.4, cz], surf: 'water' }); k.deco(() => k.quad([x0, WATER - 0.6, z0], [x1, WATER - 0.6, z0], [x1, WATER - 0.6, z1], [x0, WATER - 0.6, z1], { mat: 'skin' }));
 }
 
 /** Cross-section of the tube, right half from the walkway upward: [right, up]. The bottom is rounded, so one can simply run up the side. */
@@ -127,8 +128,8 @@ export function tunnel(k: TrackKit): Road {
 
 // -------------------------------------------------------------------------------------------------- the jellyfish hall
 
-/** Half a drum: round wall for the ramp, flat wall (z = DRUM z) with a cinema-sized window on the ocean. */
-export function drum(k: TrackKit): Road {
+/** The hall itself: half a drum with a round wall for the ramp, a flat wall (z = DRUM z) with a cinema-sized window on the ocean, a pond. */
+export function rotunda(k: TrackKit): void {
   const c = DRUM, R = DRUM_R, z = c[2], y0 = TUBE - 4, top = 58, x0 = c[0] - R - 3, x1 = c[0] + R + 3, X = (x: number) => x1 - x; // the wall runs from +x to -x
   ringWall(k, c, R, 3, y0, top, -90, 90, 'plum', 'wall');
   k.wall([x1, z], [x0, z], { mat: 'plum', y: y0, h: 32.6 - y0, t: 2, openings: [{ at: X(-46.9), w: 19.4, y: 1, h: 18.4 }, { at: X(23), w: 106, y: 7, h: 35, frame: 'flat', frameW: 1.2 }] });
@@ -139,17 +140,24 @@ export function drum(k: TrackKit): Road {
   // floor: an apron at the mouth of the tunnel, and the pond the lanterns rise from
   const pond: P2[] = [...arcPts(c, R - 0.4, -64, 89, 26), [c[0] - 8, z + 1.2], [c[0] - 20, z + 8], [c[0] - 34, z + 13]]; slab(k, [[x0, z], ...arcPts(c, R + 1, -90, 90, 30), [x1, z]], TUBE - 0.04, 2, 'plumfloor', { holes: [pond] }); k.box(138, 0.3, 69, { mat: 'pondwater', at: [c[0] + 1, TUBE - 1.6, z + 35], surf: 'water', tint: '#b27bff' });
   k.tube(pond.map(([x, q]): V3 => [x, TUBE + 0.05, q]), 0.35, { ...lamp(C.pink), closed: true, straight: true, step: 3, sides: 6 });
+}
+
+/** ... and the way up through it. */
+export function drum(k: TrackKit): Road {
+  rotunda(k); const c = DRUM, R = DRUM_R, z = c[2], top = 58;
   // the ramp, open on the inside
   const road = k.sweep(RAMP.pts, (f) => [[-f.w, 0], [9.3, 0]], { mat: 'ramp', only: 'collision', step: 2, smooth: false });
   // the curve takes a little run-up below the floor before it climbs; the drawn road does not, or the floor would show through
-  k.sweep(RAMP.pts, (f) => { const dip = Math.max(0, TUBE - f.pos.y); return [[-f.w, dip], [9.3, dip]]; }, { mat: 'ramp', only: 'visual', step: 2, smooth: false });
-  k.sweep(CLIMB, (f) => [[9.3, 0], [9.3, -1.6], [-f.w - 0.8, -1.6], [-f.w - 0.8, 0.35], [-f.w, 0.35], [-f.w, 0]], { ...flat('#5a45a8'), step: 2, smooth: false, caps: true });
-  k.sweep(CLIMB, (f) => [[-f.w - 0.85, 0.36], [-f.w + 0.05, 0.36]], { ...lamp(C.pink), step: 2 }); k.sweep(CLIMB, (f) => [[-f.w - 0.84, -1.3], [-f.w - 0.84, 0.36]].reverse() as P2[], { ...lamp('#c85aa5'), step: 2 });
+  k.sweep(RAMP.pts, (f) => { const dip = Math.max(0, TUBE + 0.03 - f.pos.y); return [[-f.w, dip], [9.3, dip]]; }, { mat: 'ramp', only: 'visual', step: 2, smooth: false });
+  // its curb is just too high to be hopped over by accident: whoever cut the bends too closely used to end up in the pond
+  const curb = (f: G.Frame): number => 0.35 + 0.85 * Math.max(0, Math.min(1, (f.s - 1) / 5));
+  k.sweep(CLIMB, (f) => [[9.3, 0], [9.3, -1.6], [-f.w - 0.8, -1.6], [-f.w - 0.8, curb(f)], [-f.w, curb(f)], [-f.w, 0]], { ...flat('#5a45a8'), step: 2, smooth: false, caps: true });
+  k.sweep(CLIMB, (f) => [[-f.w - 0.85, curb(f) + 0.01], [-f.w + 0.05, curb(f) + 0.01]], { ...lamp(C.pink), step: 2 }); k.sweep(CLIMB, (f) => [[-f.w - 0.84, -1.3], [-f.w - 0.84, curb(f) + 0.01]].reverse() as P2[], { ...lamp('#c85aa5'), step: 2 });
   // a curtain of sisal under the end of the ramp: whoever comes off the last lantern too low claws their way up instead of taking a bath
   k.sweep(CLIMB.slice(-6), (f) => [[-f.w - 0.88, -1.2], [-f.w - 0.88, -21]], { mat: 'sisal', step: 2, smooth: false });
   // the last lantern hangs in the corner between ramp and tank: a giant scratching board closes that corner, with a balcony on top. Too long, too short, too low: everybody arrives
   { const a: P2 = [54.6, 238.5], b: P2 = [64.3, 247], q = (Math.atan2(a[1] - b[1], b[0] - a[0]) * 180) / Math.PI, n: P2 = [Math.sin(q * RAD), Math.cos(q * RAD)], m: P2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    k.box(l + 0.6, RIM - 1.5 - TUBE, 0.8, { mat: 'sisal', at: [m[0] - n[0] * 0.4, TUBE, m[1] - n[1] * 0.4], rot: q }); slab(k, [[54.4, 236.2], [65.5, 236.2], [65.5, 239], b, a], RIM - 0.05, 1.5, 'deckDark', { id: 0.2 });
+    k.box(l + 0.6, RIM - 1.56 - TUBE, 0.8, { mat: 'sisal', at: [m[0] - n[0] * 0.4, TUBE, m[1] - n[1] * 0.4], rot: q }); slab(k, [[54.4, 236.2], [65.5, 236.2], [65.5, 239], b, a], RIM - 0.05, 1.5, 'deckDark', { id: 0.2 });
     k.tube([[a[0], RIM - 0.4, a[1] + 0.2], [b[0], RIM - 0.4, b[1] + 0.2]], 0.4, { ...lamp(C.pink), solid: false, straight: true, sides: 6 }); k.sign({ at: [m[0] + n[0] * 0.12, RIM - 6.6, m[1] + n[1] * 0.12], rot: q, size: [10, 4.6], text: 'MISSED? CLIMB!', fg: C.cream }); }
   // crash mats where the bouncers come in: nobody climbs these, and they say where the door is
   for (let i = 0; i < 5; i++) { const g = 71 + i * 4.3, a = g * RAD, r = R - 0.65, P: V3 = [c[0] + Math.sin(a) * r, RIM - 2.6, z + Math.cos(a) * r]; k.box(5.1, 11, 0.9, { mat: 'slick', tint: i % 2 ? '#7a6bf0' : C.pink, at: P, rot: g + 180 }); if (i === 2) k.sign({ at: [P[0] - Math.sin(a) * 0.55, RIM + 4.6, P[2] - Math.cos(a) * 0.55], rot: g + 180, size: [4.8, 4], icon: 'arrowL', fg: C.cream }); }
@@ -178,10 +186,10 @@ export function terrace(k: TrackKit): Road {
   slab(k, [[c[0], 90], [X1, 90], [X1, 140], ...arcPts(c, W - c[0], 90, 180, 10)], y, 3.4, 'deckDark', { id: 0.2 }); slab(k, [[-66, 90], [c[0], 90], [c[0], SOUTH - 0.3], [-66, SOUTH - 0.3]], y, 3.4, 'deckDark', { id: 0.2 });
   // the marked way: two pieces, with a gap that asks for a leap
   const all = TERRACE.pts.map((q) => ({ ...q, bank: 0 })), z1 = all[0].p[2], end = (z: number): Pt => ({ p: [X, RIM, z], w: 7.8, bank: 0 }), A = [...cut(all, 0, z1 - g.z1 - 12), end(g.z1 + 7)], B = [end(g.z0), ...cut(all, z1 - g.z0 + 6, 999)];
-  k.road(A, { mat: 'deck', thick: 1.2, step: 2 }); k.road(B, { mat: 'deck', thick: 1.2, step: 2 }); k.wedge(15.6, 1.3, 7, { mat: 'boostramp', at: [X, RIM - 0.05, g.z1 + 3.5], rot: 180 });
+  for (const P of [A, B]) { k.road(P, { mat: 'deck', thick: 1.2, step: 2, only: 'collision' }); k.road(P, { mat: 'deck', thick: 0.4, step: 2, only: 'visual' }); } /* drawn no thicker than the lamps along the gap: below them the terrace shows its own edge */ k.wedge(15.6, 1.3, 7, { mat: 'boostramp', at: [X, RIM - 0.05, g.z1 + 3.5], rot: 180 });
   for (const [P, sides] of [[A, [1]], [A.filter((q) => q.p[2] > 227), [-1]], [A.filter((q) => q.p[2] < 212), [-1]]] as [Pt[], number[]][]) edgeLights(k, P, C.gold, { inset: 0.3, sides }); edgeLights(k, B, C.gold, { inset: 0.3 });
-  k.box(X1 - W + 4, 0.4, g.z1 - g.z0, { mat: 'water', at: [(X1 + W) / 2, WATER - 0.4, (g.z0 + g.z1) / 2], surf: 'water' });
-  for (const z of [g.z0 - 0.15, g.z1 + 0.15]) k.box(X1 - W, 0.5, 0.5, { ...lamp(C.aqua, [(X1 + W) / 2, RIM - 0.5, z]) });
+  k.box(X1 - W + 4, 0.4, g.z1 - g.z0, { mat: 'water', id: SEA, at: [(X1 + W) / 2, WATER - 0.4, (g.z0 + g.z1) / 2], surf: 'water' });
+  for (const z of [g.z0 - 0.15, g.z1 + 0.15]) k.box(X1 - W, 0.6, 0.5, { ...lamp(C.aqua, [(X1 + W) / 2, RIM - 0.54, z]) }); // drawn a little higher than the deck it frames
   // parapet towards the harbour
   for (const [w, d, x, z] of [[1.6, 236 - g.z1, X1 - 0.8, (236 + g.z1) / 2], [1.6, g.z0 - 90, X1 - 0.8, (90 + g.z0) / 2], [X1 - HALL.x - 2, 1.6, (X1 + HALL.x) / 2 + 1, 90.8]]) k.box(w, 3.2, d, { mat: 'flat', only: 'collision', at: [x, RIM - 0.1, z] }); // its looks: railing() in aquarium_front.ts
   // the diving platform: from its board one gets up to the catwalk (and, later, to something else)
@@ -189,7 +197,7 @@ export function terrace(k: TrackKit): Road {
   // the balcony inside the hall
   slab(k, [[-12, 64.6], [12, 64.6], [18.6, 72], [18.6, 90.4], [-12, 90.4]], RIM - 0.06, 2.4, 'deckDark'); for (const [a, b] of [[[-11.6, 64.8], [-11.6, 88]], [[18.2, 72], [18.2, 88]]] as [P2, P2][]) {
     k.wall(a, b, { mat: 'flat', only: 'collision', h: 3, t: 0.5, y: RIM - 0.1 }); const x = a[0] + 0.25, n = Math.round((b[1] - a[1]) / 3.9), s = (b[1] - a[1]) / n; // a balustrade of lit portholes
-    k.deco(() => { for (const y of [-0.1, 2.75]) k.box(0.7, 0.35, b[1] - a[1] + 0.6, shine('#e9b657', [x, RIM + y, (a[1] + b[1]) / 2])); for (let i = 0; i <= n; i++) { const z = a[1] + i * s; k.box(0.6, 3, 0.6, flat('#1c4f73', [x, RIM, z])); k.ball(0.55, shine('#ffd98a', [x, RIM + 3.5, z], { seg: 10 })); if (i === n) continue; const m = z + s / 2; k.box(0.24, 2.6, s - 0.6, flat('#236a86', [x, RIM + 0.2, m])); k.cyl(0.86, 0.34, { ...lamp('#8ff4ee', [x + 0.17, RIM + 1.5, m], { rot: [0, 0, 90] }), sides: 14 }); k.torus(0.92, 0.18, { ...shine('#ffd98a', [x, RIM + 1.5, m], { rot: [0, 0, 90], scale: [1, 1.6, 1] }), seg: 14, sides: 5 }); } });
+    k.deco(() => { for (const y of [-0.1, 2.75]) k.box(0.7, 0.35, b[1] - a[1] + 0.7, shine('#e9b657', [x, RIM + y, (a[1] + b[1]) / 2])); for (let i = 0; i <= n; i++) { const z = a[1] + i * s; k.box(0.6, 3, 0.6, flat('#1c4f73', [x, RIM, z])); k.ball(0.55, shine('#ffd98a', [x, RIM + 3.5, z], { seg: 10 })); if (i === n) continue; const m = z + s / 2; k.box(0.24, 2.6, s - 0.6, flat('#236a86', [x, RIM + 0.2, m])); k.cyl(0.86, 0.34, { ...lamp('#8ff4ee', [x + 0.17, RIM + 1.5, m], { rot: [0, 0, 90] }), sides: 14 }); k.torus(0.92, 0.18, { ...shine('#ffd98a', [x, RIM + 1.5, m], { rot: [0, 0, 90], scale: [1, 1.6, 1] }), seg: 14, sides: 5 }); } });
   }
   k.rail(LINE, { r: 0.16, mat: 'flat', tint: C.gold }); { const c = k.curve(LINE.map((p) => ({ p }))); for (let i = 0; i < 26; i++) { const f = c.at(2 + i * 2.95); k.ball(0.42, lamp([C.gold, C.pink, C.aqua, C.coral][i % 4], [f.pos.x, f.pos.y - 0.55, f.pos.z], { solid: false })); } }
   k.box(66, 8.4, 0.8, flat(C.black, [0, 53.4, HALL.z1 + 2.4])); for (const y of [53.1, 61.9]) k.box(67, 0.35, 1.1, lamp(C.pink, [0, y, HALL.z1 + 2.5])); k.sign({ at: [0, 57.7, HALL.z1 + 2.95], size: [62, 7.6], text: 'MIDNIGHT AQUARIUM', fg: '#dffff8' });
@@ -216,7 +224,7 @@ export function bowl(k: TrackKit): { chute: Road; lane: Road } {
   for (const q of [-1, 1]) k.tube(k.curve(CHUTE.pts).frames.filter((f, i, a) => (i % 3 === 0 || i === a.length - 1) && (q < 0 || f.pos.x > 26)).map((f): V3 => { const x = q * (f.w + 2.6); return [f.pos.x + f.right.x * x + f.up.x * 4.5, f.pos.y + f.right.y * x + f.up.y * 4.5, f.pos.z + f.right.z * x + f.up.z * 4.5]; }), 0.34, { ...lamp(C.pink), sides: 7, step: 1.5 });
   // painted on the ice: a bowling lane, with the arrows and the dots
   edgeLights(k, lift(LANE.pts, 0.02), C.pink, { inset: 0.5, w: 0.26, h: 0.1 }); { const lx = LANE.pts[0].p[0]; for (const j of [0, 27]) for (const [dx, dz] of [[0, 4.8], [2, 2.4], [4, 0], [2, -2.4], [0, -4.8]] as P2[]) { const x = lx + 3 + j + dx, z = LANE.z + dz; k.deco(() => slab(k, [[x - 1.1, z - 0.75], [x + 1.9, z], [x - 1.1, z + 0.75]], 3.67 - (0.6 * (x - lx)) / 56, 0.06, 'lamp', { tint: '#ff9a62' })); } }
-  k.box(42, 5.4, 13, { mat: 'snow', at: [88, 0, LANE.z + 15.6] }); k.road(STAFF.slice(2), { mat: 'snow', thick: 3 }); k.road(lift(STAFF.slice(0, 4), 0.12), { mat: 'belt', thick: 0.6, surf: { type: 'road', push: [16, 0, -3.8], foot: 'metal' } }); edgeLights(k, lift(STAFF.slice(0, 4), 0.12), C.gold, { inset: 0.1, w: 0.2, h: 0.16 }); // the herring conveyor: same direction as us, only quicker
+  k.box(42, 5.4, 13, { mat: 'snow', at: [88, 0, LANE.z + 15.6] }); k.road(STAFF.slice(2), { mat: 'snow', thick: 3, only: 'collision' }); k.road(STAFF.slice(2).map((q, i) => (i ? q : { ...q, p: [q.p[0], q.p[1] - 0.25, q.p[2]] as V3 })), { mat: 'snow', thick: 3, only: 'visual' }); /* drawn as beginning well under the belt */ k.road(lift(STAFF.slice(0, 4), 0.12), { mat: 'belt', thick: 0.6, surf: { type: 'road', push: [16, 0, -3.8], foot: 'metal' } }); edgeLights(k, lift(STAFF.slice(0, 4), 0.12), C.gold, { inset: 0.1, w: 0.2, h: 0.16 }); // the herring conveyor: same direction as us, only quicker
   k.box(L + 14, 3.2, 3, { mat: 'snow', at: [cx - 3, 0, LANE.z - 9.4] });
   k.box(66, 15, 1, { mat: 'pane', at: [76, 2.6, LANE.z - 11.4], surf: 'road' }); k.box(66, 2.6, 2, flat(C.steel, [76, 0, LANE.z - 11.6])); k.box(66, 1.2, 2, flat(C.steel, [76, 17.6, LANE.z - 11.6]));
   k.road(CLIFF, { mat: 'snow', thick: 2.4, side: 'snowSide' }); for (const [x, z, h2] of [[13.5, -79.5, 15.4], [25.5, -91.5, 12.8], [43, -99, 10]] as [number, number, number][]) k.cyl(3, h2, { mat: 'iceWall', at: [x, 0, z], r2: 2, sides: 7, flat: true });
@@ -253,7 +261,7 @@ export const TOYRAMP = { lip: [93.8, 3.5, -29.5] as V3, yaw: -76, w: 7.4, l: 10 
 export function shop(k: TrackKit): { shop: Road; last: Road } {
   const x0 = HALL.x + 2, x1 = 108, z0 = -66, z1 = -9, H = 17;
   k.box(x1 - x0 + 3, 2, z1 - z0, { mat: 'shopfloor', at: [(x0 + x1 + 1) / 2, -2.02, (z0 + z1) / 2], world: true });
-  const road = k.road(lift([...SHOP.pts, { ...SHOP.pts.at(-1)!, p: [SHOP.x - 2.5, 0, SHOP.z] }], 0.06), { mat: 'runner', thick: 0.2 }), last = k.road(lift(LAST.pts, 0.1), { mat: 'runner', thick: 0.2, curb: 'flat', curbH: 0.1, curbW: 0.5 });
+  const road = k.road(lift([...SHOP.pts, { ...SHOP.pts.at(-1)!, p: [SHOP.x - 2.5, 0, SHOP.z] }], 0.06), { mat: 'runner', thick: 0.2 }), last = k.road(lift(LAST.pts, 0.12) /* a hair above the carpet of the home stretch, or the two flicker */, { mat: 'runner', thick: 0.2, curb: 'flat', curbH: 0.1, curbW: 0.5 });
   for (const [at, rot] of [[[SHOP.x, 0.1, SHOP.z], 90], [[LAST.x, 0.1, LAST.z], 0]] as [V3, number][]) k.deco(() => k.group({ at, rot }, () => { k.box(17.9, 0.07, 0.5, shine('#ffc93d')); for (const q of [-9, 9]) k.ball(0.42, shine('#ffc93d', [q, 0.12, 0], { seg: 10 })); })); // brass rods where one carpet ends and the next begins
   k.wall([x1 + 1, z1], [x1 + 1, z0], { mat: 'shopwall', h: H, t: 2, openings: [{ at: z1 + 42, w: 18, h: 13, frame: 'flat', frameW: 0.9 }] }); k.wall([x0, z1], [x1, z1], { mat: 'shopwall', h: H, t: 2 }); k.wall([x1, z0 + 1], [x0, z0 + 1], { mat: 'shopwall', h: H, t: 1 });
   k.box(x1 - x0 + 2, 1, z1 - z0, { mat: 'paper', tint: '#ffe6cf', at: [(x0 + x1) / 2, H, (z0 + z1) / 2] }); k.box(SHELF.x1 - SHELF.x0, SHELF.y, z1 - SHELF.z + 3.5, { mat: 'plank', at: [(SHELF.x0 + SHELF.x1) / 2, 0, (SHELF.z - 3.5 + z1) / 2] });

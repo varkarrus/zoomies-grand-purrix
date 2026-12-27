@@ -16,22 +16,22 @@ export function chair(k: TrackKit, c: Hex, o: { w?: number; d?: number; y?: numb
   else k.deco(() => k.box(w - 1.4, 0.35, d - 2, matte(o.seat ?? CREAM, [0, y - 0.1, 0.4], { round: 0.17 })));
 }
 
-/** A cookbook leaning on something 4 high: 10 wide, 15 long, rises toward +z. */
-export function cookbook(k: TrackKit): void {
+/** A cookbook leaning on something 4 high: 10 wide, 15 long, rises toward +z. `back`: to be read on the way down. */
+export function cookbook(k: TrackKit, back = false): void {
   const a = Math.atan2(4, 14.4), L = 14.4 / Math.cos(a); k.wedge(10, 4, 14.4, { mat: 'trim', at: [0, 0, 7.2], only: 'collision' });
   k.group({ rot: [(-a * 180) / Math.PI, 0, 0] }, () => {
     k.deco(() => { k.box(10, 0.3, L + 0.4, matte(TEAL, [0, -0.3, L / 2], { round: 0.1 })); k.box(9.4, 1.1, L - 0.3, matte('#fff3d8', [0.2, -1.4, L / 2])); k.box(10, 0.3, L + 0.4, matte(TEAL, [0, -1.7, L / 2], { round: 0.1 })); k.box(0.5, 1.7, L + 0.4, matte(DEEP, [-4.95, -1.7, L / 2], { round: 0.2 })); k.box(8.6, 0.06, 5.4, matte(BUTTER, [0.2, 0, L - 3.6])); });
-    k.sign({ at: [0.2, 0.09, L - 3.6], rot: [-90, 180, 0], size: [8, 4.6], text: 'COOKING\nFOR CATS', fg: TOMATO, font: 'display' }); k.sign({ at: [0.2, 0.05, 2.4], rot: [-90, 180, 0], size: [7.4, 1.5], text: '(for. not with.)', fg: CREAM, font: 'hand' });
+    k.sign({ at: [0.2, 0.09, L - 3.6], rot: [-90, back ? 0 : 180, 0], size: [8, 4.6], text: 'COOKING\nFOR CATS', fg: TOMATO, font: 'display' }); k.sign({ at: [0.2, 0.05, 2.4], rot: [-90, back ? 0 : 180, 0], size: [7.4, 1.5], text: '(for. not with.)', fg: CREAM, font: 'hand' });
   });
 }
 
-/** The ironing board: 34 long, a bridge toward +z whose far end is the nose. Its top is 7.5 high. The iron is resting. */
-export function ironing(k: TrackKit): void {
+/** The ironing board: 34 long, a bridge toward +z whose far end is the nose. Its top is 7.5 high. The iron is resting. `back`: the paws walk toward -z. */
+export function ironing(k: TrackKit, back = false): void {
   const L = 34, W = 6.6, Y = 7.5, out: [number, number][] = [[-W / 2, 0], [W / 2, 0], [W / 2, 20], [W / 2 - 0.5, 26], [W / 2 - 1.4, 31], [0.9, L], [-0.9, L], [-W / 2 + 1.4, 31], [-W / 2 + 0.5, 26], [-W / 2, 20]];
   k.extrude(out.map(([x, z]): [number, number] => [x, -z]), 0.8, { mat: 'cover', at: [0, Y - 0.4, 0], rot: [-90, 0, 0], surf: 'road' });
   for (const z of [5, 26]) { k.cyl(0.4, Y - 0.8, steel(STEEL, [0, 0, z], { sides: 8 })); k.deco(() => k.box(6.4, 0.7, 0.9, steel(STEEL, [0, 0, z], { round: 0.3 }))); } // the feet reach to the foot of the cat ramp: nobody is to trip over them
   k.deco(() => {
-    k.extrude(out.map(([x, z]): [number, number] => [x * 1.02, -z * 1.005 + 0.1]), 0.3, matte(CREAM, [0, Y - 0.9, 0], { rot: [-90, 0, 0] })); for (let i = 0; i < 3; i++) k.sign({ at: [0, Y + 0.03, 6 + i * 9], rot: [-90, 180, 0], size: [3, 3], icon: 'paw', fg: WHITE });
+    k.extrude(out.map(([x, z]): [number, number] => [x * 1.02, -z * 1.005 + 0.1]), 0.3, matte(CREAM, [0, Y - 0.9, 0], { rot: [-90, 0, 0] })); for (let i = 0; i < 3; i++) k.sign({ at: [0, Y + 0.03, 6 + i * 9], rot: [-90, back ? 0 : 180, 0], size: [3, 3], icon: 'paw', fg: WHITE });
     k.box(4.4, 0.25, 4.6, steel(STEEL, [5.4, Y - 0.5, 3.4])); for (const z of [1.6, 5.2]) k.box(2.4, 0.2, 0.3, steel(STEEL, [3.8, Y - 0.7, z]));
     k.group({ at: [5.4, Y - 0.2, 3.4], rot: 200, scale: 1.25 }, () => { // the iron
       const sole: [number, number][] = [[-1.35, -1.7], [1.35, -1.7], [1.3, 0.2], [0.8, 1.5], [0, 2.3], [-0.8, 1.5], [-1.3, 0.2]]; k.extrude(sole.map(([x, z]): [number, number] => [x, -z]), 0.35, steel('#e8eef4', [0, 0.18, 0], { rot: [-90, 0, 0] })); k.extrude(sole.map(([x, z]): [number, number] => [x * 0.88, -z * 0.88]), 0.9, shiny(TOMATO, [0, 0.8, 0], { rot: [-90, 0, 0] }));
@@ -98,8 +98,8 @@ function croissant(k: TrackKit, at: V3, turn: number, scale: number): void {
   k.place('k-croissant', { at, rot: turn, scale });
 }
 
-/** The dining table, 44 x 82 and 7.6 high: a road on top, a road underneath, and fairy lights for those who like it under there. */
-export function table(k: TrackKit): void {
+/** The dining table, 44 x 82 and 7.6 high: a road on top, a road underneath, and fairy lights for those who like it under there. `meal`: what is on it instead of breakfast, for traffic toward -z. */
+export function table(k: TrackKit, meal?: (k: TrackKit) => void): void {
   const X = 113, Z = 5, U = TABLE - 1.1; k.box(82, 1.1, 44, { mat: 'wood', at: [X, U, Z], rot: 90 });
   [[-1, -1, TOMATO], [1, -1, TEAL], [-1, 1, BLUE], [1, 1, CORAL]].forEach(([sx, sz, c]) => leg(k, X + (sx as number) * 19.5, Z + (sz as number) * 38, U, c as Hex));
   for (const z of [-16, 22]) { k.box(7, 1, 3.4, { mat: 'woodFlat', at: [X, 0, z], round: 0.4 }); k.cyl(1.5, U, { mat: 'woodFlat', at: [X, 0, z], sides: 10 }); }
@@ -112,6 +112,6 @@ export function table(k: TrackKit): void {
     string([X - 18.4, 0, Z - 37], [X - 18.4, 0, Z + 37]); string([X + 18.4, 0, Z - 37], [X + 18.4, 0, Z + 37]); string([X - 18.4, 0, Z - 37], [X, 0, -16]); string([X, 0, -16], [X + 18.4, 0, 6]); string([X + 18.4, 0, Z + 37], [X, 0, 22]); string([X, 0, 22], [X - 18.4, 0, 6]);
   });
   k.light([X - 8, 4.6, -12], '#ffc46a', { intensity: 1, radius: 24 }); k.light([X + 6, 4.6, 24], '#ffc46a', { intensity: 1, radius: 24 });
-  runnerRug(k, CLOTH, 4.6, [[122.2, TABLE, -35.4], [121, TABLE, -24], [116.7, TABLE, -12], [111, TABLE, 4], [104.5, TABLE, 22.7], [99.4, TABLE, 37], [97, TABLE, 45.4]], { fringe: false });
-  k.group({ at: [0, TABLE, 0] }, () => breakfast(k)); H.pendantLamp(k, [X + 8, 48, 10], { drop: 5.6, style: 'enamel', color: TEAL, scale: 3.8, light: false }); k.light([X + 6, 20, 10], '#ffd48a', { intensity: 0.8, radius: 26 });
+  const way: V3[] = [[122.2, TABLE, -35.4], [121, TABLE, -24], [116.7, TABLE, -12], [111, TABLE, 4], [104.5, TABLE, 22.7], [99.4, TABLE, 37], [97, TABLE, 45.4]]; runnerRug(k, CLOTH, 4.6, meal ? way.reverse() : way, { fringe: false });
+  k.group({ at: [0, TABLE, 0] }, () => (meal ?? breakfast)(k)); H.pendantLamp(k, [X + 8, 48, 10], { drop: 5.6, style: 'enamel', color: TEAL, scale: 3.8, light: false }); k.light([X + 6, 20, 10], '#ffd48a', { intensity: 0.8, radius: 26 });
 }

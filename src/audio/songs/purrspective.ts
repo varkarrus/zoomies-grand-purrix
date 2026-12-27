@@ -20,7 +20,7 @@ const runDown = ['1 2 3 5 6 5 3', '6, 1 2 3 2 3 5', '3 2 1 6, 1 2 3', '6 5 3 2 1
 const first = (tonic: string, w = walk, r = run): string => deg(tonic, w.flatMap((b, i) => [b, r[i]]));
 const second = (tonic: string, w = walk, r = run): string => deg(tonic, w.flatMap((b, i) => [r[(i + 3) % 4], b]));
 
-const chords = ['E69', 'C#m7', 'Amaj9', 'F#m9', 'Dmaj9', 'A69', 'E/G#', 'B9sus4'], ceiling = ['E69', 'C#m7', 'A69', 'F#m7', 'Dmaj9', 'A69', 'Emaj7/G#', 'B9sus4']; // the same from below: nothing that rubs against the mirror
+export const chords = ['E69', 'C#m7', 'Amaj9', 'F#m9', 'Dmaj9', 'A69', 'E/G#', 'B9sus4'], ceiling = ['E69', 'C#m7', 'A69', 'F#m7', 'Dmaj9', 'A69', 'Emaj7/G#', 'B9sus4']; // the same from below: nothing that rubs against the mirror
 /** The D chord without its D, which the bass has anyway: up here it would rub against the C sharp. */
 const floating = (c: string): string => `*${c === 'Dmaj9' ? 'F#m7' : c}`;
 /** What the choir sings above them: two chords that differ in a single note. Only the floor moves. */

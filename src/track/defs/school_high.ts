@@ -41,7 +41,7 @@ export function bookcase(k: TrackKit): void {
   const x0 = -56, x1 = 92, z0 = -9, h = 33, w = x1 - x0, x = (x0 + x1) / 2, n = 6, sh = h / n;
   k.box(w, h, 8.4, { mat: 'p-home-paint', tint: '#b9773f', at: [x, 0, z0 + 4.2 + 0.2] }); k.box(w - 6, h - 8.4, 0.6, { mat: 'sisal', at: [x + 1, 7, -0.3] });
   k.deco(() => {
-    for (let i = 0; i <= n; i++) k.box(w + 0.8, 0.9, 2.4, paint('#a5653a', [x, i === n ? h - 0.5 : i * sh, z0])); for (let i = 0; i <= 5; i++) k.box(1.2, h, 2.4, paint('#a5653a', [x0 + (w * i) / 5, 0, z0]));
+    for (let i = 0; i <= n; i++) k.box(w + 0.8, 0.9, 2.4, paint('#a5653a', [x, i === n ? h - 0.5 : i * sh, z0], { id: 0.44 })); for (let i = 0; i <= 5; i++) k.box(1.2, h, 2.4, paint('#a5653a', [x0 + (w * i) / 5, 0, z0], { id: 0.44 }));
     k.quad([x1, 0.9, z0 - 0.02], [x0, 0.9, z0 - 0.02], [x0, h, z0 - 0.02], [x1, h, z0 - 0.02], { mat: 'books' }); k.box(w + 1.6, 1, 10.6, paint('#a5653a', [x, h, z0 + 4.4]));
     for (let i = 0; i < 9; i++) k.sign({ at: [-28 + i * 7.2, 20.5 + (i % 2) * 0.5, 0.05], size: [4, 4], icon: 'arrowR', fg: C.cream });
   });

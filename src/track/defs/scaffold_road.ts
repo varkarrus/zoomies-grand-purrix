@@ -3,6 +3,7 @@ import { Vector3 } from 'three';
 import type { RouteNode, V3 } from '../../core/types.ts';
 import * as G from '../geo.ts';
 import type { TrackKit } from '../kit.ts';
+import type { DeckOpts } from './scaffold_parts.ts';
 import { chevrons, deck, fence, lip, on, onDisc, railing, safetyNet, scaffolding, screen, Sticks, truss, wedgeFloor } from './scaffold_parts.ts';
 import { H, LANE_Z, P1, P3, Plan, POST_R, TIP_X } from './scaffold_plan.ts';
 import { gantry, R1B, R3, rims } from './scaffold_tree.ts';
@@ -16,27 +17,28 @@ function webs(k: TrackKit, P: Plan, s0: number, s1: number, h = 3.2): void { for
 /** How steep the road is here, in degrees, for things that lie on it. */
 const pitch = (P: Plan, s: number): number => (Math.asin(P.frame(s).tan.y) * 180) / Math.PI;
 
-export function mainRoad(k: TrackKit, U: Plan): void {
+/** `back`: only what both directions share. Ramp, gaps' lips and the crane's arm are different ones for those who come down. */
+export function mainRoad(k: TrackKit, U: Plan, back?: Pick<DeckOpts, 'clear'>): void {
   const a = U.at, m = rims(U);
   deck(k, U, 0, a.ramp, { mat: 'lane', side: 'plankEnd', curb: 'kerb', thick: 0.3, curbH: 0.22 });
   // plank ramps over the fresh foundations, then up and round the crane
-  deck(k, U, a.ramp, a.pool0, { mat: 'planks', side: 'plankEnd', curb: 'orange', thick: 0.5 }); deck(k, U, a.pool1, m.in1, { mat: 'planks', side: 'plankEnd', curb: 'orange', thick: 0.5, open: [[-1, a.cab + 11.6, a.cab + 49.3]] });
-  scaffolding(k, U, a.ramp + 16, a.pool0 - 0.5, { ground }); scaffolding(k, U, a.pool1 + 0.5, m.in1 - 3, { ground }); fence(k, U, a.h1 - 6, a.h1e - 16, 1); railing(k, U, a.h1 + 9, a.h1e - 4, -1);
+  if (!back) { deck(k, U, a.ramp, a.pool0, { mat: 'planks', side: 'plankEnd', curb: 'orange', thick: 0.5 }); deck(k, U, a.pool1, m.in1, { mat: 'planks', side: 'plankEnd', curb: 'orange', thick: 0.5, open: [[-1, a.cab + 11.6, a.cab + 49.3]] });
+  scaffolding(k, U, a.ramp + 16, a.pool0 - 0.5, { ground }); scaffolding(k, U, a.pool1 + 0.5, m.in1 - 3, { ground }); } fence(k, U, a.h1 - 6, a.h1e - 16, 1); railing(k, U, a.h1 + 9, a.h1e - 4, -1);
   // first pass: planks (some are missing), the cubby hole, bare steel (some of it is missing)
-  deck(k, U, m.out1, a.gap0, { mat: 'planks', side: 'plankEnd', curb: 'orange' }); deck(k, U, a.gap1, a.p2a - 13, { mat: 'planks', side: 'plankEnd', curb: 'orange' }); k.add(G.sweep(U.frames(a.p2a - 13, a.p2a + 14), [[-9.8, 0], [8.6, 0], [8.6, -0.8], [-9.8, -0.8], [-9.8, 0]], { caps: true }), { mat: 'runner' }); deck(k, U, a.p2a + 14, a.gap2, { mat: 'steelroad', side: 'oxide', curb: 'orange' });
-  for (const [s, far] of [[a.pool0, a.pool1], [a.gap0, a.gap1], [a.gap2, a.gap3]]) lip(k, U, s, far);
+  deck(k, U, m.out1, a.gap0, { mat: 'planks', side: 'plankEnd', curb: 'orange', ...back }); deck(k, U, a.gap1, a.p2a - 13, { mat: 'planks', side: 'plankEnd', curb: 'orange' }); k.add(G.sweep(U.frames(a.p2a - 13, a.p2a + 14), [[-9.8, 0], [8.6, 0], [8.6, -0.8], [-9.8, -0.8], [-9.8, 0]], { caps: true }), { mat: 'runner' }); deck(k, U, a.p2a + 14, a.gap2, { mat: 'steelroad', side: 'oxide', curb: 'orange', ...back });
+  if (!back) for (const [s, far] of [[a.pool0, a.pool1], [a.gap0, a.gap1], [a.gap2, a.gap3]]) lip(k, U, s, far);
   webs(k, U, m.out1 + 6, a.gap0 - 0.3); webs(k, U, a.gap1 + 0.3, a.p2a - 14); webs(k, U, a.p2a + 15, a.gap2 - 0.3);
   // second pass: a ramp of wet cement with a dry board along it, then the plank bridge
   deck(k, U, m.out3, a.p2b - 5, { mat: 'wetcement', side: 'concrete', curb: 'plankEnd', thick: 1.6, curbH: 0.5, open: [[-1, m.out3, m.out3 + 34]] }); k.add(G.sweep(U.frames(m.out3 + 10, a.p2b - 5), [[0.3, 0], [0.3, 0.14], [6, 0.14], [6, 0]]), { mat: 'planks' });
-  deck(k, U, a.p2b - 5, m.in1b, { mat: 'planks', side: 'plankEnd', curb: 'orange', thick: 0.5, open: [[1, a.p2b - 2, a.p2b + 16]] }); railing(k, U, a.gap0 - 9.5, a.gap0 - 1.4, -1); railing(k, U, a.p2a + 17, a.gap2 - 4, -1, [U.p(a.p2a + 14.3, -9.9)]); fence(k, U, m.out3 + 16, m.out3 + 62, 1, 3.8); fence(k, U, m.out3 + 34, m.out3 + 62, -1, 3.8); wedgeFloor(k, U, m.out3 + 7, m.out3 + 34, -1, [[58.4, H.p3 - 0.04, 28], [44, 62.9, 28]], 1);
+  deck(k, U, a.p2b - 5, m.in1b, { mat: 'planks', side: 'plankEnd', curb: 'orange', thick: 0.5, open: back ? [] : [[1, a.p2b - 2, a.p2b + 16]] }); railing(k, U, a.gap0 - 9.5, a.gap0 - 1.4, -1); railing(k, U, a.p2a + 17, a.gap2 - 4, -1, [U.p(a.p2a + 14.3, -9.9)]); fence(k, U, m.out3 + 16, m.out3 + 62, 1, 3.8); fence(k, U, m.out3 + 34, m.out3 + 62, -1, 3.8, 0.9, 'mesh', back ? 0.33 : 0.25); wedgeFloor(k, U, m.out3 + 7, m.out3 + 34, -1, [[58.4, H.p3 - 0.04, 28], [44, 62.9, 28]], 1);
   // third corner and the crane's arm
-  deck(k, U, m.out1b, a.jib - 2, { mat: 'planks', side: 'plankEnd', curb: 'orange' }); webs(k, U, m.out1b + 14, a.jib - 2); fence(k, U, m.out1b + 8, a.jib - 5, -1); const inner = (d: number): V3 => { const p = U.p(a.p1b + d, U.w(a.p1b + d) + 0.75); return [p[0], Math.max(p[1], H.q1), p[2]]; }; railing(k, U, a.p1b + 21, a.jib + 13, 1, [[P1 - 2.4, H.q1, 8], inner(9), inner(13), inner(17)]); deck(k, U, a.jib - 2, a.tip - 14, { mat: 'steelroad', side: 'crane', curb: 'orange', open: [[1, a.jib + 18, a.jib + 42]] });
+  deck(k, U, m.out1b, a.jib - 2, { mat: 'planks', side: 'plankEnd', curb: 'orange' }); webs(k, U, m.out1b + 14, a.jib - 2); fence(k, U, m.out1b + 8, a.jib - 5, -1); const inner = (d: number): V3 => { const p = U.p(a.p1b + d, U.w(a.p1b + d) + 0.75); return [p[0], Math.max(p[1], H.q1), p[2]]; }; railing(k, U, a.p1b + (back ? 32 : 21), a.jib + 13, 1, back ? [] : [[P1 - 2.4, H.q1, 8], inner(9), inner(13), inner(17)]); if (back) return; deck(k, U, a.jib - 2, a.tip - 14, { mat: 'steelroad', side: 'crane', curb: 'orange', open: [[1, a.jib + 18, a.jib + 42]] });
   // the diving board
   deck(k, U, a.tip - 14, a.tip, { mat: 'ramp', side: 'boardblue', thick: 0.5 }); k.add(G.sweep(U.frames(a.tip - 2.6, a.tip - 0.05), [[-3.95, 0.03], [3.95, 0.03]]), { mat: 'red', surf: 'ramp' });
 }
 
-export function nets(k: TrackKit, U: Plan): void {
-  const a = U.at; safetyNet(k, -104, -30, 56, 50, 29); safetyNet(k, 40, -30, 112, 50, 46);
+export function nets(k: TrackKit, U: Plan, back = false): void {
+  const a = U.at; safetyNet(k, -104, -30, 56, 50, 29); safetyNet(k, 40, -30, 112, 50, 46); if (back) return;
   for (const [s0, s1, inner] of [[a.p1b + 16, a.jib - 14, -11], [a.jib - 14, a.tip - 14, 6]] as const) k.add(G.sweep(U.frames(s0, s1, 4), inner < 0 ? [[-17, -4], [-12, -8], [9, -8], [13, -5]] : [[-17, -4], [-12, -8], [inner, -8]]), { mat: 'net' });
 }
 
@@ -84,14 +86,14 @@ export function spin(k: TrackKit): void {
 }
 
 /** North side of the second pass: a girder on the crane's hook, drifting between two storeys. The plank bridge is for the others. */
-export function beam(k: TrackKit): void {
+export function beam(k: TrackKit, back = false): void {
   const h = H.p3, z = 32.4; k.box(46, 2.4, 19, { mat: 'plushRose', at: [64, h - 2.46, 28.6], round: 0.5 }); screen(k, [[86.6, h, 26], [86.6, h, 37.6], [58, h, 37.6]], 3.8); k.box(13, 6, 8.8, { mat: 'plushPlum', at: [50.5, h - 0.1, z], round: 0.5 }); // low enough to get up from a standstill as well
-  const b1 = new Plan(57, z, -90).line(33).heights([[0, h + 6.2], [10, h + 8.2], [33, 74.2]]).widths([[0, 4]]); deck(k, b1, 0, 33, { mat: 'steelroad', side: 'oxide', curb: 'orange' }); webs(k, b1, 12.5, 32.8, 2.4); lip(k, b1, 33);
+  const b1 = new Plan(57, z, -90).line(33).heights([[0, h + 6.2], [10, h + 8.2], [33, 74.2]]).widths([[0, 4]]); deck(k, b1, 0, 33, { mat: 'steelroad', side: 'oxide', curb: 'orange' }); webs(k, b1, 12.5, 32.8, 2.4); if (!back) lip(k, b1, 33);
   k.mover('beam', { motion: (t, p, q) => { p.set(-8 + 5.2 * Math.sin(t * 1.2), 74.4, z); q.identity(); }, build: () => {
     k.box(34, 0.5, 5, { mat: 'steelroad', at: [0, -0.5, 0] }); k.box(34, 1.6, 1, { mat: 'oxide', at: [0, -2.1, 0] }); k.box(34, 0.5, 5, { mat: 'oxide', at: [0, -2.6, 0] }); const S = new Sticks(); for (const x of [-13.5, 13.5]) for (const q of [-2.4, 2.4]) S.add([x, -0.2, q], [0, 13, 0], 0.13); S.add([-0.7, 13.5, 0], [-0.7, 44, 0], 0.16); S.add([0.7, 13.5, 0], [0.7, 44, 0], 0.16); S.done(k, 'cable'); k.box(2.4, 3, 1.6, { mat: 'crane', at: [0, 12.4, 0], solid: false }); k.box(5, 2, 5.4, { mat: 'crane', at: [0, 43.6, 0], solid: false });
   } });
   const b2 = new Plan(-32, z, -90).swing(28, -11, 20).widths([[0, 4]]); b2.heights([[0, 78.1], [4, 78.4], [24, 83.4], [28, H.q1], [b2.length, H.q1]]); deck(k, b2, 0, b2.length - 2, { mat: 'planks', side: 'plankEnd', curb: 'orange', clear: onDisc(P1, 0, R1B, H.q1) }); webs(k, b2, 0.3, b2.length - 4, 2.4); k.box(1.6, 7.9, 8, { mat: 'sisal', at: [-32.6, 69.6, z] });
-  k.boostPad([79.5, h + 0.03, 25.2], [0, -58, 0], { w: 5, l: 6 }); chevrons(k, b1, 14, 4.4); chevrons(k, b2, 7, 4.4); gantry(k, z);
+  gantry(k, z); if (back) return; k.boostPad([79.5, h + 0.03, 25.2], [0, -58, 0], { w: 5, l: 6 }); chevrons(k, b1, 14, 4.4); chevrons(k, b2, 7, 4.4);
   k.alt('beam', { from: 'beam', to: 'beamEnd', weight: 0.4, skill: 0.4 }, [N([80, h, 24.4], 3), N([72.5, h, 29.8], 3), N([67, h, 32], 3, { jump: 'hold' }), N([53, h + 7, z], 3), N([42, h + 9.4, z], 3), N([25.2, 73.9, z], 3, { jump: 'hold' }), N([-7, 74.4, z], 1.6), N([-14, 74.4, z], 1.6, { jump: 'hold' }), b2.node(4, { w: 3 }), b2.node(13, { w: 3 }), b2.node(23, { w: 3 })]);
 }
 
@@ -103,7 +105,8 @@ export function claw(k: TrackKit, U: Plan): void {
   const road = (x: number, z: number): number => { let d = 99, h = 0; for (let s = a.p2b - 8; s < a.p2b + 30; s += 0.5) { const q = U.pose(s), e = Math.hypot(q.x - x, q.z - z); if (e < d) { d = e; h = e < U.w(s) + 0.2 ? U.h(s) : -99; } } return h; };
   const mat = (l: (s: number) => number, r: (s: number) => number, m: string, tint: string | undefined, n: number): void => { k.add(G.sweep(c.frames(3.7, c.length - 16.4, 0.8), (f) => Array.from({ length: n + 1 }, (_, i): [number, number] => { const u = l(f.s) + ((r(f.s) - l(f.s)) * i) / n, y = f.pos.y + f.right.y * u; return [u, Math.max(road(f.pos.x + f.right.x * u, f.pos.z + f.right.z * u), f.s < 4.9 ? -99 : y) - y + 0.08]; }), { smooth: true }), { mat: m, tint, solid: false }); };
   const left = (s: number): number => Math.max(-3.9, -1.1 - (s - 5) * 0.27); mat((s) => left(s) + 0.5, () => 3.3, 'sisal', undefined, 10); mat(left, (s) => left(s) + 0.5, 'print', '#fff3dc', 1); mat(() => 3.3, () => 3.8, 'print', '#fff3dc', 1);
-  k.add(G.sweep(U.frames(a.jib + 18, a.jib + 42), (f) => [[f.w - 0.02, 0], [17, 0], [17, -1.2], [f.w - 0.02, -1.2]], { caps: true }), { mat: 'runner' });
+  k.add(G.sweep(U.frames(a.jib + 18, a.jib + 42), (f) => [[f.w - 0.02, 0], [17, 0], [17, -1.2], [f.w - 0.02, -1.2]], { caps: true }), { mat: 'runner', only: 'collision' });
+  k.add(G.sweep(U.frames(a.jib + 18, a.jib + 42), (f) => [[f.w - 0.02, -0.06], [f.w + 0.03, 0], [17, 0], [17, -1.2], [f.w - 0.02, -1.2]], { caps: true }), { mat: 'runner', only: 'visual' }); // tucked under the edge of the steel
   chevrons(k, c, c.length - 13, 5); k.boostPad([-39.6, 107.86, -42.2], [-9.2, 112, 0], { w: 5, l: 6 });
   k.alt('claw', { from: 'claw', to: 'clawEnd', weight: 0.35, skill: 0.5 }, [...c.nodes(4, c.length - 11, 9), c.node(c.length - 2, { jump: 'hold' }), N([-56.6, h0 + 6, -36], 3, { climb: true }), N([-56.6, 106.4, -36], 3, { jump: 'hold' }), N([-44, 107.2, -39.4], 3.5), N([-34, 108.7, -43.4], 3.5)]);
 }

@@ -34,7 +34,7 @@ export function fireside(k: TrackKit): void {
   ready(k); k.group({ at: [X0, 0, 66], rot: 90 }, () => {
     k.box(27, 23, 4, { mat: 'paint', only: 'collision', at: [0, 0, 2] }); const hole = lancet(15, 12, 7, 0, 1.2);
     k.deco(() => {
-      k.extrude([[-13, 0], [13, 0], [13, 17], [-13, 17]], 4, { mat: 'slab', at: [0, 0, 2], world: true, holes: [hole] }); k.box(16, 13, 0.4, matte('#2a1420', [0, 1, 0.2])); k.box(16, 1.2, 8, matte('#4a2a2a', [0, 0, 3.4])); k.box(30, 1.6, 6.4, matte(LIGHTSTONE, [0, 17, 3])); k.box(28, 0.8, 5.4, metal(BRASS, [0, 16.3, 2.6])); k.extrude([[-12, 18.6], [12, 18.6], [8.5, 40], [-8.5, 40]], 2.4, { mat: 'panel', at: [0, 0, 1.2], world: true }); k.box(19, 1.4, 4, gloss(WALNUT, [0, 40, 1.8]));
+      k.extrude([[-13, 0], [13, 0], [13, 17], [-13, 17]], 4, { mat: 'slab', at: [0, 0, 2], world: true, holes: [hole] }); k.box(16, 13, 0.4, matte('#2a1420', [0, 1, 0.2])); k.box(16, 1.26, 8, matte('#4a2a2a', [0, 0, 3.4])); k.box(30, 1.6, 6.4, matte(LIGHTSTONE, [0, 17, 3])); k.box(28, 0.8, 5.4, metal(BRASS, [0, 16.3, 2.6])); k.extrude([[-12, 18.6], [12, 18.6], [8.5, 40], [-8.5, 40]], 2.4, { mat: 'panel', at: [0, 0, 1.2], world: true }); k.box(19, 1.4, 4, gloss(WALNUT, [0, 40, 1.8]));
       for (const x of [-11.6, 11.6]) k.lathe([[1.7, 0], [1.7, 1.2], [1.1, 2], [1, 13], [1.7, 15], [1.7, 16.3]], matte(LIGHTSTONE, [x, 0, 4.4], { sides: 12 }));
       for (const [x, y, r, t] of [[-0.6, 1.5, 0, 0], [0.8, 1.5, 24, 1.4], [0, 2.9, -14, 0.8]]) k.cyl(0.95, 10, matte('#6b3b2c', [x - 5 * Math.cos((r * Math.PI) / 180), y + 0.6, t + 1.6 - 5 * Math.sin((r * Math.PI) / 180)], { rot: [0, r, -90], sides: 8 }));
       for (const [x, h, r] of [[-4, 4.6, 1.3], [-1.8, 7, 1.7], [0.6, 8.4, 1.9], [2.8, 6.2, 1.6], [4.6, 4, 1.1]]) { k.lathe([[r * 0.7, 0], [r, h * 0.22], [r * 0.62, h * 0.55], [r * 0.2, h * 0.85], [0, h]], lamp('#ff8a3c', [x, 2.6, 2.4], { sides: 9 })); k.lathe([[r * 0.4, 0], [r * 0.6, h * 0.16], [r * 0.34, h * 0.42], [0, h * 0.62]], lamp('#ffe08a', [x, 2.7, 3.2], { sides: 8 })); }
@@ -48,7 +48,7 @@ export function fireside(k: TrackKit): void {
 }
 
 /** This month's new arrivals, set up where the whole starting grid can read them. */
-export function arrivals(k: TrackKit, at: V3, rot: number): void {
+export function arrivals(k: TrackKit, at: V3, rot: number, label = 'NEW ARRIVALS'): void {
   const L: [string, number, number, Hex][] = [['PURRIDE AND PREJUDICE', 4.3, 15, '#a83a3c'], ['WAR AND PIECE OF FISH', 5.6, 16.6, '#3f5a92'], ['OF MICE', 1.9, 12.4, '#c8903c'], ['CRIME AND PUNISHMENT\n(you know what you did)', 4.8, 14.6, '#2f7463'], ['WUTHERING BITES', 3.2, 13.4, '#71406f']], W = L.reduce((s, b) => s + b[1] + 0.25, 0);
   k.group({ at, rot }, () => {
     k.box(W + 3, 17, 9, { mat: 'paint', only: 'collision', at: [0, 0, 0] });
@@ -61,20 +61,20 @@ export function arrivals(k: TrackKit, at: V3, rot: number): void {
         const two = title.includes('\n'); k.sign({ at: [cx, y + h * 0.5, D / 2 - 0.5 + w * 0.21 + 0.12], rot: [0, 0, -90], size: [h * 0.7, w * (two ? 0.86 : 0.62)], text: title, fg: '#ffd98a', font: 'serif' });
       }
     });
-    notice(k, [0, 2.1, 5.35], 0, 'NEW ARRIVALS', [9, 1.5], { fg: INK, bg: PAPER });
+    notice(k, [0, 2.04, 5.35], 0, label, [9, 1.5], { fg: INK, bg: PAPER });
   });
 }
 
 /** Deep chairs of the quiet room, x, z and where they look; every one of them is taken. */
 export const CHAIRS: readonly (readonly [number, number, number, Hex])[] = [[62, -45.8, 160, '#2f7463'], [77, -45.8, 200, '#7d2b3f'], [3.5, -44.6, 140, '#3f5a92'], [47, -69.4, 20, '#c8903c'], [62.5, -69.4, -22, '#71406f'], [33, -66.5, 36, '#a83a3c']]; // none where cats come in through the window too fast
 /** Behind the balcony: green carpet, deep chairs, and half the town asleep in them. The way through is not on any plan. */
-export function quietRoom(k: TrackKit): void {
-  ready(k); runner(k, [[17, GAL, -28.5], [18.6, GAL, -33], [23, GAL, -40], [30, GAL, -49.6], [40, GAL, -55.4], [52, GAL, -57.4], [76, GAL, -58.4], [88, GAL, -59.6], [95.4, GAL, -60.7]].map((p) => ({ p: p as V3, w: 4.5 })), { mat: 'green4.5', w: 4.5, lift: 0.06 });
+export function quietRoom(k: TrackKit, way = true): void {
+  ready(k); if (way) runner(k, [[17, GAL, -28.5], [18.6, GAL, -33], [23, GAL, -40], [30, GAL, -49.6], [40, GAL, -55.4], [52, GAL, -57.4], [76, GAL, -58.4], [88, GAL, -59.6], [95.4, GAL, -60.7]].map((p) => ({ p: p as V3, w: 4.5 })), { mat: 'green4.5', w: 4.5, lift: 0.13 });
   // the gate over the balcony
   k.deco(() => { for (const x of [5, 29]) { k.box(1.6, 15, 1.6, gloss(DARK, [x, GAL, -41.4])); k.ball(1.1, metal(BRASS, [x, GAL + 16, -41.4], { seg: 10 })); } k.box(25.6, 1, 1.2, gloss(DARK, [17, GAL + 13.6, -41.4])); }); notice(k, [17, GAL + 10.8, -41.4], 0, 'QUIET ROOM', [15, 4], { chain: 0.8, bg: '#1d5a48' }); k.sign({ at: [17, GAL + 10.8, -41.8], rot: 180, size: [15, 4], text: 'LOUD ROOM', fg: CREAM, bg: WINE, font: 'serif' });
   // reading corners on both sides of the way
   for (const [x, z, r, c] of CHAIRS) armchair(k, [x, GAL, z], { rot: r, color: c, scale: 1.05, cloth: 'plaid' });
-  for (const [x, z] of [[69.5, -45], [54.7, -70.2]] as const) roundTable(k, [x, GAL, z], { r: 3.2, h: 4.8, cloth: 'none' }); rug(k, [62, GAL + 0.03, -57.6], { w: 38, d: 15, style: 'kilim' });
+  for (const [x, z] of [[69.5, -45], [54.7, -70.2]] as const) roundTable(k, [x, GAL, z], { r: 3.2, h: 4.8, cloth: 'none' }); if (way) rug(k, [62, GAL + 0.03, -57.6], { w: 38, d: 15, style: 'kilim' });
   floorLamp(k, [86, GAL, -44.6], { color: '#1f8f68' }); floorLamp(k, [38.6, GAL, -71], { color: '#1f8f68' }); plant(k, [52, GAL, -44], { kind: 'monstera', scale: 1.5 }); plant(k, [31.8, GAL, -74.8], { kind: 'snake', scale: 1.6 });
   k.deco(() => { for (const [x, z] of [[69.5, -45], [54.7, -70.2]] as const) { k.box(2.4, 0.5, 1.8, gloss('#a83a3c', [x - 0.6, GAL + 4.8, z], { rot: 24 })); k.box(2.1, 0.45, 1.6, gloss('#2f7463', [x - 0.5, GAL + 5.3, z], { rot: 6 })); } });
   notice(k, [123.6, GAL + 7.4, -46.4], -90, 'NO PURRING', [6.4, 2.6], { post: 5, bg: '#1d5a48' });

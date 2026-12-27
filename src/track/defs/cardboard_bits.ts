@@ -31,7 +31,7 @@ function emblems(k: TrackKit): void {
   const faceSouth = { rot: 180 }, list: [number, number, () => void][] = [
     [1, 12, () => { flat(k, [[-1.8, -1.6], [1.8, -1.6], [1.9, -0.8], [1.2, -0.25], [0.2, 0.1], [-0.1, 1.8], [-1.8, 1.8]], RED, [0, 0, 0], 1.1); k.box(3.9, 0.45, 1.3, paint(CREAM, [0, -2, 0])); k.box(2, 0.45, 1.25, paint(CREAM, [-0.95, 1.45, 0])); for (const [x, y] of [[0.2, 0.9], [0.45, 0.35], [0.95, -0.05]]) k.box(0.75, 0.16, 1.2, paint(WHITE, [x - 0.2, y, 0], { rot: [0, 0, -30] })); k.sign({ at: [-0.3, -0.85, -0.58], ...faceSouth, size: [2.4, 0.9], text: 'Left', font: 'hand', fg: CREAM }); }],
     [1, 29.6, () => { disc(k, 1.95, '#e0a02c', 0, 0, 0.5, 22); disc(k, 1.6, YELLOW, 0, 0, 0.62, 22); k.sign({ at: [0, 0, -0.34], ...faceSouth, size: [2.4, 2.4], icon: 'paw', fg: '#a86a14' }); }],
-    [1, 49.4, () => { disc(k, 1.95, WHITE, 0, 0, 0.5, 22); k.box(2.7, 0.9, 0.7, paint(RED, [0, -0.45, 0])); k.box(0.9, 2.7, 0.7, paint(RED, [0, -1.35, 0])); }],
+    [1, 49.4, () => { disc(k, 1.95, WHITE, 0, 0, 0.5, 22); k.box(2.7, 0.9, 0.7, paint(RED, [0, -0.45, 0])); k.box(0.9, 2.7, 0.62, paint(RED, [0, -1.35, 0])); }],
     [1, 69.4, () => { k.cyl(1.05, 3.5, paint(WHITE, [0, -2, 0], { r2: 1.38, sides: 14 })); k.cyl(1.4, 0.5, paint('#bfe0ee', [0, 1.4, 0], { r2: 1.44, sides: 14 })); k.add(G.tube([[0, 0.6, 0], [0.35, 2.4, 0], [1.3, 2.9, 0]], 0.2, { sides: 6, step: 0.7 }), { mat: 'stripes' }); for (const s of [-1, 1]) k.box(0.22, 0.4, 0.1, paint(INK, [s * 0.45, 0, -1.3])); k.box(0.7, 0.16, 0.1, paint(PINK, [0, -0.5, -1.24])); }],
     [1, 91, () => { k.box(3.8, 3, 0.25, paint(BLUE, [0, -1.5, 0.25])); for (const s of [-1, 1]) { k.box(1.75, 2.7, 0.35, paint(CREAM, [s * 0.9, -1.35, -0.05], { rot: [0, s * 12, 0] })); for (let i = 0; i < 4; i++) k.box(1.2, 0.12, 0.05, paint('#8d8378', [s * 0.9, 0.8 - i * 0.55, -0.27], { rot: [0, s * 12, 0] })); } }],
     [1, -11, () => { flat(k, ring(10, 2.1, 90, 1.05), YELLOW, [0, 0, 0], 0.5); disc(k, 0.95, '#e0a02c', 0, 0, 0.7); k.sign({ at: [0, 0, -0.38], ...faceSouth, size: [1.4, 1.4], icon: 'cat', fg: NAVY }); }],
@@ -65,13 +65,14 @@ export function flowers(k: TrackKit, at: V3, n: number, r: number, s = 1, tub: s
 }
 
 /** Along the house fronts, where nobody runs into it. */
-function pavement(k: TrackKit): void {
+/** `back` = the traffic light looks the other way. */
+export function pavement(k: TrackKit, back = false): void {
   // pillar box: a film tin
   k.group({ at: [12.5, 0.15, 28.4] }, () => { k.cyl(1.05, 0.5, paint(INK, [0, 0, 0], { sides: 14 })); k.cyl(0.95, 2.9, paint(RED, [0, 0.4, 0], { sides: 14 })); k.cyl(1.1, 0.3, paint(RED, [0, 3.2, 0], { sides: 14 })); k.ball(0.95, paint(RED, [0, 3.45, 0], { seg: 12, part: 0.5, squash: 0.45 })); for (const a of [180, -90]) { k.group({ rot: a }, () => { k.box(1.1, 0.22, 0.1, paint(INK, [0, 2.55, 0.92])); }); } k.sign({ at: [-0.98, 1.6, 0], rot: -90, size: [1.6, 1], text: 'POST', font: 'hand', fg: CREAM }); });
   // sweet machine: one glass ball, a hundred beads
   k.group({ at: [12.4, 0.15, -64.4], scale: 1.15 }, () => { k.cyl(1, 1.4, paint(RED, [0, 0, 0], { r2: 0.75, sides: 12, flat: true })); k.ball(1.25, { mat: 'plastic', tint: '#e8f4f8', at: [0, 2.4, 0], seg: 12 }); for (let i = 0; i < 22; i++) { const y = 1 - ((i + 0.5) / 22) * 1.7, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.4; k.ball(0.33, paint([RED, YELLOW, BLUE, GREEN, PINK, ORANGE][i % 6], [Math.cos(a) * r * 1.05, 2.4 - y * 0.98, Math.sin(a) * r * 1.05], { seg: 5 })); } k.cone(0.9, 0.8, paint(RED, [0, 3.5, 0], { sides: 12 })); k.box(0.5, 0.5, 0.2, paint(INK, [-0.86, 0.4, 0], { rot: 90 })); });
   // traffic light with three buttons. All of them are on, to be safe
-  k.group({ at: [12.4, 0.15, 24.2] }, () => { k.add(G.tube([[0, 0, 0], [0, 5.2, 0]], 0.26, { sides: 6, step: 5 }), { mat: 'stripes' }); k.box(1.9, 4.9, 0.9, paint('#3f3a36', [-0.1, 5, 0], { round: 0.25 })); for (const [i, c] of [[0, '#4fe07a'], [1, '#ffc63a'], [2, '#ff5a48']] as [number, string][]) { k.cyl(0.62, 0.2, { mat: 'lamp', tint: c, at: [-0.1, 5.95 + i * 1.5, -0.62], rot: [90, 0, 0], sides: 12 }); k.cyl(0.8, 0.5, paint('#55504a', [-0.1, 5.95 + i * 1.5, -0.95], { rot: [90, 0, 0], sides: 12, open: true })); } k.sign({ at: [-1, 4.3, -0.36], rot: 180, size: [2.7, 1.1], text: 'all of them', font: 'hand', fg: INK, bg: '#ffe27a', border: INK }); });
+  k.group({ at: [12.4, 0.15, 24.2], rot: back ? 180 : 0 }, () => { k.add(G.tube([[0, 0, 0], [0, 5.2, 0]], 0.26, { sides: 6, step: 5 }), { mat: 'stripes' }); k.box(1.9, 4.9, 0.9, paint('#3f3a36', [-0.1, 5, 0], { round: 0.25 })); for (const [i, c] of [[0, '#4fe07a'], [1, '#ffc63a'], [2, '#ff5a48']] as [number, string][]) { k.cyl(0.62, 0.2, { mat: 'lamp', tint: c, at: [-0.1, 5.95 + i * 1.5, -0.62], rot: [90, 0, 0], sides: 12 }); k.cyl(0.8, 0.5, paint('#55504a', [-0.1, 5.95 + i * 1.5, -0.95], { rot: [90, 0, 0], sides: 12, open: true })); } k.sign({ at: [-1, 4.3, -0.36], rot: 180, size: [2.7, 1.1], text: 'all of them', font: 'hand', fg: INK, bg: '#ffe27a', border: INK }); });
   // bicycles: two buttons and a paper clip. The rack is a paper clip as well
   k.add(G.tube([[12.6, 0.2, -16.8], [12.6, 1.9, -16.8], [12.6, 2.2, -16.4], [12.6, 2.2, -13.4], [12.6, 1.9, -13], [12.6, 0.5, -13], [12.6, 0.3, -13.4], [12.6, 0.3, -15.9], [12.6, 0.5, -16.2], [12.6, 1.4, -16.2], [12.6, 1.6, -15.9], [12.6, 1.6, -14]], 0.1, { sides: 5, step: 0.7 }), { mat: 'tin' });
   for (const [x, z, c] of [[12, -15.6, RED], [11.7, -13.9, BLUE]] as [number, number, string][]) k.group({ at: [x, 0.95, z], rot: [0, 6, 0], scale: 0.9 }, () => { for (const s of [-1, 1]) k.place('button', { at: [0.1, 0, s * 1.15], rot: [0, 0, 90], scale: [0.86, 0.6, 0.86], tint: YELLOW }); k.add(G.tube([[0, 0, 1.15], [0, 1.5, 0.75], [0, 1.2, -0.5], [0, 0, 1.15]], 0.09, { sides: 4, straight: true, step: 2 }), paint(c)); k.add(G.tube([[0, 0, -1.15], [0, 1.3, -0.5], [0, 0, 0], [0, 0, -1.15]], 0.09, { sides: 4, straight: true, step: 2 }), paint(c)); k.box(1.2, 0.12, 0.12, paint(INK, [0, 1.7, 0.75])); k.box(0.36, 0.16, 0.7, paint(INK, [0, 1.4, -0.55])); });
@@ -171,7 +172,7 @@ export function stores(k: TrackKit): void {
 }
 
 /** Inside the first bend: the only roundabout in town. */
-function roundabout(k: TrackKit): void {
+export function roundabout(k: TrackKit): void {
   k.group({ at: [ISLE[0], -0.4, ISLE[1]] }, () => { k.cyl(5, 0.7, paint(CREAM, [0, 0, 0], { sides: 24 })); k.cyl(4.5, 0.8, { mat: 'lawn', at: [0, 0, 0], sides: 24 }); });
   flowers(k, [ISLE[0], 0.35, ISLE[1]], 16, 4.6, 1, null); k.sign({ at: [ISLE[0] + 3.4, 2.7, ISLE[1] - 3.6], rot: 140, size: [5.4, 1.8], text: 'ROWNDABOWT', font: 'hand', fg: WHITE, bg: BLUE, border: CREAM }); strut(k, [ISLE[0] + 3.4, 0, ISLE[1] - 3.5], [ISLE[0] + 3.4, 3, ISLE[1] - 3.5], 0.4, 0.2);
 }

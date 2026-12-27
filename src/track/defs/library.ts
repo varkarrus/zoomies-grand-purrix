@@ -25,6 +25,7 @@
 //   chandelier  516..804   leap onto the lamp as it swings, off again to the other gallery: no window        1.7
 //   cuckoo      918..1246  mainspring in the clock, out through the dial between the hands, one long flight by way of the paper plane  1.1
 //   banister    942..1147  rail down the grand staircase and far out over the table                          1.2
+//   staff       186..528  mice and shelves in one go: the street points straight at the board                      4.2
 //   flock       942..1367  last lap only: the clock strikes, the books fly down off the top shelf and are a road to the finish line  1.9
 //
 // Files: _plan (measurements, the lap as numbers), _hall (paints, shell, furniture parts), _things (big things, in road order), _works (dial and clock), _ways (movers and the eight other ways),
@@ -33,11 +34,11 @@ import type { TrackDef } from '../../core/types.ts';
 import { INFO } from '../infos.ts';
 import { TrackKit } from '../kit.ts';
 import { paints, roofs, shafts, shell } from './library_hall.ts';
-import { HOME, SUN, TOP, UP } from './library_plan.ts';
+import { GAL, HOME, SUN, TOP, UP } from './library_plan.ts';
 import { notices, treats } from './library_race.ts';
 import { clockDress, floorDress, hangings, subjects, terrace, tops } from './library_dress.ts';
 import { arrivals, bookcases, fireside, portraits, quietRoom } from './library_rooms.ts';
-import { bridge, bust, carpets, desk, exhibits, gallery, globe, ledge, readingTable, spiral, stacks, staircase, town } from './library_things.ts';
+import { bridge, bust, carpets, desk, exhibits, fines, gallery, globe, ledge, readingTable, spiral, stacks, staircase, town, verses } from './library_things.ts';
 import { banister, chandelier, flock, ladder, mainspring, nets, paperPlane, ropes, shhh, shoes, stamp, ways } from './library_ways.ts';
 import { clockFace, clockworks } from './library_works.ts';
 
@@ -52,9 +53,9 @@ export const track: TrackDef = {
     paints(k);
     k.mat('cover', { color: '#2f6f8a', foot: 'paper' }); k.mat('finish', { tex: 'checker', color: '#fff1d0', color2: '#3a2433', scale: 6 }); k.mat('stoneT', { color: '#dcc4a2', foot: 'stone' }); k.mat('shade', { color: '#2aa677', shade: 'glass', alpha: 0.72, emissive: 0.5, emissiveColor: '#1f9a68', double: true }); k.mat('lens', { color: '#dff3ff', shade: 'glass', alpha: 0.22 });
     k.mat('sisal', { tex: 'sisal', color: '#d8ab6c', color2: '#a9743f', scale: 5, foot: 'cloth' }); k.mat('facade', { tex: 'windows', color: '#d8a37c', color2: '#ffd98a', color3: '#6d4a4a' }); k.mat('tiles', { tex: 'rooftiles', color: '#b2523f', color2: '#6d3038', scale: 7 });
-    shell(k); roofs(k); shafts(k); town(k);
-    bridge(k); globe(k); desk(k); stacks(k); spiral(k); gallery(k); ledge(k); clockFace(k); clockworks(k); staircase(k); readingTable(k); exhibits(k); bust(k); carpets(k);
-    stamp(k, 38, 17.5); chandelier(k); ladder(k, 'ladderA', { x: -17, z: 54.5, side: -1, reach: 7, period: 8 }); ladder(k, 'ladderB', { x: -101, z: 91.5, side: -1, reach: 13, period: 14, phase: 2 }); ladder(k, 'ladderC', { x: 98, z: 84, side: -1, reach: 7.5, period: 8 }); mainspring(k); shhh(k); paperPlane(k); banister(k); shoes(k, [-66, 0, -69], 35); flock(k); nets(k); ropes(k);
+    shell(k, undefined, GAL - 0.06); roofs(k); shafts(k); town(k);
+    bridge(k); globe(k); desk(k); stacks(k); spiral(k); gallery(k); ledge(k); clockFace(k, undefined, 0.06); clockworks(k); staircase(k); readingTable(k); exhibits(k); bust(k, 118, true); verses(k); fines(k); carpets(k);
+    stamp(k, 38, 17.5, 0.46); chandelier(k); ladder(k, 'ladderA', { x: -17, z: 54.5, side: -1, reach: 7, period: 8 }); ladder(k, 'ladderB', { x: -101, z: 91.5, side: -1, reach: 13, period: 14, phase: 2 }); ladder(k, 'ladderC', { x: 98, z: 84, side: -1, reach: 7.5, period: 8 }); mainspring(k); shhh(k); paperPlane(k); banister(k); shoes(k, [-66, 0, -69], 35); flock(k); nets(k); ropes(k);
     bookcases(k); portraits(k); fireside(k); arrivals(k, [-17, 0, -30.5], -60); quietRoom(k); notices(k); treats(k);
     tops(k); subjects(k); hangings(k); terrace(k); clockDress(k); floorDress(k);
 

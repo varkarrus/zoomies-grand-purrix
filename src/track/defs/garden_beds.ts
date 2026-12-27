@@ -45,7 +45,7 @@ function audrey(k: TrackKit, at: V3, yaw: number): void {
 
 /** A raised bed: sleepers round a heap of earth, planted in rows along x. */
 function plot(k: TrackKit, x: number, z: number, w: number, d: number, rot: number, plant: (row: number, z: number) => void, rows = 2): void {
-  k.group({ at: [x, ground(x, z), z], rot }, () => { for (const s of [-1, 1]) { k.box(w + 1.4, 1.5, 0.8, { mat: 'sleeper', at: [0, -0.2, (s * d) / 2] }); k.box(0.8, 1.5, d, { mat: 'sleeper', at: [(s * (w + 0.6)) / 2, -0.2, 0] }); } k.box(w, 1.1, d, { mat: 'soil', at: [0, -0.1, 0], world: true }); k.group({ at: [0, 1, 0] }, () => k.deco(() => { for (let r = 0; r < rows; r++) plant(r, -d / 2 + (d * (r + 0.5)) / rows); })); });
+  k.group({ at: [x, ground(x, z), z], rot }, () => { for (const s of [-1, 1]) { k.box(w + 1.4, 1.5, 0.8, { mat: 'sleeper', at: [0, -0.2, (s * d) / 2] }); k.box(0.8, 1.5, d - 0.8, { mat: 'sleeper', at: [(s * (w + 0.6)) / 2, -0.2, 0] }); } k.box(w, 1.1, d, { mat: 'soil', at: [0, -0.1, 0], world: true }); k.group({ at: [0, 1, 0] }, () => k.deco(() => { for (let r = 0; r < rows; r++) plant(r, -d / 2 + (d * (r + 0.5)) / rows); })); });
 }
 
 export function kitchenGardenPlants(k: TrackKit): void {
@@ -65,13 +65,13 @@ export function kitchenGardenPlants(k: TrackKit): void {
 export function beans(k: TrackKit, s: number): void { const q = at(s); k.group({ at: [q.x, heightAt(s), q.z], rot: q.yaw }, () => { for (const d of [-1, 1]) if (d > 0 || s < 688) k.place('bean', { at: [9.6 * d, 0.6, 0.2], rot: [0, 90 + s * 31, d * 33], solid: false }); }); }
 
 /** The fork: a scarecrow who points three ways at once, to nobody's surprise a cat. */
-export function scarecrow(k: TrackKit): void {
+export function scarecrow(k: TrackKit, [x, z] = [62.6, 224.6], yaw = -68): void {
   const plank = (px: number, py: number, w: number, text: string, icon: 'arrowL' | 'arrowR' | 'arrowU', c: Hex, back: string) => { slab(k, w, 2.3, 0.4, { ...flat(c, [px, py, 0.9]), solid: false }); k.sign({ at: [px, py + 1.15, 0.66], rot: 180, size: [w - 2, 1.9], text: back, fg: '#4a3048', font: 'hand' }); k.sign({ at: [px + (icon === 'arrowL' ? 1 : icon === 'arrowR' ? -1 : 0.9), py + 1.15, 1.16], size: [w - 2.6, 1.8], text, fg: '#4a3048', font: 'hand' }); k.sign({ at: [icon === 'arrowL' ? px - w / 2 + 1.1 : icon === 'arrowR' ? px + w / 2 - 1.1 : px - w / 2 + 1.1, py + 1.15, 1.16], size: [1.7, 1.7], icon, fg: RED }); };
-  const x = 62.6, z = 224.6; k.cyl(0.5, 12, { mat: 'wood', at: [x, 3.6, z], sides: 7, solid: false }); k.group({ at: [x, 8, z], rot: -68 }, () => {
+  k.cyl(0.5, 12, { mat: 'wood', at: [x, 3.6, z], sides: 7, solid: false }); k.group({ at: [x, 8, z], rot: yaw }, () => {
     k.cyl(0.45, 9.5, { mat: 'wood', sides: 7, solid: false }); k.cyl(0.35, 10, { mat: 'wood', at: [5, 7.2, 0], rot: [0, 0, 90], sides: 7, solid: false }); k.cloth([-3.4, 8, 0.5], [3.4, 8, 0.5], [2.6, 3.2, 0.8], [-2.6, 3.2, 0.8], { mat: 'cloth', tint: '#e9785c', folds: 3, wave: 0.4, seg: 8 }); k.ball(2.2, { mat: 'sack', at: [0, 10.9, 0], seg: 14, scale: [1.05, 0.95, 1], solid: false }); for (const s of [-1, 1]) { k.cone(0.9, 1.7, { mat: 'sack', at: [s * 1.35, 12.2, 0], rot: [0, 0, -s * 20], sides: 5, solid: false }); k.cyl(0.42, 0.2, { ...gloss('#3a2f4f', [s * 0.85, 11.2, 2]), rot: [84, s * 18, 0], sides: 10, solid: false }); for (let i = 0; i < 3; i++) k.box(2, 0.12, 0.12, { ...flat('#c9a060', [s * 2.5, 10.2 + i * 0.35, 1.3], { rot: [0, 0, s * (i - 1) * 12] }), solid: false }); }
-    k.cone(2.9, 2.2, { ...flat('#e9c46a', [0, 12.3, 0]), sides: 14, solid: false }); k.cyl(3.6, 0.25, { ...flat('#d9b050', [0, 12.3, 0]), sides: 18, solid: false }); k.torus(0.5, 0.14, { ...flat('#ff7f92', [0, 10.7, 2.15]), rot: [90, 0, 0], arc: 360, seg: 10, sides: 5, solid: false });
+    k.cone(2.9, 2.15, { ...flat('#e9c46a', [0, 12.42, 0]), sides: 14, solid: false }); k.cyl(3.6, 0.25, { ...flat('#d9b050', [0, 12.3, 0]), sides: 18, solid: false }); k.torus(0.5, 0.14, { ...flat('#ff7f92', [0, 10.7, 2.15]), rot: [90, 0, 0], arc: 360, seg: 10, sides: 5, solid: false });
   });
-  k.group({ at: [x, 4, z], rot: -68 }, () => { plank(-1.5, 8.6, 8.4, 'ROUND', 'arrowL', CREAM, 'YOU ARE'); plank(-0.2, 5.9, 8, 'BOING', 'arrowU', '#bfe6dc', 'GOING'); plank(0.5, 3.2, 8.4, 'ALONG', 'arrowR', BUTTER, 'HOME'); }); // one above the other: whoever comes off the trampoline flies past on the right
+  if (x === 62.6) k.group({ at: [x, 4, z], rot: yaw }, () => { plank(-1.5, 8.6, 8.4, 'ROUND', 'arrowL', CREAM, 'YOU ARE'); plank(-0.2, 5.9, 8, 'BOING', 'arrowU', '#bfe6dc', 'GOING'); plank(0.5, 3.2, 8.4, 'ALONG', 'arrowR', BUTTER, 'HOME'); }); // one above the other: whoever comes off the trampoline flies past on the right. Only true where he usually stands
   k.deco(() => { S.crate(k, [46, 4, 247.4], { scale: 0.5, rot: 12 }); S.sack(k, [39.4, 4, 247.6], { scale: 0.36 }); S.sack(k, [42, 4, 248], { scale: 0.5, rot: 50 }); N.rake(k, [30, 4, 248.8], { scale: 0.55, seed: 1 }); N.leafPile(k, [8, 4, 246.4], { scale: 0.62, seed: 1 }); });
   N.fenceRun(k, [[14, 3.9, 251.4], [23, 3.9, 250.6], [31.6, 3.9, 248], [38, 3.9, 249.4], [46, 3.9, 250.8], [58, 3.9, 251.4]], { h: 5, color: '#fff3dc', seed: 2 });
   // it leads whoever is too far right onto the plank; whoever is too far left slides past crate and barrow towards the trampoline
@@ -102,7 +102,7 @@ export function treehouse(k: TrackKit, deck: V3, yaw: number, line: V3[]): void 
     k.deco(() => { for (const [x, z] of [[-12, -12], [-12, 12], [12, -11]]) k.tube([[x, -1, z], [x * 0.75 + 4, -9, z * 0.62 + 3], [14, -14, 9]], 0.55, { mat: 'wood', straight: true, sides: 7, step: 12.3 }); N.lantern(k, [13.4, 7.8, 1.2], { scale: 0.5, kind: 'paper', color: '#ffb84a' }); N.beachBall(k, [-10, 0, 12], { scale: 0.42 }); });
   });
   S.bunting(k, [deck[0] - 9, deck[1] + 11, deck[2] + 10], [deck[0] + 14, deck[1] + 9, deck[2] - 15], { scale: 0.55, kind: 'cats', colors: [RED, SUNNY, TEAL, CREAM], sag: 2.4 } as object);
-  // laundry hangs under the line, high enough for everybody
+  if (!line.length) return; // laundry hangs under the line, high enough for everybody
   const lay = (a: V3, b: V3, items: ('boxers' | 'socks' | 'breton' | 'catJumper' | 'towel' | 'plush' | 'dress')[]) => S.washingLine(k, a, b, { scale: 0.4, items, sag: 0.02, rail: false } as object); lay(line[0], line[1], ['boxers', 'socks']); lay(line[1], line[2], ['breton', 'plush', 'catJumper', 'towel']);
   const e = line[line.length - 1]; k.tube([e, [88.4, 6.2, 138], [87.6, 11.6, 127]], 0.12, { mat: 'chalk', sides: 5, solid: false, step: 2 }); k.cyl(0.55, 13, { mat: 'wood', at: [87.6, -0.5, 126.6], sides: 8 }); k.box(6, 0.6, 0.6, { mat: 'wood', at: [87.6, 11.2, 126.6], rot: 80 });
 }
@@ -121,10 +121,11 @@ export function gates(k: TrackKit): void {
 }
 
 /** Arrows where a bend hides what comes next, the railway station at the oak, and the small belongings of the dog. */
-export function signposts(k: TrackKit): void {
+export function signposts(k: TrackKit, back = false): void {
   const turn = (at: V3, rot: number, icon: 'arrowL' | 'arrowR') => k.group({ at, rot }, () => { k.box(15.4, 4.8, 0.4, { mat: 'cap', solid: false }); for (const s of [-1, 0, 1]) k.sign({ at: [s * 4.7, 2.4, 0.24], size: [4, 3.4], icon, fg: RED }); });
-  turn([-195.4, 2.4, 19], 90, 'arrowL'); turn([-173.6, 5.4, 225.2], 126.4, 'arrowL'); turn([143.2, 8.2, 17.4], -15, 'arrowL');
+  if (!back) { turn([-195.4, 2.4, 19], 90, 'arrowL'); turn([-173.6, 5.4, 225.2], 126.4, 'arrowL'); turn([143.2, 8.2, 17.4], -15, 'arrowL');
   const b = off(775, 12.4), y = ground(b[0], b[2]); k.group({ at: [b[0], y, b[2]], rot: at(752).yaw + 180 }, () => { for (const s of [-3.4, 3.4]) k.cyl(0.35, 7.4, { mat: 'wood', at: [s, -0.6, 0], sides: 7, solid: false }); slab(k, 10, 2.7, 0.4, { ...flat('#3f6fc0', [0, 4, 0.3]), solid: false }); k.box(9.4, 2.1, 0.44, { ...flat(CREAM, [0, 4.3, 0.32]), solid: false }); k.sign({ at: [-0.7, 5.35, 0.58], size: [7.6, 1.7], text: 'BRANCH LINE', fg: '#2f4f8f', font: 'display' }); k.sign({ at: [3.8, 5.35, 0.58], size: [1.7, 1.7], icon: 'arrowR', fg: RED }); });
+  }
   // a tap on the house, a hose to the sprinkler, a puddle nobody owns up to
   k.tube([[8, 1.4, 41], [6, 0.3, 44], [0, 0.3, 50], [-8, 0.3, 45.6], [-13, 0.3, 53], [-17.4, 0.4, 59.4]], 0.34, { mat: 'gloss', tint: '#4fae62', sides: 6, solid: false, step: 1.7 });
   // supper and dessert

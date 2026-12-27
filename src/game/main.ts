@@ -37,6 +37,9 @@ async function main(): Promise<void> {
     if (q.has('auto')) game.robots = Number(q.get('auto')) || 0.9; if (q.has('seed')) game.seed = Number(q.get('seed'));
     await game.quickRace({ track, cc: Number(q.get('cc') ?? 150) as CC, laps: Number(q.get('laps') ?? 3), mode: (q.get('mode') ?? 'versus') as 'versus', cats: (q.get('cat') ?? 'biscuit').split(','), mirror: q.has('mirror'), quick: !q.has('fly') });
     if (q.has('t')) { game.session!.skip(Number(q.get('t')) + 3.8); if (q.has('step')) game.frame(1 / 60); /* what the canvas shows until then is the rehearsal */ }
+  } else if (q.has('box')) { // the other reward, at once (unboxing.ts); ?box=4 for four players, on the devices they would have
+    await game.ui.ready; game.ui.players = ['biscuit', 'domino', 'miso', 'void'].slice(0, Number(q.get('box')) || 1).map((cat, i) => ({ cat, device: i < 2 ? { kind: 'keyboard', layout: (i ? 1 : 0) as 0 | 1 } : { kind: 'gamepad', index: i - 2 } }));
+    game.unbox(true); while (!game.crate?.live) await new Promise((r) => setTimeout(r, 20));
   } else { await game.boot(progress); if (naps()) game.ui.toast('Somebody sat on the graphics card. Everything you have won is still here.', 'alert'); }
   document.getElementById('boot')?.classList.add('gone'); setTimeout(() => document.getElementById('boot')?.remove(), 600);
   if (!q.has('step')) game.run(); // with ?step the test drives the frames itself

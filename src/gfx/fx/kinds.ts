@@ -515,6 +515,12 @@ const drift = (tier: 1 | 2 | 3, more: readonly Layer[]): readonly Layer[] => [
   ...more,
 ];
 
+/** The animated look (StyleSpec.cel) puts these behind the stars of a hit: a ragged star with an ink rim, and needles that point at the cat. */
+export const CEL_HIT: readonly Layer[] = [
+  { n: 1, sprite: 'boom', life: [0.2, 0.2], size: [3.1, 3.1], grow: 1.1, pop: 0.02, out: 0.3, rot: [0, 6.28], col: [['#ff5a96', '#ffffff']], glow: 1.05, ink: 2, stick: true, front: -0.6 },
+  { n: 1, sprite: 'burstlines', view: true, life: [0.24, 0.24], size: [5.4, 5.4], grow: 1.25, pop: 0.02, out: 0.5, rot: [0, 6.28], col: [['#2a1650', '#2a1650']], glow: 1, ink: 0, stick: true },
+];
+
 export const EMITTERS: Record<EmitterKind, EmitterDef> = {
   dust: { color: '#f4e4c6', swell: 0.6, layers: [
     puffs(44, P.dust, { sprite: ['puffD', 'puffB', 'puffC'], shape: 'wings', aim: [0.5, 0.3], spread: 0.6, r: [0.08, 0.3], v: [1.4, 5.5], drag: 4, y: 0.04, size: [0.2, 0.48], grow: 1.8, life: [0.18, 0.36], ink: 1, inherit: 0.7, tint: 'main', vary: 0.05 }),
@@ -609,7 +615,7 @@ export const FLOORS: Record<FootSound, Floor> = {
   carpet: { dust: '#f5e6d8', smear: '#6a4a4a' }, cloth: { dust: '#f8ece6', smear: '#6b5668' }, glass: { dust: '#e8f8ff', smear: '#7fa6c0' },
   grass: { dust: '#e2f0b4', smear: '#3c6b2c', extra: 'leaves' }, leaves: { dust: '#ecdca0', smear: '#6b4a20', extra: 'leaves' }, dirt: { dust: '#dcb892', smear: '#5b3b26', print: '#6b4630' },
   sand: { dust: '#f3d79c', smear: '#a87b3c', extra: 'sand', print: '#a87b3c' }, snow: { dust: '#ffffff', smear: '#8fb0d6', extra: 'snow', print: '#8fb0d6' }, water: { dust: '#e2f6ff', smear: '#3d6fa8', extra: 'water', print: '#3d6fa8' },
-  paper: { dust: '#fffaee', smear: '#8a7f70', extra: 'paper' }, yarn: { dust: '#ffe0e8', smear: '#a84a68', extra: 'yarn' }, neon: { dust: '#c8faff', smear: '#6a3cff', extra: 'electric' },
+  paper: { dust: '#fffaee', smear: '#8a7f70', extra: 'paper' }, yarn: { dust: '#ffe0e8', smear: '#a84a68', extra: 'yarn' }, neon: { dust: '#c8faff', smear: '#6a3cff', extra: 'electric' }, keys: { dust: '#f6f2ea', smear: '#2e2a33', extra: 'notes' },
 };
 
 /** What flies when something made of this gets broken, or only hit. */

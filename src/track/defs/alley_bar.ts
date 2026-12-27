@@ -23,7 +23,8 @@ export function noodleBar(k: TrackKit): void {
   const { u0, u1, v0, v1, h } = BAR;
   // shell: lit inside, dark houses outside
   block(k, u0, u1, 0, 0.6, v0, v1, { mat: 'lino', world: true });
-  k.wall([-u1, v0], [-u1, v1], { mat: 'warmWall', h: h + 8, t: 2, openings: [{ at: -4 - v0, w: 34, y: TOP - 1, h: 35.5, frame: 'lacquer', frameW: 1.6 }, { at: 20.5 - v0, w: 12, y: BENCH, h: 20, frame: 'cyan', frameW: 0.5 }] }); // the window, so tall that a cat on a feather flies in over everybody's head (and no ledge above it to get stuck on); and a low one at the side
+  k.wall([-u1, v0], [-u1, v1], { mat: 'warmWall', h: h + 8, t: 2, openings: [{ at: -4 - v0, w: 34, y: TOP - 1, h: 35.5, frame: 'lacquer', frameW: 1.6 }, { at: 20.5 - v0, w: 12, y: BENCH, h: 20 }] }); // the window, so tall that a cat on a feather flies in over everybody's head (and no ledge above it to get stuck on); and a low one at the side
+  k.deco(() => { for (const [y, h, z, w, d] of [[-0.25, 20.5, 14.35, 0.6, 2.43], [-0.25, 20.5, 26.7, 0.5, 2.43], [19.95, 0.5, 20.5, 13, 2.43], [-0.33, 0.35, 20.5, 13.2, 2.85]]) k.box(d, h, w, { mat: 'cyan', at: [-u1, BENCH + y, z], id: 0.4 }); }); // its frame stands out a little further than the big one's, which it overlaps
   k.wall([-u1, v1], [-u0, v1], { mat: 'warmWall', h, t: 2 }); k.wall([-u0, v1], [-u0, v0], { mat: 'warmWall', h, t: 2 });
   const south = (a: number, b: number, y0: number, y1: number) => block(k, a, b, y0, y1, v0 - 1, v0 + 1, { mat: 'warmWall', world: true, id: 0.5 }); // the hatch above, the delivery door below
   south(u0, -208, 0, h); south(-208, -184.5, 9, TOP - 0.3); south(-208, -184.5, TOP + 29.5, h);
@@ -51,7 +52,7 @@ export function noodleBar(k: TrackKit): void {
   k.box(14, 0.35, 13, { mat: 'leaf', at: MOCHI, rot: 12 }); k.lathe([[5.9, 0.3], [5.7, 0.6], [4.9, 1.05], [3.4, 1.5], [1.6, 1.75], [0, 1.8]], { mat: 'mochi', at: MOCHI, sides: 26 }); k.ball(1.1, { mat: 'coral', part: 0.5, squash: 0.4, at: [MOCHI[0], MOCHI[1] + 1.75, MOCHI[2]], solid: false });
   // the outside of the corner: the bench goes on below it, with sisal to climb back up
   block(k, u0 + 1, -190, 0.6, BENCH, -34, 5.8, { mat: 'panel', top: 'counter', world: true });
-  for (let i = 0; i < 6; i++) { const a = ((-5 - i * 13) * Math.PI) / 180, r = 29.35; k.box(7, TOP - 0.05 - BENCH, 0.5, { mat: 'sisal', at: P(-176 + Math.sin(a) * r, BENCH, -22 + Math.cos(a) * r), rot: 5 + i * 13 }); }
+  for (let i = 0; i < 6; i++) { const a = ((-5 - i * 13) * Math.PI) / 180, r = 29.35; k.box(7, TOP - 0.05 - (i % 2) * 0.05 - BENCH, 0.5, { mat: 'sisal', at: P(-176 + Math.sin(a) * r, BENCH, -22 + Math.cos(a) * r), rot: 5 + i * 13 }); }
   stove(k); hood(k); interior(k);
 }
 
@@ -59,7 +60,7 @@ export function noodleBar(k: TrackKit): void {
 function interior(k: TrackKit): void {
   board(k, -75, 60, -4, 'e', [38, 7], 'NOODLE BAR', HOT, { bg: INK, border: SUN, glow: 2.2 }); board(k, -75, 9.6, -17.4, 'e', [14.5, 6.4], 'OPEN TILL\nNINE (LIVES)', CREAM, { font: 'hand', glow: 1.2 }); block(k, -75, -74.65, 0, TOP - 1.1, -9, 9, { mat: 'sisal' }); for (const v of [-9, 9]) neon(k, [P(-74.6, 0.3, v), P(-74.6, TOP - 1.2, v)], 'cyan', 0.18); /* down to the ground: whoever dropped out of the fish climbs back in */ S.neonSign(k, P(-75, 59, 22), { rot: E, scale: 0.72, kind: 'bowl', color: '#ffb03a', color2: '#7be8ff' });
   for (let i = 0; i < 4; i++) { const v0 = -13.2 + i * 6.75; k.cloth(P(-77.4, 54.5, v0 + 6.2), P(-77.4, 54.5, v0), P(-77.4, 48.9, v0), P(-77.4, 48.9, v0 + 6.2), { mat: 'noren', wave: 0.35, folds: 1.5, seg: 6, solid: false }); k.sign({ at: P(-76.9, 51.5, v0 + 3.1), rot: E, size: [3.6, 3.6], icon: i % 2 ? 'fish' : 'paw', fg: CREAM }); } // curtains in the window, but not where the power line comes in
-  for (const [u, v, r] of [[-133, -28, 100], [-188, -28, 60]]) k.group({ at: P(u, 0.6, v), rot: r }, () => { for (const q of [-1, 1]) k.box(3.4, 5, 0.16, { mat: 'caution', at: [0, 0, q * 0.9], rot: [q * -20, 0, 0], solid: false }); for (const q of [0, 180]) k.sign({ at: [0, 2.6, q ? -1.12 : 1.12], rot: [-20, q, 0], size: [3, 3.6], text: 'WET\nFLOOR', icon: 'paw', fg: '#3a1420' }); }); // just mopped: down here is no short cut
+  for (const [u, v, r] of [[-133, -28, 100], [-188, -28, 60]]) k.group({ at: P(u, 0.6, v), rot: r }, () => { for (const q of [-1, 1]) k.box(3.4, 5, 0.16, { mat: 'caution', id: 0.3, at: [0, 0, q * 0.9], rot: [q * -20, 0, 0], solid: false }); for (const q of [0, 180]) k.sign({ at: [0, 2.6, q ? -1.12 : 1.12], rot: [-20, q, 0], size: [3, 3.6], text: 'WET\nFLOOR', icon: 'paw', fg: '#3a1420' }); }); // just mopped: down here is no short cut
   // shelves and the price list on the right
   k.deco(() => { for (const y of [27, 38]) block(k, -207, -134, y, y + 0.8, 22.6, 27, { mat: 'boards' }); });
   k.prop('bottle', () => k.lathe([[0, 0], [1.5, 0], [1.7, 0.8], [1.7, 4.6], [0.7, 6.4], [0.7, 8], [0, 8.1]], { mat: 'soy', sides: 10 })); k.prop('bowls', () => { for (let i = 0; i < 4; i++) k.lathe([[0, 0], [1.4, 0], [2.7, 1.9], [3, 2.6], [2.4, 2.2]], { mat: 'lacquer', at: [0, i * 1.1, 0], sides: 14 }); }); k.prop('jar', () => { k.cyl(1.9, 4.6, { mat: 'broth', sides: 12 }); k.cyl(2, 0.7, { mat: 'boards', at: [0, 4.6, 0], sides: 12 }); });
@@ -116,7 +117,7 @@ function stove(k: TrackKit): void {
 function hood(k: TrackKit): void {
   const { u0, u1, v0, v1, y } = HOOD, w = u1 - u0;
   block(k, u0, u1, y - 0.8, y, v0, v1, { mat: 'hood', world: true, id: 0.7 });
-  for (const [a, b, c, d] of [[u0, u1, v1 - 0.4, v1], [u0, u1, v0, v0 + 0.4], [u1 - 0.4, u1, v0, v1]]) block(k, a, b, y - 2.9, y - 0.1, c, d, { mat: 'hood', world: true, id: 0.72 }); // the skirt
+  for (const [a, b, c, d] of [[u0, u1, v1 - 0.4, v1], [u0, u1, v0, v0 + 0.4], [u1 - 0.4, u1, v0, v1]]) block(k, a, b, y - 2.9, y - 0.1, c, d, { mat: 'hood', world: true, id: 0.7 }); // the skirt
   k.deco(() => { for (const v of [-25, -34, -43]) k.quad([-(u1 - 4), y - 0.86, v - 3], [-(u0 + 4), y - 0.86, v - 3], [-(u0 + 4), y - 0.86, v + 3], [-(u1 - 4), y - 0.86, v + 3], { mat: 'broth' }); k.cyl(0.35, BAR.h - 0.2 - y, { mat: 'hood', at: P(u1 + 1.2, y, v0 + 1.4), sides: 8 }); });
   k.tube([P(-207.6, y - 0.4, -21), P(-207.6, y + 9, -21), P(-207.6, y + 14, -17), P(-207.6, y + 16, -8), P(-207.6, y + 20, -3), P(-207.6, y + 30, -3)], 2.4, { mat: 'hood', sides: 14 }); // and the smoke goes up here
   for (const p of [[P(u1, y + 0.05, v1), P(u1, y + 0.05, v0)], [P(u1, y + 0.05, v0), P(u0, y + 0.05, v0)]]) neon(k, p, 'cyan', 0.2, false);

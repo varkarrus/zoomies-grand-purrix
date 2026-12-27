@@ -4,9 +4,12 @@
 // Note for whoever adds one: the game is seen from behind and above. Each piece needs something to show at the nape or the back.
 import * as THREE from 'three';
 import type { CatLook, V3 } from '../core/types.ts';
+import { angel, type PuppetMaker } from './angel.ts';
+import { costume } from './costume.ts';
 import { OWN, Sewing, frame, place, spin, type ChainSpec, type ExtraBone, type Frame, type Kit, type Skin } from './kit.ts';
 import { PART, cartons, earFrame, spineSkin, vadd, vcross, vdot, vmix, vnorm, vsub, type CatBody } from './mesh.ts';
 import { BONE } from './rig.ts';
+import { STAGE } from './starkit.ts';
 
 const on = (bone: number): Skin => [bone, 1];
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
@@ -291,20 +294,21 @@ const ring: Maker = (s) => {
   s.paint('#ffffff', 'ring', on(s.spinner)).sheet(s.n(64), 1, (u, v) => { const a = u * Math.PI * 2, r = r0 + (r1 - r0) * v; return place(F, Math.cos(a) * r, Math.sin(a) * r, 0); }, { wrap: true, flip: true, kit: (u, v) => [v, u * Math.PI * 2, 0] });
 };
 
-const WARDROBE: Record<string, Maker> = { bandana, bowtie, bell, moon, pearls, scarf, sweater, goggles, toast, propeller, headband, eyepatch, luckybib, tape, monocle, ring };
+const WARDROBE: Record<string, Maker> = { bandana, bowtie, bell, moon, pearls, scarf, sweater, goggles, toast, propeller, headband, eyepatch, luckybib, tape, monocle, ring, angel, costume };
 export const ACCESSORIES = Object.keys(WARDROBE);
 
 /** A finished piece, ready to share between all cats of the same shape: its two colours are the wearer's business. */
-export interface Outfit { geometry: THREE.BufferGeometry; extra: ExtraBone[]; chains: ChainSpec[]; spinner: number; kitA: THREE.Vector4; vertices: number; ms: number }
+export interface Outfit { geometry: THREE.BufferGeometry; /** What of it is still there in a cardboard box. */ limbs: THREE.BufferGeometry | null; extra: ExtraBone[]; chains: ChainSpec[]; spinner: number; puppet: PuppetMaker | null; cape: boolean; kitA: THREE.Vector4; vertices: number; ms: number }
 
-/** Tailors the accessory of a look to its body, and leaves it with the body. */
+/** Tailors the accessory of a look to its body, and leaves it with the body. Characters wear several: 'uniform-skirt+glasses'. */
 export function outfitFor(look: CatLook, body: CatBody, lod: 0 | 1): Outfit | null {
-  const make = look.accessory ? WARDROBE[look.accessory] : undefined; if (!make) return null;
+  const makers = (look.accessory ?? '').split('+').map((name) => WARDROBE[name] ?? STAGE[name]).filter(Boolean); if (!makers.length) return null;
   let o = body.fitted.get(look.accessory!) as Outfit | undefined;
   if (!o) {
-    const start = performance.now(), s = new Sewing(body, lod), J = body.anatomy.joints; make(s, OWN[0], OWN[1]);
+    const start = performance.now(), s = new Sewing(body, lod), J = body.anatomy.joints; for (const make of makers) { s.skin = null; make(s, OWN[0], OWN[1]); }
     const geometry = s.build(look.size); geometry.boundingSphere = body.geometry.boundingSphere!.clone();
-    o = { geometry, extra: s.extra, chains: s.chains, spinner: s.spinner, kitA: new THREE.Vector4(look.size, body.anatomy.trunkY, J.lowerFL[0], J.lowerFL[2]), vertices: s.count, ms: performance.now() - start };
+    let limbs: THREE.BufferGeometry | null = null; if (s.limbs.length) { limbs = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(geometry.attributes)) limbs.setAttribute(k, a); limbs.setIndex(new THREE.BufferAttribute(Uint32Array.from(s.limbs.flatMap(([from, to]) => s.idx.slice(from, to))), 1)); limbs.boundingSphere = geometry.boundingSphere!.clone(); body.fitted.set(`${look.accessory} limbs`, { geometry: limbs }); }
+    o = { geometry, limbs, extra: s.extra, chains: s.chains, spinner: s.spinner, puppet: s.puppet, cape: s.cape, kitA: new THREE.Vector4(look.size, body.anatomy.trunkY, J.lowerFL[0], J.lowerFL[2]), vertices: s.count, ms: performance.now() - start };
     body.fitted.set(look.accessory!, o);
   }
   return o;

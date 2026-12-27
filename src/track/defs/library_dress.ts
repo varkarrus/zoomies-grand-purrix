@@ -42,12 +42,12 @@ function authors(k: TrackKit): (name: string, extra?: 'ruff' | 'raven' | 'beard'
 }
 
 /** Lamps, busts and forgotten things on every low bookcase the road passes. */
-export function tops(k: TrackKit): void {
+export function tops(k: TrackKit, corner = true): void {
   const by = authors(k), light: Put = (at, rot) => tableLamp(k, at, { rot, color: LAMP, light: false, solid: false, scale: 0.95 }), stack = (n: number): Put => (at, rot) => bookStack(k, at, { rot: rot + 20 - n * 9, n, solid: false, scale: 0.9 }), pot: Put = (at, rot) => teapot(k, at, { rot, solid: false }), china: Put = (at, rot) => jar(k, at, { rot, kind: 'cat', solid: false, scale: 1.2 }), sage: Put = (at, rot) => figurine(k, at, { rot, solid: false, scale: 1.7 });
   onTop(k, [[95.2, -16.8], [106, -11.7], [114.5, -4.65], [120.2, 3.54], [123.3, 12]], 7.15, [[2.6, light], [6.8, by('SHAKESPURR', 'ruff')], [11.4, by('EDGAR ALLAN PAW', 'raven')], [16, stack(4)], [35, by('C. LICKENS', 'beard')], [39.4, light]]);
   onTop(k, [[X1 - 1.4, 62], [121, 71.5], [114.8, 79.2], [108.9, 84]], 7.15, [[3, light], [7.6, by('JANE PAWSTEN', 'bonnet')], [12.6, stack(3)], [17.4, by('V. WOOLF\n(NO RELATION)')], [22.6, china]]);
-  onTop(k, [[-58.8, -44.5], [-55, -52], [-41.5, -68.7], [-35.6, -72.5], [-31, ZS + 4.5]], GAL + 9.95, [[3, light], [8, stack(4)], [13, by('MEOWLIERE', 'bonnet')], [18, pot], [22.5, by('HOMER', 'beard')], [27, light], [31.5, stack(3)], [36, by('T. S. ELIOT\n(KNEW)', 'specs')], [40.5, sage]], 1.5);
-  onTop(k, [[-9.5, ZS + 4.5], [-30, ZS + 4.5]].reverse() as [number, number][], GAL + 9.45, [[3, sage], [8, light], [13.5, stack(4)], [18, pot]], 2.2);
+  if (corner) onTop(k, [[-58.8, -44.5], [-55, -52], [-41.5, -68.7], [-35.6, -72.5], [-31, ZS + 4.5]], GAL + 9.95, [[3, light], [8, stack(4)], [13, by('MEOWLIERE', 'bonnet')], [18, pot], [22.5, by('HOMER', 'beard')], [27, light], [31.5, stack(3)], [36, by('T. S. ELIOT\n(KNEW)', 'specs')], [40.5, sage]], 1.5);
+  if (corner) onTop(k, [[-9.5, ZS + 4.5], [-30, ZS + 4.5]].reverse() as [number, number][], GAL + 9.45, [[3, sage], [8, light], [13.5, stack(4)], [18, pot]], 2.2);
   onTop(k, [[bay5 - 12, ZS + 4.5], [bay5 + 12, ZS + 4.5]], GAL + 9.45, [[3, light], [9, by('AGATHA\nCHRISTPAW', 'specs')], [15, stack(4)], [21, light]], 2.2);
 }
 const bay5 = X0 + BAY * 5.5;
@@ -116,7 +116,7 @@ export function clockDress(k: TrackKit): void {
 // ---------------------------------------------------------------------------------------------------- the hall
 
 /** What stands about on the marble: the returns trolley, and the people who have been waiting since the doors opened. */
-export function floorDress(k: TrackKit): void {
+export function floorDress(k: TrackKit, litter = true): void {
   k.group({ at: [60, 0, -22.4], rot: 68 }, () => {
     k.box(15, 10, 5.6, { mat: 'paint', only: 'collision' }); k.deco(() => {
       for (const y of [1.4, 5.6]) { k.box(14, 0.5, 5.4, gloss('#2f6b57', [0, y, 0])); for (const q of [-1, 1]) k.box(14, 0.9, 0.3, gloss('#2f6b57', [0, y + 0.4, q * 2.6])); } for (const q of [-1, 1]) { k.box(0.6, 9.4, 5.4, gloss('#2f6b57', [q * 7, 1, 0])); for (const z of [-2, 2]) { k.cyl(0.7, 0.5, metal(IRON, [q * 6.2 - 0.25, 0.7, z], { rot: [0, 0, -90], sides: 12 })); } } k.tube([[-7.2, 9, -2.4], [-9, 9.6, -2.4], [-9, 9.6, 2.4], [-7.2, 9, 2.4]], 0.28, metal(BRASS, undefined, { sides: 6 }));
@@ -127,6 +127,7 @@ export function floorDress(k: TrackKit): void {
   notice(k, [26.5, 5.2, -13.6], -78, 'QUEUE HERE,\nQUIETLY', [6.4, 3.4], { post: 3, back: 'NEXT WINDOW\nPLEASE' });
   for (const [x, pose, coat] of [[21, 'sleep', 4], [16.4, 'sit', 1], [12, 'loaf', 7], [7.4, 'wave', 9]] as const) k.spectator([x, 0, -13.4], 90 + (x % 3) * 6 - 6, { pose, coat });
   // whatever falls off a shelf stays where it fell, until somebody comes running
+  if (!litter) return;
   const L: [string, number, number, number][] = [['book', 74, 0, 65.2], ['book', 66, 0, 65], ['pencils', 58, 0, 65.3], ['book', 50, 0, 65], ['scroll', 42, 0, 65.4], ['mug', 30, 0, 43.2], ['book', 12, 0, 43], ['candle', -4, 0, 43.2], ['book', -12, 0, 43], ['book', -20, 0, 43.2], ['figurine', 104, 0, -9.6], ['book', 112.4, 0, -2.4], ['mug', 118.4, 0, 6], ['scroll', 58, 0, -8], ['book', 34, 0, -8], ['goblet', -4, 0, -8.2]];
   // and along the insides of two bends, where everybody cuts the corner: [centre x, z, radius, angle]
   for (const [i, [cx, cz, r, a]] of ([[82, 36, 31.4, 166], [82, 36, 31.2, 100], [82, 36, 31.4, 84], [82, 36, 31.2, 40], [-88, -28, 22.6, 222], [-88, -28, 22.4, 262], [-88, -28, 22.6, 300]] as const).entries()) L.push([['mug', 'book', 'vase', 'scroll', 'candle', 'figurine', 'book'][i], cx + Math.sin(a * RAD) * r, 0, cz + Math.cos(a * RAD) * r]);

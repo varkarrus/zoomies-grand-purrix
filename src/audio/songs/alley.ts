@@ -7,13 +7,13 @@
 // back into the alley, where it is the third of E minor.
 import { harmony, motif, rep, song } from '../sequencer.ts';
 
-const strut = [
+export const strut = [
   'r:8 B3:16 D4:16 F#4{scoop}:4. E4:8 D4:16 E4:16 r:8', 'C#4{vib}:4. r:8 r:2',
   'r:8 B3:16 D4:16 G4{scoop}:4. F#4:8 E4:16 F#4:16 r:8', 'D#4:8. F#4:16 A4!:8 G4:8 F#4:8. D4:16 B3:4',
   'r:8 B3:16 D4:16 F#4{scoop}:4. E4:8 D4:16 E4:16 r:8', 'C#4:8 E4:8 G4:8 F#4:8. r:16 E4:16 C#4:16 A3:4',
   'r:8 D4:16 G4:16 B4!{scoop}:4. A4:8 G4:16 A4:16 r:8', 'F#4:8. G4:16 F#4:8 D#4:8 D4:8 C4:8 B3:4',
 ];
-const bright = [
+export const bright = [
   'D4 - F4 G4! - - - . D4 - F4 Bb4! - - - .', 'A4 - G4 F4! - - - . D4 - - - - - . .',
   'D4 - F4 G4! - - - . D4 - F4 Bb4! - - - .', 'A4 - G4 F#4! - - A4 - D5!{vib} - - - - C5 Bb4 A4',
   'G4 - Bb4 C5! - - - . G4 - Bb4 Eb5!! - - - .', 'D5 - C5 Bb4! - - - . G4 - - - - - . .',

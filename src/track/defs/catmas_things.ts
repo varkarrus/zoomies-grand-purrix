@@ -8,7 +8,9 @@ import { BOOK, C, CHUTE, CRASH, gone, LIDS, MANTEL, RAD, ROOM, T } from './catma
 
 type Box = [x: number, z: number, w: number, h: number, d: number, wrap: number, rot?: number];
 const RIBBONS: Hex[] = [C.gold, C.red, C.cream, C.green, C.gold, C.red];
-const pile = (k: TrackKit, L: Box[], y = 0, bow = true): void => L.forEach(([x, z, w, h, d, m, r]) => present(k, [x, y, z], [w, h, d], { wrap: m, ribbon: RIBBONS[m], rot: r ?? 0, bow }));
+/** Who puts a present there: the Backside has unwrapped them all. */
+export type Put = typeof present;
+const heap = (k: TrackKit, L: Box[], y = 0, bow = true, put: Put = present): void => L.forEach(([x, z, w, h, d, m, r]) => put(k, [x, y, z], [w, h, d], { wrap: m, ribbon: RIBBONS[m], rot: r ?? 0, bow })), pile = heap;
 
 /** A box full of baubles: the bottom of every gap that somebody might miss. It gives them back. */
 function balls(k: TrackKit, at: V3, w: number, d: number, power: number): void {
@@ -16,7 +18,8 @@ function balls(k: TrackKit, at: V3, w: number, d: number, power: number): void {
 }
 
 /** The canyon between the towers of presents: through one, over the lids of others, a leap, a slide. */
-export function canyon(k: TrackKit): void {
+export function canyon(k: TrackKit, put: Put = present): void {
+  const pile = (k: TrackKit, L: Box[], y = 0, bow = true): void => heap(k, L, y, bow, put), present = put;
   // the box to run through lies on its side, open at both ends
   for (const x of [146.4, 167.6]) k.box(1.6, 13, 20, { mat: 'wrap0', at: [x, 0, -4], surf: 'slick' }); k.box(22.8, 1.6, 20, { mat: 'wrap0', at: [157, 13, -4], surf: 'slick' });
   k.deco(() => { for (const z of [-14.3, 6.3]) { for (const x of [146.4, 167.6]) k.box(2, 12.8, 0.6, { mat: 'wrap5', at: [x, 0, z] }); k.box(23.2, 2, 0.6, { mat: 'wrap5', at: [157, 12.8, z] }); } for (const x of [145.4, 168.6]) k.box(0.4, 14.8, 3, gloss(C.gold, { at: [x, 0, -4], id: 0.7 })); k.box(23.6, 0.4, 3, gloss(C.gold, { at: [157, 14.6, -4], id: 0.7 })); });
@@ -46,14 +49,16 @@ export const SATIN: V3[] = [[173, 10.9, 49], [171.4, 10.9, 57], [167, 10.6, 66.4
 
 /** Presents round the foot of the tree and along the window lane. They hide the way through on purpose. */
 export function presents(k: TrackKit): void {
-  pile(k, [[44, 77, 15, 13, 8, 3], [28, 77, 15, 18, 8, 0], [12, 77, 15, 11, 9, 2], [-5, 77, 16, 20, 12, 4], [-21, 77, 15, 13, 13, 1]]);
+  pile(k, [[44, 77, 15, 13, 8, 3], [28, 77, 15, 18, 8, 0], [12, 77, 15, 11, 9, 2], [-5, 77, 16, 20, 12, 4], [-21, 77, 15, 13, 13, 1], [-31.3, 67.7, 8.4, 8.8, 4.6, 0, -45]]); // the last one stands in the slot beside the stable
   present(k, [76.9, 0, 83.8], [7.4, 2.6, 2.6], { wrap: 1, ribbon: C.red, rot: -37 }); // closes the slot between the rope and the paper roll: behind it there is nothing but a way back
   // a closed ring behind the train, so that nobody gets past the tree by accident; low where the garland passes over it
   pile(k, [[45, 49.5, 15, 14, 7, 1], [-3.5, 43.5, 17, 15, 16, 0], [57.6, 47.5, 10, 12, 9, 5], [70, 52, 14.6, 10, 13, 3], [86, 60, 15, 17, 18, 0], [86, 38, 9, 12, 25, 3]]); pile(k, [[29, 47, 16, 8.2, 8, 4], [13, 40.5, 15, 9.6, 13, 2]], 0, false); pile(k, [[44, 49.5, 9, 6, 6, 0]], 14); pile(k, [[86, 61, 10, 9, 11, 1]], 17);
 }
 /** A long low row between the floor of the tree and the straight in front of the fire: two roads half a lap apart must not run into each other. Nobody gets over it from below. */
-export function row(k: TrackKit): void {
-  let x = -113; for (let i = 0; x < 84; i++) { const w = 11 + ((i * 37) % 6), h = 7.8 + ((i * 53) % 4) * 0.9, d = 7 + ((i * 29) % 4) * 0.8, m = (i * 5 + (i >> 2)) % 6; present(k, [x + w / 2, 0, -45.5 + ((i * 17) % 3) * 0.8], [w - 0.2, h, d], { wrap: m, ribbon: RIBBONS[m], bow: i % 3 === 1, rot: ((i * 13) % 5) - 2 }); if (i % 3 === 2 && x < 40) k.spectator([x + w / 2, h, -46.6], 180 + ((i * 31) % 40) - 20); x += w; }
+/** `high`: from this x on there is a second layer, too high to leap over, and nobody sits up there. */
+export function row(k: TrackKit, put: Put = present, high = Infinity): void {
+  let x = -113; for (let i = 0; x < 84; i++) { const w = 11 + ((i * 37) % 6), h = 7.8 + ((i * 53) % 4) * 0.9, d = 7 + ((i * 29) % 4) * 0.8, m = (i * 5 + (i >> 2)) % 6; put(k, [x + w / 2, 0, -45.5 + ((i * 17) % 3) * 0.8], [w - 0.2, h, d], { wrap: m, ribbon: RIBBONS[m], bow: i % 3 === 1, rot: ((i * 13) % 5) - 2 }); if (x >= high) put(k, [x + w / 2, h, -45.5 + ((i * 17) % 3) * 0.8], [w - 1.6 - (i % 2), 9.2 - ((i * 7) % 3) * 1.1, d - 0.9], { wrap: (m + 2) % 6, ribbon: RIBBONS[(m + 2) % 6], bow: false, rot: 3 - ((i * 11) % 7) }); else if (i % 3 === 2 && x < 40) k.spectator([x + w / 2, h, -46.6], 180 + ((i * 31) % 40) - 20); x += w; }
+  if (high < 84) k.blocker(84 - high, 19, 4, { at: [(84 + high) / 2, 0, -44.7], surf: 'slick' });
   k.blocker(200, 7.8, 4, { at: [-14, 0, -44.7], surf: 'slick' });
   // bubble wrap: whoever was knocked off the zip line ends up behind the row and bounces back over it, whoever slid off the blanket bounces back onto it
   if (!k.hasMat('bubbles')) k.mat('bubbles', { tex: 'dots', color: '#a9c6ea', color2: '#e8f4ff', color3: '#7f9fd0', scale: 7, spec: 0.7 }); k.box(50, 0.6, 9, { mat: 'bubbles', at: [-99, 0, -35.4], rot: 1, surf: { type: 'bounce', power: 36 } }); k.box(27, 0.6, 11, { mat: 'bubbles', at: [76, 0, -34.6], rot: -2, surf: { type: 'bounce', power: 40 } });
@@ -122,20 +127,20 @@ function guardsman(k: TrackKit, i: number): void {
     for (const [y, z] of [[5.06, 1.32], [5.58, 1.4], [6.1, 1.48]]) { k.box(1.2, 0.15, 0.12, gold({ at: [0, y, z] })); for (const s of [-1, 1]) k.ball(0.18, gold({ at: [s * 0.62, y + 0.07, z - 0.04], seg: 6 })); }
     k.box(0.62, 4, 0.26, gloss(coat, { at: [0, 3.3, -2.5], rot: [19, 0, 0] })); k.ball(0.4, gold({ at: [0, 3.3, -2.5], seg: 7 }));
     // head: the mouth stands open as wide as his jaw will let it
-    k.ball(1.52, paint(fur, { at: [0, 8.1, 0], squash: 0.93, seg: 14 })); k.ball(0.22, paint('#ef7f92', { at: [0, 7.98, 1.5], seg: 7 })); k.box(1.24, 1.1, 0.3, paint('#6d1f2c', { at: [0, 6.5, 1.12] })); k.box(1.04, 0.3, 0.24, paint('#fffaf0', { at: [0, 7.3, 1.28] }));
+    k.ball(1.52, paint(fur, { at: [0, 8.1, 0], squash: 0.93, seg: 14 })); k.ball(0.22, paint('#ef7f92', { at: [0, 7.98, 1.5], seg: 7 })); k.box(1.24, 1.1, 0.3, paint('#6d1f2c', { at: [0, 6.5, 1.12] })); k.box(1.04, 0.3, 0.24, paint('#fffaf0', { at: [0, 7.26, 1.28] }));
     // shako, and instead of a musket a candy cane
     k.cyl(1.38, 2.7, ink({ at: [0, 9.16, 0], r2: 1.62, sides: 16 })); k.cyl(1.46, 0.3, gold({ at: [0, 9.2, 0], sides: 16 })); k.cyl(1.68, 0.26, gold({ at: [0, 11.64, 0], sides: 16 })); k.cyl(1.5, 0.14, ink({ at: [0, 9.1, 0.42], sides: 14 })); k.extrude(Array.from({ length: 10 }, (_, j): [number, number] => { const a = (j * Math.PI) / 5, r = j % 2 ? 0.27 : 0.66; return [Math.sin(a) * r, Math.cos(a) * r]; }), 0.16, gold({ at: [0, 10.6, 1.52] }));
     k.ball(0.44, paint(C.cream, { at: [0, 12.1, 1.24], seg: 8 })); k.ball(0.46, paint(i % 3 ? C.red : C.green, { at: [0, 12.8, 1.24], scale: [1, 1.5, 1], seg: 8 })); cane(k, [[2.12, 2.9, 0.9], [2.12, 8, 0.72], [2.12, 10, 0.6], [2.12, 10.7, 0.1], [2.12, 10.4, -0.7]], 0.32, 2.6);
   });
 }
 /** Changing of the guard on the mantelpiece: they step from side to side, one after the other, and their teeth clack. When the tree comes down on their shelf, the two nearest to it fall over backwards, open-mouthed. */
-export function nutcrackers(k: TrackKit): void {
-  for (let i = 0; i < 4; i++) {
-    const fell = (t: number, ctx: MotionContext): number => (i > 1 ? -1 : gone(t, ctx) - CRASH - i * 0.12), march = (t: number, p: Vector3, q: Quaternion, ctx: MotionContext): void => {
+export function nutcrackers(k: TrackKit, o: { x: number; /** They look the other way, and no tree has ever fallen on them. */ turned: boolean; /** How far they go to either side of the middle of the shelf. */ reach?: number } = { x: 31, turned: false }): void {
+  const reach = o.reach ?? 6.4; for (let i = 0; i < 4; i++) {
+    const fell = (t: number, ctx: MotionContext): number => (o.turned || i > 1 ? -1 : gone(t, ctx) - CRASH - i * 0.12), march = (t: number, p: Vector3, q: Quaternion, ctx: MotionContext): void => {
       const s = fell(t, ctx), a = (s > 0 ? t - s : t) * 1.1 - i * 0.75, u = Math.min(1, Math.max(0, s / 0.55)), step = Math.sin(a), hop = s > 0 ? 9 * u * (1 - u) : Math.abs(Math.sin(t * 9)) * 0.5 * Math.min(1, Math.abs(Math.cos(a)) * 2);
-      p.set(31 - i * 12, MANTEL.y + hop + u * 1.6, MANTEL.lane + step * 6.4 + (-127 + i * 1.5 - MANTEL.lane - step * 6.4) * u); q.setFromAxisAngle(UP, Math.PI / 2 + Math.cos(a) * -0.6); if (u > 0) q.slerp(FLAT, u);
+      p.set(o.x - i * 12, MANTEL.y + hop + u * 1.6, MANTEL.lane + step * reach + (-127 + i * 1.5 - MANTEL.lane - step * reach) * u); q.setFromAxisAngle(UP, (o.turned ? -1 : 1) * (Math.PI / 2 + Math.cos(a) * -0.6)); if (u > 0) q.slerp(FLAT, u);
     };
-    k.mover(`guard${i}`, { solid: false, hazard: { kind: 'bonk', radius: 1.8, offset: [0, 1.6, 0], when: (t, ctx) => i > 1 || gone(t, ctx) < CRASH }, motion: march, build: () => guardsman(k, i) });
+    k.mover(`guard${i}`, { solid: false, hazard: { kind: 'bonk', radius: 1.8, offset: [0, 1.6, 0], when: (t, ctx) => o.turned || i > 1 || gone(t, ctx) < CRASH }, motion: march, build: () => guardsman(k, i) });
     k.mover(`jaw${i}`, { solid: false, motion: (t, p, q, ctx) => { march(t, p, q, ctx); p.add(bite.set(0, fell(t, ctx) > 0 ? -0.62 : -0.56 * Math.abs(Math.sin(t * 9)), 0).applyQuaternion(q)); }, build: () => k.group({ scale: 1.15 }, () => { k.box(1.16, 0.62, 0.42, paint(PELT[i % 3], { at: [0, 6.42, 1.24] })); k.box(1, 0.26, 0.26, paint('#fffaf0', { at: [0, 7.02, 1.3] })); k.cone(0.66, 1.5, { mat: 'cuff', at: [0, 6.56, 1.36], rot: [180, 0, 0], sides: 7, scale: [1, 1, 0.6] }); }) });
   }
 }

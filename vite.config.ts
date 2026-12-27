@@ -1,7 +1,11 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
+
+/** Tracks that somebody is still working on (`draft: true` in their TrackDef). A build knows nothing about them, and their code stays at home. */
+const DEFS = new URL('./src/track/defs/', import.meta.url), drafts = readdirSync(DEFS).filter((f) => /^[a-z]+(_back)?\.ts$/.test(f) && /\bdraft: true\b/.test(readFileSync(new URL(f, DEFS), 'utf8')));
+const leaveOut = (): Plugin => ({ name: 'drafts', apply: 'build', enforce: 'pre', load: (id) => (drafts.some((f) => id.replaceAll('\\', '/').endsWith(`/track/defs/${f}`)) ? 'export const track = null;' : null) });
 
 /** `vite build --mode single`: everything in one HTML file that also works when it is simply double-clicked. */
 function oneFile(): Plugin {
@@ -27,16 +31,17 @@ function oneFile(): Plugin {
 
 // The dev server deliberately has HMR off: many tools (screenshots, bots) load pages
 // concurrently and must never be reloaded underneath by an unrelated file edit.
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, command }) => ({
   base: './',
-  define: { __VERSION__: JSON.stringify(version) },
-  plugins: mode === 'single' ? [oneFile()] : [],
+  define: { __VERSION__: JSON.stringify(version), ...(command === 'build' ? { __DRAFTS__: JSON.stringify(drafts) } : {}) },
+  plugins: [leaveOut(), ...(mode === 'single' ? [oneFile()] : [])],
   resolve: { dedupe: ['three'] },
   server: {
     port: 5199,
     strictPort: true,
     hmr: false,
     host: '127.0.0.1',
+    watch: { ignored: ['**/dist/**', '**/release/**'] }, // Windows does not rename a folder that somebody is watching, and tools/build.mjs --zip has to
   },
   build: {
     target: 'es2022',

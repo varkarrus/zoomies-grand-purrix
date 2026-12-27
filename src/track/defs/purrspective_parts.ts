@@ -27,11 +27,16 @@ export function frames(spots: Spot[], step = 1.5): Frame[] {
   return F;
 }
 
+/** The Backside runs along the same roads the other way. While it is being built, whatever is painted on a road is turned round with it. */
+let round = false;
+export const turnRound = (on: boolean): void => { round = on; };
+export const turned = (): boolean => round;
+
 type Rim = 'line' | 'lip' | 'none';
 /** Colours of the inlay in a road, one per neighbourhood (see `inlay` in purrspective_look.ts). */
 export const HUES = ['apricot', 'lilac', 'mint', 'sky', 'rose', 'gold'] as const;
 export type Hue = (typeof HUES)[number];
-export interface Way { mat?: string; edge?: Rim | [Rim, Rim]; thick?: number; body?: string; both?: boolean; joins?: Spot[][]; hue?: Hue | [Hue, Hue] }
+export interface Way { mat?: string; edge?: Rim | [Rim, Rim]; thick?: number; body?: string; both?: boolean; joins?: Spot[][]; hue?: Hue | [Hue, Hue]; /** Draws the upper face this much higher than it is at its beginning and at its end, where two roads share a place. */ rise?: [number, number] }
 
 /** One face of a road, cut lengthwise into two borders and a middle. uv.x tells the shader where it is: distance from the middle, or 50 + distance from the edge; 40 = leave plain (two roads share this place); plus 1000 per hue. */
 function face(F: Frame[], y: number, up: 1 | -1, hue: number, joins: Spot[][], s0: number): G.Shape {
@@ -65,9 +70,11 @@ function face(F: Frame[], y: number, up: 1 | -1, hue: number, joins: Spot[][], s
 export function way(k: TrackKit, spots: Spot[], o: Way = {}): void {
   const F = frames(spots), th = o.thick ?? 1, mat = o.mat ?? 'way', hue = (i: number): number => HUES.indexOf(Array.isArray(o.hue) ? o.hue[i] : o.hue ?? 'apricot'), inlaid = mat === 'way' || mat === 'plain' || mat === 'stairs';
   const across = [-1, -0.6, -0.2, 0.2, 0.6, 1]; // several strips side by side, or twisted roads get creases
+  const [r0, r1] = o.rise ?? [0, 0], drawn = o.rise ? F.map((f, i) => ({ ...f, pos: f.pos.clone().addScaledVector(f.up, r0 + ((r1 - r0) * i) / (F.length - 1)) })) : F;
   const top = G.sweep(F, (f) => across.map((x): [number, number] => [x * f.w, 0]), { smooth: true }); for (let i = 1; i < top.uv.length; i += 2) top.uv[i] += spots[0].s; // water runs on from one piece into the next
-  k.add(top, { mat, only: inlaid ? 'collision' : undefined }); if (inlaid) k.add(face(F, 0, 1, hue(0), o.joins ?? [], spots[0].s), { mat, only: 'visual' });
-  if (o.both) { k.add(G.sweep(F, (f) => across.map((x): [number, number] => [-x * f.w, -th]), { smooth: true }), { mat, only: inlaid ? 'collision' : undefined }); if (inlaid) k.add(face(F, -th, -1, hue(1), o.joins ?? [], spots[0].s), { mat, only: 'visual' }); }
+  k.add(top, { mat, only: inlaid ? 'collision' : undefined }); const painted = (E: Frame[], y: number, up: 1 | -1, h: number): G.Shape => (round ? face(frames([...spots].reverse()).map((f, i, all) => ({ ...f, pos: f.pos.clone().addScaledVector(f.up, E === drawn ? r1 + ((r0 - r1) * i) / (all.length - 1) : 0) })), y, up, h, o.joins ?? [], 2000 - spots[spots.length - 1].s) : face(E, y, up, h, o.joins ?? [], spots[0].s));
+  if (inlaid) k.add(painted(drawn, 0, 1, hue(0)), { mat, only: 'visual' });
+  if (o.both) { k.add(G.sweep(F, (f) => across.map((x): [number, number] => [-x * f.w, -th]), { smooth: true }), { mat, only: inlaid ? 'collision' : undefined }); if (inlaid) k.add(painted(F, -th, -1, hue(1)), { mat, only: 'visual' }); }
   else if (th > 0) k.add(G.sweep(F, (f) => [[f.w, 0], [f.w, -th], [-f.w, -th], [-f.w, 0]], { caps: true }), { mat: o.body ?? 'body' });
   const joins = o.joins ?? [];
   for (const q of [-1, 1]) for (const face of o.both ? [1, -1] : [1]) { // roads with two faces have a rim on each, so a junction on one side leaves the other alone

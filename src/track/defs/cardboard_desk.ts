@@ -28,7 +28,7 @@ export function theatre(k: TrackKit): void {
   k.group({ at, rot: yaw }, () => {
     k.box(22, 14, 9, { mat: 'card', at: [0, 0, -4.6], only: 'collision', surf: 'slick' });
     k.deco(() => {
-      k.box(21, 1.8, 8.6, { mat: 'card', at: [0, 0, -4.5] }); k.box(21, 13.8, 0.6, { mat: 'card', at: [0, 0, -8.8] }); k.box(21, 0.6, 8.6, { mat: 'card', at: [0, 13.4, -4.5] }); for (const s of [-1, 1]) k.box(0.6, 12, 8.6, { mat: 'card', at: [s * 10.2, 1.7, -4.5] });
+      k.box(21, 1.8, 8.3, { mat: 'card', at: [0, 0, -4.35] }); k.box(21, 14, 0.6, { mat: 'card', at: [0, 0, -8.8] }); k.box(21, 0.6, 8.3, { mat: 'card', at: [0, 13.4, -4.35] }); for (const s of [-1, 1]) k.box(0.6, 11.6, 8.3, { mat: 'card', at: [s * 10.2, 1.8, -4.35] });
       // the kitchen: worktop, sink, hob with a pan, fridge, a window with a moon, a cheese that is far too big
       k.box(19.8, 11.6, 0.2, paint('#ffe0a8', [0, 1.8, -8.4])); for (let i = 0; i < 6; i++) k.box(0.7, 11.6, 0.24, paint('#ffd08a', [-8.4 + i * 3.3, 1.8, -8.36])); k.box(14, 2.8, 2.2, paint(TEAL, [-2.6, 1.8, -7.2])); k.box(14.4, 0.4, 2.6, paint(CREAM, [-2.6, 4.6, -7.1])); for (let i = 0; i < 4; i++) k.box(2.8, 2, 0.1, paint('#47c0b8', [-7.6 + i * 3.4, 2.1, -6.05]));
       k.box(3.2, 7.4, 2.2, paint(WHITE, [7.6, 1.8, -7])); k.box(0.2, 1.6, 0.2, paint(GREY, [6.4, 6, -5.8])); k.box(3.3, 0.12, 2.3, paint(GREY, [7.6, 5.6, -7])); k.box(4.4, 3.4, 0.2, paint(NAVY, [-1.8, 7.4, -8.2])); disc(k, 0.8, '#ffe9a0', -0.8, 9.4, 0.3, 12, -8.05); for (const [w, h, x, y] of [[4.8, 0.3, -1.8, 7.2], [4.8, 0.3, -1.8, 10.7], [0.24, 3.6, -1.8, 7.2]]) k.box(w, h, 0.4, paint(CREAM, [x, y, -8.1]));
@@ -52,7 +52,7 @@ export function theatre(k: TrackKit): void {
 // ------------------------------------------------------------------------------------------------------ animals from the drawer
 
 /** Scissors, if you ask a grown-up. */
-function crocodile(k: TrackKit): void {
+export function crocodile(k: TrackKit): void {
   k.group({ at: [-27, -0.35, -76], rot: 24 }, () => {
     for (const s of [-1, 1]) k.group({ rot: s * 12 }, () => { // lying flat, points along +z
       k.extrude([[-1.7 * s, -3], [1.4 * s, -3], [1.2 * s, 12], [-1.1 * s, 19], [-1.7 * s, 13]], 0.5, { mat: 'tin', at: [0, 0.3 + (s > 0 ? 0.5 : 0), 0], rot: [90, 0, 0] });
@@ -65,7 +65,7 @@ function crocodile(k: TrackKit): void {
 }
 
 /** A stapler. It is having a drink. */
-function dinosaur(k: TrackKit): void {
+export function dinosaur(k: TrackKit): void {
   k.group({ at: [-249, -0.4, 16], rot: 14, scale: 1.12 }, () => {
     k.box(6.4, 1.6, 27, paint('#3f7fae', [0, 0, 11], { round: 0.5 })); k.box(3.4, 0.5, 5, { mat: 'tin', at: [0, 1.5, 21] }); for (const s of [-1, 1]) for (const z of [0.6, 9]) { k.cyl(1.7, 2.4, paint('#3f7fae', [s * 3.4, 0, z], { sides: 10 })); for (const c of [-0.8, 0, 0.8]) k.cone(0.42, 1, paint(WHITE, [s * 3.4 + c, 0.4, z + 1.5], { rot: [90, 0, 0], sides: 5 })); }
     k.group({ at: [0, 2.6, 1], rot: [-24, 0, 0] }, () => { k.box(5.6, 3.6, 24.5, paint('#4b96cc', [0, 0, 12], { round: 1 })); k.box(3.4, 0.7, 23, { mat: 'tin', at: [0, -0.6, 12.4] }); for (const s of [-1, 1]) { for (let i = 0; i < 5; i++) k.cone(0.5, 1.5, paint(WHITE, [s * 2.2, 0.1, 13 + i * 2.5], { rot: [180, 0, 0], sides: 5 })); k.box(1.4, 1.1, 1.8, paint('#4b96cc', [s * 1.8, 3.4, 17], { round: 0.3 })); eye(k, [s * 1.8, 5.4, 18.4], 1.7, [0, -0.2]); k.cyl(0.4, 0.2, paint(INK, [s * 1.2, 2.4, 24.2], { rot: [90, 0, 0], sides: 8 })); } for (let i = 0; i < 6; i++) k.extrude([[-1.5, 0], [1.5, 0], [0, 2.6 - Math.abs(i - 2.5) * 0.3]], 0.4, paint(i & 1 ? YELLOW : ORANGE, [0, 3.5, 0.8 + i * 2.6], { rot: 90 })); });
@@ -77,7 +77,7 @@ function dinosaur(k: TrackKit): void {
 // ------------------------------------------------------------------------------------------------------ on the mat
 
 /** The good mug, borrowed for the pencils. */
-function mug(k: TrackKit): void {
+export function mug(k: TrackKit): void {
   k.group({ at: [31, -0.4, 164] }, () => {
     k.lathe([[0, 0], [8.4, 0], [9, 0.7], [9, 17], [8.5, 17.6], [8.1, 17], [8.1, 1.6], [0, 1.6]], { mat: 'plastic', tint: '#f2c14a', sides: 26 }); for (const y of [2.4, 14.4]) k.cyl(9.06, 0.9, paint(WHITE, [0, y, 0], { sides: 26, open: true })); k.torus(4.6, 1.1, { mat: 'plastic', tint: '#f2c14a', at: [9.4, 9, 0], rot: [90, 0, 0], seg: 18, sides: 8 });
     for (let i = 0; i < 7; i++) { const a = i * 51 * RAD, h = 27 + ((i * 5) % 4) * 2.6; pencil(k, [Math.cos(a) * 4, 2, Math.sin(a) * 4], [Math.cos(a) * 11, h, Math.sin(a) * 11], 1.05, [RED, GREEN, BLUE, ORANGE, PURPLE, TEAL, PINK][i]); }
@@ -86,7 +86,7 @@ function mug(k: TrackKit): void {
 }
 
 /** Three pots of poster paint, one brush each, and what was wiped off on the way. */
-function pots(k: TrackKit): void {
+export function pots(k: TrackKit): void {
   for (const [x, z, c, a] of [[-46, 167, GREEN, 20], [-58.6, 161, ORANGE, -30], [-34.6, 158, PURPLE, 70]] as [number, number, string, number][]) k.group({ at: [x, -0.4, z], rot: a }, () => {
     k.lathe([[0, 0], [5, 0], [5.3, 0.5], [5.3, 7.4], [5.6, 7.7], [5.3, 8], [4.9, 7.7], [4.9, 6.6], [0, 6.6]], { mat: 'tin', sides: 22 }); k.cyl(4.95, 0.3, paint(c, [0, 6.5, 0], { sides: 22 })); k.cyl(5.36, 3.6, paint(CREAM, [0, 1.8, 0], { sides: 22, open: true })); for (let i = 0; i < 6; i++) { const q = i * 61 * RAD, l = 1.6 + ((i * 3) % 4); k.box(0.9 + (i % 3) * 0.4, l, 0.3, paint(c, [Math.sin(q) * 5.4, 7.8 - l, Math.cos(q) * 5.4], { rot: q / RAD, round: 0.12 })); }
     strut(k, [-2, 5, 0], [7.6, 13, 1], 0.7, 0.7); k.group({ at: [-2, 5.4, 0] }, () => k.ball(1.2, paint(c, [0, 0.6, 0], { seg: 7 })));
@@ -111,7 +111,7 @@ function litter(k: TrackKit): void {
 }
 
 /** Colouring by numbers, inside the bend with the pens: at a slant from the road, from above for whoever walks the string of flags. */
-function colouring(k: TrackKit): void {
+export function colouring(k: TrackKit): void {
   k.group({ at: [-169.6, -0.34, -83.4], rot: [-90, 5, 0] }, () => { // lying down: x to the right, y away from the castle, z up
     const pen = (P: Outline, r = 0.15, tint = INK): void => { k.add(G.tube(P.map(([x, y]): V3 => [x, y, 0.05]), r, { sides: 4, step: 1 }), paint(tint)); };
     k.box(31, 23, 0.06, { mat: 'paper', at: [0, -11.5, 0] }); k.extrude([[-11.6, 2.4], [-11.4, 6], [-11.1, 9.1], [-8.4, 7.2], [-6.2, 8.8], [-5.5, 4.4], [-6.4, 0.3], [-9.2, 0.8]], 0.04, paint(ORANGE, [0, 0, 0.04]));
@@ -127,7 +127,7 @@ function colouring(k: TrackKit): void {
 // ------------------------------------------------------------------------------------------------------ the plan
 
 /** Pinned to the wall over the shelf, where the rocket flies towards it: the whole lap, drawn before any of it was built. */
-function plan(k: TrackKit): void {
+export function plan(k: TrackKit): void {
   const S = 0.186, at = (x: number, z: number, d = 0.5): V3 => [(x + 108) * S, -(z - 34) * S, d], pen = (P: V3[], r: number, tint: string): void => { k.add(G.tube(P, r, { sides: 4, step: 2.2 }), paint(tint)); };
   k.group({ at: [-127, 119, -166.4], rot: [0, 0, 2], scale: 0.94 }, () => {
     k.box(70, 68, 0.5, { mat: 'paper', at: [0, -34, 0] }); for (let i = 0; i < 9; i++) k.box(70, 0.16, 0.1, paint('#bcd6ea', [0, -28 + i * 7, 0.25])); k.box(0.2, 68, 0.1, paint('#f0a0a0', [-29, -34, 0.27])); k.extrude([[35, -34], [35, -26], [27, -34]], 0.2, paint('#d9cbb0', [0, 0, 0.6]));
@@ -167,7 +167,7 @@ function crew(k: TrackKit): void {
 /** Take four thousand and something. */
 function clapper(k: TrackKit): void {
   const at: V3 = [32, -0.4, 129], yaw = 214;
-  const bars = (y: number): void => { for (let i = 0; i < 6; i++) k.extrude([[-8 + i * 2.7, 0], [-6.7 + i * 2.7, 0], [-5.9 + i * 2.7, 1.9], [-7.2 + i * 2.7, 1.9]], 0.75, paint(WHITE, [0, y, 0])); };
+  const bars = (y: number): void => { for (let i = 0; i < 6; i++) k.extrude([[-8 + i * 2.7, 0], [-6.7 + i * 2.7, 0], [-5.9 + i * 2.7, 1.82], [-7.2 + i * 2.7, 1.82]], 0.82, paint(WHITE, [0, y + 0.04, 0])); };
   k.group({ at, rot: yaw }, () => { k.box(17, 11, 0.7, paint('#3a3540', [0, 0, 0], { solid: false })); k.deco(() => { k.box(17, 1.9, 0.72, paint('#3a3540', [0, 11, 0])); bars(11); strut(k, [-5, 9, -0.6], [-6, 0, -5], 0.8, 0.4); strut(k, [5, 9, -0.6], [6, 0, -5], 0.8, 0.4); }); k.sign({ at: [0, 5.6, 0.4], size: [16, 10], text: 'KARDBORD KINGDUM\nseen 1    take 4037\nno blinking', font: 'hand', fg: WHITE }); });
   k.mover('clap', { solid: false, motion: (t, p, q) => { const u = ((t / 6) % 1 + 1) % 1, a = u < 0.8 ? 0.42 : u < 0.86 ? 0.42 * (1 - ((u - 0.8) / 0.06) ** 2) : u < 0.93 ? 0 : 0.42 * ease((u - 0.93) / 0.07); const c = Math.cos(yaw * RAD), s = Math.sin(yaw * RAD); p.set(at[0] + c * 8.5, at[1] + 13, at[2] - s * 8.5); q.setFromAxisAngle(Y, yaw * RAD).multiply(q1.setFromAxisAngle(Z, -a)); }, build: () => k.group({ at: [-8.5, 0, 0] }, () => { k.box(17, 1.9, 0.72, paint('#3a3540', [0, 0, 0])); bars(0); }) });
 }

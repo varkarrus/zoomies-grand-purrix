@@ -100,7 +100,7 @@ function skiJump(k: TrackKit): void {
 /** Behind the glass beside the lane: they swim at exactly our speed, until they do not. */
 function race(k: TrackKit): void {
   const x0 = 43, x1 = 109, z0 = LANE.z - 22.8, z1 = LANE.z - 11.7, y = 17.5; k.deco(() => {
-    k.quad([x0, 0, z0], [x1, 0, z0], [x1, y, z0], [x0, y, z0], { mat: 'deep' }); k.quad([x0, 0, z1], [x0, 0, z0], [x0, y, z0], [x0, y, z1], { mat: 'deep' }); k.quad([x1, 0, z0], [x1, 0, z1], [x1, y, z1], [x1, y, z0], { mat: 'deep' }); k.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], { mat: 'skin' }); k.box(x1 - x0, 0.2, z1 - z0, { mat: 'pondwater', at: [(x0 + x1) / 2, y + 0.1, (z0 + z1) / 2] }); k.box(x1 - x0, 1, z1 - z0, flat('#5f9ec4', [(x0 + x1) / 2, 1.6, (z0 + z1) / 2]));
+    k.quad([x0, 0, z0], [x1, 0, z0], [x1, y, z0], [x0, y, z0], { mat: 'deep' }); k.quad([x0, 0, z1], [x0, 0, z0], [x0, y, z0], [x0, y, z1], { mat: 'deep' }); k.quad([x1, 0, z0], [x1, 0, z1], [x1, y, z1], [x1, y, z0], { mat: 'deep' }); k.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], { mat: 'skin' }); k.box(x1 - x0, 0.2, z1 - z0, { mat: 'pondwater', at: [(x0 + x1) / 2, y + 0.15, (z0 + z1) / 2] }); k.box(x1 - x0, 1, z1 - z0, flat('#5f9ec4', [(x0 + x1) / 2, 1.5, (z0 + z1) / 2]));
     for (const [x, r, h] of [[52, 5, 13], [74, 3.4, 7], [101, 5, 15.4]] as V3[]) { k.cyl(r, h, { mat: 'iceWall', at: [x, 2, z0 + 2.6], r2: r * 0.4, sides: 6, flat: true, tint: '#bfe6ff' }); } for (const x of [59.5, 76, 92.5]) k.box(0.7, 15, 0.7, flat(C.steel, [x, 2.6, z1 + 0.3]));
     k.box(34, 3.4, 0.6, flat('#12233f', [76, 18.9, z1 + 0.5])); k.sign({ at: [76, 20.6, z1 + 0.85], size: [33, 2.9], text: 'RACE A PENGUIN! (BRING A HANDKERCHIEF)', fg: C.gold, bg: '#12233f' });
   });

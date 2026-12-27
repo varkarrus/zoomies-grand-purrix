@@ -1,4 +1,5 @@
 // Options, key bindings, and the illustrated guide to being a cat.
+import { catById } from '../cats/roster.ts';
 import { canFill, fill, filled } from '../core/fill.ts';
 import { ACTIONS, type Action } from '../core/save.ts';
 import { updates, VERSION, type UpdateState } from '../core/updates.ts';
@@ -14,7 +15,7 @@ import { catHead } from './portrait.ts';
 import { cat } from './posters.ts';
 import type { UI } from './ui.ts';
 
-type Flag = 'autoAccelerate' | 'steerAssist' | 'flashes' | 'outlines' | 'showTimer';
+type Flag = 'autoAccelerate' | 'steerAssist' | 'flashes' | 'outlines' | 'showTimer' | 'singAlong';
 type Volume = 'master' | 'music' | 'sfx' | 'shake';
 const PAW_KNOB = sign('paw');
 
@@ -83,7 +84,7 @@ export class Options extends Rows {
     this.el.append(backdrop('#ffb52e', '#ffa51c', '#ff9310'), el('div', { style: 'position:absolute;left:3rem;top:2rem' }, heading('Options')),
       el('div.cols', { 'data-order': '' },
         el('div', { style: 'display:flex;flex-direction:column;gap:1.6rem' },
-          group('Noise', 400, this.slider('Everything', 'master', 'All of it. Including the purring.'), this.slider('Music', 'music', 'Cat burglar jazz, mostly.'), this.slider('Paws and claws', 'sfx', 'Footsteps, meows, falling crockery.')),
+          group('Noise', 400, this.slider('Everything', 'master', 'All of it. Including the purring.'), this.slider('Music', 'music', 'Cat burglar jazz, mostly.'), this.toggle('Sing-along words', 'singAlong', 'Where somebody sings, the words are at the bottom. Neighbours not included.'), this.slider('Paws and claws', 'sfx', 'Footsteps, meows, falling crockery.')),
           group('Running', 401, this.toggle('Runs by itself', 'autoAccelerate', 'You steer, the cat runs. The cat was going to run anyway.'), this.toggle('Steering help', 'steerAssist', 'A gentle nudge away from the edge. Pride not included.'),
             this.toggle('Race timer', 'showTimer', 'Some cats prefer not to know.'),
             this.link('Keys and buttons', 'Who does what. Everything can be moved.', () => ui.push(new Controls(ui))), this.link('How to play', 'Everything a cat can do, with pictures.', () => ui.push(new HowTo(ui))))),
@@ -92,7 +93,7 @@ export class Options extends Rows {
             this.choice('Quality', () => ({ auto: 'Auto', low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' })[s.quality], (d) => { s.quality = quality[(quality.indexOf(s.quality) + d + 5) % 5]; }, () => ({ auto: 'The game keeps an eye on your computer and adjusts.', low: 'For computers that would rather be napping.', medium: 'Sensible. Very unlike a cat.', high: 'Every whisker.', ultra: 'Every whisker, twice. Your computer may purr.' })[s.quality]),
             this.slider('Camera shake', 'shake', 'How much the world wobbles when you land.'), this.toggle('Screen flashes', 'flashes', 'Turn off if bright flashes bother you.'), this.toggle('Bright outlines', 'outlines', 'Strong coloured outlines round the racers: easier to tell apart in any light.'),
             this.choice('Two players sit', () => (s.split === 'columns' ? 'Side by side' : 'Stacked'), () => { s.split = s.split === 'columns' ? 'rows' : 'columns'; }, () => 'How two players share the screen. Sofas are beyond our control.')),
-          inRace ? el('span') : group('Paperwork', 403, ...(updates.now ? [this.link(`Version ${updates.now.version}`, 'Whether there is a newer one, and what is new in it.', () => ui.push(new Version(ui)))] : []), this.link('Forget everything', 'Erases trophies, records, sardines, unlocked cats. Settings, photographs and adopted cats stay.', (row) => this.erase(row)), ui.save.persistent ? el('span') : el('div.note', null, 'This browser does not let us save. Everything is forgotten when you close the page, as cats prefer.')))),
+          inRace ? el('span') : group('Paperwork', 403, ...(updates.now ? [this.link(`Version ${updates.now.version}`, 'Whether there is a newer one, and what is new in it.', () => ui.push(new Version(ui)))] : []), this.link('Who made this', 'Names, as far as they were given.', () => ui.push(new Thanks(ui))), this.link('Forget everything', 'Erases trophies, records, sardines, unlocked cats. Settings, photographs and adopted cats stay.', (row) => this.erase(row)), ui.save.persistent ? el('span') : el('div.note', null, 'This browser does not let us save. Everything is forgotten when you close the page, as cats prefer.')))),
       updates.now || !VERSION ? el('span') : el('div.version', null, `Version ${VERSION}`),
       this.foot.root);
   }
@@ -160,6 +161,18 @@ class Version extends Rows {
     this.el.append(backdrop('#ffb52e', '#ffa51c', '#ff9310'), el('div', { style: 'position:absolute;left:3rem;top:2rem' }, heading('Paperwork')), el('div.one', { 'data-order': '' }, el('div.sits', { html: catHead('biscuit', { bust: true, cut: true }) }),
       this.group(`Version ${updates.now!.version}`, 404, ask, this.lever('Keeps itself up to date', 'Looks for a newer version on GitHub at every start. Your save stays where it is.', () => updates.now!.auto, (on) => { updates.now!.auto = on; updates.ask('auto', on); }),
         this.link('What is new', 'Opens the page of this version on GitHub, in your browser.', () => updates.page(updates.now!.version)))), this.foot.root);
+  }
+}
+
+// ------------------------------------------------------------------------------------------------- who made this
+
+export class Thanks extends Screen {
+  constructor(ui: UI) {
+    super(ui, 'thanks'); const who = (what: string, name: string): HTMLElement => el('div.who', null, what, el('i'), el('b', null, name));
+    const cat = (id: string, line: string): HTMLElement => el('div', null, el('div', { html: catHead(id, { bust: true, cut: true, mood: id === 'meowna' ? 'neutral' : 'happy' }) }), el('span.d', null, catById(id).name), line);
+    this.el.append(backdrop('#ffb52e', '#ffa51c', '#ff9310'), plate(el('div.paper.a', null, el('h3.d', null, 'Who made this'), who('Idea, tracks and testing', 'varkarrus'), who('Tracks, testing and the best ideas', 'my sister ShayYay'),
+      el('div.stars4', null, cat('bilbo', 'as himself, he thinks'), cat('sashimi', 'as herself, if you can catch her'), cat('ceviche', 'as the princess'), cat('meowna', 'as a cat'))), { seed: 405, cut: 0.4, r: 1, ink: 0.36, torn: ['b'] }),
+      footer(ui, 'Everybody else was asleep on it.', hint(ui, 'back', 'Back')).root);
   }
 }
 

@@ -42,8 +42,8 @@ export function flyover(k: TrackKit): void {
   k.flyover({ from: [-150, 66, 78], to: [-40, 92, 104], lookFrom: [-30, 58, 0], lookTo: [30, 70, 0], dur: 4 }, { from: [-55, 121.5, -45], to: [5, 119.5, -50], lookFrom: [80, 96, -48], lookTo: [74, 0, -51], dur: 3.8 }, { from: [148, 4.4, -101], to: [212, 7.4, -95], lookFrom: [20, 40, -70], lookTo: [40, 48, -70], dur: 3.6 });
 }
 
-/** Hard hats, cones, tins: standing exactly where cats would push them off. */
-export function clutter(k: TrackKit, U: Plan, B: Plan): void {
+/** What gets pushed off things here. */
+export function clutterKinds(k: TrackKit): void {
   k.knockKind('hat', { radius: 0.62, height: 0.75, sound: 'plastic', build: () => { k.lathe([[0.86, 0], [0.86, 0.1], [0.6, 0.16], [0.56, 0.42], [0.36, 0.68], [0, 0.76]], { mat: 'hat', sides: 12 }); k.box(0.16, 0.5, 1.1, { mat: 'hat', at: [0, 0.32, 0], round: 0.07 }); } });
   k.knockKind('cone', { radius: 0.6, height: 1.9, sound: 'plastic', build: () => { k.box(1.3, 0.14, 1.3, { mat: 'orange', at: [0, 0, 0] }); k.lathe([[0.5, 0.14], [0.34, 0.75]], { mat: 'orange', sides: 10 }); k.lathe([[0.34, 0.75], [0.23, 1.2]], { mat: 'white', sides: 10 }); k.lathe([[0.23, 1.2], [0.08, 1.85], [0, 1.9]], { mat: 'orange', sides: 10 }); } });
   k.knockKind('lunch', { radius: 0.6, height: 1, sound: 'metal', build: () => {
@@ -51,6 +51,11 @@ export function clutter(k: TrackKit, U: Plan, B: Plan): void {
   } });
   k.knockKind('bucket', { radius: 0.6, height: 1.1, sound: 'metal', build: () => { k.lathe([[0.44, 0], [0.6, 1.04], [0.64, 1.1], [0.54, 1.1], [0.5, 0.9], [0, 0.9]], { mat: 'paint', tint: '#c9ccd8', sides: 12 }); k.cyl(0.52, 0.04, { mat: 'paint', tint: '#28b3a6', at: [0, 0.9, 0], sides: 12 }); k.lathe([[0.63, 0.86], [0.66, 1.12], [0.5, 1.13]], { mat: 'paint', tint: '#28b3a6', sides: 12 }); for (const [a, l] of [[20, 0.5], [75, 0.3], [160, 0.42], [250, 0.56], [310, 0.26]] as const) k.group({ rot: a }, () => k.box(0.13, l, 0.06, { mat: 'paint', tint: '#28b3a6', at: [0, 0.92 - l, 0.6], rot: [8, 0, 0] })); k.tube([[-0.6, 1.02, 0], [-0.5, 0.62, 0.5], [0, 0.44, 0.72], [0.5, 0.62, 0.5], [0.6, 1.02, 0]], 0.035, { mat: 'dark', sides: 4 }); } });
   k.knockKind('wet', { radius: 0.62, height: 1.7, sound: 'plastic', build: () => { for (const q of [-1, 1]) k.group({ at: [0, 0, q * 0.4], rot: [-q * 13, 0, 0] }, () => { k.box(1.05, 1.7, 0.08, { mat: 'hat', round: 0.04 }); k.cyl(0.42, 0.03, { mat: 'dark', at: [0, 0.98, q > 0 ? 0.07 : -0.04], rot: [-90, 0, 0], sides: 3 }); k.box(0.62, 0.14, 0.03, { mat: 'dark', at: [0, 0.36, q > 0 ? 0.05 : -0.05] }); }); } }); // caution, wet floor
+}
+
+/** Hard hats, cones, tins: standing exactly where cats would push them off. */
+export function clutter(k: TrackKit, U: Plan, B: Plan): void {
+  clutterKinds(k);
   const put = (kind: string, P: Plan, s: number, side: number, rot?: number): void => { k.knock(kind, P.p(s, side, 0.02), { rot }); }; const a = U.at, b = B.at; // sides are chosen so that the racing line stays clear
   for (const s of [20, 34]) for (const q of [-7.6, 7.6]) put('cone', U, s, q); for (const [s, q] of [[a.pool1 + 14, 6.3], [a.pool1 + 17, 6.4], [a.h1 + 50, -6.3], [a.h1 + 56, -6.2], [a.p1a + 6, 8.8], [a.p1a + 9, 10.4], [a.gap1 + 8, 5], [a.gap2 - 14, -4.6], [a.gap2 - 17, -4.6], [a.p3a + 24, 9.4], [a.p3a + 27, 9.8], [a.p2b + 26, 4.2], [a.p2b + 29, 4.2], [a.p1b + 44, -6.4], [a.p1b + 48, -6.4], [a.p1b + 84, 6.4]] as const) put(k.rng.pick(['hat', 'hat', 'lunch', 'cone']), U, s, q);
   for (const [s, q] of [[50, -8], [54, -8.2], [b.h4 + 30, -7.6], [b.h4 + 34, -7.6], [b.h4 + 80, 7.6], [b.h4 + 84, 7.6]] as const) put('cone', B, s, q);

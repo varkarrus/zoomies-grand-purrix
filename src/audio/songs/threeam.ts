@@ -6,7 +6,7 @@
 // the kitchen. Only its second note from the top is a semitone too low, as if someone had moved the furniture.
 import { motif, song } from '../sequencer.ts';
 
-const riff = [
+export const riff = [
   'D5:4 Eb5:8 G5!:4 Eb5:8 D5:4', 'Bb4{fall}:2 r:2', 'Eb5:4 F5:8 Ab5!:4 F5:8 Eb5:4', 'C5{fall}:2 r:2',
   'G5:4 Ab5:8 C6!:4 Ab5:8 G5 Eb5', 'D5:4. Eb5:8 F5:4 Eb5:4', 'C#5:8 E5 G5 Bb5 Bb5!:4 A5:8 F#5', 'G5{fall}:2 r:2',
 ];

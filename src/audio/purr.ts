@@ -109,7 +109,7 @@ export type CatLoop = keyof typeof CAT_LOOPS;
 export const STEP_TAKES = 4;
 /** One paw on one kind of floor. Pads are soft: a small thump first, and then whatever the floor has to say about it. */
 export function footstepSound(foot: FootSound, take: number): Float32Array {
-  const seed = take * 41 + foot.length * 7 + foot.charCodeAt(1), s = new Sound(0.26, seed), v = (k: number): number => 1 + k * s.rnd();
+  const seed = take * 41 + foot.length * 7 + foot.charCodeAt(1), s = new Sound(foot === 'keys' ? 0.9 : 0.26, seed), v = (k: number): number => 1 + k * s.rnd();
   const thump = (f: number, a: number, d = 0.05): void => { s.tone(0, 0.09, { f: (t) => f * v0 * (1 + 0.35 * Math.exp(-t / 0.012)), a: ad(0.003, d, a) }); };
   const v0 = v(0.07);
   const grains = (count: number, span: number, lo: number, hi: number, a: number, len = 0.008): void => {
@@ -134,6 +134,8 @@ export function footstepSound(foot: FootSound, take: number): Float32Array {
     case 'cloth': thump(105, 0.6, 0.06); s.air(0, 0.09, { a: curve([0, 0], [0.012, 0.32], [0.08, 0]), bp: 900 * v0, q: 0.6, lp: 3200 }); break;
     case 'yarn': thump(125, 0.62, 0.06); s.air(0, 0.07, { a: curve([0, 0], [0.014, 0.2], [0.065, 0]), bp: 1300 * v0, q: 0.8, lp: 3000 }); s.tone(0.004, 0.06, { f: (t) => 420 * v0 * (1 + 2 * t), a: ad(0.008, 0.045, 0.06), wave: 'tri' }); break;
     case 'leaves': thump(115, 0.35, 0.04); grains(12, 0.12, 2200, 7500, 0.42, 0.005); break;
+    case 'keys': // a felt hammer on the middle C, and the wood behind it; which key it is, audio.ts decides
+      s.ring(0.002, Array.from({ length: 7 }, (_, i): [number, number, number] => { const n = i + 1; return [261.63 * n * Math.sqrt(1 + 0.0005 * n * n), (0.42 * v(0.08)) / n ** 1.25, 0.62 / n ** 0.75]; })); thump(140, 0.2, 0.03); s.air(0, 0.014, { a: ad(0.0006, 0.007, 0.08), lp: 2600 }); break;
     case 'neon': { // the floor hums a note of its own: pentatonic, so any patter becomes a tune
       const f = [523.25, 587.33, 659.25, 783.99][take % 4];
       thump(140, 0.35, 0.04); s.tone(0.001, 0.22, { f, a: ad(0.002, 0.16, 0.22), wave: 'tri' }); s.fm(0.001, 0.2, { f: f * 2, a: ad(0.001, 0.12, 0.12), ratio: 3.5, index: (t) => 1.2 * Math.exp(-t / 0.03) }); break;

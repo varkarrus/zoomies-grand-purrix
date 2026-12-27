@@ -71,20 +71,22 @@ export const flat = <O extends object = object>(tint: Hex, at: V3, o: O = {} as 
 export const shiny = <O extends object = object>(tint: Hex, at: V3, o: O = {} as O): Prim & O => ({ mat: 'gloss', tint, at, ...o });
 export const ghost = { solid: false } as const;
 
+/** Paint lies on top of the tracks. */
+const over = (at: V3): V3 => [at[0], at[1] + 0.04, at[2]];
 /** Paint on the ground: an outline in [right, ahead] of whoever runs toward `heading` (0 = +z, 90 = +x). */
 export function lay(k: TrackKit, pts: [number, number][], at: V3, heading: number, tint: Hex, mat = 'mark'): void {
-  const v = pts.map(([x, y]) => new Vector2(x, y)), s = G.shape(); if (ShapeUtils.area(v) < 0) v.reverse(); for (const q of v) G.vert(s, q.x, 0, -q.y, 0, 1, 0, q.x, q.y); for (const t of ShapeUtils.triangulateShape(v, [])) s.i.push(...t); k.add(s, { mat, tint, at, rot: heading + 180, solid: false });
+  const v = pts.map(([x, y]) => new Vector2(x, y)), s = G.shape(); if (ShapeUtils.area(v) < 0) v.reverse(); for (const q of v) G.vert(s, q.x, 0, -q.y, 0, 1, 0, q.x, q.y); for (const t of ShapeUtils.triangulateShape(v, [])) s.i.push(...t); k.add(s, { mat, tint, at: over(at), rot: heading + 180, solid: false });
 }
 /** A painted ring (or a disc, with r0 = 0). */
-export function hoop(k: TrackKit, r0: number, r1: number, at: V3, tint: Hex, mat = 'mark', n = 36): void { const s = G.shape(); for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2; for (const r of [r0, r1]) G.vert(s, Math.sin(a) * r, 0, Math.cos(a) * r, 0, 1, 0, r, a * r1); } for (let i = 0; i < n; i++) { const o = i * 2; s.i.push(o, o + 1, o + 3, o, o + 3, o + 2); } k.add(s, { mat, tint, at, solid: false }); }
+export function hoop(k: TrackKit, r0: number, r1: number, at: V3, tint: Hex, mat = 'mark', n = 36): void { const s = G.shape(); for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2; for (const r of [r0, r1]) G.vert(s, Math.sin(a) * r, 0, Math.cos(a) * r, 0, 1, 0, r, a * r1); } for (let i = 0; i < n; i++) { const o = i * 2; s.i.push(o, o + 1, o + 3, o, o + 3, o + 2); } k.add(s, { mat, tint, at: over(at), solid: false }); }
 /** Words on the ground, to be read by whoever runs toward `heading`. */
 export const words = (k: TrackKit, text: string, at: V3, heading: number, size: [number, number], fg: Hex): void => { k.sign({ at, rot: [-90, heading + 180, 0], size, text, fg }); };
 /** An arrow w wide and l long, for lay(). */
 export const ARROW = (w: number, l: number): [number, number][] => [[-w * 0.2, -l / 2], [w * 0.2, -l / 2], [w * 0.2, l * 0.06], [w / 2, l * 0.06], [0, l / 2], [-w / 2, l * 0.06], [-w * 0.2, l * 0.06]];
-/** A strip of tracks or puddles along a road, a finger's breadth above it. `off` = how far to the right. */
+/** A strip of tracks or puddles along a road, a finger's breadth above it. Tracks lie lowest, then comes the paint (lay, hoop), and the water covers both: in one plane they would flicker. `off` = how far to the right. */
 export function strip(k: TrackKit, pts: { p: V3; bank?: number }[], off: number, w: number, mat: 'paws' | 'puddle' | 'seep', tint: Hex = '#ffffff', step = 3): void {
   if (mat !== 'paws') { pts = beside(pts.map(({ p }) => p), off).map((p) => ({ p })); off = 0; } // they dry up from the edge inwards, so they want their middle in the middle
-  k.sweep(pts.map(({ p, bank }) => ({ p: [p[0], p[1] + 0.035, p[2]] as V3, bank })), [[off - w, 0], [off + w, 0]], { mat, tint, solid: false, step });
+  k.sweep(pts.map(({ p, bank }) => ({ p: [p[0], p[1] + (mat === 'paws' ? 0.035 : 0.115), p[2]] as V3, bank })), [[off - w, 0], [off + w, 0]], { mat, tint, solid: false, step });
 }
 
 /** Smooth curve through [x, y] pairs that never overshoots: hull lines, profiles. */

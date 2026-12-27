@@ -49,7 +49,7 @@ function garden(k: TrackKit): void {
 function mill(k: TrackKit): void {
   k.group({ at: [93, 0, -172.6], rot: -147 }, () => {
     for (const s of [-1, 1]) for (const z of [-5, 0.4, 5.6]) { k.box(0.3, 2.6, 3, { mat: 'lamp', at: [s * 4.76, 5, z], ...FREE }); for (const d of [-0.75, 0, 0.75]) k.box(0.44, 2.6, 0.2, { mat: 'timber', at: [s * 4.76, 5, z + d], ...FREE }); k.box(0.7, 0.36, 3.8, { mat: 'timber', at: [s * 4.86, 4.7, z], ...FREE }); }
-    for (const s of [-1, 1]) k.box(0.7, 10.4, 0.7, { mat: 'timber', at: [s * 4.7, -1.3, -9], ...FREE }); k.box(4, 5.4, 0.3, { mat: 'lamp', at: [0, 0.4, -9.05], ...FREE }); k.box(4.8, 0.5, 0.7, { mat: 'timber', at: [0, 5.8, -9.1], ...FREE });
+    for (const s of [-1, 1]) k.box(0.7, 10.4, 0.7, { mat: 'timber', at: [s * 4.7, -1.3, -9], ...FREE }); k.box(4, 5.4, 0.3, { mat: 'lamp', at: [0, 0.4, -9.12], ...FREE }); k.box(4.8, 0.5, 0.7, { mat: 'timber', at: [0, 5.8, -9.1], ...FREE });
   });
 }
 
@@ -70,12 +70,12 @@ function koi(k: TrackKit): void {
 
 // ------------------------------------------------------------------------------------------------- indoors
 
-function indoors(k: TrackKit): void {
+function indoors(k: TrackKit, back: boolean): void {
   const y = Y.hall;
   // two old friends over a game of go. It is his move. It has been his move since Tuesday
   k.group({ at: [-17.6, y, 19.6], rot: 90 }, () => { k.box(5, 0.24, 7, { mat: 'tatami', ...FREE }); k.box(2.2, 1.1, 2.4, { mat: 'trunkTop', at: [0, 0.24, 0], ...FREE }); for (const [x, z, m] of [[-0.6, -0.6, 'black'], [0.1, 0.2, 'muzzle'], [0.6, -0.3, 'black'], [-0.2, 0.7, 'muzzle'], [0.5, 0.6, 'black']] as const) k.ball(0.2, { mat: m, at: [x, 1.38, z], squash: 0.45, seg: 7, ...FREE }); k.spectator([0, 0.24, -2.5], 90, { coat: 6, pose: 'sit' }); k.spectator([0, 0.24, 2.5], 270, { coat: 2, pose: 'sleep' }); });
   k.sign({ at: [-33.9, 10, 62], rot: 90, size: [7, 3.2], text: 'STAFF ONLY\n(NINJA)', font: 'brush', fg: CREAM, bg: INK, border: RED });
-  cellarman(k); head(k);
+  cellarman(k); head(k, back);
   // the way off the tower
   for (const s of [-1, 1]) k.box(0.2, 1.8, 0.2, { mat: 'rope', at: [134 + s * 4.6, 40.4, -34], ...FREE }); k.box(26, 1.1, 1, { mat: 'lacquer', at: [134, 41.9, -34], ...FREE }); k.box(12.4, 3.3, 0.4, { mat: 'black', at: [134, 37.2, -34], ...FREE }); k.sign({ at: [134, 38.85, -33.75], size: [11.8, 2.8], text: 'STAIRS CLOSED. PLEASE USE THE AIR', font: 'brush', fg: CREAM, bg: INDIGO, border: GOLD });
 }
@@ -90,11 +90,12 @@ function cellarman(k: TrackKit): void {
 }
 
 /** Behind the eyes. One mouse does all the work. */
-function head(k: TrackKit): void {
+function head(k: TrackKit, back: boolean): void {
   const y = Y.attic; k.box(11.4, 3, 0.4, { mat: 'black', at: [23.4, 34.2, 14.5], ...FREE }); k.sign({ at: [23.4, 35.7, 14.26], rot: 180, size: [10.8, 2.5], text: 'HEAD OFFICE', font: 'brush', fg: GOLD, bg: INK });
   k.box(11, 1.4, 1, { mat: 'timberLight', at: [23.4, y + 1.6, 14.2], rot: [24, 0, 0], ...FREE }); k.box(11, 2.2, 0.7, { mat: 'panel', at: [23.4, y, 14.5], ...FREE }); ['EYE', 'EAR', 'PURR', 'NAP'].forEach((s, i) => { const x = 27.4 - i * 2.7; k.sign({ at: [x, y + 4.3, 14.6], rot: 180, size: [2.3, 1.2], text: s, font: 'hand', fg: INK, bg: CREAM }); k.group({ at: [x, y + 2.7, 13.7], rot: [i === 3 ? -52 : 34, 0, 0] }, () => { k.cyl(0.12, 1.5, { mat: 'gold', sides: 6, ...FREE }); k.ball(0.32, { mat: i === 3 ? 'stem' : 'lacquer', at: [0, 1.6, 0], seg: 8, ...FREE }); }); });
-  for (const [x, text] of [[-25, 'NINJAS SEEN\nIN 400 YEARS:\n0'], [24, 'DAYS SINCE\nTHE LAST POUNCE:\n146,097']] as const) { k.box(9.6, 6.4, 0.3, { mat: 'timberLight', at: [x, 30, 2.1], ...FREE }); k.sign({ at: [x, 33.2, 2.3], size: [9, 5.8], text, font: 'brush', fg: INK, bg: CREAM, border: RED }); }
+  for (const [x, text] of [[-25, 'NINJAS SEEN\nIN 400 YEARS:\n0'], [24, back ? 'DAYS SINCE\nTHE LAST POUNCE:\n0' : 'DAYS SINCE\nTHE LAST POUNCE:\n146,097']] as const) { k.box(9.6, 6.4, 0.3, { mat: 'timberLight', at: [x, 30, 2.1], ...FREE }); k.sign({ at: [x, 33.2, 2.3], size: [9, 5.8], text, font: 'brush', fg: INK, bg: CREAM, border: RED }); }
   dango(k, [-3.4, y + 0.05, 13.4], 20, 0.9); // the mouse is paid by the piece
 }
 
-export function life(k: TrackKit): void { kinds(k); toKnock(k); garden(k); indoors(k); }
+/** `back`: the morning after, and one of the notices has had to be changed. */
+export function life(k: TrackKit, back = false): void { kinds(k); toKnock(k); garden(k); indoors(k, back); }

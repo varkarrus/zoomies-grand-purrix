@@ -74,8 +74,8 @@ export class Nav {
   onEvent: (e: NavEvent) => void = () => {};
   onDevice: () => void = () => {};
   onFocus: (el: HTMLElement | null, byMouse: boolean) => void = () => {};
-  /** "Press any button": while set, takes the next press of anything at all. */
-  onAny: ((from: Source) => void) | null = null;
+  /** "Press any button": while set, takes every press of anything at all. `key` is what it would have meant in a menu, if anything. */
+  onAny: ((from: Source, key?: NavKey) => void) | null = null;
   /** Keys that belong to the race while one is on, so that P only pauses for those who have not given P another job. */
   taken: (code: string) => boolean = () => false;
   /** Every gesture: browsers keep the sound off until there has been one that they count as such, and Escape or a gamepad may not be one. */
@@ -145,7 +145,7 @@ export class Nav {
       if (e.repeat || /^(Shift|Control|Alt|Meta|F\d)/.test(e.code)) return;
       e.preventDefault();
       const from: Source = { kind: 'keyboard', layout: MENU_KEYS[e.code]?.[1] ?? 0 };
-      this.use(from); this.onAny(from);
+      this.use(from); this.onAny(from, MENU_KEYS[e.code]?.[0]);
       return;
     }
     if (e.code === 'Tab' && this.active) { e.preventDefault(); this.step(e.shiftKey ? -1 : 1); return; }
@@ -216,7 +216,7 @@ export class Nav {
     if (hit >= 0) this.held = { pad: p.index, button: hit };
     else if (this.held && 'pad' in this.held && this.held.pad === p.index && !now[this.held.button]) this.held = null;
     if (this.capture) { if (hit === 1) this.capture(''); return; }
-    if (this.onAny) { if (hit >= 0) { this.gesture(); this.use(from); this.onAny(from); } return; }
+    if (this.onAny) { if (hit >= 0) { this.gesture(); this.use(from); this.onAny(from, PAD_NAV.find(([b]) => b === hit)?.[1]); } return; }
     if (hit >= 0) for (const [b, key] of PAD_NAV) if (now[b] && !was[b]) this.fire(key, from, false);
     let x = p.axes[0] ?? 0, y = p.axes[1] ?? 0; const gate = s.dir ? 0.42 : 0.58; s.calm ||= Math.abs(x) < 0.42 && Math.abs(y) < 0.42; if (!s.calm) x = y = 0; // what has never been at rest is no stick: pedals and the like report -1 while they lie there
     const dir: NavKey | null = now[12] ? 'up' : now[13] ? 'down' : now[14] ? 'left' : now[15] ? 'right'
@@ -252,7 +252,7 @@ export class Nav {
 
   /** Everything reachable in the current scope, in document order. */
   all(): HTMLElement[] {
-    return [...this.scope.querySelectorAll<HTMLElement>('[data-f]:not([data-off])')].filter((e) => e.offsetParent !== null || e.getClientRects().length > 0);
+    return [...this.scope.querySelectorAll<HTMLElement>('[data-f]:not([data-off])')].filter((e) => (e.offsetParent !== null || e.getClientRects().length > 0) && getComputedStyle(e).visibility !== 'hidden');
   }
 
   private step(d: 1 | -1): void {

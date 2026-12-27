@@ -12,7 +12,7 @@ import type { Plan } from './purrspective_plan.ts';
 export function play(k: TrackKit, L: Plan): void {
   const ribbon = lift(L.ribbon, 0.5), ring = under(ribbon, 1), roof = under(L.bridge, 1);
   // all of these work in the road's own frame: on walls and ceilings, too
-  const on = (S: Spot[], at: number, right: number, fn: () => void) => k.group(spotAt(S, at, right), fn), boost = (S: Spot[], at: number, right = 0, w = 5) => on(S, at, right, () => k.boostPad([0, 0, 0], 0, { w, l: 5, ...PAD }));
+  const on = (S: Spot[], at: number, right: number, fn: () => void) => k.group(spotAt(S, at, right), fn), boost = (S: Spot[], at: number, right = 0, w = 5) => on(S, at, right, () => k.boostPad([0, 0.2, 0], 0, { w, l: 5, ...PAD }));
   const boxes = (S: Spot[], at: number, count = 5, right = 0) => on(S, at, right, () => k.items([0, 0, 0], 0, { count, gap: 2.7 })), bits = (S: Spot[], at: number, right: number, n: number, gap = 3.4, h = 0.8) => { for (let i = 0; i < n; i++) on(S, at + i * gap, right, () => k.kibble([[0, 0, 0], [0, 0, 0.1]], 1, h)); };
   const main = L.start.spots, stairs = L.flights;
 

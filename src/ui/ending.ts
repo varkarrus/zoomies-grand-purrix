@@ -34,7 +34,7 @@ export class Credits extends Screen {
     say(16.8, 20.2, '', role('Housekeeping'), row('Things knocked over', thousands(s.knocked)), row('Things picked up', 'none'));
     say(20.5, 24.7, '', role('Starring'), el(`div.hb-large.d${o.cats.length > 2 ? '.hb-many' : ''}`, null, ...names(o.cats)), small(one ? 'as the cat who was here all night' : 'as the cats who were here all night'));
     say(25, 28.5, '', role('Travel'), row('Distance, in cats', thousands(s.distance / 1.7)), row('Got as far as', 'this cushion'));
-    say(28.8, 32, '', role('Catering'), large('One tin'), small('opened eventually'));
+    say(28.8, 32, '', role('Idea, tracks and testing'), large('varkarrus and my sister ShayYay'), small('The good ideas were hers.'));
     say(32.3, 37, '', role('Walls and lettering'), row('Holds the walls up', 'three.js'), row('Big letters, mostly fur', el('span.d', null, 'Bagel Fat One')), row('Small letters', 'Nunito'));
     say(37.3, 40.7, '', role('Whose fault it was'), large('The vacuum cleaner'), small('is helping with enquiries'));
     say(41.2, 45.2, '.hb-quiet', small('And thank you to somebody who said:'), el('div.hb-large.hb-said', null, 'have fun making it.'));

@@ -10,7 +10,8 @@ export const ROOM = { x0: -430, x1: 350, z0: -168, z1: 470, y0: -150, y1: 330 };
 
 const wash = (tint: string, at: V3, o: object = {}) => ({ mat: 'room', tint, at, solid: false, ...o });
 
-export function bedroom(k: TrackKit): void {
+/** `night` = the ceiling lamp is off and the moon looks in. */
+export function bedroom(k: TrackKit, night = false): void {
   const { x0, x1, z0, z1, y0, y1 } = ROOM, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0, h = y1 - y0;
   k.deco(() => {
     k.box(w + 60, h, 30, { mat: 'wallpaper', at: [cx, y0, z0 - 15] }); k.box(w + 60, h, 30, { mat: 'wallpaper', at: [cx, y0, z1 + 15] }); k.box(30, h, d, { mat: 'wallpaper', at: [x0 - 15, y0, cz] }); k.box(30, h, d, { mat: 'wallpaper', at: [x1 + 15, y0, cz] });
@@ -20,7 +21,7 @@ export function bedroom(k: TrackKit): void {
     for (const x of [-360, 240]) for (const z of [-150, 330]) k.box(16, 145, 16, { mat: 'wood', at: [x, y0, z] });
   });
   // the window with the morning in it, and a bed that somebody left in a hurry
-  H.windowFrame(k, [x1, 20, 40], { w: 17, h: 17, view: 'day', rot: -90, scale: 12, solid: false }); H.curtains(k, [x1 - 2, -40, 40], { w: 22, h: 24, rot: -90, scale: 12, cloth: 'stripes', color: '#e98a7a', solid: false });
+  H.windowFrame(k, [x1, 20, 40], { w: 17, h: 17, view: night ? 'night' : 'day', rot: -90, scale: 12, solid: false }); H.curtains(k, [x1 - 2, -40, 40], { w: 22, h: 24, rot: -90, scale: 12, cloth: 'stripes', color: '#e98a7a', solid: false });
   k.deco(() => {
     k.box(150, 52, 280, wash('#b9774a', [262, y0, -20])); k.add(G.roundBox(140, 34, 270, 14, 2), wash('#fffaf0', [262, y0 + 46, -20])); k.add(G.roundBox(148, 22, 190, 10, 2), { mat: 'quilt', at: [262, y0 + 66, 24] }); k.add(G.roundBox(100, 26, 56, 12, 2), wash('#ffffff', [262, y0 + 80, -112], { rot: [0, 12, 0] })); k.box(160, 120, 10, wash('#b9774a', [262, y0, -166]));
   });
@@ -37,7 +38,7 @@ export function bedroom(k: TrackKit): void {
     for (let i = 0; i < 26; i++) star(-300 + ((i * 7919) % 560), -130 + ((i * 6247) % 520), 4 + ((i * 31) % 5), i * 47);
     k.extrude([...Array.from({ length: 9 }, (_, i): [number, number] => { const a = (-90 + i * 22.5) / 57.3; return [Math.cos(a) * 26, Math.sin(a) * 26]; }), ...Array.from({ length: 7 }, (_, i): [number, number] => { const a = (75 - i * 25) / 57.3; return [Math.cos(a) * 20 - 5, Math.sin(a) * 24]; })], 1, wash('#f3f0b0', [70, y1 - 0.8, 150], { rot: [90, 20, 0] }));
     // the lamp that lights the scene
-    k.add(G.tube([[-60, y1, 80], [-60, 236, 80]], 1.6, { sides: 6 }), wash('#8a7a6a', [0, 0, 0])); k.lathe([[14, 40], [22, 34], [58, 0], [56, 0], [20, 32]], wash('#f2b95c', [-60, 200, 80], { sides: 22 })); k.ball(15, { mat: 'lamp', at: [-60, 208, 80], seg: 12 });
+    k.add(G.tube([[-60, y1, 80], [-60, 236, 80]], 1.6, { sides: 6 }), wash('#8a7a6a', [0, 0, 0])); k.lathe([[14, 40], [22, 34], [58, 0], [56, 0], [20, 32]], wash('#f2b95c', [-60, 200, 80], { sides: 22 })); k.ball(15, { mat: night ? 'plastic' : 'lamp', at: [-60, 208, 80], seg: 12 });
   });
   H.pictureFrame(k, [-214, 196, z0 + 1], { w: 10, h: 12, scale: 9, solid: false }); H.pictureFrame(k, [70, 190, z0 + 1], { w: 12, h: 9, scale: 8, solid: false }); H.wallClock(k, [-330, 120, z0 + 1], { r: 2.4, scale: 12, tail: false, solid: false });
 }

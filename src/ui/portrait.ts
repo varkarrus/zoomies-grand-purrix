@@ -3,6 +3,7 @@
 import type { CatDef, CatLook, Hex } from '../core/types.ts';
 import { furOf, patchOf } from '../cats/adopted.ts';
 import { catById } from '../cats/roster.ts';
+import { meowna } from './meowna.ts';
 
 const INK = '#2a1f3d';
 const r1 = (v: number): string => String(Math.round(v * 10) / 10);
@@ -45,6 +46,10 @@ const PERSONA: Record<string, Persona> = {
   boxcar: { mouth: 'wide', pupil: 1, tilt: 3 },
   schrody: { mouth: 'cat', pupil: 0.5, tilt: -2 },
   nebula: { mouth: 'tiny', pupil: 0.8, squint: 0.12, tilt: 3 },
+  bilbo: { mouth: 'tiny', pupil: 1, brow: 'worry', tilt: -6, cross: 2 },
+  sashimi: { mouth: 'cat', pupil: 0.85, tilt: 4 },
+  ceviche: { mouth: 'cat', pupil: 0.8, squint: 0.1, tilt: -4 },
+  meowna: { mouth: 'smirk', pupil: 0.5 },
 };
 
 /** Cats that are not on the list look the way their papers say. */
@@ -74,7 +79,7 @@ function shape(L: CatLook): { W: number; top: number; bot: number; jaw: number; 
 }
 
 export function catHead(cat: CatDef | string, o: HeadOptions = {}): string {
-  const def = typeof cat === 'string' ? catById(cat) : cat, L = def.look, C = L.coat, id = `ch${serial++}-`;
+  const def = typeof cat === 'string' ? catById(cat) : cat, L = def.look, C = L.coat, id = `ch${serial++}-`; if (C.pattern === 'costume') return meowna(def, o);
   const own = !(def.id in PERSONA), P = PERSONA[def.id] ?? persona(L), has = (q: NonNullable<CatLook['quirks']>[number]): boolean => own && !!L.quirks?.includes(q); // the cast has been drawn by hand
   const mood = o.mood ?? 'neutral';
   const { W, top, bot, jaw, cy, k } = shape(L);
@@ -83,7 +88,7 @@ export function catHead(cat: CatDef | string, o: HeadOptions = {}): string {
   const line = o.small ? 1.35 : 1, w = 7 * line;
   const belly = C.belly ?? C.base;
   const shade = darkCoat ? mix(C.base, '#0c0618', 0.45) : mix(C.base, '#7a4fc0', luma(C.base) > 0.85 ? 0.2 : 0.3);
-  const features = C.pattern === 'solid' && darkCoat ? '#8b78c4' : own && C.pattern === 'points' && luma(C.second) < 0.3 ? mix(C.second, '#ffe3d2', 0.42) : INK; // ink would vanish on a black cat
+  const features = C.pattern === 'solid' && darkCoat ? '#8b78c4' : ((own && C.pattern === 'points') || C.pattern === 'mitted') && luma(C.second) < 0.3 ? mix(C.second, '#ffe3d2', 0.42) : INK; // ink would vanish on a black cat
 
   // ---- silhouette
   const wide = cy + 3 + (L.chonk - 1) * 16, low = cy + (bot - cy) * 0.78;
@@ -118,7 +123,7 @@ export function catHead(cat: CatDef | string, o: HeadOptions = {}): string {
   }
   if (L.fluff > 0.2 && !boxy) tufts.push(`M91 ${top + 5}L95 ${r1(top - 6 - L.fluff * 5)}L100 ${top}L106 ${r1(top - 8 - L.fluff * 5)}L110 ${top + 6}Z`);
   if (has('cowlick')) tufts.push(`M88 ${top + 7}Q82 ${r1(top - 10)} 74 ${r1(top - 15)}Q90 ${r1(top - 17)} 97 ${r1(top - 7)}Q99 ${r1(top - 23)} 117 ${r1(top - 27)}Q109 ${r1(top - 16)} 112 ${r1(top - 6)}Q118 ${r1(top - 10)} 126 ${r1(top - 9)}Q115 ${r1(top - 3)} 113 ${top + 7}Z`);
-  const lynx = !boxy && fold < 0.3 && (has('lynx') || (L.fluff > 0.9 && L.ears > 1.1)) ? [-1, 1].map((s) => { const x = 100 + s * (W * 0.84 + 3); return `M${r1(x - 9)} ${r1(earY + 17)}L${r1(x + s * 5)} ${r1(earY - 17)}L${r1(x + 9)} ${r1(earY + 17)}L${r1(x)} ${r1(earY + 11)}Z`; }).join('') : '';
+  const lynx = !boxy && fold < 0.3 && (L.quirks?.includes('lynx') || (L.fluff > 0.9 && L.ears > 1.1)) ? [-1, 1].map((s) => { const x = 100 + s * (W * 0.84 + 3); return `M${r1(x - 9)} ${r1(earY + 17)}L${r1(x + s * 5)} ${r1(earY - 17)}L${r1(x + 9)} ${r1(earY + 17)}L${r1(x)} ${r1(earY + 11)}Z`; }).join('') : '';
   let mane = '';
   if (L.fluff >= 0.65) {
     const n = 26, rx = W + 7 + L.fluff * 17, ry = 52 + L.fluff * 13;
@@ -162,6 +167,16 @@ export function catHead(cat: CatDef | string, o: HeadOptions = {}): string {
   };
   switch (C.pattern) {
     case 'tabby': coat = mStripes(C.second) + muzzle(belly); break;
+    case 'ticked': {
+      let hairs = ''; for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 14 + (i % 9) * 5, x = 100 + Math.cos(a) * r * 1.15, y = cy - 6 + Math.sin(a) * r * 0.9; hairs += `M${r1(x)} ${r1(y)}l${r1((x - 100) * 0.07)} 6`; }
+      coat = `<path d="${hairs}" stroke="${mix(C.base, '#fff3d0', 0.5)}" stroke-width="2.600" stroke-linecap="round"/>${mStripes(mix(C.base, C.second, 0.62), 0.7)}<path d="M100 ${cy - 16}Q109 ${cy + 4} 118 ${cy + 16}H82Q91 ${cy + 4} 100 ${cy - 16}Z" fill="${belly}"/>${muzzle(belly)}`; break;
+    }
+    case 'mitted': // a burglar's mask that has slipped over the whole face
+      earFill = C.second; plainEars = true; maneFill = belly; innerFill = '#e8798a'; bodyFill = belly;
+      coat = `<radialGradient id="${id}w"><stop offset=".6" stop-color="${C.second}"/><stop offset="1" stop-color="${mix(C.second, C.third!, 0.75)}"/></radialGradient><path d="M0 -10H200V220H0Z" fill="${C.third}"/><ellipse cx="100" cy="${cy + 12}" rx="${r1(W * 1.12)}" ry="57" fill="url(#${id}w)"/><path d="M84 ${top - 6}Q92 ${top + 16} 88 ${top + 22}M100 ${top - 8}V${top + 20}M116 ${top - 6}Q108 ${top + 16} 112 ${top + 22}" fill="none" stroke="${mix(C.third!, C.base, 0.6)}" stroke-width="5" stroke-linecap="round"/>`; break;
+    case 'princess': // the mask ends where the crown begins, and a drop of milk has stayed on it
+      earFill = C.second; plainEars = true; maneFill = belly; innerFill = '#f0909c'; bodyFill = belly;
+      coat = `<path d="M0 -10H200V220H0Z" fill="${mix(C.base, C.third!, 0.45)}"/><path d="M100 ${cy - 34}C122 ${cy - 40} ${r1(X(1, W * 0.98))} ${cy - 18} ${r1(X(1, W * 0.86))} ${cy + 12}C${r1(X(1, W * 0.74))} ${cy + 36} 122 ${bot + 6} 100 ${bot + 6}C78 ${bot + 6} ${r1(X(-1, W * 0.74))} ${cy + 36} ${r1(X(-1, W * 0.86))} ${cy + 12}C${r1(X(-1, W * 0.98))} ${cy - 18} 78 ${cy - 40} 100 ${cy - 34}Z" fill="${mix(C.second, C.third!, 0.25)}"/><path d="${stripe(100, top - 3, 100, cy - 22, 9)}${stripe(87, top - 2, 89, cy - 24, 8, 2)}${stripe(113, top - 2, 111, cy - 24, 8, -2)}" fill="${C.second}"/><path d="M104 ${cy + 12}Q113 ${cy + 16} 111 ${bot}Q104 ${bot + 4} 102 ${bot - 3}Q106 ${cy + 28} 104 ${cy + 12}Z" fill="${belly}"/>`; break;
     case 'solid': coat = belly !== C.base && luma(belly) > 0.3 ? muzzle(belly) : ''; break;
     case 'tuxedo': coat = `<path d="M100 ${cy - 22}C103 ${cy - 6} 107 ${cy + 4} 120 ${cy + 10}C143 ${cy + 20} 138 ${bot + 4} 100 ${bot + 4}C62 ${bot + 4} 57 ${cy + 20} 80 ${cy + 10}C93 ${cy + 4} 97 ${cy - 6} 100 ${cy - 22}Z" fill="${C.second}"/>`; break;
     case 'bicolor':
@@ -226,7 +241,7 @@ export function catHead(cat: CatDef | string, o: HeadOptions = {}): string {
     const x = 100 + s * ex, iris = s === 1 ? L.eyes.left : L.eyes.right ?? L.eyes.left; // the cat's left is on our right
     if (L.accessory === 'eyepatch' && s === -1) return '';
     const hidden = `${id}e${s === 1 ? 'r' : 'l'}`;
-    const fur = C.pattern === 'calico' ? ((s === 1) === own ? C.second : C.base) : C.pattern === 'points' ? (own ? C.second : mix(C.base, C.second, 0.42)) : own && C.pattern === 'tortie' ? (s === 1 ? C.third ?? C.base : C.second) : C.pattern === 'bicolor' && C.third && (s === 1) !== own ? C.second : C.base;
+    const fur = C.pattern === 'calico' ? ((s === 1) === own ? C.second : C.base) : C.pattern === 'points' ? (own ? C.second : mix(C.base, C.second, 0.42)) : C.pattern === 'mitted' ? C.second : C.pattern === 'princess' ? mix(C.second, C.third!, 0.25) : own && C.pattern === 'tortie' ? (s === 1 ? C.third ?? C.base : C.second) : C.pattern === 'bicolor' && C.third && (s === 1) !== own ? C.second : C.base;
     const mark = luma(fur) < 0.3 ? mix(fur, '#d9cff5', 0.62) : INK, trim = mark === INK ? INK : mix(fur, iris, 0.6); // on black fur, make-up has to be light
     const lash = has('lashes') ? `<path d="${[-0.12, -0.5, -0.88].map((a) => { const c = s * Math.cos(a), n = Math.sin(a); return `M${r1(c * (er + 2))} ${r1(n * (er + 3))}L${r1(c * (er + 11) + s)} ${r1(n * (er + 11) - 2)}`; }).join('')}" fill="none" stroke="${trim}" stroke-width="${r1(4 * line)}" stroke-linecap="round"/>` : '';
     const wing = (rx: number, ry: number): string => (has('liner') ? `<path d="M${r1(s * rx * 0.2)} ${r1(-ry * 1.1)}Q${r1(s * rx)} ${r1(-ry * 1.05)} ${r1(s * (rx + 15))} ${r1(-ry * 0.98)}Q${r1(s * (rx + 6))} ${r1(-ry * 0.3)} ${r1(s * rx * 0.96)} ${r1(ry * 0.3)}Z" fill="${trim}"/>` : '');
@@ -337,6 +352,11 @@ function gear(L: CatLook, p: Pins, bust: boolean): { behind: string; neck: strin
     case 'tape': out.face = `<g transform="rotate(-28 146 ${p.cy + 30})"><path d="M118 ${p.cy + 22}L122 ${p.cy + 28}L118 ${p.cy + 34}L122 ${p.cy + 40}H176V${p.cy + 22}Z" fill="${c1}" opacity=".94" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/></g><path d="M88 ${p.top - 6}H112V${p.top + 26}L106 ${p.top + 22}L100 ${p.top + 27}L94 ${p.top + 22}L88 ${p.top + 26}Z" fill="${c1}" stroke="${INK}" stroke-width="4.500" stroke-linejoin="round"/>`;
       if (bust) out.neck = `<path d="M40 ${y + 16}H160V210H40Z" fill="${mix(L.coat.base, '#7a4fc0', 0.16)}" ${O}/><g transform="rotate(-5 100 180)"><rect x="60" y="${y + 20}" width="80" height="19" rx="3" fill="none" stroke="${c2}" stroke-width="4"/><path d="M67 ${y + 34}V${y + 25}H72M67 ${y + 29.500}H71M77 ${y + 34}V${y + 25}H82V${y + 30}H77M80 ${y + 30}L83 ${y + 34}M87 ${y + 34}L90 ${y + 25}L93 ${y + 34}M103 ${y + 25}H98V${y + 34}H103V${y + 30}M109 ${y + 25}V${y + 34}M115 ${y + 25}V${y + 34}H120M132 ${y + 25}H126V${y + 34}H132M126 ${y + 29.500}H131" fill="none" stroke="${c2}" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></g>`; break;
     case 'monocle': out.face = `<path d="M${r1(100 + p.ex + 14)} ${p.ey + 12}Q${r1(100 + p.W + 12)} ${p.cy + 40} ${r1(100 + p.W * 0.7)} ${p.bot + 12}" fill="none" stroke="${INK}" stroke-width="7"/><path d="M${r1(100 + p.ex + 14)} ${p.ey + 12}Q${r1(100 + p.W + 12)} ${p.cy + 40} ${r1(100 + p.W * 0.7)} ${p.bot + 12}" fill="none" stroke="${c1}" stroke-width="2.800" stroke-dasharray="5 3"/><circle cx="${r1(100 + p.ex)}" cy="${p.ey}" r="${r1(p.er + 8)}" fill="none" stroke="${INK}" stroke-width="12"/><circle cx="${r1(100 + p.ex)}" cy="${p.ey}" r="${r1(p.er + 8)}" fill="none" stroke="#f2c53d" stroke-width="5.500"/><path d="M${r1(100 + p.ex - 10)} ${p.ey - p.er - 2}Q${r1(100 + p.ex)} ${r1(p.ey - p.er - 8)} ${r1(100 + p.ex + 8)} ${p.ey - p.er - 3}" stroke="#fff3b0" stroke-width="3.500" stroke-linecap="round" fill="none"/>`; break;
+    case 'angel': { // folded wings, and a halo worn like a tiara
+      const wing = (s: number): string => `<g transform="translate(100 ${bust ? 168 : 150}) scale(${s} 1)"><path d="M34 6Q58-34 92-30Q98-22 92-14Q100-8 91 0Q96 10 84 13Q84 23 70 23Q56 30 36 26Z" fill="${c1}" ${O}/><path d="M92-14Q78-8 66-6M91 0Q78 4 66 4M84 13Q74 14 62 12" fill="none" stroke="${c2}" stroke-width="4" stroke-linecap="round"/></g>`;
+      if (bust) out.behind = wing(1) + wing(-1);
+      out.face = `<g transform="translate(103 ${p.top - 20}) rotate(-9)" fill="none"><ellipse rx="31" ry="9.500" stroke="${INK}" stroke-width="16"/><ellipse rx="31" ry="9.500" stroke="#ffd95e" stroke-width="7"/><path d="M-24-5Q-12-10 4-9.500" stroke="#fff6c8" stroke-width="3" stroke-linecap="round"/></g>`; break;
+    }
     case 'ring': {
       const ell = (a: number, b: number): string => `M${a} 0A88 21 0 0 ${b} ${-a} 0`;
       const arc = (d: string): string => `<g transform="translate(100 ${bust ? 158 : 140}) rotate(-13)" fill="none"><path d="${d}" stroke="${INK}" stroke-width="20"/><path d="${d}" stroke="${c1}" stroke-width="9"/><path d="${d}" stroke="${c2}" stroke-width="3.500" transform="translate(0 2)"/></g>`;
@@ -350,7 +370,7 @@ function gear(L: CatLook, p: Pins, bust: boolean): { behind: string; neck: strin
 
 /** The most distinctive flat colour of a cat, for map pips, name tags and trails. */
 export function catColor(cat: CatDef | string): Hex {
-  const def = typeof cat === 'string' ? catById(cat) : cat, special: Record<string, Hex> = { domino: '#3c3f63', miso: '#ff9a4a', void: '#5b46b0', duchess: '#fbe3ea', sesame: '#ead2b0', bean: '#c99a72', patches: '#8a6a55', schrody: '#f08a3c', nebula: '#c95be0' };
+  const def = typeof cat === 'string' ? catById(cat) : cat, special: Record<string, Hex> = { domino: '#3c3f63', miso: '#ff9a4a', void: '#5b46b0', duchess: '#fbe3ea', sesame: '#ead2b0', bean: '#c99a72', patches: '#8a6a55', schrody: '#f08a3c', nebula: '#c95be0', bilbo: '#b8813f', sashimi: '#7a5c48', ceviche: '#fff0cf', meowna: '#2f8fc6' };
   if (special[def.id] || def.id in PERSONA) return special[def.id] ?? def.look.coat.base;
   const c = furOf(def.look); return luma(c) < 0.26 ? mix(c, '#7c6cf0', 0.55) : c; // black is hard to find on a map
 }

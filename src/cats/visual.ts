@@ -4,6 +4,7 @@ import type { CatAnimInput, CatDef, CatLook, CatStatus, V3 } from '../core/types
 import { SHADOW_LAYER } from '../gfx/toon.ts';
 import { outfitFor } from './accessories.ts';
 import { isOwn } from './adopted.ts';
+import type { Puppet } from './angel.ts';
 import { CatAnimator } from './anim.ts';
 import { clawGeometry, createClawMaterial } from './claws.ts';
 import { blush, createCoat, dye, weave, type Coat, type CoatUniforms } from './coat.ts';
@@ -42,6 +43,8 @@ export class CatVisual {
   readonly dangles: Dangle[] = [];
   /** Turns round its own y axis: Bean's propeller, Nebula's ring. */
   readonly spinner: THREE.Bone | null = null;
+  /** Moves by itself: wings and a halo. */
+  readonly puppet: Puppet | null = null;
   readonly headWorld = new THREE.Vector3();
   readonly tailTip = new THREE.Vector3();
   readonly paws = [0, 1, 2, 3].map(() => new THREE.Vector3());
@@ -49,7 +52,7 @@ export class CatVisual {
   private skeleton: THREE.Skeleton;
   private lod: 0 | 1;
   private paper: boolean;
-  private fur: Coat; private worn: THREE.SkinnedMesh | null = null;
+  private fur: Coat; private worn: THREE.SkinnedMesh | null = null; private sewn: ReturnType<typeof outfitFor> = null; private cover: THREE.SkinnedMesh | null = null;
   private casters: THREE.Object3D[] = [];
   private veil: THREE.SkinnedMesh; private faint = false;
   private claws: THREE.SkinnedMesh; private clawsOut = { value: 0 };
@@ -74,9 +77,11 @@ export class CatVisual {
     const lens = new THREE.Mesh(eyeGeometry(look, this.body, this.rig.rest[BONE.head]), this.adopt(eye.material)); lens.renderOrder = 1; bones[BONE.head].add(lens); // after the fur
     if (outfit) {
       const kit = createKitMaterial(look.accessoryColor ?? '#ffffff', look.accessoryColor2 ?? '#ffffff', outfit.kitA, coat.uniforms.uFx);
-      this.worn = this.dress(outfit.geometry, this.adopt(kit));
+      this.sewn = outfit; this.worn = this.dress(outfit.geometry, this.adopt(kit));
+      if (outfit.cape) { const m = this.adopt(createKitMaterial('#ffffff', '#ffffff', outfit.kitA, coat.uniforms.uFx)); m.colorWrite = false; this.cover = this.skinned(outfit.geometry, m); this.cover.renderOrder = -1; this.cover.visible = false; } // a veil of its own
       for (const c of outfit.chains) if (c.loose > 0) this.dangles.push({ name: c.name, bones: bones.slice(c.first, c.first + c.count), tip: at(c.rest[c.count]).sub(at(c.rest[c.count - 1])), loose: c.loose, lies: c.lies && [c.lies[0] * look.size, c.lies[1]] });
       if (outfit.spinner >= 0) this.spinner = bones[outfit.spinner];
+      this.puppet = outfit.puppet?.(bones, look.size, this.rig.rest[BONE.chest]) ?? null;
     }
     const leads = new Set<THREE.Object3D>(); for (const i of [BONE.head, BONE.tail7, ...this.rig.legs.map((l) => l.toes)]) for (let b: THREE.Object3D | null = bones[i]; b && b !== this.stage; b = b.parent) leads.add(b);
     this.guides = bones.filter((b) => leads.has(b));
@@ -105,10 +110,11 @@ export class CatVisual {
    * A ghost is the first of the see-through things to be drawn, after everything solid and the sky. Its depth goes down first (the veil), so
    * that no leg shines through another. `transparent` only picks list and blending: no shader is compiled when a cat starts to blink.
    */
-  seeThrough(yes: boolean): void { if (yes === this.faint) return; this.faint = this.veil.visible = yes; this.root.renderOrder = yes ? -1000 : 0; for (const m of this.cloths) m.transparent = yes; }
+  seeThrough(yes: boolean): void { if (yes === this.faint) return; this.faint = this.veil.visible = yes; if (this.cover) this.cover.visible = yes; this.root.renderOrder = yes ? -1000 : 0; for (const m of this.cloths) m.transparent = yes; }
   /** Claws: 0 = in .. 1 = out. */
   bare(x: number): void { this.clawsOut.value = x; this.claws.visible = x > 0.04; }
-  hideOutfit(yes: boolean): void { if (this.worn) this.worn.visible = !yes; }
+  /** Takes off what is worn. Hands and shoes that are sewn on stay. */
+  hideOutfit(yes: boolean): void { const w = this.worn, o = this.sewn; if (!w || !o) return; w.visible = !yes || !!o.limbs; w.geometry = yes && o.limbs ? o.limbs : o.geometry; }
   castShadow(yes: boolean): void { for (const m of this.casters) if (yes) m.layers.enable(SHADOW_LAYER); else m.layers.disable(SHADOW_LAYER); }
 
   /** Back to the bind pose: standing square, tail straight out. */

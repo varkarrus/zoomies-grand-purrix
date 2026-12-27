@@ -58,7 +58,7 @@ export function steam(k: TrackKit, at: V3, w: number, h: number): void {
 const label = (k: TrackKit, at: V3, r: number, w: number, h: number, tint: Hex): void => { k.add(H.sheet(28, 3, (u, v) => { const a = u * 2 * Math.PI, t = (w * v * Math.cos(a)) / r; return [Math.sin(t) * r, h * v * Math.sin(a), Math.cos(t) * r]; }), thin(tint, at, { rot: 180, id: 0.4 })); };
 
 /** Two wooden spoons in their storage jars, a string and a clean tea towel. Drive through toward +z. */
-export function arch(k: TrackKit, w = 25): void {
+export function arch(k: TrackKit, w = 25, text = 'BREAKFAST\nDASH'): void {
   for (const s of [-1, 1]) {
     const x = (s * w) / 2; k.lathe([[0, 0], [3.1, 0], [3.5, 0.5], [3.5, 6.2], [3.15, 6.8], [3.4, 7], [3.4, 7.5], [2.8, 7.5], [2.8, 6]], shiny(CREAM, [x, 0, 0], { sides: 24 }));
     k.deco(() => {
@@ -74,7 +74,7 @@ export function arch(k: TrackKit, w = 25): void {
     cloth(-W / 2, W / 2, 11.4, Y, WHITE, 0); for (const z of [-0.06, 0.06]) for (const [x0, x1, t] of [[-10.1, -9.4, TOMATO], [-9, -8.7, BLUE], [9.4, 10.1, TOMATO], [8.7, 9, BLUE]] as const) cloth(x0, x1, 11.4, Y, t, z);
     for (let i = 0; i < 5; i++) k.box(0.5, 1.5, 0.55, matte([BUTTER, TOMATO, TEAL, BUTTER, TOMATO][i], [(i - 2) * (W / 4 - 0.35), Y - 0.8, 0], { rot: [0, 0, (i % 3) * 5 - 5] }));
   });
-  for (const r of [0, 180]) k.sign({ at: [0, 15.9, r ? -0.42 : 0.42], rot: r, size: [16.8, 7.8], text: 'BREAKFAST\nDASH', fg: TOMATO, bg: WHITE, font: 'display' });
+  for (const r of [0, 180]) k.sign({ at: [0, 15.9, r ? -0.42 : 0.42], rot: r, size: [16.8, 7.8], text, fg: TOMATO, bg: WHITE, font: 'display' });
 }
 
 /** An open egg box, six by two, 16.6 x 6.2 and 1.4 high: the best seats in the house. Colour it with the tint. */
@@ -121,16 +121,18 @@ export function grandstand(k: TrackKit): void {
   fan(k, [-12, 13.2, -21.4], 200, 6, 'loaf');
 }
 
-/** One more runner, rolled up and tied. It lies at an angle, so that whoever runs wide slides along it, back to the road, and not into the end of the egg boxes. */
-export function spareRoad(k: TrackKit): void {
-  const L = 21.4, R = 1.35, y = R * 0.95, back: Hex = '#f3e2b8', pile: Hex = '#ef7a62'; bulk(k, L, 2.5, 2.4, [0, 0, 0]); runnerRug(k, pile, L / 2, [[0, 1.4], [0, 2.5], [0, 3.6]]);
+/** The road for tomorrow: three rolls tied up in a heap, `L` long, 7.6 wide and 7 high, too smooth to climb. Closes the way from the big round rug to the start straight. A name on each side. */
+export function spareRoad(k: TrackKit, L = 21.4, name = 'SPARE ROAD\n(do not nap)', other = 'please do not unroll\nbefore 2027'): void {
+  const R = 1.9, back: Hex = '#f3e2b8', pile: Hex = '#ef7a62', at: [number, number, Hex][] = [[R * 0.96, R + 0.02, TEAL], [R * 0.96, -R - 0.02, BLUE], [R * 2.7, 0, TOMATO]]; k.extrude([[-3.8, 0], [3.8, 0], [3.8, 2.8], [2, 7.05], [-2, 7.05], [-3.8, 2.8]], L, { mat: 'block', only: 'collision', surf: 'slick', rot: 90 }); k.blocker(L, 9.4, 2.4, { at: [0, 0, 0] });
   k.deco(() => {
-    const roll = (r: number, l: number, x: number, c: Hex, id = 0): void => { k.cyl(r, l, matte(c, [x - l / 2, y, 0], { rot: [0, 0, -90], sides: 18, id })); };
-    roll(R, L, 0, back); for (const s of [-1, 1]) { roll(R + 0.03, 1.2, s * (L / 2 - 1.7), TEAL, 0.2); for (let i = 0; i < 5; i++) roll(R - 0.17 - i * 0.24, 0.08, s * (L / 2 + 0.03 + i * 0.03), i % 2 ? back : pile, 0.3 + i * 0.1); }
-    for (const x of [-2.7, 6.4]) { k.torus(R + 0.05, 0.12, matte(BLUE, [x, y, 0], { rot: [0, 0, 90] })); for (const s of [-1, 1]) k.torus(0.42, 0.1, matte(BLUE, [x + 0.12 * s, y + R + 0.3, s * 0.42], { rot: [s * 24, 0, 90] })); }
+    for (const [y, z, band] of at) {
+      const roll = (r: number, l: number, x: number, c: Hex, id = 0): void => { k.cyl(r, l, matte(c, [x - l / 2, y, z], { rot: [0, 0, -90], sides: 16, id })); };
+      roll(R, L, 0, back, z / 9 + 0.5); for (const s of [-1, 1]) { roll(R + 0.03, 1.4, s * (L / 2 - 1.9), band, 0.2); for (let i = 0; i < 5; i++) k.add(H.flat(H.oval(R - 0.2 - i * 0.34, R - 0.2 - i * 0.34, 14)), matte(i % 2 ? back : pile, [s * (L / 2 + 0.04 + i * 0.04), y, z], { rot: s * 90, id: 0.3 + i * 0.1 })); }
+    }
+    for (const s of [-1, 1]) k.tube([[s * (L / 2 - 3.6), 1.2, 3.95], [s * (L / 2 - 3.6), 2.9, 3.8], [s * (L / 2 - 3.6), 6.1, 1.85], [s * (L / 2 - 3.6), 7.12, 0], [s * (L / 2 - 3.6), 6.1, -1.85], [s * (L / 2 - 3.6), 2.9, -3.8], [s * (L / 2 - 3.6), 1.2, -3.95]], 0.16, matte(BLUE, undefined, { sides: 4, step: 1.2 }));
   });
-  k.group({ at: [-7.6, y + R - 0.1, 0], rot: 32 }, () => { k.deco(() => k.box(5.6, 2.9, 0.22, matte(CREAM, [0, 0, 0], { round: 0.3 }))); k.sign({ at: [0, 1.45, 0.13], size: [5, 2.3], text: 'SPARE ROAD\n(do not nap)', fg: INK, font: 'hand' }); });
-  fan(k, [1.6, y + R - 0.08, 0], 62, 9, 'sleep');
+  for (const [s, text] of [[1, name], [-1, other]] as const) k.group({ at: [s * -1.4, 2.5, 0], rot: s > 0 ? 0 : 180 }, () => { k.deco(() => k.box(10.4, 4, 0.22, matte(CREAM, [0, 0, 3.5], { rot: [-24, 0, 0] }))); k.group({ at: [0, 0, 3.5], rot: [-24, 0, 0] }, () => k.sign({ at: [0, 2, 0.13], size: [9.6, 3.5], text, fg: INK, font: 'hand' })); });
+  fan(k, [L * 0.22, 7, 0], 62, 9, 'sleep');
 }
 
 // ----------------------------------------------------------------------------------------------- along the walls
@@ -147,7 +149,7 @@ export function fridge(k: TrackKit): void {
   k.sign({ at: [6, 36.15, 6.52], size: [7.2, 1.5], text: 'Purrcold', fg: '#a8323a', font: 'brush' });
   [['M', BUTTER, 6], ['E', '#7fd0e8', -8], ['O', '#8fd66a', 5], ['W', '#ffb0c4', -4]].forEach(([t, c, r], i) => k.sign({ at: [-5.6 + i * 2.5, 31.4 + (i % 2) * 0.5, 6.34], rot: [0, 0, r as number], size: [2.6, 2.9], text: t as string, fg: c as Hex, font: 'display' }));
   // the correspondence
-  note(k, [3.6, 21.6, 6.3], 11.4, 8, 4, '#ffe066', TEAL, 'FEED\nTHE CAT', '#d23a34', { font: 'display' });
+  note(k, [3.6, 21.6, 6.38], 11.4, 8, 4, '#ffe066', TEAL, 'FEED\nTHE CAT', '#d23a34', { font: 'display' });
   note(k, [5.2, 11.4, 6.34], 12.6, 8.6, -3, WHITE, TOMATO, 'DO NOT BELIEVE\nTHE CAT. IT HAS\nBEEN FED.', '#2f4a8a', { size: [9.8, 6.2] });
   note(k, [7.6, 4.9, 6.42], 7, 4, 7, '#ffd0dc', BRASS, 'HAS NOT', '#5a3a2a', { dy: -0.1, size: [4.8, 1.6] }); k.sign({ at: [9.8, 4, 6.56], rot: [0, 0, 16], size: [1.4, 1.4], icon: 'paw', fg: '#5a3a2a' });
   note(k, [-4.7, 10.2, 6.38], 9.6, 11, 5, WHITE, '#8fd66a'); k.group({ at: [-4.7, 10.2, 6.44], rot: [0, 0, 5] }, () => {
@@ -197,7 +199,7 @@ export function range(k: TrackKit): void {
     k.tube([[-19.4, 11.2, 5.4], [-19.4, 11.2, 7], [19.4, 11.2, 7], [19.4, 11.2, 5.4]], 0.34, steel(STEEL, undefined, { sides: 7, straight: true })); for (const [x, w, m] of [[3.4, 5.4, 'p-home-gingham'], [12.4, 5, 'towel']] as const) { k.cloth([x - w / 2, 11.5, 7.5], [x + w / 2, 11.5, 7.5], [x + w / 2 + 0.2, 4.8, 7.7], [x - w / 2 - 0.2, 4.4, 7.6], { mat: m, wave: 0.18, folds: 2, seg: 8 }); k.cloth([x - w / 2, 11.5, 7.5], [x + w / 2, 11.5, 7.5], [x + w / 2, 8.4, 6.5], [x - w / 2, 8.4, 6.5], { mat: m, seg: 4 }); }
     for (const x of [-12, 12]) { k.cyl(4, 0.3, matte(INK, [x, 13.2, 0], { sides: 22 })); } H.kettle(k, [-12, 13.4, 0], { color: TOMATO, scale: 2.7, rot: -30 }); H.pot(k, [-1.6, 13.2, -0.6], { style: 'soup', color: TEAL, scale: 2.2 }); H.pan(k, [12.4, 13.4, 0.4], { food: 'smile', scale: 1.9, rot: -70 });
     // on the mantel
-    H.pictureFrame(k, [0, 37.6, 5.1], { art: 'king', frame: 'gold', w: 9, h: 12, straight: true }); H.jar(k, [-22, 30.3, 1.6], { kind: 'cat', scale: 2, rot: 14 }); H.plate(k, [-14, 33.2, -0.4 + 5.6], { style: 'fish', color: BLUE, scale: 2.3, rot: [80, 0, 0] }); H.candle(k, [13, 30.3, 3], { kind: 'candelabra', scale: 1.6, light: false }); H.jar(k, [21.6, 30.3, 2], { kind: 'honey', scale: 2.1 });
+    k.group({ at: [0, 37.6, 5.1], scale: [1, 1, 1.6] }, () => H.pictureFrame(k, [0, 0, 0], { art: 'king', frame: 'gold', w: 9, h: 12, straight: true })); /* thick paint: one sees him from afar */ H.jar(k, [-22, 30.3, 1.6], { kind: 'cat', scale: 2, rot: 14 }); H.plate(k, [-14, 33.2, -0.4 + 5.6], { style: 'fish', color: BLUE, scale: 2.3, rot: [80, 0, 0] }); H.candle(k, [13, 30.3, 3], { kind: 'candelabra', scale: 1.6, light: false }); H.jar(k, [21.6, 30.3, 2], { kind: 'honey', scale: 2.1 });
     // what a chimney is for: things to bang your head on
     [[-8.4, 1.5], [-3, 1.8], [2.8, 1.35], [8, 1.6]].forEach(([x, s], i) => k.group({ at: [x, 24.6, 3.4], rot: [0, 0, (i % 2) * 5 - 2.5], scale: s }, () => { k.box(0.24, 2.6, 0.12, steel('#e08a52', [0, -2.8, 0])); k.lathe([[0, 0], [1.1, 0.12], [1.3, 0.9], [1.14, 0.9], [0.95, 0.25], [0, 0.18]], steel('#e8925a', [0, -3.9, 0.1], { rot: [90, 0, 0], sides: 16 })); }));
     // last night

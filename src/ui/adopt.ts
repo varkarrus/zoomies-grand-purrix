@@ -55,8 +55,8 @@ const does = <T extends HTMLElement>(e: T, what: string): T => { e.dataset.ok = 
 const crate = (cls: string, label: string, ...kids: HTMLElement[]): HTMLElement => el(`div.ad-box${cls}`, null, el('div.flaps', { html: FLAPS }), ...kids, el('div.front', { html: BOX }), el('div.lab.room', null, snug(label)));
 /** The free places in the cat selection: one tile, as wide as there is room in the house. */
 export function vacancy(free: number, f: Focusable): HTMLElement {
-  const box = crate('', free > 1 ? '?' : 'Adopt\na cat', el('div.face', { html: catHead(fromShelf(2, DRAFT), { bust: true, close: true, dark: true }) }));
-  return focusable(plate(el('div.cs-tile.vacant.a', { style: `--t:#ffe48a;--i:4;--span:${free}` }, box, free > 1 ? el('div.txt', null, el('b.d', null, 'Adopt a cat'), el('span', null, free > 2 ? 'The one on your keyboard, for instance.' : 'Yours, for instance.')) : null, free > 3 ? pic(sign('paw'), 'deco') : null), { seed: 91, cut: 0.26, r: 0.9, ink: 0.28, tone: 5 }), f);
+  const box = crate('', '?', el('div.face', { html: catHead(fromShelf(2, DRAFT), { bust: true, close: true, dark: true }) }));
+  return focusable(plate(el('div.cs-tile.vacant.a', { style: `--t:#ffe48a;--i:4;--span:${free + 1}` }, box, el('div.txt', null, el('b.d', null, 'Adopt a cat'), el('span', null, free > 2 ? 'The one on your keyboard, for instance.' : 'Yours, for instance.')), free > 3 ? pic(sign('paw'), 'deco') : null), { seed: 91, cut: 0.26, r: 0.9, ink: 0.28, tone: 5 }), f);
 }
 /** Somebody who might move in. */
 export const candidate = (): CatDef => (Math.random() < 0.4 ? fromShelf(Math.floor(Math.random() * USUAL.length), DRAFT) : surprise(seed(), DRAFT));

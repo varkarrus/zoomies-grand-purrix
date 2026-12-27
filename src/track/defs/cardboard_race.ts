@@ -12,14 +12,14 @@ export interface Roads { a: Road; b: Road; dragon: Road; marbles: Road }
 
 export function pads(k: TrackKit, { a, b, dragon, marbles }: Roads): void {
   // in the rolls they lie on the walls: up the side, over, and round the outside of both bends
-  for (const [road, s, deg] of [[a, 14, 48], [a, 40, -62], [b, 12, 0], [b, 26, 52], [b, 96, -56]] as [Road, number, number][]) { const p = inRoll(road.at(s), TUBE.r, deg, 0.12); k.boostPad(p.at, p.rot, { w: 4.6, l: 6.5 }); }
+  for (const [road, s, deg] of [[a, 14, 48], [a, 40, -62], [b, 12, 0], [b, 26, 52], [b, 96, -56]] as [Road, number, number][]) { const p = inRoll(road.at(s), TUBE.r, deg, 0.26); k.boostPad(p.at, p.rot, { w: 4.6, l: 6.5 }); }
   k.boostPad([-64, 1.62, -52.6], [-9.5, 0, 0], { w: 6, l: 6 }); // swallowed
   const h = dragon.at(152); k.boostPad([h.pos.x + h.right.x * 3.4, h.pos.y + 0.03, h.pos.z + h.right.z * 3.4], Math.atan2(h.tan.x, h.tan.z) / RAD, { w: 5, l: 6.5 });
   k.boostPad([-78, SHELF.y + 0.03, SHELF.z], 90, { w: 6 }); for (const s of [-1, 1]) k.boostPad([s * 5.4, SHELF.y + 0.03, -113.5], 0, { w: 4.4, l: 6 }); for (const z of [-56, -40, -24]) k.boostPad([0, 0.03, z], 0, { w: 5.4 }); // for divers
   k.boostPad([-161.4, 0.95, -110.6], 62, { w: 8, l: 6.5 }); // towards the pond
   // on the way round
   k.boostPad([-74, 0.08, 112.1], -79, { w: 5 });
-  k.boostPad([WALL.x, WALL.y + 0.04, -28], 180, { w: 4, l: 6 }); const m = marbles.at(118); k.boostPad([m.pos.x, m.pos.y + 0.08, m.pos.z], [Math.asin(-m.tan.y) / RAD, Math.atan2(m.tan.x, m.tan.z) / RAD, 0], { w: 4, l: 6 }); for (const s of [168, 196]) { const q = dragon.at(s); k.boostPad([q.pos.x, q.pos.y + hollow(q.s)[1] + 0.98, q.pos.z], Math.atan2(q.tan.x, q.tan.z) / RAD, { w: 5, l: 6.5 }); }
+  k.boostPad([WALL.x, WALL.y + 0.04, -28], 180, { w: 4, l: 6 }); const m = marbles.at(118); k.boostPad([m.pos.x, m.pos.y + 0.08, m.pos.z], [Math.asin(-m.tan.y) / RAD, Math.atan2(m.tan.x, m.tan.z) / RAD, 0], { w: 4, l: 6 }); for (const s of [168, 196]) { const q = dragon.at(s), back = (d: number): number => { const f = dragon.at(s + d); return f.pos.y + hollow(f.s)[1]; }; k.boostPad([q.pos.x, (back(-3) + back(3)) / 2 + 1.04, q.pos.z], [Math.atan2(back(-3) - back(3), 6) / RAD, Math.atan2(q.tan.x, q.tan.z) / RAD, 0], { w: 5, l: 6.5 }); }
 }
 
 export function goodies(k: TrackKit, { a, b, dragon, marbles }: Roads): void {
@@ -32,8 +32,8 @@ export function goodies(k: TrackKit, { a, b, dragon, marbles }: Roads): void {
   k.kibble([34, 60, 86, 112].map((s): V3 => { const f = marbles.at(s); return [f.pos.x, f.pos.y + 0.1, f.pos.z]; }), 5); k.kibble([[0, SHELF.y + 3, -98], [0, 35, -74], [0, 20, -50], [0, 6, -32]], 5);
 }
 
-/** Loose things from the craft drawer. */
-export function loose(k: TrackKit): void {
+/** What can be knocked over in this town. */
+export function kinds(k: TrackKit): void {
   const C = [RED, YELLOW, BLUE, GREEN, PINK, ORANGE];
   k.knockKind('cone', { radius: 0.95, height: 2.3, sound: 'paper', build: () => { k.box(1.9, 0.14, 1.9, paint(ORANGE, [0, 0, 0])); k.cone(0.8, 2.2, paint(ORANGE, [0, 0.1, 0], { sides: 10 })); k.cyl(0.6, 0.42, { mat: 'paint', tint: WHITE, r2: 0.46, at: [0, 0.75, 0], sides: 10, open: true }); } });
   C.slice(0, 3).forEach((c, i) => k.knockKind(`reel${i}`, { radius: 0.95, height: 1.9, sound: 'wood', build: () => { for (const y of [0, 1.6]) k.cyl(0.95, 0.3, { mat: 'stick', at: [0, y, 0], sides: 12 }); k.cyl(0.74, 1.3, paint(c, [0, 0.3, 0], { sides: 12 })); } }));
@@ -41,11 +41,17 @@ export function loose(k: TrackKit): void {
   C.forEach((c, i) => k.knockKind(`citizen${i}`, { radius: 0.9, height: 3.1, sound: 'paper', build: () => { // the public: cut out, crayoned, on a cork
     k.cyl(0.7, 0.45, { mat: 'cardPlain', sides: 10 }); k.extrude([[-0.9, 0.4], [0.9, 0.4], [0.62, 1.9], [0.84, 2.3], [0.8, 3.3], [0.35, 2.92], [-0.35, 2.92], [-0.8, 3.3], [-0.84, 2.3], [-0.62, 1.9]], 0.16, paint(c, [0, 0, 0])); for (const s of [-1, 1]) for (const z of [-1, 1]) k.box(0.13, 0.26, 0.05, paint(INK, [s * 0.32, 2.3, z * 0.1])); for (const z of [-1, 1]) k.box(0.7, 0.3, 0.05, paint(CREAM, [0, 1.1, z * 0.1]));
   } }));
-  // ten pins, less one. The dragon knows more about it
   k.knockKind('pin', { radius: 0.8, height: 2.9, sound: 'wood', build: () => pin(k) });
+  k.knockKind('domino', { radius: 0.75, height: 2.6, sound: 'wood', build: () => { k.box(1.6, 2.7, 0.5, paint(INK, [0, 0, 0], { round: 0.12 })); for (const s of [-1, 1]) { k.box(1.3, 0.09, 0.06, paint(WHITE, [0, 1.3, s * 0.25])); for (const [x, y] of [[-0.4, 0.4], [0.4, 0.95], [0, 1.95], [-0.42, 2.35], [0.42, 1.55]]) k.cyl(0.15, 0.06, paint(WHITE, [x, y, s * 0.25 - 0.03], { rot: [90, 0, 0], sides: 7 })); } } });
+}
+
+/** Loose things from the craft drawer. */
+export function loose(k: TrackKit): void {
+  kinds(k);
+  const C = [RED, YELLOW, BLUE, GREEN, PINK, ORANGE];
+  // ten pins, less one. The dragon knows more about it
   [[0], [-1.25, 1.25], [-2.5, 0, 2.5], [-3.75, -1.25, 1.25]].forEach((row, i) => row.forEach((x) => k.knock('pin', [x, 0.05, 11 + i * 2.1], { rot: 180 + x * 9 }))); k.sign({ at: [-10.2, 3.2, 8.6], rot: 164, size: [5.4, 2.8], text: 'TEN PINS\n(1 got eatun)', font: 'hand', fg: INK, bg: CREAM, border: INK }); k.box(0.6, 2.6, 0.3, { mat: 'stick', at: [-10.2, 0, 8.9], solid: false });
   // dominoes, all in a line, for the length of a shelf
-  k.knockKind('domino', { radius: 0.75, height: 2.6, sound: 'wood', build: () => { k.box(1.6, 2.7, 0.5, paint(INK, [0, 0, 0], { round: 0.12 })); for (const s of [-1, 1]) { k.box(1.3, 0.09, 0.06, paint(WHITE, [0, 1.3, s * 0.25])); for (const [x, y] of [[-0.4, 0.4], [0.4, 0.95], [0, 1.95], [-0.42, 2.35], [0.42, 1.55]]) k.cyl(0.15, 0.06, paint(WHITE, [x, y, s * 0.25 - 0.03], { rot: [90, 0, 0], sides: 7 })); } } });
   for (let i = 0; i < 12; i++) k.knock('domino', [-47 + i * 1.75, SHELF.y + 0.05, SHELF.z + 1.6 * Math.sin(i * 0.5)], { rot: 90 - 24 * Math.cos(i * 0.5) });
   const crowd = (n: number, at: (i: number) => [number, number, number], yaw: number): void => { for (let i = 0; i < n; i++) k.knock(`citizen${(i * 5 + Math.round(yaw)) % 6 | 0}`, at(i), { rot: yaw + ((i * 47) % 50) - 25 }); };
   crowd(5, (i) => [11 + (i % 2) * 0.9, 0.15, 14 + i * 2.1], 270); crowd(4, (i) => [-10.6 - (i % 2), 0.15, 5 + i * 2.4], 90); crowd(4, (i) => [11.4, 0.15, 74 + i * 2.6], 270); crowd(4, (i) => [11 + (i % 2) * 0.8, 0.15, -48 + i * 2.3], 270);

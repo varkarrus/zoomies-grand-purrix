@@ -7,9 +7,25 @@ import { INK } from './icons.ts';
 import { catColor, mix } from './portrait.ts';
 
 type P3 = { x: number; y: number; z: number };
-export interface MapRoute { route: readonly P3[]; colors: readonly [Hex, Hex, Hex]; mirror: boolean; others: readonly (readonly P3[])[]; /** Golden dots. */ marks?: readonly P3[] }
+export interface MapRoute { route: readonly P3[]; colors: readonly [Hex, Hex, Hex]; mirror: boolean; others: readonly (readonly P3[])[]; /** Golden dots. */ marks?: readonly P3[]; /** The line does not go on from these points to the next ones (portals). */ breaks?: readonly number[]; /** It does not come back to where it began. */ open?: boolean }
 
 const HEAD = 'M4 9L5.500 1.500L10.500 5.500H13.500L18.500 1.500L20 9C22.500 17 18 21.500 12 21.500S1.500 17 4 9Z';
+
+/** Where a far away piece of road really is, and how far the map moves it. */
+interface Isle { x0: number; x1: number; z0: number; z1: number; dx: number; dz: number }
+/** Some roads go on in another place altogether (a museum, and through its clock the Stone Age). Drawn where they are, both would be tiny: the smaller piece moves up to the larger one, so that the road goes on about where it stopped. */
+function apart(route: readonly P3[], breaks: readonly number[]): Isle[] {
+  let from = 0; const parts = [...breaks.filter((b) => b < route.length - 1), route.length - 1].map((to) => { const p = { from, to, x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity }; for (let i = from; i <= to; i++) { const { x, z } = route[i]; p.x0 = Math.min(p.x0, x); p.x1 = Math.max(p.x1, x); p.z0 = Math.min(p.z0, z); p.z1 = Math.max(p.z1, z); } from = to + 1; return p; });
+  const big = parts.reduce((a, b) => (b.to - b.from > a.to - a.from ? b : a)), all = { ...big }, span = Math.max(big.x1 - big.x0, big.z1 - big.z0), gap = span * 0.1, isles: Isle[] = [];
+  for (const p of parts) {
+    const far = Math.max(p.x0 - big.x1, big.x0 - p.x1, p.z0 - big.z1, big.z0 - p.z1); if (p === big || far < span * 0.3) continue;
+    const w = p.x1 - p.x0, d = p.z1 - p.z0, beside = Math.max(all.x1 - all.x0 + gap + w, all.z1 - all.z0, d) <= Math.max(all.z1 - all.z0 + gap + d, all.x1 - all.x0, w), before = p.to < big.from, a = route[before ? p.to : p.from], b = route[before ? big.from : big.to];
+    const within = (v: number, lo: number, hi: number): number => (lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)));
+    const dx = beside ? (p.x0 + p.x1 > big.x0 + big.x1 ? all.x1 + gap - p.x0 : all.x0 - gap - p.x1) : within(b.x - a.x, big.x0 - p.x0, big.x1 - p.x1), dz = beside ? within(b.z - a.z, big.z0 - p.z0, big.z1 - p.z1) : p.z0 + p.z1 > big.z0 + big.z1 ? all.z1 + gap - p.z0 : all.z0 - gap - p.z1, m = Math.min(60, far * 0.4);
+    isles.push({ x0: p.x0 - m, x1: p.x1 + m, z0: p.z0 - m, z1: p.z1 + m, dx, dz }); all.x0 = Math.min(all.x0, p.x0 + dx); all.x1 = Math.max(all.x1, p.x1 + dx); all.z0 = Math.min(all.z0, p.z0 + dz); all.z1 = Math.max(all.z1, p.z1 + dz);
+  }
+  return isles;
+}
 
 export class MiniMap {
   readonly el: HTMLElement;
@@ -34,6 +50,7 @@ export class MiniMap {
     });
   }
 
+  private away = new Set<number>();
   private guests: number[] = [];
   /** Cats who are not in the race: ghosts, and whoever one is chasing. Always the same list, or an empty place where one is gone. */
   phantoms(list: readonly ({ x: number; z: number; color: string } | null)[]): void {
@@ -58,7 +75,7 @@ export class MiniMap {
     const dx = -(b.x - a.x), dy = -(b.z - a.z);
     const turn = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 1) : dy > 0 ? 2 : 0;
     const cos = [1, 0, -1, 0][turn], sin = [0, 1, 0, -1][turn], flip = r.mirror ? -1 : 1;
-    const spin = (x: number, z: number): void => { this.u = (-x * cos + z * sin) * flip; this.v = -x * sin - z * cos; };
+    const isles = r.breaks?.length ? apart(route, r.breaks) : [], spin = (x: number, z: number): void => { for (const q of isles) if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1) { x += q.dx; z += q.dz; break; } this.u = (-x * cos + z * sin) * flip; this.v = -x * sin - z * cos; };
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, h0 = Infinity, h1 = -Infinity;
     for (const line of [route, ...r.others]) for (const p of line) {
       spin(p.x, p.z);
@@ -75,7 +92,8 @@ export class MiniMap {
     c.scale(s, s);
     c.lineJoin = c.lineCap = 'round';
     const pts = route.map(flat), wobble = (i: number): number => 1 + 0.16 * Math.sin(i * 0.37) + 0.1 * Math.sin(i * 0.91 + 2);
-    const trace = (list: [number, number][], closed: boolean): void => { c.beginPath(); list.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); if (closed) c.closePath(); };
+    const cut = new Set(r.breaks), whole = !r.open; const trace = (list: [number, number][], closed: boolean): void => { c.beginPath(); list.forEach(([x, y], i) => (i && !(closed && cut.has(i - 1)) ? c.lineTo(x, y) : c.moveTo(x, y))); if (closed && whole) { if (cut.size) c.lineTo(...list[0]); else c.closePath(); } };
+    const joined = (i: number, d: number): boolean => { if (!whole && i + d >= pts.length) return false; for (let k = i; k < i + d; k++) if (cut.has(k % pts.length)) return false; return true; };
     for (const o of r.others) {
       trace(o.map(flat), false); c.strokeStyle = INK; c.lineWidth = 0.03; c.stroke();
       c.setLineDash([0.012, 0.026]); c.strokeStyle = '#d9ccf5'; c.lineWidth = 0.013; c.stroke(); c.setLineDash([]);
@@ -88,12 +106,12 @@ export class MiniMap {
     bits.sort((i, j) => route[i].y - route[j].y);
     const low = mix(r.colors[1], '#2a1f3d', 0.28), high = '#fff6e4';
     for (const i of bits) {
-      const [ax, ay] = pts[i], [bx, by] = pts[(i + step) % pts.length], [mx, my] = pts[(i + step * 2) % pts.length];
+      const [ax, ay] = pts[i], [bx, by] = pts[(i + step) % pts.length], [mx, my] = joined(i, step * 2) ? pts[(i + step * 2) % pts.length] : pts[(i + step) % pts.length]; if (!joined(i, step)) continue;
       c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.lineTo((bx + mx) / 2, (by + my) / 2);
       c.strokeStyle = INK; c.lineWidth = 0.06 * wobble(i); c.stroke();
     }
     for (const i of bits) {
-      const [ax, ay] = pts[i], [bx, by] = pts[(i + step) % pts.length], t = h1 - h0 < 3 ? 0.75 : (route[i].y - h0) / (h1 - h0);
+      const [ax, ay] = pts[i], [bx, by] = pts[(i + step) % pts.length], t = h1 - h0 < 3 ? 0.75 : (route[i].y - h0) / (h1 - h0); if (!joined(i, step)) continue;
       c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by);
       c.strokeStyle = t < 0.5 ? mix(low, r.colors[1], t * 2) : mix(r.colors[1], high, t * 2 - 1); c.lineWidth = 0.034 * wobble(i); c.stroke();
     }
@@ -108,7 +126,7 @@ export class MiniMap {
   }
 
   private put(i: number, u: number, v: number): void {
-    const old = this.last[i], pip = this.pips[i], x = Math.round(u * this.size * 4) / 4, y = Math.round(v * this.size * 4) / 4;
+    const old = this.last[i], pip = this.pips[i], far = u < -0.15 || u > 1.15 || v < -0.15 || v > 1.15; if (far !== this.away.has(i)) { if (far) this.away.add(i); else this.away.delete(i); pip.classList.toggle('gone', far); } /* in another place altogether */ const x = Math.round(u * this.size * 4) / 4, y = Math.round(v * this.size * 4) / 4;
     if (Number.isNaN(old.u)) pip.style.opacity = '1';
     old.u = u; old.v = v;
     if (x === old.x && y === old.y) return;

@@ -20,7 +20,7 @@ const yawed = (q: Quaternion, yaw: number, pitch = 0, roll = 0): Quaternion => q
 const PEN: V3 = [-600, 205, -320];
 const pen = (c: MotionContext, o: Vector3): Vector3 => o.set(PEN[0], PEN[1] - 190 * dawn(c, 6, 70), PEN[2]);
 
-function moon(k: TrackKit): void {
+export function moon(k: TrackKit): void {
   k.mat('moonlight', { color: '#ffe4a0', shade: 'glow', emissive: 4.5, scale: 1, glsl: 'float n = noise(uv*.09) + .5*noise(uv*.21); float c = smoothstep(.06, .0, abs(length(fract(uv/34.) - .5) - .22) - .03); albedo *= .72 + .30*n - .16*c; emissive = albedo*4.5;' }); k.mat('farmouse', { color: '#ffffff', shade: 'glow', emissive: 2.6, scale: 1, glsl: 'emissive = albedo*2.6;' });
   const R = 62, r = 50, ix = 26, iy = 24, arc = (cx: number, cy: number, q: number, from: number, to: number, n: number): P2[] => Array.from({ length: n + 1 }, (_, i) => { const w = (from + ((to - from) * i) / n) * RAD; return [cx + Math.cos(w) * q, cy + Math.sin(w) * q]; });
   const tint = (t: Hex): { mat: string; tint: Hex } => ({ mat: 'farmouse', tint: t }), FUR: Hex = '#8d7fd0', PALE: Hex = '#d8ccff', EAR: Hex = '#ff8fc4';
@@ -65,14 +65,14 @@ export function redDot(k: TrackKit, way: Way[]): void {
 // ---------------------------------------------------------------------------------------------------------------- slippers, a sock, toast
 
 /** The Human is asleep, with bare feet. His slippers are not: once over the ceiling above the first corner, once over the cupboard's wall. */
-function slippers(k: TrackKit): void {
+export function slippers(k: TrackKit): void {
   if (!k.hasMat('pyjama')) { k.mat('pyjama', { color: '#ffffff', glsl: 'discard;' }); k.mat('gloom', { color: '#1a0b33', shade: 'unlit', alpha: 0.5, ink: 0 }); }
   k.group({ at: [111, CEIL, -78], rot: [0, -90, 180] }, () => human(k)); // toes to the west, soles to the sky
   k.group({ at: [ROOM.x1 + 2, 52.6, -60], rot: [0, 0, -90] }, () => human(k)); // up is away from the wall
 }
 
 /** A sock has caught its own tail, on the clock between eight and seven, and will not let go. It lives on the short line; the long way round is free. */
-function sock(k: TrackKit): void {
+export function sock(k: TrackKit): void {
   const c = dial(141, 24, 0), R = 4, n = 6, V = 2.7, T = 1.1; k.mat('sock', { color: '#ffffff', emissive: 0.22, scale: 1, foot: 'cloth', glsl: 'float r = abs(fract(uv.x*9.) - .5); albedo *= .82 + .36*smoothstep(.1, .4, r);' });
   k.mover('sockring', { solid: false, avoid: 4.7, motion: (_t, p, q) => { p.set(c[0], c[1] + 1, c[2]); q.identity(); }, build: () => {} }); // nothing to see: tells the bots to leave the whole circle alone
   for (let j = 0; j < n; j++) k.mover(`sock${j}`, {
@@ -87,7 +87,7 @@ function sock(k: TrackKit): void {
 }
 
 /** Things that drift past the windows of the mind: the best cutlery, and a screen saver. */
-function drifters(k: TrackKit): void {
+export function drifters(k: TrackKit): void {
   const loose = (name: string, at: V3, w: number, axis: V3, build: () => void): number => k.mover(name, { solid: false, motion: (t, p, q) => { p.set(at[0] + Math.sin(t * 0.21 + w * 9) * 3, at[1] + Math.sin(t * 0.33 + w * 5) * 3.4, at[2] + Math.cos(t * 0.17 + w * 7) * 3); q.setFromAxisAngle(b.set(...axis).normalize(), t * w); }, build });
   loose('fork', [-112, 44, 78], 0.26, [0.7, 0.4, 0.5], () => H.cutlery(k, [0, 0, 0], { kind: 'fork', scale: 9 })); loose('knife', [-126, 26, 40], -0.31, [0.3, 0.8, 0.6], () => H.cutlery(k, [0, 0, 0], { kind: 'knife', scale: 9 })); loose('spoon', [-104, 60, 18], 0.36, [0.9, 0.2, 0.3], () => H.cutlery(k, [0, 0, 0], { kind: 'spoon', scale: 9 }));
   loose('cup', [-14, 46, 88], -0.24, [0.5, 0.3, 0.9], () => H.mug(k, [0, -2.5, 0], { scale: 5, style: 'face' })); loose('fork2', [30, 38, 74], 0.22, [0.2, 0.7, 0.9], () => H.cutlery(k, [0, 0, 0], { kind: 'fork', scale: 9 }));
@@ -109,14 +109,14 @@ const TUBES: Record<string, [P2[], boolean?][]> = {
 function tubes(k: TrackKit, text: string, x0: number, y0: number, s: number, mat: string): void { [...text].forEach((c, i) => { for (const [pts, sharp] of TUBES[c] ?? []) k.tube(pts.map(([x, y]): V3 => [x0 + (x + i * 1.27) * s, y0 + y * s, 0]), 0.62, { mat, sides: 7, straight: sharp, step: 1.2, solid: false }); }); }
 
 /** On the cupboard's roof, for everybody who is in the air at the time. */
-function neon(k: TrackKit): void {
-  k.group({ at: [ROOM.x1 - 3, ROOM.top + 2, -9], rot: 90 }, () => {
+export function neon(k: TrackKit, x = ROOM.x1 - 3, yaw = 90): void {
+  k.group({ at: [x, ROOM.top + 2, -9], rot: yaw }, () => {
     k.deco(() => { for (const x of [-19, 0, 19]) { k.box(0.9, 30, 0.9, { mat: 'handblack', at: [x, 0, -2.2] }); k.box(0.7, 24, 0.7, { mat: 'handblack', at: [x, 0, -6], rot: [18, 0, 0] }); } for (const y of [3, 14.5, 28]) k.box(42, 0.8, 0.8, { mat: 'handblack', at: [0, y, -1.8] }); k.tube([[-22, 1, -0.6], [22, 1, -0.6], [24, 3, -0.6], [24, 29, -0.6], [22, 31, -0.6], [-22, 31, -0.6], [-24, 29, -0.6], [-24, 3, -0.6]], 0.5, { mat: 'glowMint', closed: true, straight: true, sides: 6 }); });
     k.deco(() => { tubes(k, 'GO', -20.4, 18.2, 6.6, 'glowPink'); tubes(k, 'TO', 0.4, 18.2, 6.6, 'glowPink'); k.add(H.flat([[3.4, -0.6], [1.5, -1.6], [-0.7, -1.2], [-2, 0.7], [-1.7, 3], [-0.1, 4.6], [2, 4.8], [0.6, 3.4], [0.1, 1.6], [0.9, 0.1]]), { mat: 'glowGold', at: [18.6, 21, 0] }); }); k.light([0, 12, 12], N.pink, { intensity: 1.5, radius: 60, flicker: 'neon' });
   });
   // it means well, but it is a kitchen's sign after all
   const word = (t: number): number => { const x = ((t % 6.4) + 6.4) % 6.4; if (x < 3.9) return 0; if (x < 4.5) return (x * 11) % 1 < 0.5 ? 0 : 2; if (x < 5.9) return 1; return (x * 11) % 1 < 0.5 ? 1 : 2; };
-  for (const [i, text] of ['SLEEP', 'SNACK'].entries()) k.mover(`neon${i}`, { solid: false, motion: (t, p, q) => { p.set(ROOM.x1 - 3, word(t) === i ? ROOM.top + 2 : -4000, -9); yawed(q, 90); }, build: () => tubes(k, text, -20.4, 4.4, 6.6, i ? 'glowGold' : 'glowMint') });
+  for (const [i, text] of ['SLEEP', 'SNACK'].entries()) k.mover(`neon${i}`, { solid: false, motion: (t, p, q) => { p.set(x, word(t) === i ? ROOM.top + 2 : -4000, -9); yawed(q, yaw); }, build: () => tubes(k, text, -20.4, 4.4, 6.6, i ? 'glowGold' : 'glowMint') });
 }
 
 // ---------------------------------------------------------------------------------------------------------------- and in the end the sun does come up

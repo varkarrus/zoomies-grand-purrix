@@ -2,14 +2,16 @@
 //   node src/audio/check.ts kitchen                    build and render it, print the report
 //   node src/audio/check.ts kitchen --read B           every note of section B as text (--read alone: the whole song)
 //   node src/audio/check.ts kitchen --wav C:/x.wav     also write a file to listen to: intro, loop, start of the loop again
+//   node src/audio/check.ts needle --version chip    another version of a song that has several; without it also a table of all of them
+//   node src/audio/check.ts kitchen-b                  the front's song after dark, unless the Backside has one of its own
 //   node src/audio/check.ts --list                     all instruments, kits, drums and rooms
 //   node src/audio/check.ts --levels                   after changing or adding a sound: which corrections it needs in LEVEL and PIECE_LEVEL
 import { existsSync, writeFileSync } from 'node:fs';
 import { SR, db, midiHz, scale } from './dsp.ts';
 import { KITS, PIECES, PIECE_LEVEL, renderHit, type Kit, type KitName, type Piece } from './drums.ts';
 import { SPACES, applyFx, loudness } from './fx.ts';
-import { mix, readScore, songReport } from './report.ts';
-import { renderSong, type SongDef } from './sequencer.ts';
+import { mix, notesReport, readScore, songReport, versionsReport } from './report.ts';
+import { afterDark, renderSong, versionOf, type SongDef } from './sequencer.ts';
 import { INSTRUMENTS, LEVEL, type Instrument } from './synth.ts';
 import { parseNote } from './theory.ts';
 
@@ -58,15 +60,17 @@ function wav([l, r]: [Float32Array, Float32Array]): Buffer {
 }
 
 async function check(): Promise<void> {
-  const file = new URL(`./songs/${id}.ts`, import.meta.url);
-  if (!existsSync(file)) fail(`There is no src/audio/songs/${id}.ts`);
-  const def = ((await import(file.href)) as { default?: SongDef }).default;
-  if (!def?.build) return fail(`songs/${id}.ts must default-export song({ ... })`);
-  if (def.id !== id) fail(`songs/${id}.ts calls itself "${def.id}": the id must be the file name`);
-  const score = def.build();
+  const at = (name: string): URL => new URL(`./songs/${name}.ts`, import.meta.url), late = !existsSync(at(id)) && id.endsWith('-b'), name = late ? id.slice(0, -2) : id; // a Backside without a song plays the front's after dark
+  if (!existsSync(at(name))) fail(`There is no src/audio/songs/${name}.ts`);
+  const read = ((await import(at(name).href)) as { default?: SongDef }).default;
+  if (!read?.build) return fail(`songs/${name}.ts must default-export song({ ... })`);
+  if (read.id !== name) fail(`songs/${name}.ts calls itself "${read.id}": the id must be the file name`);
+  const def = late ? afterDark(read, id) : read, whole = def.build(), version = option('--version'), score = versionOf(whole, typeof version === 'string' ? version : undefined);
   if (option('--read')) { const section = option('--read'); console.log(readScore(score, section === true ? undefined : section)); return; }
+  if (option('--notes')) { console.log(`"${score.title}" (${score.id})  ${Math.round(score.bpm * 10) / 10} bpm  loop ${Math.round(score.loopSec * 10) / 10} s  key ${score.key?.name ?? '-'}  form ${score.bars.filter((b) => b.section).map((b) => b.section).join(' ')}\n\n${notesReport(score)}`); return; }
   const t = performance.now(), done = renderSong(score);
   console.log(`${songReport(score, done)}\n\nrendered in ${Math.round(performance.now() - t)} ms on one thread (the game uses several)`);
+  if (whole.versions && !version) console.log(`\n${versionsReport(whole)}`);
   const out = option('--wav');
   if (typeof out === 'string') {
     const [l, r] = mix(done), again = done.loopEnd > 0 ? Math.round(15 * SR) : 0, join = (x: Float32Array): Float32Array => { const y = new Float32Array(x.length + again); y.set(x); y.set(x.subarray(Math.round(done.loopStart * SR), Math.round(done.loopStart * SR) + again), x.length); return y; };
@@ -77,5 +81,5 @@ async function check(): Promise<void> {
 
 if (args.includes('--list')) list();
 else if (args.includes('--levels')) levels();
-else if (!id || id.startsWith('--')) fail('Which song? node src/audio/check.ts ID [--read [SECTION]] [--wav FILE]   or: --list');
+else if (!id || id.startsWith('--')) fail('Which song? node src/audio/check.ts ID [--read [SECTION] | --notes] [--wav FILE]   or: --list');
 else await check().catch((e: Error) => fail(explain(e)));

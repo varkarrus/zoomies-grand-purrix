@@ -4,12 +4,13 @@
 import * as THREE from 'three';
 import type { V3 } from '../core/types.ts';
 import { createToonMaterial } from '../gfx/toon.ts';
+import type { PuppetMaker } from './angel.ts';
 import { Builder, strongest, vadd, vcross, vdot, vmix, vnorm, vsub, type CatBody } from './mesh.ts';
 import { BONE_NAMES, type Anatomy } from './rig.ts';
 import { REGION, type Field } from './sdf.ts';
 
 /** What a surface is made of; what the three numbers in `kit` mean depends on it (see the shader below). */
-export const STUFF = { cloth: 0, print: 1, knit: 2, metal: 3, gloss: 4, pearl: 5, leather: 6, bread: 7, lens: 8, tape: 9, glow: 10, sweater: 11, gores: 12, label: 13, card: 14, yarn: 15, ring: 16 } as const;
+export const STUFF = { cloth: 0, print: 1, knit: 2, metal: 3, gloss: 4, pearl: 5, leather: 6, bread: 7, lens: 8, tape: 9, glow: 10, sweater: 11, gores: 12, label: 13, card: 14, yarn: 15, ring: 16, feather: 17, halo: 18, hair: 19, sole: 20, care: 21, skin: 22 } as const;
 export type Stuff = keyof typeof STUFF;
 
 export type Skin = number[]; // bone, weight, bone, weight...
@@ -35,6 +36,12 @@ export class Sewing extends Builder {
   readonly chains: ChainSpec[] = [];
   /** Index of a bone that wants to turn round its y axis (propeller, planetary ring), or -1. */
   spinner = -1;
+  /** Gives life to bones that move by themselves (wings, halo). */
+  puppet: PuppetMaker | null = null;
+  /** A cape: so much cloth that a see-through wearer must not show through it, nor one fold through the other. */
+  cape = false;
+  /** From where to where in `idx`: what is no clothing but the wearer's own hands and feet. It stays when a box goes over all the rest. */
+  readonly limbs: [number, number][] = [];
   readonly body: CatBody; readonly a: Anatomy; readonly f: Field; readonly k: number;
   /** Fixed skin for the next parts; null = follow the body underneath. */
   skin: Skin | null = null;
@@ -228,7 +235,7 @@ float ${name}(vec2 p){ int i = int(floor((p.x + .19)/1.18)); float d = 9.; if(i 
 }
 
 const PARS = /* glsl */ `
-in vec4 vKit; uniform vec3 uK1, uK2; uniform vec4 uKitA, uFx;
+in vec4 vKit; const vec3 uKC_ = vec3(.74, .115, .045); uniform vec3 uK1, uK2; uniform vec4 uKitA, uFx;
 float seg_(vec2 p, vec2 a, vec2 b){ vec2 q = p-a, d = b-a; return length(q - d*clamp(dot(q,d)/dot(d,d), 0., 1.)); }
 ${lettering('fragile', 'FRAGILE')}${lettering('notACat', 'NOT A CAT')}/** Colour of a knitted stitch (columns, rows); pat: 0 plain, 1 broad stripes, 2 ribbing, 3 fair isle. */
 vec3 knit(vec2 s, vec3 a, vec3 b, float pat){
@@ -294,6 +301,24 @@ const HOOK = /* glsl */ `
     float r = k.x, a = k.y + uTime*.35, w = fwidth(r) + 1e-4, gap = min(abs(r - .30) - .035, abs(r - .74) - .022); if(gap < 0.) discard;
     c = mix(uK1, uK2, smoothstep(.15, .85, r)); float gr = noise(vec2(r*46., 3.))*.6 + noise(vec2(r*19., 8.))*.4; c = mix(c, vec3(1., .98, .90), smoothstep(.52, .70, gr)*.7); c *= mix(1., .62, smoothstep(.42, .28, gr));
     vec2 q = vec2(a*18., r*9.), i = floor(q), o = fract(q) - .5; float st = step(.72, hash21(i)); c = mix(c, vec3(1.), st*smoothstep(.30, .12, length(o*vec2(1., 1.3)))); emissive += c*.55; c *= .75; brushy = 0.; }
+  else if(kind == 17){ // a feather: k.x = along it, k.y = across, k.z = 0 long, 1 middling, 2 short. The long ones are dipped in the second colour
+    float w = fwidth(k.y) + 1e-4, near_ = smoothstep(.55, .12, w), dip = k.z < .5 ? .76 : k.z < 1.5 ? .84 : 9., e = k.x + .05*k.y*k.y + (noise(vec2(k.y*6. + k.z*9., k.x*30.)) - .5)*.08*near_, ew = fwidth(k.x) + .012;
+    c = mix(c, uK2, smoothstep(dip - ew, dip + ew, e)); c *= 1. - .16*smoothstep(.085 + w, .085 - w, abs(k.y))*step(k.x, .90)*near_; c *= 1. - .13*smoothstep(.12, .0, abs(fract((k.x - .10*abs(k.y))*11.) - .5))*smoothstep(.15, .5, abs(k.y))*near_; ndlBias = .10; }
+  else if(kind == 18){ float a = k.x*6.2831853; emissive += c*(.62 + .10*sin(uTime*1.9)) + vec3(1., .93, .70)*.55*pow(.5 + .5*cos(a - uTime*.9), 18.); c *= .9; brushy = 0.; ndlBias = .3; }
+  else if(kind == 19){ // hair: k.x = along the strands, k.y = across them, one unit each, k.z = how much light lies across it
+    float i = floor(k.y), fr = fract(k.y) - .5, w = min(fwidth(k.y), .5) + 1e-4, g = hash11(i*7.31 + 2.), near_ = smoothstep(.45, .12, w), fine = noise(vec2(k.y*7., k.x*4.5 + i*3.)); c *= .90 + .18*g;
+    c = mix(c, uK2, .55*smoothstep(.60, .80, fine)*near_); c = mix(c, c*vec3(.50, .58, .74), .75*smoothstep(.62, .84, noise(vec2(k.y*5. + 31., k.x*3.)))*near_);
+    c = mix(c, vTint*vec3(.36, .44, .62), smoothstep(.5 - .075 - w, .5, abs(fr))*near_*(.45 + .45*smoothstep(.0, .25, k.x)));
+    float b = abs(k.x - .34 - .07*(g - .5) - .16*fr*fr); c = mix(c, mix(uK2, vec3(1.), .18), k.z*smoothstep(.070, .040, b + .03*(noise(vec2(k.y*11., 4.)) - .5))*.66); ndlBias = .06; }
+  else if(kind == 20){ // a rubber sole: k.x = across, k.y = from heel to toe, k.z < 0 underneath. What it prints on the ground is the paw of a cat
+    float w = fwidth(k.x) + 1e-4; if(k.z < -.35){ vec2 q = vec2(k.x, (k.y - .60)*4.6), t = vec2(abs(q.x), q.y);
+      float pad = length((q - vec2(0., -.20))/vec2(.50, .40)) - 1.; pad = min(pad, length((t - vec2(.30, -.42))/vec2(.27, .24)) - 1.); float toe = min(length((t - vec2(.20, .52))/vec2(.165, .245)) - 1., length((t - vec2(.58, .24))/vec2(.155, .230)) - 1.);
+      c = mix(c, uKC_, smoothstep(w*2.4, -w*2.4, min(pad, toe))); c = mix(c, c*.80, smoothstep(w, -w, abs(abs(k.x) - .90) - .025)); float hl_ = abs(fract(k.y*34.) - .5); c = mix(c, c*.84, step(k.y, .24)*smoothstep(.12 + w*3., .12 - w*3., hl_)); }
+    else c = mix(c, uKC_, smoothstep(w, -w, abs(k.z - .05) - .10)*.9); }
+  else if(kind == 21){ // hand wash only; and in the corner the five squares of the painter who invented her. k.x = 0..5 across, k.y = 0 at the seam .. 1
+    float w = fwidth(k.x) + 1e-4, h_ = fwidth(k.y) + 1e-4; c = vec3(.99, .98, .95); float i = floor(k.x); vec3 sq = i < .5 ? vec3(1., 1., .13) : i < 1.5 ? vec3(.055, 1., 1.) : i < 2.5 ? vec3(.083, .70, .073) : i < 3.5 ? vec3(1., .155, .045) : vec3(.045, .060, 1.);
+    if(k.z > -.5){ c = mix(c, sq, smoothstep(-h_, h_, k.y - .46)); float tx = step(abs(fract(k.y*8.) - .5), .20)*step(.08, k.y)*step(k.y, .38)*step(.4, k.x)*step(k.x, 2.2 + 2.2*hash11(floor(k.y*8.))); c = mix(c, vec3(.45, .47, .55), tx*.8*smoothstep(.5, .1, h_*8.)); } brushy = 0.; }
+  else if(kind == 22){ c *= mix(.86, 1.04, smoothstep(-.6, .7, N.y)); brushy = .3; if(k.z > .5) spec = .8; }
   if(uFx.y > .001){ vec3 R = reflect(-V, N); float e = R.y + .2*sin(R.x*4. + uTime*4.); c = mix(c, mix(vec3(.98, .50, .03), vec3(1., .84, .34), smoothstep(.2, .4, e)), uFx.y*.55); emissive += vec3(1., .6, .15)*.06*uFx.y; }
   c *= 1. - .25*uFx.x; albedo = c*mix(1., br_, brushy*.7);
 ${GHOST}${SHADE}}`;
@@ -304,7 +329,7 @@ export const OWN = [new THREE.Color(-1, 0, 0), new THREE.Color(-2, 0, 0)] as con
 /** The material of everything made here. `fx` is shared with the coat, so wet and golden cats wear wet and golden clothes. */
 export function createKitMaterial(c1: string, c2: string, kitA: THREE.Vector4, fx: { value: THREE.Vector4 }): THREE.ShaderMaterial {
   return createToonMaterial({
-    name: 'cat-kit', color: '#ffffff', tint: true, ids: true, side: THREE.DoubleSide, rim: 0.6, uniforms: { uK1: { value: new THREE.Color(c1) }, uK2: { value: new THREE.Color(c2) }, uKitA: { value: kitA }, uFx: fx },
+    name: 'cat-kit', cel: 'cloth', color: '#ffffff', tint: true, ids: true, side: THREE.DoubleSide, rim: 0.6, uniforms: { uK1: { value: new THREE.Color(c1) }, uK2: { value: new THREE.Color(c2) }, uKitA: { value: kitA }, uFx: fx },
     vertexPars: 'in vec4 aPart; out vec4 vKit; uniform vec3 uK1, uK2;', vertexHook: 'vKit = aPart; if(vTint.r < 0.) vTint = vTint.r < -1.5 ? uK2 : uK1;', fragmentPars: PARS, surfaceHook: HOOK,
   });
 }

@@ -5,6 +5,7 @@
 <script type="module">
   // cats.html?cat=biscuit&view=back|front|side|three|top|chase|portrait|lineup  (several views: view=side,back,front,three)
   // all:VIEW = every cat (or cats=a,b,c), states:VIEW = one cat in every status, moods:VIEW = one cat pulling twenty faces
+  // the characters of src/cats/stars.ts work like the rest: cat=myew&view=tall,tallback; view=cast = all of them, each doing what it does on stage
   // style=threeam (dojo, tomb, aquarium, garden, catmas, harbor, subway, yarnbow, alley) lights them the way that track does; far:25 = every cat galloping 25 units away, in the pixels of a 1080p screen
   // console: setCat(id), setView(name), setStatus({ cone: 1 }), setAct((cat) => { ... })
   // animation: setAnim({ speed: 30, speed01: 1 }) plays it, setAnim({ ... }, 1.5) shows the moment 1.5 s after a standing start and holds it.
@@ -16,6 +17,7 @@
   import { createToonMaterial } from '/src/gfx/toon.ts';
   import { makeStyle } from '/src/gfx/style.ts';
   import { ROSTER, catById as known } from '/src/cats/roster.ts';
+  import { STARS } from '/src/cats/stars.ts';
   import { CatVisual } from '/src/cats/visual.ts';
   import { emptyInput } from '/src/core/types.ts';
   import { ChaseCam } from '/src/game/camera.ts';
@@ -25,7 +27,7 @@
   import { TrackKit } from '/src/track/kit.ts';
   import { INFO } from '/src/track/infos.ts';
   // wherever a cat is asked for, 'biscuit;legs=0.5;chonk=1.5' is Biscuit with another body
-  const catById = (s) => { const [id, ...set] = s.split(';'), d = known(id); return set.length ? { ...d, look: { ...d.look, ...Object.fromEntries(set.map((x) => { const [k, v] = x.split('='); return [k, isNaN(v) ? v : Number(v)]; })) } } : d; };
+  const catById = (s) => { const [id, ...set] = s.split(';'), d = STARS[id]?.def ?? known(id); return set.length ? { ...d, look: { ...d.look, ...Object.fromEntries(set.map((x) => { const [k, v] = x.split('='); return [k, isNaN(v) ? v : Number(v)]; })) } } : d; };
   const canvas = document.getElementById('c');
   const q = new URLSearchParams(location.search);
   const gfx = new GfxRenderer(canvas, q.get('quality') || 'high');
@@ -44,6 +46,7 @@
     front: cam([0, 1.5, 8], [0, 0.78, 0], 16), three: cam([4.6, 2.2, 6.2], [0, 0.76, 0.1], 17), top: cam([0.01, 9, -1], [0, 0.6, 0], 18),
     threeback: cam([-4.2, 2.6, -5.2], [0, 0.76, 0], 18), rear: cam([0, 3.2, -6.3], [0, 0.72, 0.1], 21), // rear = from where the race camera is, but closer
     portrait: cam([1.3, 1.35, 4.2], [0, 1.0, 0.5], 20), face: cam([0, 1.1, 5], [0, 1.02, 0.5], 13), faceside: cam([4.4, 1.1, 1.2], [0, 1.02, 0.6], 14), faceback: cam([-1.2, 1.9, -4], [0, 1.02, 0.5], 14),
+    tall: cam([3.4, 2.4, 7.6], [0, 1.22, 0], 25), tallfront: cam([0, 1.9, 8.4], [0, 1.22, 0], 25), tallside: cam([8.4, 1.6, 0], [0, 1.22, 0], 25), tallback: cam([-3.6, 2.6, -7.4], [0, 1.22, 0], 25), // for those on two legs (src/cats/stars.ts)
     lineup: cam([0, 8.6, 16], [0, 0.55, 0.1], 22.5), lineupback: cam([0, 8.6, -16], [0, 0.35, -0.1], 22.5),
   };
   // any other angle: view=cam:x_y_z_lookX_lookY_lookZ_fov
@@ -74,6 +77,8 @@
     const list = only.length ? only.map(catById) : ROSTER, cols = 8, rows = Math.ceil(list.length / cols), up = Math.min(6, d * 0.22), back = Math.sqrt(d * d - up * up), fov = 2 * Math.atan(Math.tan(32.5 * Math.PI / 180) * (innerHeight / rows) / 1080) * 180 / Math.PI;
     V[`far${d}`] = cam([0, up, -back], [0, 0.6, 0], fov); show(list.map((c, i) => ({ cat: c.id, anim: { speed: 30, speed01: 1 }, t: 2 + i * 0.037, view: `far${d}` })), cols);
   };
+  /** Characters (src/cats/stars.ts) doing what they are best at, or `act`: view=cast, or cast('tall', 'myew,noname', 'dance', 2.5) */
+  const cast = (view = 'tall', who = Object.keys(STARS).join(), act, t = 2.6, cols) => show(who.split(',').map((id, i) => ({ cat: id, anim: (x) => ({ pose: act ?? STARS[id]?.act ?? 'idle', beat: x * 2, voice: { open: 0.5 + 0.5 * Math.sin(x * 9), wide: 0.5 }, ...(act === 'run' ? { speed: 13, speed01: 0.45 } : {}) }), t: t + i * 0.13, view, status: { ghost: STARS[id]?.ghost ?? 0 } })), cols);
   // moods:face is one cat pulling twenty faces, in this order
   const MOODS = [
     () => {}, (c) => c.eyes.uBlink.value.set(0.5, 0.5), (c) => c.eyes.uBlink.value.set(1, 1), (c) => c.eyes.uBlink.value.set(1, 0), (c) => { c.eyes.uHappy.value = 1; },
@@ -237,8 +242,8 @@
     for (const kind of ['bone', 'part', 'loose', 'loose part']) { const all = rows.filter((w) => w.kind === kind).sort((a, b) => b.jerk - a.jerk); out.push(`--- ${kind} (${kind.includes('part') ? 'units' : 'degrees'} per frame)`, ...['steady 30', 'steady 45'].map((g) => all.find((w) => w.group === g)).filter(Boolean).map(line), '...', ...all.filter((w) => !w.group.startsWith('steady')).slice(0, top).map(line)); }
     return out.join('\n');
   };
-  Object.assign(window, { gfx, V, THREE, cats, setCat, setView, setStatus, setAct, setAnim, show, strip, simulate, film, record, popCheck, STUNTS, SCENES, CALM });
-  setView(q.get('view') || names.join(','));
+  Object.assign(window, { gfx, V, THREE, cats, setCat, setView, setStatus, setAct, setAnim, show, cast, strip, simulate, film, record, popCheck, STUNTS, SCENES, CALM });
+  if (q.get('view') === 'cast') cast(); else setView(q.get('view') || names.join(','));
   let n = 0; const T0 = performance.now();
   const loop = () => {
     const t = (performance.now() - T0) / 1000; clock += 1 / 60;

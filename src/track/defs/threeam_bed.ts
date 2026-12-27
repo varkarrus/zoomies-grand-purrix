@@ -41,9 +41,11 @@ function blanket(k: TrackKit): void {
   k.sign({ at: [0, quilt(8, 0) + 0.45, 8], rot: [-80, 180, 0], size: [17, 7], text: 'NO CATS\nON THE BED', fg: '#ffe9f2', font: 'display' });
 }
 
+/** Where the feet are, to the side, and how far they are kicked out just now (radians). */
+export interface Legs { at?: [number, number]; kick?: (t: number, foot: number) => number }
 /** The Human, as far as anybody has ever seen: two bare feet, some hair, and a pillow over the rest. */
-function sleeper(k: TrackKit): void {
-  const put = here(k); for (const f of [0, 1]) { const x = f ? 5 : -4.6, lean = f ? 13 : -20, yaw = (lean * RAD) / 2; k.mover(`foot${f}`, { solid: false, motion: (t, p, q) => { const x0 = (t * 0.21 + f * 0.37) % 1, it = x0 > 0.86 ? Math.sin((x0 - 0.86) * 150) * 0.13 * Math.sin(((x0 - 0.86) / 0.14) * Math.PI) : 0, a = -0.06 + 0.05 * Math.sin(t * 0.8 + f) + it; p.set(x, 3, -2.4); q.set(Math.sin(a) * Math.cos(yaw), 0, Math.sin(yaw) * Math.cos(a), Math.cos(yaw)); put(p, q); }, build: () => {
+function sleeper(k: TrackKit, { at = [-4.6, 5], kick }: Legs = {}): void {
+  const put = here(k); for (const f of [0, 1]) { const x = at[f], lean = f ? 13 : -20, yaw = (lean * RAD) / 2; k.mover(`foot${f}`, { solid: false, motion: (t, p, q) => { const x0 = (t * 0.21 + f * 0.37) % 1, it = x0 > 0.86 ? Math.sin((x0 - 0.86) * 150) * 0.13 * Math.sin(((x0 - 0.86) / 0.14) * Math.PI) : 0, a = -0.06 + 0.05 * Math.sin(t * 0.8 + f) + it + (kick?.(t, f) ?? 0); p.set(x, 3, -2.4); q.set(Math.sin(a) * Math.cos(yaw), Math.sin(a) * Math.sin(yaw), Math.sin(yaw) * Math.cos(a), Math.cos(yaw) * Math.cos(a)); put(p, q); }, build: () => {
     k.ball(1, { mat: 'skin', at: [0, 0.6, 0], scale: [2.3, 2.5, 2.4], seg: 16 }); k.ball(1, { mat: 'skin', at: [0, 4, -0.3], scale: [2, 4.4, 1.7], seg: 16 }); k.ball(1, { mat: 'skin', at: [0, 7.2, -0.2], scale: [2.7, 2.2, 1.6], seg: 16 }); k.ball(1, { mat: 'skin', at: [0, 1.4, 3], scale: [1.9, 1.9, 3.4], seg: 12 });
     const m = f ? 1 : -1; for (const [i, [tx, ty, r]] of ([[-1.9, 9.6, 1.05], [-0.5, 10, 0.78], [0.6, 9.8, 0.7], [1.55, 9.3, 0.63], [2.3, 8.5, 0.55]] as const).entries()) k.ball(r, { mat: 'skin', at: [m * tx, ty, -0.2 - (i ? 0 : 0.1)], scale: [1, 1.2, 1], seg: 12 });
     if (f) { k.box(2.6, 0.9, 0.2, { mat: 'p-home-paint', tint: '#ffd0a0', at: [1.6, 6.6, -1.75], rot: [0, 0, 28] }); k.box(0.9, 0.7, 0.24, { mat: 'p-home-paint', tint: '#ffe9d0', at: [1.6, 6.7, -1.78], rot: [0, 0, 28] }); }
@@ -66,6 +68,6 @@ function bedside(k: TrackKit): void {
   k.mover('ring', { solid: false, motion: (t, p, q, c) => { const on = c.finalT >= 0 && t % 1.5 < 1; p.set(x - 3.4 + Math.sin(t * 41) * 0.5, on ? 15.6 + Math.sin(t * 33) * 0.4 : -400, z - 1); q.set(0, 1, 0, 0); put(p, q); }, build: () => k.sign({ at: [0, 0, 0], size: [15, 4.6], text: 'RRRING!', fg: N.gold, font: 'display', glow: 1 }) });
 }
 
-export function bed(k: TrackKit): void {
-  mats(k); k.group({ at: BED.at, rot: -90 }, () => { frame(k); blanket(k); sleeper(k); bedside(k); }); k.light(onBed(22, -6, 14), N.lilac, { intensity: 1.2, radius: 44 });
+export function bed(k: TrackKit, legs?: Legs): void {
+  mats(k); k.group({ at: BED.at, rot: -90 }, () => { frame(k); blanket(k); sleeper(k, legs); bedside(k); }); k.light(onBed(22, -6, 14), N.lilac, { intensity: 1.2, radius: 44 });
 }

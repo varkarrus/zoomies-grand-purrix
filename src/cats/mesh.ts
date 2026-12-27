@@ -8,7 +8,9 @@
 //   aPart  x = kind (see PART), y z = coordinates of that kind (fur: y = how much this is a leg, z = -2 on the jaw, 0 .. -1 from the root to the tip of a lock), w = how much this is the head (0..1)
 import * as THREE from 'three';
 import type { CatLook, V3 } from '../core/types.ts';
+import { bipedField, bipedTufts } from './biped.ts';
 import { BONE, BONE_NAMES, TAIL_BONES, anatomyOf, type Anatomy, type BoneName } from './rig.ts';
+import { isUpright, uprightField } from './upright.ts';
 import { Field, REGION, gridLines, mirrorLines, netSteps, rush, type SkinFn, type Steps } from './sdf.ts';
 
 export const PART = { fur: 0, ear: 1, nose: 2, mouth: 3, whisker: 4, tooth: 5, tongue: 6 } as const;
@@ -25,10 +27,10 @@ export const vmix = (a: V3, b: V3, t: number): V3 => [mix(a[0], b[0], t), mix(a[
 
 // ------------------------------------------------------------------------------------------------- skinning
 
-const one = (b: number): SkinFn => (_x, _y, _z, w, acc) => { acc[b] += w; };
+export const one = (b: number): SkinFn => (_x, _y, _z, w, acc) => { acc[b] += w; };
 
 /** A limb segment: rigid in the middle, sharing the joints at both ends with its neighbours. */
-function segSkin(prev: number, self: number, next: number, a: V3, b: V3, soft = 0.3): SkinFn {
+export function segSkin(prev: number, self: number, next: number, a: V3, b: V3, soft = 0.3): SkinFn {
   const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], il = 1 / (dx * dx + dy * dy + dz * dz);
   return (x, y, z, w, acc) => {
     const t = ((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) * il;
@@ -38,7 +40,7 @@ function segSkin(prev: number, self: number, next: number, a: V3, b: V3, soft = 
 }
 
 /** Weights along a chain of joints on the z axis; `dir` +1 when the chain runs forward. */
-function chainSkin(bones: number[], jointZ: number[], half: number, dir: 1 | -1): SkinFn {
+export function chainSkin(bones: number[], jointZ: number[], half: number, dir: 1 | -1): SkinFn {
   return (_x, _y, z, w, acc) => {
     let prev = 1;
     for (let i = 0; i < bones.length; i++) {
@@ -64,6 +66,7 @@ export function spineSkin(a: Anatomy): (z: number) => number[] {
 
 /** The whole cat (without ears, jaw and tufts) as a field in unscaled cat units. `tubes` = only those parts of a cardboard cat that are not flat. */
 export function catField(a: Anatomy, tubes = false): Field {
+  if (a.look.quirks?.includes('biped')) return bipedField(a); if (isUpright(a.look)) return uprightField(a); const fins = a.look.quirks?.includes('fins') ?? false;
   const f = new Field(), L = a.look, J = a.joints, C = a.width, G = a.girth, Y = a.trunkY, H = a.headK, fl = L.fluff;
   const spine = chainSkin([BONE.hips, BONE.spine1, BONE.spine2, BONE.chest], [J.spine1[2], J.spine2[2], J.chest[2]], 0.12, 1);
   const g = (x: number) => mix(1, G, x);
@@ -100,6 +103,7 @@ export function catField(a: Anatomy, tubes = false): Field {
     f.cone(wr, vadd(ball, [0, 0.015, 0]), 0.084 * lk, 0.080 * lk, { k: 0.04, skin: segSkin(b('lowerF'), b('footF'), b('toesF'), wr, ball) });
     f.ellipsoid([ball[0], 0.084 * pw, ball[2] + 0.052 * pw], [0.106 * pw, 0.084 * pw, 0.132 * pw], { k: 0.05, skin: one(b('toesF')) });
 
+    if (fins) { f.region = REGION.trunk; continue; } // the rest of him is fish
     // haunch: a round disc around the hip joint, so swinging the thigh hardly distorts it
     const hip = j('upperB'), kn = j('lowerB'), hk = j('footB'), bb = j('toesB'); f.region = REGION.trunk;
     if (!paper) f.ellipsoid([side * (0.156 * mix(1, C, 0.9)), Y - 0.075, -0.355], [0.158 * mix(1, C, 0.6), 0.262 * mix(1, L.legs, 0.35), 0.255 * g(0.5)], { k: 0.07, rot: [-0.25, side * 0.12, 0], skin: segSkin(BONE.hips, b('upperB'), b('lowerB'), vadd(hip, [0, 0.10, -0.03]), kn, 0.45), gain: 1.4 });
@@ -121,15 +125,17 @@ export function catField(a: Anatomy, tubes = false): Field {
     f.cone(at(u), at(v), R(u), R(v), { k: i === 0 ? 0.13 : 0.05, skin: tail });
   }
 
-  // head
-  const h = (x: number, y: number, z: number): V3 => [hd[0] + x * H, hd[1] + y * H, hd[2] + z * H], hs = one(BONE.head), sn = L.snout, jowl = Math.max(0, C - 1.05);
+  if (paper) { f.region = REGION.head; if (!tubes) f.box(box.head.c, box.head.r, 0.012, { skin: one(BONE.head), k: 0.02 }); return f; }
+  headField(f, a); return f;
+}
+
+export function headField(f: Field, a: Anatomy): void {
+  const L = a.look, C = a.width, H = a.headK, hd = a.head, fl = L.fluff, h = (x: number, y: number, z: number): V3 => [hd[0] + x * H, hd[1] + y * H, hd[2] + z * H], hs = one(BONE.head), sn = L.snout, jowl = Math.max(0, C - 1.05);
   f.region = REGION.head;
-  if (paper) { if (!tubes) f.box(box.head.c, box.head.r, 0.012, { skin: hs, k: 0.02 }); return f; }
   f.ellipsoid(h(0, 0.036, 0), [0.308 * H, 0.252 * H, 0.272 * H], { k: 0.07, skin: hs });
   for (const side of [1, -1]) f.ellipsoid(h(side * 0.160, -0.050 - 0.05 * jowl, 0.040), [(0.172 + 0.02 * fl + 0.03 * jowl) * H, (0.128 + 0.095 * jowl) * H, 0.170 * H], { k: 0.10, rot: [0, 0, side * 0.30 * Math.max(0, 1 - 2 * jowl)], skin: hs });
   f.ellipsoid(h(0, -0.084, 0.170 + 0.05 * (sn - 1)), [0.128 * H, 0.084 * H, (0.125 + 0.05 * (sn - 1)) * H], { k: 0.09, skin: hs });
   for (const side of [1, -1]) f.ellipsoid(h(side * 0.050, -0.108, 0.243 + 0.115 * (sn - 1)), [0.074 * H, 0.054 * H, 0.066 * H], { k: 0.03, skin: hs });
-  return f;
 }
 
 /** An old break in the tail: a little step two thirds of the way along. */
@@ -137,7 +143,7 @@ const tailKink = (L: CatLook, t: number): number => (L.quirks?.includes('kink') 
 
 /** Tail radius along its length. */
 export function tailProfile(L: CatLook): (t: number) => number {
-  const f = L.tailFluff;
+  const f = L.tailFluff; if (L.quirks?.includes('fins')) return (t) => mix(0.205, 0.058, Math.max(0, t) ** 0.75); // a tail to swim with
   return (t) => {
     const slim = 0.080 * Math.min(f, 1.18), plume = Math.max(0, f - 1.05) * 0.084; // (however proud of it a cat is, the driver behind has to see past it)
     return slim * mix(1.12, 0.84, t) + plume * Math.max(0, Math.sin(Math.PI * Math.min(1, 0.10 + t * 0.86))) ** 0.8;
@@ -236,7 +242,7 @@ export interface CatBody {
 
 const cache = new Map<string, CatBody>();
 /** Everything about a look that shapes the body. Colours do not: cats that differ only in paint share one. */
-export const shapeOf = (l: CatLook, lod: 0 | 1): string => [lod, l.size, l.chonk, l.legs, l.head, l.ears, l.earFold, l.snout, l.tail, l.tailFluff, l.fluff, l.coat.pattern === 'gold', ...(['paper', 'kink', 'tornear', 'cowlick', 'lynx'] as const).filter((q) => l.quirks?.includes(q))].join();
+export const shapeOf = (l: CatLook, lod: 0 | 1): string => [lod, l.size, l.chonk, l.legs, l.head, l.ears, l.earFold, l.snout, l.tail, l.tailFluff, l.fluff, l.coat.pattern === 'gold', ...(['paper', 'kink', 'tornear', 'cowlick', 'lynx', 'biped', 'upright', 'fins'] as const).filter((q) => l.quirks?.includes(q))].join();
 
 /** The body geometry for a look. Cached: the same shape and lod always return the same object. */
 export const catBody = (look: CatLook, lod: 0 | 1 = 0): CatBody => rush(bodySteps(look, lod));
@@ -257,7 +263,7 @@ function* build(look: CatLook, lod: 0 | 1): Steps<CatBody> {
   const start = performance.now(), paper = look.quirks?.includes('paper') ?? false;
   const a = anatomyOf(look), f = catField(a), b = new Builder();
   // bigger cats get slightly bigger cells, so that everybody costs about the same
-  const bulk = Math.sqrt(mix(1, a.width * a.girth, 0.45) * mix(1, a.headK * a.headK, 0.3) * mix(1, look.tailFluff, 0.10) * (1 + 0.16 * look.fluff)), q = Math.max(1, bulk) * (paper ? (lod ? 3 : 2.8) : lod ? 1.52 : 1); // paper: every facet has its own corners, so few of them are plenty
+  const bulk = Math.sqrt(mix(1, a.width * a.girth, 0.45) * mix(1, a.headK * a.headK, 0.3) * mix(1, look.tailFluff, 0.10) * (1 + 0.16 * look.fluff)), q = Math.max(1, bulk) * (paper ? (lod ? 3 : 2.8) : lod ? (isUpright(look) ? 1.22 : 1.52) : 1); // paper: every facet has its own corners, so few of them are plenty
   const hd = a.head, H = a.headK, halfW = Math.max(0.42 * H, 0.36 * a.width) + 0.08;
   const top = hd[1] + 0.34 * H, tailEnd = a.tailRoot[2] - a.tailLen - 0.16 - 0.05 * look.tailFluff;
   const xs = mirrorLines(halfW, (x) => 0.030 * (x > 0 ? q : Math.min(q, 2.1))); // the first pair of lines has to pass between the paws
@@ -270,7 +276,7 @@ function* build(look: CatLook, lod: 0 | 1): Steps<CatBody> {
   for (let i = 0; i < net.count; i++) {
     const o = i * 3, m = net.mirror[i], p: V3 = [net.pos[o], net.pos[o + 1], net.pos[o + 2]], n: V3 = [net.nrm[o], net.nrm[o + 1], net.nrm[o + 2]]; let w = far[m];
     if (!w) { // weights of the other side are the same with left and right swapped
-      const near = net.near[p[0] < 0 ? m : i]; f.weights(p[0], p[1], p[2], 0.035, acc, near, near.length);
+      const near = p[0] < 0 && isUpright(look) ? f.near(p, 0.06) : net.near[p[0] < 0 ? m : i]; f.weights(p[0], p[1], p[2], 0.035, acc, near, near.length); // slim limbs: the shapes near the other arm are not the ones near this arm
       let id = 0, other = 0, sum = 0; for (let k = 0; k < acc.length; k++) { id += acc[k] * INK_BY_BONE[k]; other += acc[k] * INK_BY_BONE[TWIN[k]]; sum += acc[k]; }
       const leg = legWeight(acc) / sum, head = acc[BONE.head] / sum, skin = strongest(acc);
       w = { skin, id: id / sum, leg, head }; far[i] = { skin: skin.map((v, k) => (k & 1 ? v : TWIN[v])), id: other / sum, leg, head };
@@ -284,7 +290,7 @@ function* build(look: CatLook, lod: 0 | 1): Steps<CatBody> {
   if (paper) { facet(b, jaw0, jaw1, 1.4); const rest = b.idx.splice(jaw0); facet(b, 0, jaw0); b.idx.push(...rest); b.compact(); }
   buildNose(b, a, f, lod); buildTongueAndTeeth(b, a, f);
   buildTufts(b, a, f, lod);
-  const solid = b.idx.length; if (!lod && look.coat.pattern !== 'gold') buildWhiskers(b, a, f); // last, so that the shadow pass can leave them out
+  const solid = b.idx.length; if (!lod && look.coat.pattern !== 'gold' && !look.quirks?.includes('biped')) buildWhiskers(b, a, f); // last, so that the shadow pass can leave them out
   const geometry = b.finish(look.size), lock = new Float32Array(b.count * 4); for (let i = 0; i < b.lock.length; i += 5) lock.set(b.lock.slice(i + 1, i + 5), b.lock[i] * 4);
   geometry.setAttribute('aLock', new THREE.BufferAttribute(lock, 4));
   geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.7 * look.size, 0), 2.6 * look.size);
@@ -296,7 +302,7 @@ function* build(look: CatLook, lod: 0 | 1): Steps<CatBody> {
 /** Frame of the left ear in unscaled units: base centre, up, opening direction, and size. */
 export function earFrame(a: Anatomy): { base: V3; up: V3; front: V3; side: V3; height: number; half: number } {
   const H = a.headK, e = a.look.ears, flat = a.look.quirks?.includes('paper'), base = vadd(a.head, [(flat ? 0.165 : 0.180) * H, 0.175 * H, -0.02 * H]);
-  const up = vnorm([0.36, 1, -0.10]), out = 0.42;
+  const horn = a.look.quirks?.includes('biped'), up = vnorm(horn ? [1.20, 0.46, -0.18] : [0.36, 1, -0.10]), out = horn ? 0.10 : 0.42; if (horn) base[0] = 0.215 * H;
   let front: V3 = [Math.sin(out), 0.12, Math.cos(out)]; front = vnorm(vadd(front, up, -vdot(front, up)));
   return { base, up, front, side: vcross(up, front), height: 0.310 * e * mix(1, H, 0.6), half: 0.150 * mix(1, e, 0.8) * mix(1, H, 0.6) };
 }
@@ -304,7 +310,7 @@ export function earFrame(a: Anatomy): { base: V3; up: V3; front: V3; side: V3; h
 const earWidth = (v: number) => (v >= 1 ? 0 : (1 - Math.max(0, v)) ** 0.82 * (1 + 0.52 * v) * (0.84 + 0.16 * sstep(-0.12, 0.22, v)));
 
 function buildEars(b: Builder, a: Anatomy, f: Field, lod: 0 | 1): void {
-  const E = earFrame(a), paper = a.look.quirks?.includes('paper') ?? false, lean = paper ? 0 : 1, fold = a.look.earFold, nv = lod ? 5 : 9, nu = lod ? 4 : 8, n: V3 = [0, 0, 0], near = f.near(vadd(a.head, [0, 0.12 * a.headK, 0]), 0.22 * a.headK);
+  const E = earFrame(a), horn = a.look.quirks?.includes('biped') ?? false, paper = a.look.quirks?.includes('paper') ?? false, lean = paper ? 0 : 1, fold = a.look.earFold, nv = lod ? 5 : 9, nu = lod ? 4 : 8, n: V3 = [0, 0, 0], near = f.near(vadd(a.head, [0, 0.12 * a.headK, 0]), 0.22 * a.headK);
   for (const mirror of [1, -1] as const) {
     const bone = mirror > 0 ? BONE.earL : BONE.earR, v0 = b.count, i0 = b.idx.length;
     // each ring runs across the front (inner ear) and returns across the back
@@ -319,6 +325,7 @@ function buildEars(b: Builder, a: Anatomy, f: Field, lod: 0 | 1): void {
         const low = lean * Math.max(0, lx) * (1 - clamp01(v)) ** 2; ly -= 0.26 * low; lz -= 0.35 * low; // the outer edge runs on down the side of the head
         if (fold > 0) { const bend = fold * 2.3 * sstep(0.25, 0.95, v), y0 = 0.42 * E.height; if (ly > y0) { const r = ly - y0; ly = y0 + Math.cos(bend) * r; lz += Math.sin(bend) * r; } }
         const p: V3 = [0, 1, 2].map((k) => E.base[k] + E.side[k] * lx + E.up[k] * ly + E.front[k] * lz) as V3;
+        if (horn && v > 0) { p[1] += 0.66 * E.height * v * v; p[0] -= 0.30 * E.height * v * v; }
         const root = 1 - sstep(-0.02, 0.24, v);
         if (v < 0.03) { // the lowest rings dive under the skin, wherever the skull happens to curve away
           const d = f.eval(p[0], p[1], p[2], near, near.length), sink = -0.012 + v * 0.1; if (d > sink) { f.normal(p[0], p[1], p[2], 0.01, n, near, near.length); for (let k = 0; k < 3; k++) p[k] -= n[k] * (d - sink); }
@@ -369,7 +376,7 @@ function buildJaw(b: Builder, a: Anatomy, f: Field, lod: 0 | 1): number {
 /** Two small fangs that come out from under the lip as the mouth opens, and a tongue tip for panting and for forgetting to put it back in. */
 function buildTongueAndTeeth(b: Builder, a: Anatomy, f: Field): void {
   const H = a.headK, S = a.look.size, face = f.inRegion(REGION.head), lip = (x: number, y: number) => (f.raycast(vadd(a.head, [x * H, y * H, 0.9 * H]), [0, 0, -1], 0, 4, face) ?? vadd(a.head, [0, 0, 0.28 * H]))[2];
-  for (const side of [1, -1]) { // rooted inside the muzzle, at full width where they pass the painted lip line
+  if (!a.look.quirks?.includes('biped')) for (const side of [1, -1]) { // rooted inside the muzzle, at full width where they pass the painted lip line
     const v0 = b.count, up = 0.075 * H, ahead = 0.030 * H, skin = [BONE.head, 1], rows = [[-0.132, -0.024, 0.0125], [-0.154, -0.003, 0.0135]];
     for (const [y, dz, r] of rows) for (let i = 0; i < 5; i++) { const u = (i / 5) * Math.PI * 2; b.vert([side * 0.047 * H + Math.cos(u) * r * H, (y * H) + a.head[1] + up, lip(0.046, y) + (dz + Math.sin(u) * r * 0.8) * H - ahead], vnorm([Math.cos(u) * 0.4, 0.35, 1]), 0.9, [PART.tooth, 0, 0, 1], skin); }
     b.vert([side * 0.045 * H, a.head[1] - 0.200 * H + up, lip(0.046, -0.154) - 0.010 * H - ahead], [0, 0.2, 1], 0.9, [PART.tooth, 1, 0, 1], skin); // straight down, however far the chin recedes. Both catch the light: too small to be shaded
@@ -424,10 +431,11 @@ function buildWhiskers(b: Builder, a: Anatomy, f: Field): void {
 // --------------------------------------------------------------------------------------------------- fur tufts
 
 /** One lock: where it grows, which way it lies, how long and wide it is. `curl` bends the tip, `lift` raises it off the skin, `bend` = follow the tail's joints, `hang` = belongs to the trunk, however much thigh there is below it. */
-interface Tuft { at: V3; dir: V3; len: number; w: number; curl?: V3; lift?: number; bend?: boolean; hang?: boolean; root?: { n: V3; id: number; part: [number, number, number, number]; skin: number[] } }
+export interface Tuft { at: V3; dir: V3; len: number; w: number; curl?: V3; lift?: number; bend?: boolean; hang?: boolean; root?: { n: V3; id: number; part: [number, number, number, number]; skin: number[] } }
 
 /** Every lock of a cat, in unscaled units: cheeks and chest for most, a full coat for the long-haired. */
 function tuftsFor(a: Anatomy): Tuft[] {
+  if (a.look.quirks?.includes('biped')) return bipedTufts(a);
   const L = a.look, H = a.headK, Y = a.trunkY, C = a.width, G = a.girth, fl = L.fluff, list: Tuft[] = [], quirk = (q: string) => L.quirks?.includes(q as never) ?? false;
   const h = (x: number, y: number, z: number): V3 => [a.head[0] + x * H, a.head[1] + y * H, a.head[2] + z * H];
   const flip = (v: V3): V3 => [-v[0], v[1], v[2]];
@@ -439,7 +447,7 @@ function tuftsFor(a: Anatomy): Tuft[] {
     both({ at: h(0.282 + x, -0.112, 0.105), dir: [0.76, -0.44, -0.46], len: 0.170 * H * k, w: 0.070 * H, curl: [-0.35, -0.70, 0], lift: 0 });
     if (fl > 0.2) both({ at: h(0.222 + x, -0.165, 0.110), dir: [0.60, -0.70, -0.30], len: 0.130 * H * k, w: 0.058 * H, curl: [-0.35, -0.45, 0], lift: 0 });
   }
-  if (fl > 0.12) { // chest
+  if (fl > 0.12 && !isUpright(L)) { // chest
     const k = 0.45 + 0.9 * fl, z = 0.58 + 0.05 * fl;
     list.push({ at: [0, Y + 0.045, z + 0.02], dir: [0, -0.95, 0.30], len: 0.17 * k, w: 0.088, lift: 0.04 });
     both({ at: [0.070 * C, Y + 0.075, z], dir: [0.10, -0.97, 0.26], len: 0.145 * k, w: 0.080, lift: 0.04 });

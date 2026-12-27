@@ -7,15 +7,15 @@
 import { motif, song } from '../sequencer.ts';
 
 /** La pompe, the pump of a gypsy guitar: a soft strum, a dry one with an accent, a flick upwards into the next. One to three chords a bar. */
-const pompe = (bars: string): string => bars.split('|').map((bar) => {
+export const pompe = (bars: string): string => bars.split('|').map((bar) => {
   const [a, b = a, c = b] = bar.trim().split(/\s+/);
   return `*${a}@66:4 *${a}@104^:8 *${a}{up}@42^:8 *${b}@66:4 *${c}@104^:8 *${c}{up}@42^:8`;
 }).join(' | ');
 /** The second guitar only plays the dry strums. */
-const chick = (bars: string): string => bars.split('|').map((bar) => { const [a, b = a, c = b] = bar.trim().split(/\s+/); return `. *${a}^ . *${c}^`; }).join(' | ');
+export const chick = (bars: string): string => bars.split('|').map((bar) => { const [a, b = a, c = b] = bar.trim().split(/\s+/); return `. *${a}^ . *${c}^`; }).join(' | ');
 
-const chords = 'G6 | E7 | Am7 | D9 | Am7 Cm6 | G6 G#dim7 | A9 D7#5 D9';
-const riff = [
+export const chords = 'G6 | E7 | Am7 | D9 | Am7 Cm6 | G6 G#dim7 | A9 D7#5 D9';
+export const riff = [
   'D5:4 E5:8 G5!:4 E5:8 D5:4', 'B4^:4 r:2.',
   'E5:4 F#5:8 A5!:4 F#5:8 E5:4', 'C5^:4 r:2.',
   'G5:4 A5:8 C6!:4 A5:8 G5 Eb5', 'D5:4. E5:8 F5:4 E5:4',
@@ -23,7 +23,7 @@ const riff = [
 ];
 const upbeat = 'G5^:4 r:4 r:8 B4 C5 C#5'; // the last bar, and the way into the next chorus
 const tinkle = { ride: '. . x . x x . .', bell: '. . . . . . X .' }, clonk = { tomH: '. . x . . . . .', tomM: '. . . . x x . .', tomL: '. . . . . . X .' };
-const bars = (n: number, at: Record<number, string>): string => Array.from({ length: n }, (_, i) => at[i + 1] ?? '.').join(' | ');
+export const bars = (n: number, at: Record<number, string>): string => Array.from({ length: n }, (_, i) => at[i + 1] ?? '.').join(' | ');
 const spoonRoll = '[Xoo] [xoo] [xoo] [xoo]';
 
 export default song({

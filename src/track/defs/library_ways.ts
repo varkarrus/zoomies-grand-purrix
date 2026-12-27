@@ -14,9 +14,9 @@ const RAD = Math.PI / 180, clamp01 = (x: number): number => (x < 0 ? 0 : x > 1 ?
 /** Up, wait, slam: 1 = held high, 0 = on the desk. */
 export const STAMP = 2.6, stampUp = (t: number): number => { const f = frac(t / STAMP); return f < 0.5 ? 1 : f < 0.55 ? 1 - ((f - 0.5) / 0.05) ** 2 : f < 0.72 ? 0 : (1 - Math.cos(((f - 0.72) / 0.28) * Math.PI)) / 2; };
 /** The OVERDUE stamp. It has been waiting for this. */
-export function stamp(k: TrackKit, x: number, z: number): void {
+export function stamp(k: TrackKit, x: number, z: number, band = 0.4): void { // `band`: height of the brass round the block, whose top is at 0.4
   k.mover('stamp', { motion: (t, p, q) => { p.set(x, DESK + 0.15 + stampUp(t) * 9.5, z); q.identity(); }, solid: false, hazard: { kind: 'squash', radius: 3.1, offset: [0, 1.2, 0], when: (t) => stampUp(t) < 0.35 }, build: () => {
-    k.box(9, 1.6, 6, gloss(WALNUT, [0, 0.5, 0], { round: 0.3 })); k.box(8.4, 0.5, 5.4, matte(RED)); k.box(9.2, 0.4, 6.2, metal(BRASS, [0, 1.7, 0])); k.lathe([[1.2, 2.1], [0.9, 2.8], [0.8, 4], [1.5, 6], [2, 7.6], [1.7, 9], [0.8, 9.8], [0, 10]], gloss('#a8332f', undefined, { sides: 16 })); k.torus(1.05, 0.2, metal(GOLD, [0, 4.1, 0], { seg: 16, sides: 6 }));
+    k.box(9, 1.6, 6, gloss(WALNUT, [0, 0.5, 0], { round: 0.3 })); k.box(8.4, 0.5, 5.4, matte(RED)); k.box(9.2, band, 6.2, metal(BRASS, [0, 1.7, 0])); k.lathe([[1.2, 2.1], [0.9, 2.8], [0.8, 4], [1.5, 6], [2, 7.6], [1.7, 9], [0.8, 9.8], [0, 10]], gloss('#a8332f', undefined, { sides: 16 })); k.torus(1.05, 0.2, metal(GOLD, [0, 4.1, 0], { seg: 16, sides: 6 }));
     k.cyl(0.35, 40, metal(BRASS, [0, 9.8, 0], { sides: 8 }));
   } });
   k.sign({ at: [x, DESK + 0.06, z], rot: [-90, -90, 0], size: [8.4, 5.2], text: 'OVERDUE', fg: '#c8322c', border: '#c8322c', font: 'display' });
@@ -92,13 +92,13 @@ export function shhh(k: TrackKit): void {
 
 export const BANISTER: V3[] = [[112.4, GAL - 0.43, -10.8], [104, GAL - 0.4, -14.2], [95, 25.3, -17.9], [84, 24.7, -22.5], [74.5, 23.6, -26.6], [62, 21.2, -32.2], [48, 17, -38.5], [36, 13.2, -44], [25, 10.7, -47.4], [15, 9.5, -49.3], [6, 9.2, -50.5]];
 /** The old banister: straight across the stairs and down to the table, polished by generations of people who could not read. */
-export function banister(k: TrackKit): void {
+export function banister(k: TrackKit, sign: V3 = [112.8, GAL + 6, -15.2]): void {
   k.rail(BANISTER, { r: 0.55, mat: 'metal', tint: BRASS, sides: 10 }); const [x, y, z] = BANISTER[0];
   k.deco(() => {
     k.tube(Array.from({ length: 15 }, (_, i): V3 => { const a = i * 0.5, r = 2.2 - i * 0.12; return [x + Math.sin(a) * r * 0.9 + 0.2, y - 2.1 + Math.cos(a) * r, z - 0.4 + i * 0.03]; }), 0.5, metal(BRASS, undefined, { sides: 8 }));
     for (const i of [1, 3, 5, 6, 7, 8]) { const [a, b, c] = BANISTER[i]; k.lathe([[1.3, 0], [1.3, 0.8], [0.6, 1.8], [0.45, 3], [0.45, b - 1.6], [0.9, b - 0.7], [0.5, b]], metal('#b98432', [a, 0, c], { sides: 9 })); }
   });
-  notice(k, [x + 0.4, GAL + 6, z - 4.4], 90, 'NO\nSLIDING', [5.4, 4], { post: 3.6, back: 'OR\nCLIMBING' });
+  notice(k, sign, 90, 'NO\nSLIDING', [5.4, 4], { post: 3.6, back: 'OR\nCLIMBING' });
 }
 
 // ----------------------------------------------------------------------------------------- the pair of shoes
@@ -186,7 +186,7 @@ export function nets(k: TrackKit): void {
 }
 
 /** Velvet ropes on brass posts, from the last chair to the pillar and along the foot of the stairs: [x, z] of the posts. */
-const ROPES: [number, number][] = [[17, -42.9], [23.4, -40.8], [31.25, -38], [36.4, -39.4], [42.4, -37], [48.6, -33.7]];
+export const ROPES: [number, number][] = [[17, -42.9], [23.4, -40.8], [31.25, -38], [36.4, -39.4], [42.4, -37], [48.6, -33.7]];
 /** One velvet rope between two posts, on whatever floor (y) they stand. */
 const swag = (k: TrackKit, [a, b]: [number, number], [c, d]: [number, number], y = 0): void => { k.tube([[a, y + 3.8, b], [(a * 3 + c) / 4, y + 2.7, (b * 3 + d) / 4], [(a + c) / 2, y + 2.3, (b + d) / 2], [(a + c * 3) / 4, y + 2.7, (b + d * 3) / 4], [c, y + 3.8, d]], 0.3, matte('#a02a44', undefined, { sides: 7 })); };
 export function ropes(k: TrackKit): void {
@@ -205,12 +205,14 @@ export function ways(k: TrackKit): void {
   k.boostPad([27, DESK + 0.02, 14.6], 90, { w: 6, power: 1.5 }); k.boostPad([45, DESK + 0.02, 13.6], 98, { w: 6 });
   k.alt('desk', { from: 'line', to: 'globe', weight: 0.4, skill: 0.2 }, [{ p: [-36, 0, 3], w: 4 }, { p: [-28, 0, 8], w: 4 }, { p: [-20, 0.5, 12], w: 4 }, { p: [-9, 3.7, 13.5], w: 4, jump: 'hold' }, { p: [23, DESK, 14.5], w: 6 }, { p: [38, DESK, 14.5], w: 6 }, { p: [48, DESK, 13], w: 5, air: true }, { p: [64, 0, 8], w: 5 }]);
   // through the middle shelf
-  k.boostPad([71, 0.02, 59], -90, { w: 5 }); k.boostPad([47, 0.02, 59], -90, { w: 5 });
+  k.boostPad([71, 0.06, 59], -90, { w: 5 }); k.boostPad([47, 0.06, 59], -90, { w: 5 });
   k.alt('mice', { from: 'mice', to: 'canyon', weight: 0.4 }, [{ p: [114, 0, 46], w: 4 }, { p: [106, 0, 54], w: 3.5 }, { p: [94, 0, 58.6], w: 3 }, { p: [80, 0, 59], w: 2.8 }, { p: [58, 0, 59], w: 2.8 }, { p: [36, 0, 59], w: 2.8 }, { p: [24, 0, 56], w: 4 }, { p: [14, 0, 51], w: 4 }]);
   // up the drawers of the catalogue
   k.alt('drawers', { from: 'spines', to: 'bridge', weight: 0.35, skill: 0.3 }, [{ p: [95.5, 0, 71], w: 4 }, { p: [88, 0, 76.2], w: 3.4 }, { p: [81.5, 0.5, 80], w: 2.3 }, { p: [73, 2.8, 81.5], w: 2.2, jump: 'hold' }, { p: SPINES[0], w: 2, wall: 'L' }, { p: SPINES[4], w: 2, jump: 'hold' }, { p: [11, 6, 78.2], w: 4 }, { p: [-0.8, 6, 77.5], w: 4, jump: 'hold' }, { p: [-7, 12, 77.5], w: 4 }, { p: [-8, 12, 77.5], w: 4, jump: 'hold' }, { p: [-16, 18, 77.5], w: 4 }, { p: [-17, 18, 77.5], w: 4, jump: 'hold' }, { p: [-25, T, 78], w: 4 }, { p: [-32, T, 77.4], w: 4 }, { p: [-38.5, T, 74.4], w: 4 }, { p: [-43, T, 68], w: 5 }]);
   // straight on where the road bends, up the sisal and along the top of the shelf
   k.alt('shelves', { from: 'gap', to: 'merge', weight: 0.3, skill: 0.25 }, [{ p: [34, 0, 67.8], w: 5 }, { p: [23, 0, 63.6], w: 4 }, { p: [12, 0, 60.6], w: 3.4 }, { p: [3.9, 0, 60], w: 3, climb: true }, { p: [1, T, 60], w: 3 }, { p: [-10, T, 60.6], w: 3 }, { p: [-19, T, 60.8], w: 3 }, { p: [-27.4, T, 58.8], w: 3.4 }, { p: [-33, T + 1, 54.4], w: 3.2 }, { p: [-38.5, GAL, 47.8], w: 3.2 }, { p: [-42.2, GAL, 42], w: 4 }, { p: [-43.9, GAL, 36.6], w: 5 }]);
+  // both of them: out of the mice's street and straight on up the sisal, for whoever sees that the one points at the other
+  k.alt('staff', { from: 'mice', to: 'merge', weight: 0.1, skill: 0.6 }, [{ p: [114, 0, 46], w: 4 }, { p: [106, 0, 54], w: 3.5 }, { p: [94, 0, 58.6], w: 3 }, { p: [80, 0, 59], w: 2.8 }, { p: [58, 0, 59], w: 2.8 }, { p: [36, 0, 59], w: 2.8 }, { p: [24, 0, 59.4], w: 3.4 }, { p: [12, 0, 60], w: 3.4 }, { p: [3.9, 0, 60], w: 3, climb: true }, { p: [1, T, 60], w: 3 }, { p: [-10, T, 60.6], w: 3 }, { p: [-19, T, 60.8], w: 3 }, { p: [-27.4, T, 58.8], w: 3.4 }, { p: [-33, T + 1, 54.4], w: 3.2 }, { p: [-38.5, GAL, 47.8], w: 3.2 }, { p: [-42.2, GAL, 42], w: 4 }, { p: [-43.9, GAL, 36.6], w: 5 }]);
   // over the chandelier to the quiet room
   const arm = ARM.part('arm', 'tip').filter((_, i, a) => (a.length - 1 - i) % 2 === 0 && i > 1).map((q, i, a) => ({ p: q.p, w: q.w, ...(i === a.length - 1 ? { jump: 'hold' as const } : {}) })), c = LUSTRE;
   k.alt('chandelier', { from: 'arm', to: 'door', weight: 0.35, skill: 0.35 }, [...arm, { p: [c[0] - 6, c[1], c[2] + 5.5], w: 5 }, { p: [c[0] + 1.5, c[1], c[2] - 1.5], w: 5 }, { p: [c[0] + 6.5, c[1], c[2] - 11.3], w: 4, jump: 'hold' }, { p: [17.5, GAL, -30.5], w: 5 }, { p: [23, GAL, -40], w: 5.5 }, { p: [30, GAL, -49.6], w: 5.5 }, { p: [40, GAL, -55.4], w: 5.5 }, { p: [52, GAL, -57.4], w: 5.5 }, { p: [84, GAL, -58.6], w: 5.5 }, { p: [105, GAL, -61.5], w: 6 }]);
@@ -219,7 +221,7 @@ export function ways(k: TrackKit): void {
   // on the backs of the books
   k.alt('flock', { from: 'wheel2', to: 'desk', when: 'final', settle: 10, weight: 0.9, skill: 0.1 }, [{ p: [152, GAL, 2.5], w: 5 }, { p: [138, GAL, 5], w: 4 }, { p: [126.5, GAL, 7.6], w: 2.5 }, { p: [112, GAL, 13], w: 2.2 }, ...Array.from({ length: SLOTS + 1 }, (_, j) => (MISSING.includes(j) ? [] : MISSING.includes(j + 1) ? [{ p: onBook(j, 0), w: 4 }, { p: onBook(j, 5.6 + MORE), w: 4, jump: 'hold' as const }] : j === SLOTS ? [{ p: onBook(j, 0), w: 4 }, { p: onBook(j, 6), w: 4, jump: 'hold' as const }] : [{ p: onBook(j, 0), w: 4 }])).flat(), { p: [-44, 9, -0.3], w: 5, air: true }, { p: [-35.5, 0, 0], w: 6 }]);
   // down the banister
-  k.boostPad([118.5, GAL + 0.02, -8.4], -112, { w: 5, l: 6 });
+  k.boostPad([118.5, GAL + 0.06, -8.4], -112, { w: 5, l: 6 });
   k.alt('banister', { from: 'wheel2', to: 'lamps', weight: 0.4, skill: 0.2 }, [{ p: [152, GAL, -1.2], w: 5 }, { p: [138, GAL, -3.4], w: 3.4 }, { p: [126.5, GAL, -6.2], w: 2.8 }, { p: [117, GAL, -9.4], w: 2.5 }, ...BANISTER.map((p, i) => ({ p: [p[0], p[1] + 0.55, p[2]] as V3, w: 1, ...(i < BANISTER.length - 1 ? { rail: true } : { air: true }) })), { p: [-5, TABLE, -55.4], w: 5 }]);
   // whoever misses the table runs on underneath it, and need not be sad
   k.boostPad([-3, 0.02, -56], -90, { w: 6 }); k.boostPad([-34, 0.02, -56], -90, { w: 6 });

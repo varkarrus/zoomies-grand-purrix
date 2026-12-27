@@ -110,6 +110,6 @@ function racing(k: TrackKit): void {
   k.items([-14, PIER.y, 218], -90, { count: 3 }); k.items([95.6, 15, 93], 0, { count: 2 });
   k.boostPad([-190, 0.1, 202], -90, { w: 7 }); 
   k.sweep(k.curve(RISE.pts, { step: 1 }).frames.filter((f) => f.pos.x > -194.4).map((f) => ({ p: [f.pos.x, f.pos.y + 0.09, f.pos.z] as V3 })), [[-3.5, 0], [3.5, 0]], { mat: 'boost', uvAt: [2, 0], only: 'visual', step: 1 }); // the pad lies under the foot of the ramp; its stripes go on where one can see them
-  k.boostPad([-186, 34.8, 0], 90, { w: 7 });
+  k.boostPad([-186, 34.9, 0], [-5.3, 90, 0], { w: 7 });
   kibble(k, LINE);
 }

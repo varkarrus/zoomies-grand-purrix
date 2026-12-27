@@ -9,7 +9,7 @@ import type { CatVisual } from '../cats/visual.ts';
 import type { RacerView } from './racer.ts';
 import type { Session } from './session.ts';
 import { clamp, damp, lerp, smooth, wrapPi } from '../core/math.ts';
-import { filmById } from '../gfx/films.ts';
+import { filmById, onFilm } from '../gfx/films.ts';
 import { Lab, RULER } from '../gfx/lab.ts';
 import type { GfxRenderer, RenderView } from '../gfx/renderer.ts';
 import { G } from '../gfx/toon.ts';
@@ -78,12 +78,12 @@ export class Photographer {
   private wants = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, zoom: 0 }; private held = 0; private rest = 0; private round = false; private spun = 9; private strayed = false;
   private pivot = new THREE.Vector3(); private spot: THREE.Vector3 | null = null; private far = 5; private faces = new Map<number, Face>(); private hidden: THREE.Object3D[] = []; private flicker: [CatVisual, number][] = []; private t = 0;
 
-  /** `who` = racer index of the player with the camera, or of whoever television was looking at. `eye` = the camera it all was seen through so far. This one
+  /** `who` = racer index of the player with the camera, or of whoever television was looking at. `eye` = the view it all was seen in so far. This camera
    *  starts there, and goes to its first place as soon as it can look for one, which takes a shader and so a moment. */
-  constructor(session: Session, gfx: GfxRenderer, who: number, eye: THREE.PerspectiveCamera) {
+  constructor(session: Session, gfx: GfxRenderer, who: number, { camera: eye, worn }: RenderView) {
     // a cat that is just falling off the world is somewhere below it, in the dark: the picture is about the next one
     for (let k = session.racers.length; k > 1; k--) { const c = session.race.cats[who]; if (c.state !== 'respawn' || c.stateT > 0.6) break; who = (who + 1) % session.racers.length; }
-    this.s = session; this.gfx = gfx; this.subject = who; this.was = gfx.style; gfx.lab = this.lab; void this.lab.compile(gfx.gl);
+    this.s = session; this.gfx = gfx; this.subject = who; this.was = gfx.style; gfx.lab = this.lab; void this.lab.compile(gfx.gl); if (worn) this.view.worn = { ...worn }; // the hour at which it was taken
     // somebody who has just been put back on the track blinks; stopped in the middle of that it would be half a cat
     for (const { visual: v } of session.racers) { const { value: fx } = v.coat.uFx; if (fx.z > 0) { this.flicker.push([v, fx.z]); fx.z = 0; v.seeThrough(false); v.castShadow(true); } }
     G.uMarks.value = 0; this.apart(); this.pivotOf(who, this.pivot); this.now.pos.copy(eye.position); this.now.tan = Math.tan((eye.fov / 2) * RAD); this.upright(who, eye.quaternion); this.aim(); this.settle();
@@ -166,7 +166,7 @@ export class Photographer {
   /** Has this film been through the driver yet? */
   ready(id: string): boolean { return id === 'was' || this.lab.has(id); }
   private load(): void {
-    if (this.on === this.film) return; if (!this.ready(this.film)) { this.lab.wanted = this.film; return; } const f = filmById(this.film); this.on = this.film; this.lab.film = f; this.gfx.setStyle(f.style(this.was)); this.news++;
+    if (this.on === this.film) return; if (!this.ready(this.film)) { this.lab.wanted = this.film; return; } const f = filmById(this.film); this.on = this.film; this.lab.film = f; this.gfx.setStyle(onFilm(f, this.was)); this.news++;
   }
 
   // ----------------------------------------------------------------------------------------------- where it is
@@ -202,7 +202,7 @@ export class Photographer {
     const N = 24, { lab, gfx } = this, { rig, headWorld: head } = this.s.racers[who].visual, cam = this.sample, far = from.distanceTo(head), keep = [lab.film, gfx.style, gfx.overlay.visible] as const; cam.position.copy(from); cam.up.copy(this.up); cam.lookAt(head); cam.fov = 2 * Math.atan(rig.headRadius / far) / RAD; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     const look = (sparks: boolean): Uint8ClampedArray => { gfx.overlay.visible = sparks; return this.expose({ camera: cam, x: 0, y: 0, w: 1, h: 1, focus: head }, N, N); };
     const count = (free: (i: number) => boolean): number => { let n = 0, all = 0; for (let i = 0; i < N * N; i++) if (Math.hypot((i % N) - N / 2 + 0.5, Math.floor(i / N) - N / 2 + 0.5) < N / 2) { all++; if (free(i * 4)) n++; } return n / all; };
-    lab.film = RULER; gfx.setStyle(RULER.style(this.was));
+    lab.film = RULER; gfx.setStyle(onFilm(RULER, this.was));
     try {
       const px = look(false), clear = (i: number): boolean => (px[i] + px[i + 1] / 255) / 4 > far - 0.95, seen = count(clear); if (!bits || !keep[2] || seen < 0.5) return seen;
       const dusty = look(true); return count((i) => clear(i) && Math.abs(dusty[i + 2] - px[i + 2]) < 22);
@@ -336,7 +336,7 @@ export class Photographer {
 
   /** Draws through another film, and puts things back as they were. */
   private through<R>(id: string, blur: number, bulge: number, f: () => R): R {
-    const { lab, gfx } = this, keep = [lab.film, gfx.style, lab.blur, lab.bulge] as const, film = filmById(id); lab.film = film; lab.blur = blur; lab.bulge = bulge; gfx.setStyle(film.style(this.was));
+    const { lab, gfx } = this, keep = [lab.film, gfx.style, lab.blur, lab.bulge] as const, film = filmById(id); lab.film = film; lab.blur = blur; lab.bulge = bulge; gfx.setStyle(onFilm(film, this.was));
     try { return f(); } finally { lab.film = keep[0]; gfx.setStyle(keep[1]); lab.blur = keep[2]; lab.bulge = keep[3]; }
   }
   /** A small picture of what something would do, for choosing it. False while its film is still in the post. */
@@ -360,7 +360,7 @@ export class Photographer {
 
   private expose(view: RenderView, w: number, h: number): Uint8ClampedArray<ArrayBuffer> {
     const { gfx } = this, out = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false }), data = new Uint8ClampedArray(w * h * 4), had = gfx.frameLights.splice(0);
-    gfx.frameLights.push(...this.lamps); gfx.shoot({ ...view, x: 0, y: 0, w: 1, h: 1 }, this.s.clock, out); gfx.frameLights.push(...had); gfx.gl.readRenderTargetPixels(out, 0, 0, w, h, data); out.dispose(); return data;
+    gfx.frameLights.push(...this.lamps); gfx.shoot({ worn: this.view.worn, ...view, x: 0, y: 0, w: 1, h: 1 }, this.s.clock, out); gfx.frameLights.push(...had); gfx.gl.readRenderTargetPixels(out, 0, 0, w, h, data); out.dispose(); return data;
   }
   /** Onto a canvas that is there already, or, for the print, onto a new one. */
   private draw(view: RenderView, w: number, h: number, small: HTMLCanvasElement | null): HTMLCanvasElement {

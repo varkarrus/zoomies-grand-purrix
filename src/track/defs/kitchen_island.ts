@@ -29,13 +29,13 @@ function plates(k: TrackKit, x: number, y: number, z: number, n: number, gap: nu
 }
 
 /** The rack along the back of the island, x -85 .. 5: sisal for the claws below, open shelves above. Solid up to 30, whatever it looks like. */
-function rack(k: TrackKit): void {
+function rack(k: TrackKit, back: boolean): void {
   const cx = -40, L = 90, Z = -5.4, D = 2.6, bay = 14.8, X = (i: number): number => cx + (i - 2.5) * bay; k.blocker(L, 30, D, { at: [cx, 0, Z] }); k.box(L, 11.6, D, { mat: 'timber', at: [cx, 0, Z], surf: 'road' });
   k.box(66, 9, 0.5, { mat: 'sisal', at: [-38, 1, -3.9] });
   k.deco(() => {
-    for (const y of [0, 10]) k.box(L, 1, 0.9, matte(CREAM, [cx, y, -3.8])); for (const x of [-71.6, -4.4]) k.box(1, 9, 0.9, matte(CREAM, [x, 1, -3.8])); // frame of the scratching board
+    for (const y of [0, 10]) k.box(L, 1.1, 0.9, matte(CREAM, [cx, y - 0.1, -3.8])); for (const x of [-71.6, -4.4]) k.box(1, 9, 0.9, matte(CREAM, [x, 1, -3.8])); // frame of the scratching board
     k.box(L, 2.6, 0.3, matte(CREAM, [cx, 9, -6.8])); // back board over the block
-    for (let i = 0; i <= 6; i++) { k.box(1.3, 18.6, D + 0.5, matte(CREAM, [cx + (i - 3) * bay, 11.4, Z])); if (i % 6 === 0) k.box(1.7, 30, D + 0.9, matte(CREAM, [cx + (i - 3) * bay, 0, Z])); }
+    for (let i = 0; i <= 6; i++) { k.box(1.3, 18.6, D + 0.5, matte(CREAM, [cx + (i - 3) * bay, 11.4, Z])); if (i % 6 === 0) k.box(1.7, 30.05, D + 0.9, matte(CREAM, [cx + (i - 3) * bay, -0.05, Z])); /* on another track one sees it from below */ }
     for (const y of [11.2, 17.4, 23.6]) k.box(L, 0.7, D + 1.3, { mat: 'block', at: [cx, y, Z] }); k.box(L + 1.5, 1, D + 2, { mat: 'block', at: [cx, 29.6, Z] }); for (const y of [13.6, 19.8]) for (const z of [-0.9, 0.9]) k.box(L, 0.22, 0.22, steel(BRASS, [cx, y, Z + z])); // rails that keep the plates in
     // first floor: the good plates, half of them for each lane
     for (let i = 0; i < 6; i++) if (i !== 3) plates(k, X(i), 11.9, Z, 4, 3.3, 1.95, i % 2 ? -1 : 1, i); H.bowl(k, [X(3) - 3.4, 11.9, Z], { color: TOMATO, fill: 'empty', scale: 1.9 }); H.bowl(k, [X(3) - 3.4, 13, Z], { color: BUTTER, fill: 'empty', scale: 1.9 }); H.bowl(k, [X(3) - 3.4, 14.1, Z], { color: BLUE, fill: 'empty', scale: 1.9 }); H.teapot(k, [X(3) + 2.4, 11.9, Z], { style: 'cat', color: CORAL, scale: 2, rot: 20 });
@@ -49,12 +49,12 @@ function rack(k: TrackKit): void {
     for (const x of [-80, -60, -40, -20, 0]) k.box(0.4, 0.4, 2.4, steel(BRASS, [x, 22.6, -7.7])); k.cyl(0.2, 86, steel(BRASS, [3, 22.8, -8.8], { rot: [0, 0, 90], sides: 6 }));
     for (let i = 0; i < 15; i++) { const x = -79 + i * 5.4, q = i % 5; if (q === 0 || q === 3) copper(k, [x, 22.6, -8.9], [1.7, 1.35, 1.55][i % 3], (i % 3) * 3 - 3); else if (q === 1 || q === 4) tool(k, [x, 22.6, -8.9], 1.5, i % 3, (i % 2) * 5 - 2); else k.group({ at: [x, 22.5, -8.9], rot: [0, 0, (i % 3) * 4 - 4] }, () => { for (let j = 0; j < 7; j++) k.add(H.leafShape(2.4, 0.9), { mat: 'p-home-leaf', tint: ['#7fae5a', '#a7bf6a', '#8f9a5e'][(i + j) % 3], at: [0, -1.2 - (j % 3) * 0.3, 0], rot: [180 + ((j * 37) % 30) - 15, j * 51, 0] }); k.cyl(0.3, 0.8, matte('#c98a5a', [0, -1.5, 0], { sides: 6 })); }); }
   });
-  for (let i = 0; i < 6; i++) k.sign({ at: [-64 + i * 9.5, 5.6 + (i % 2) * 1.3, -3.6], rot: [0, 0, -90], size: [3, 3], icon: 'paw', fg: '#fff1d0' }); k.sign({ at: [-84.2 + 4.6, 5.6, -4.02], size: [6.6, 6.6], text: 'YES,\nHERE', fg: WHITE, font: 'display' }); k.sign({ at: [0.2, 5.4, -4.02], size: [6, 5], text: 'thank\nyou', fg: WHITE, font: 'hand' });
+  for (let i = 0; i < 6; i++) k.sign({ at: [-64 + i * 9.5, 5.6 + (i % 2) * 1.3, -3.6], rot: [0, 0, back ? 90 : -90], size: [3, 3], icon: 'paw', fg: '#fff1d0' }); k.sign({ at: [back ? 0.4 : -84.2 + 4.6, 5.6, -4.02], size: [6.6, 6.6], text: 'YES,\nHERE', fg: WHITE, font: 'display' }); if (!back) k.sign({ at: [0.2, 5.4, -4.02], size: [6, 5], text: 'thank\nyou', fg: WHITE, font: 'hand' });
 }
 
-/** The island between lanes A and B, with a tall plate rack along its back. Its top is 9 high, x -85 .. 5, z -24 .. -7. */
-export function island(k: TrackKit): void {
-  const cx = -40, L = 90, bay = 14.5; bulk(k, L - 3, 8, 15, [cx, 0, -15]); k.box(L, 1, 17.5, { mat: 'block', at: [cx, 8, -15.5], world: true, uvRot: 90 }); rack(k);
+/** The island between lanes A and B, with a tall plate rack along its back. Its top is 9 high, x -85 .. 5, z -24 .. -7. `back`: signs and rug for traffic toward +x. */
+export function island(k: TrackKit, back = false): void {
+  const cx = -40, L = 90, bay = 14.5; bulk(k, L - 3, 8, 15, [cx, 0, -15]); k.box(L, 1, 17.5, { mat: 'block', at: [cx, 8, -15.5], world: true, uvRot: 90 }); rack(k, back);
   k.box(0.5, 7.4, 14, { mat: 'sisal', at: [3.8, 0.6, -15] }); // the end that faces the U-turn is for climbing
   k.deco(() => {
     k.box(L - 5, 1, 13.6, { mat: 'kick', at: [cx, 0, -15] }); k.box(L + 0.3, 0.5, 17.8, { mat: 'blockEdge', at: [cx, 7.7, -15.5] });
@@ -67,9 +67,9 @@ export function island(k: TrackKit): void {
     // breakfast was made here: everything along the rack, the road stays clear
     H.bottle(k, [-81.5, TOP, -8.8], { kind: 'oil', scale: 2.1 }); H.bottle(k, [-78.6, TOP, -9.4], { kind: 'wine', scale: 2 }); H.utensils(k, [-74.6, TOP, -8.8], { color: BLUE, scale: 1.7 }); H.cuttingBoard(k, [-61, TOP, -9.2], { food: 'bread', scale: 1.8, rot: 8 }); H.bread(k, [-51, TOP, -9.2], { kind: 'round', scale: 1.9 }); H.saltPepper(k, [-44.5, TOP, -8.7], { scale: 2 }); H.fruit(k, [-32, TOP, -8.8], { kind: 'pineapple', scale: 2 }); H.fruit(k, [-28.6, TOP, -9.2], { kind: 'orange', scale: 1.9 }); H.fruit(k, [-26.4, TOP, -8.4], { kind: 'lemon', scale: 1.8 }); H.cheese(k, [-15.6, TOP, -9.2], { scale: 1.8, rot: 160 }); H.vase(k, [2, TOP, -8.8], { flowers: 'daisies', scale: 2.1 });
     // the tea towel at the end shows where everybody jumps off
-    const c = Math.cos(0.4), s = Math.sin(0.4), at = (a: number, y: number, out = 0): V3 => [-68.9 + a * c - out * s, y, -24.5 - out * c]; k.cloth(at(-5.4, TOP + 0.05), at(5.4, TOP + 0.05), at(5, 3.6, 0.3), at(-5, 3, 0.3), { ...thin(WHITE), wave: 0.14, folds: 2, seg: 10 }); for (const z of [0.05, -0.05]) k.cloth(at(-5.3, 4.6, 0.26 + z), at(5.3, 5, 0.26 + z), at(5.2, 4.3, 0.29 + z), at(-5.2, 3.9, 0.29 + z), { ...thin(BLUE), wave: 0.14, folds: 2, seg: 10 });
+    if (back) return; const c = Math.cos(0.4), s = Math.sin(0.4), at = (a: number, y: number, out = 0): V3 => [-68.9 + a * c - out * s, y, -24.5 - out * c]; k.cloth(at(-5.4, TOP + 0.05), at(5.4, TOP + 0.05), at(5, 3.6, 0.3), at(-5, 3, 0.3), { ...thin(WHITE), wave: 0.14, folds: 2, seg: 10 }); for (const z of [0.05, -0.05]) k.cloth(at(-5.3, 4.6, 0.26 + z), at(5.3, 5, 0.26 + z), at(5.2, 4.3, 0.29 + z), at(-5.2, 3.9, 0.29 + z), { ...thin(BLUE), wave: 0.14, folds: 2, seg: 10 });
   });
-  runnerRug(k, CLOTH, 5, [[4.6, TOP, -14], [-10, TOP, -13.9], [-22, TOP, -13.8], [-38, TOP, -14.6], [-54, TOP, -17.8], [-68, TOP, -23.4]], { fringe: false });
+  if (!back) runnerRug(k, CLOTH, 5, [[4.6, TOP, -14], [-10, TOP, -13.9], [-22, TOP, -13.8], [-38, TOP, -14.6], [-54, TOP, -17.8], [-68, TOP, -23.4]], { fringe: false });
   fan(k, [-12, 30.6, -5.4], 0, 0, 'loaf'); fan(k, [-80, 30.6, -5.4], 60, 3, 'sit'); fan(k, [-37.6, 3.4, -19.6], 180, 7, 'sleep');
   // enamel lamps; somebody left them on
   for (const [x, c] of [[-70, TOMATO], [-40, CREAM], [-10, TOMATO]] as const) { H.pendantLamp(k, [x, 48, -15.5], { drop: 9.4, style: 'enamel', color: c, scale: 2.4, light: false }); k.light([x, 20.5, -15.5], '#ffcf7a', { intensity: 0.9, radius: 22 }); }

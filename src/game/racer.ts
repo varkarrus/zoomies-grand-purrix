@@ -1,7 +1,7 @@
 // One racing cat on screen: turns the state of the simulation into poses, sparks, streaks, claw marks and purring.
 import * as THREE from 'three';
 import { CatVisual } from '../cats/visual.ts';
-import type { CatAnimInput, CatDef, CatStatus, FootSound, Hex } from '../core/types.ts';
+import type { CatAnimInput, CatDef, CatStatus, FootSound, Hex, V3 } from '../core/types.ts';
 import { clamp, clamp01, damp } from '../core/math.ts';
 import type { Emitter, EmitterKind, FxSystem, Trail, TrailOptions } from '../gfx/fx.ts';
 import type { Cat } from '../sim/cat.ts';
@@ -33,19 +33,22 @@ export class RacerView {
   private fx: FxSystem; private audio: Sound; private quietAudio: boolean; private silly: Silly | null = null;
   private emitters: Partial<Record<EmitterKind, Emitter>> = {}; private trails: Partial<Record<string, Trail>> = {};
   private back = new THREE.Vector3(0, 0, -1); private up = new THREE.Vector3(0, 1, 0); private right = new THREE.Vector3(-1, 0, 0);
-  private look = new THREE.Vector3(); private lookOn = false; private held = 0; private happy = 0; private cross = 0; private nextIdea = 1; private t = 0; private twos: number;
+  private look = new THREE.Vector3(); private lookOn = false; private held = 0; private happy = 0; private cross = 0; private nextIdea = 1; private t = 0; private twos: number; private cel: boolean;
+  /** Stretched drawings (CelSpec.stretch): how far, which ones, how many of them have been shown, what is normal, and what was the case at the last drawing. */
+  private stretch: number; private bend: readonly V3[] | null = null; private bent = 0; private normal: number; private was = { boost: 0, state: 'ground', air: 0, zoom: 0 };
 
-  constructor(cat: Cat, o: { fx: FxSystem; audio: Sound; scene: THREE.Object3D; lod: 0 | 1; local: boolean; mute?: boolean; onTwos?: number; silly?: { on: ReadonlySet<string>; tin: () => THREE.Object3D; like?: CatDef } }) {
-    this.cat = cat; this.fx = o.fx; this.audio = o.audio; this.local = o.local; this.quietAudio = o.mute ?? false; this.twos = o.onTwos ?? 0;
-    this.visual = new CatVisual(o.silly?.like ?? cat.def, { lod: o.lod }); if (o.silly?.on.size) this.silly = new Silly(this.visual, o.silly.on, o.silly.tin); if (!this.quietAudio) this.visual.prewarm(); /* cone, box, vacuum cleaner, yarn: before the race, not in it */ o.scene.add(this.visual.root); this.nextIdea = 1 + cat.index * 0.7;
+  constructor(cat: Cat, o: { fx: FxSystem; audio: Sound; scene: THREE.Object3D; lod: 0 | 1; local: boolean; mute?: boolean; onTwos?: number; /** The animated look, and how far it stretches its drawings. */ cel?: { stretch: number }; silly?: { on: ReadonlySet<string>; tin: () => THREE.Object3D; like?: CatDef } }) {
+    this.cat = cat; this.fx = o.fx; this.audio = o.audio; this.local = o.local; this.quietAudio = o.mute ?? false; this.twos = o.onTwos ?? 0; this.cel = !!o.cel; if (this.cel && this.twos) this.held = 1 / this.twos; /* the first drawing is there at once */
+    this.visual = new CatVisual(o.silly?.like ?? cat.def, { lod: o.lod }); if (o.silly?.on.size) this.silly = new Silly(this.visual, o.silly.on, o.silly.tin); if (!this.quietAudio) this.visual.prewarm(); /* cone, box, vacuum cleaner, yarn: before the race, not in it */ o.scene.add(this.visual.root); this.nextIdea = 1 + cat.index * 0.7; this.normal = this.visual.stage.scale.x;
+    { const L = this.visual.def.look; this.stretch = this.twos ? (o.cel?.stretch ?? 0) * (L.coat.pattern === 'costume' ? 0.55 : Math.min(1, 0.4 + 0.6 * L.size)) : 0; } // less of it for somebody on two legs, and for the small
     this.visual.onStep = (paw) => this.step(paw);
     this.place(1);
   }
 
   /** Takes the interpolated pose from the simulation. */
   place(alpha: number): void {
-    this.cat.pose(alpha, this.pos, this.quat); this.visual.root.position.copy(this.pos); this.visual.root.quaternion.copy(this.quat);
-    this.up.set(0, 1, 0).applyQuaternion(this.quat); this.back.set(0, 0, -1).applyQuaternion(this.quat); this.right.set(-1, 0, 0).applyQuaternion(this.quat); this.body.copy(this.pos).addScaledVector(this.up, 0.7);
+    this.cat.pose(alpha, this.pos, this.quat); this.visual.root.position.copy(this.pos); this.visual.root.quaternion.copy(this.quat); if (this.visual.root.scale.x !== this.cat.size) this.visual.root.scale.setScalar(this.cat.size);
+    this.up.set(0, 1, 0).applyQuaternion(this.quat); this.back.set(0, 0, -1).applyQuaternion(this.quat); this.right.set(-1, 0, 0).applyQuaternion(this.quat); this.body.copy(this.pos).addScaledVector(this.up, 0.7 * this.cat.size);
   }
 
   /** The race is shown again from the start: the same cat with its life before it. */
@@ -68,13 +71,21 @@ export class RacerView {
     A.mood = c.state === 'stun' || c.state === 'respawn' || (c.state === 'air' && c.airT > 1.1 && !c.gliding) ? 'panic' : c.retired ? (c.stateT < 4 ? 'happy' : 'smug') : this.cross > 0 ? 'angry' : this.happy > 0 || c.zoomT > 0 || c.tunaT > 0 ? 'happy' : c.coneT > 0 ? 'sad' : place === 1 && n > 1 && race.time > 8 ? 'smug' : 'neutral';
 
     const k = damp(9, dt), ease = (x: number, to: number): number => (Math.abs(to - x) < 0.004 ? to : x + (to - x) * k);
-    S.cone = ease(S.cone, c.coneT > 0 ? 1 : 0); S.box = ease(S.box, c.boxed ? 1 : 0); S.roomba = ease(S.roomba, c.state === 'ride' ? 1 : 0); S.tuna = ease(S.tuna, c.tunaT > 0 ? (c.tunaT < 1.2 ? 0.6 + 0.4 * Math.sin(this.t * 24) : 1) : 0);
+    S.cone = ease(S.cone, c.coneT > 0 ? 1 : 0); S.box = ease(S.box, c.boxed ? 1 : 0); S.roomba = ease(S.roomba, c.state === 'ride' && c.carriedBy < 0 ? 1 : 0); S.tuna = ease(S.tuna, c.tunaT > 0 ? (c.tunaT < 1.2 ? 0.6 + 0.4 * Math.sin(this.t * 24) : 1) : 0);
     S.tangled = ease(S.tangled, c.state === 'stun' && c.stunKind === 'tangle' ? 1 : 0); S.wet = Math.min(1, this.wet * 1.4); S.ghost = c.invul > 0 && c.state !== 'stun' && c.tunaT <= 0 && c.zoomT <= 0 ? 0.27 + 0.19 * Math.sin(this.t * 22) : 0;
 
     // stop motion: the pose changes a dozen times a second, the cat still travels smoothly
-    this.held += dt; if (!this.twos || this.held >= 1 / this.twos) { this.visual.update(this.held, A, S); this.silly?.paint(); this.held = 0; }
+    this.held += dt; if (!this.twos || this.held >= (this.cel && A.glide && A.stateTime > 0.5 ? 3 : 1) / this.twos /* in the air a drawing is held even longer */) { this.visual.update(this.held, A, S); this.silly?.paint(); if (this.stretch) this.squash(); this.held = 0; }
     this.effects(dt, race);
     if (!this.quietAudio) this.audio.cat(c.index).set({ pos: this.pos, speed01: c.grounded || c.state === 'wallrun' || c.state === 'climb' ? c.speed01 : c.speed01 * 0.35, drift: c.drift, tier: c.tier, wall: c.state === 'wallrun' || c.state === 'climb' ? 1 : 0, glide: c.gliding ? 1 : 0, boost: A.boost, local: this.local, voice: c.def.voice });
+  }
+
+  /** One drawing is never enough: a cat that takes off is as long as a cat and a half, one that lands is a pancake, one that is hit is both. The paws stay where they are. */
+  private squash(): void {
+    const c = this.cat, w = this.was, to = this.visual.stage.scale, start = (b: readonly V3[]): void => { this.bend = b; this.bent = 0; };
+    if (c.state === 'stun' && w.state !== 'stun') start(HIT); else if (c.state === 'ground' && w.state === 'air' && w.air > 0.45) start(LANDED); else if ((c.boostT > w.boost + 0.15 && c.boostMul > 1.15) || (c.zoomT > 0 && w.zoom <= 0)) start(OFF);
+    w.boost = c.boostT; w.state = c.state; w.air = c.airT; w.zoom = c.zoomT; if (!this.bend) return;
+    const b = this.bend[this.bent++], k = this.stretch, n = this.normal; if (b) to.set(n * (1 + (b[0] - 1) * k), n * (1 + (b[1] - 1) * k), n * (1 + (b[2] - 1) * k)); else { this.bend = null; to.setScalar(n); }
   }
 
   /** Where the head turns: rivals alongside, things about to be grabbed, whoever is throwing yarn. */
@@ -130,5 +141,7 @@ export class RacerView {
     for (const e of Object.values(this.emitters)) e?.stop(); this.interrupt(); if (!this.quietAudio) this.audio.cat(this.cat.index).stop(); this.silly?.dispose(); this.visual.dispose();
   }
 }
+/** Stretched drawings, one after the other: wide, high, long. */
+const OFF: V3[] = [[0.84, 0.8, 1.5], [0.9, 0.88, 1.3], [1.03, 1.06, 0.94]], LANDED: V3[] = [[1.3, 0.58, 1.18], [0.9, 1.2, 0.92], [1.04, 0.95, 1.03]], HIT: V3[] = [[1.35, 0.62, 0.8], [0.78, 1.42, 0.85], [1.16, 0.84, 1.1], [0.95, 1.07, 0.97]];
 const RAINBOW: Hex[] = ['#ff4565', '#ff9a2b', '#ffd23f', '#41cf69', '#38b6ff', '#b07cff'], CLAW: TrailOptions = { color: '#f2d3a4', width: 0.2, life: 3.2, kind: 'claw' };
 const CLIMB_PAWS: [string, number][] = [['c0', 0], ['c1', 1]], WALL_L: [string, number][] = [['c0', 0], ['c1', 2]], WALL_R: [string, number][] = [['c0', 1], ['c1', 3]], SKID: [string, number][] = [['s0', 2], ['s1', 3]];

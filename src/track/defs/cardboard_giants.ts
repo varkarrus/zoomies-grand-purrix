@@ -11,14 +11,14 @@ const AWAY = -900;
 
 // ------------------------------------------------------------------------------------------------------ Tiddles
 
-const FUR = '#f4a552', STRIPE = '#cf7030', MILK = '#fff3e2', NOSE = '#f0909e', R = 24, SQ = 0.88;
-const fur = (tint: string, at: V3 = [0, 0, 0], o: object = {}) => ({ mat: 'fur', tint, at, solid: false, ...o });
+export const FUR = '#f4a552', STRIPE = '#cf7030', MILK = '#fff3e2', NOSE = '#f0909e', R = 24, SQ = 0.88;
+export const fur = (tint: string, at: V3 = [0, 0, 0], o: object = {}) => ({ mat: 'fur', tint, at, solid: false, ...o });
 /** A point on her head: degrees round (0 = nose) and up. */
 const skull = (az: number, el: number, r = R + 0.2): V3 => [Math.sin(az * RAD) * Math.cos(el * RAD) * r, Math.sin(el * RAD) * r * SQ, Math.cos(az * RAD) * Math.cos(el * RAD) * r];
 const slim = (r: number) => (t: number): number => r * (0.25 + 0.75 * Math.sin(Math.PI * mix(0.08, 0.92, t)));
 
 /** Her head, centred, looking along +z, 48 wide. */
-function head(k: TrackKit, awake: boolean): void {
+export function head(k: TrackKit, awake: boolean): void {
   k.add(G.sphere(R, { seg: 30, squash: SQ }), fur(FUR));
   for (const s of [-1, 1]) {
     k.ball(10.5, fur(FUR, [s * 9.5, -8, 13.4], { seg: 16, squash: 0.8 })); k.ball(6.8, fur(MILK, [s * 5, -9, 20.6], { seg: 16, squash: 0.78 }));
@@ -33,7 +33,7 @@ function head(k: TrackKit, awake: boolean): void {
   k.add(G.tube([skull(0, 27), skull(0, 50), skull(0, 76)], slim(1.9), { sides: 6, step: 3 }), fur(STRIPE)); k.ball(5.4, fur(MILK, [0, -14.4, 17.4], { seg: 12 })); k.ball(2.7, { mat: 'plastic', tint: NOSE, at: [0, -5.2, 26.6], seg: 12, squash: 0.72, solid: false });
 }
 /** Something alive: a crumb of collision in it is what tells the view to move it smoothly instead of twelve times a second. */
-const alive = (k: TrackKit): void => { k.box(0.4, 0.4, 0.4, { mat: 'paint', only: 'collision', at: [0, 0, 0] }); };
+export const alive = (k: TrackKit): void => { k.box(0.4, 0.4, 0.4, { mat: 'paint', only: 'collision', at: [0, 0, 0] }); };
 
 /** Where she sleeps: at the end of the shelf, exactly where everybody is looking. */
 export const BED: V3 = [35, 43.4, -151];

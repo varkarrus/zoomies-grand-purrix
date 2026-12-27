@@ -57,6 +57,10 @@ export const T = {
   tunaTime: 7, tunaSpeed: 1.2,
   coneSpeed: 0.8,
 
+  kibbleMost: 20, kibbleSpeed: 0.003, // a full bag makes a cat 6 % faster: every leap in the game is built for that much
+  crunch: 0.05, crunchTime: 1, crunchFade: 0.5, crunchAccel: 18, // each piece, also with a full bag: this much more top speed, for this long, fading over the last part. The next one along a row comes before the fading starts, so a row is one long push
+  kibbleBack: 4.5, // seconds until a piece is back: everybody eats everything now. Long enough that nobody eats a row for two, short enough that the second half of the field finds it laid again
+
   surf: { road: 1, scratch: 1, sticky: 1, ramp: 1, boost: 1, bounce: 1, slick: 1, ice: 1, soft: 0.88, rough: 0.6, puddle: 0.66, water: 0.4, kill: 1, ghost: 1 } as Record<string, number>,
 
   body: 0.55, chest: 0.95, // collision sphere radius, and height of its centre above the feet

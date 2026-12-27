@@ -5,7 +5,7 @@ import { loudness } from './fx.ts';
 import { metrics, seam } from './analysis.ts';
 import { INSTRUMENTS, type Instrument } from './synth.ts';
 import { inKey, noteName, parseNote } from './theory.ts';
-import { STEMS, type PlayedNote, type RenderedSong, type Score, type Stem } from './sequencer.ts';
+import { STEMS, renderSong, versionOf, type PlayedNote, type RenderedSong, type Score, type Stem } from './sequencer.ts';
 
 type Pair = [Float32Array, Float32Array];
 const round = (v: number): number => Math.round(v * 10) / 10;
@@ -25,6 +25,23 @@ export function whereIs(score: Score, t: number): string {
   while (j > 0 && !score.bars[j].section) j--;
   const end = score.bars[i + 1]?.t ?? score.introSec + score.loopSec, beat = 1 + ((t - score.bars[i].t) / (end - score.bars[i].t)) * score.bars[i].beats;
   return `${score.bars[j].section}.${i - j + 1} beat ${round(Math.max(1, beat))}`;
+}
+
+/** Songs with versions: how loud each stem is in each of them, and what the mixtures make of it. Anybody may meet anybody, so a column should not stand out from its neighbours. */
+export function versionsReport(score: Score): string {
+  const V = score.versions!, main: Stem[] = ['drums', 'music', 'lead'], done = V.map((v) => renderSong(versionOf(score, v))), a = Math.round(done[0].loopStart * SR), b = Math.round(done[0].loopEnd * SR);
+  const loud = (l: Float32Array, r: Float32Array): number => round(loudness(l.subarray(a, b), r.subarray(a, b)).integrated), out = [`versions (LUFS)     ${V.map((v) => pad(v, 10)).join('')}`];
+  for (const s of STEMS) out.push(`  ${pad(s, 18)}${done.map((d) => { const p = d.stems[s]; return pad(p ? loud(...p) : '.', 10); }).join('')}`);
+  out.push(`  ${pad('peak, dBFS', 18)}${done.map((d) => { const [l, r] = mix(d); let p = 0; for (let i = 0; i < l.length; i++) p = Math.max(p, Math.abs(l[i]), Math.abs(r[i])); return pad(round(20 * Math.log10(p)), 10); }).join('')}`);
+  const all: { name: string; lufs: number; peak: number }[] = [], n = b - a, l = new Float32Array(n), r = new Float32Array(n);
+  for (const x of V.keys()) for (const y of V.keys()) for (const z of V.keys()) {
+    const [d, m, t] = [x, y, z].map((k, i) => done[k].stems[main[i]]!.map((c) => c.subarray(a, b))); let p = 0;
+    for (let i = 0; i < n; i++) { l[i] = d[0][i] + m[0][i] + t[0][i]; r[i] = d[1][i] + m[1][i] + t[1][i]; p = Math.max(p, Math.abs(l[i]), Math.abs(r[i])); }
+    all.push({ name: `${V[x]}+${V[y]}+${V[z]}`, lufs: round(loudness(l, r).integrated), peak: round(20 * Math.log10(p)) });
+  }
+  const by = (f: (x: (typeof all)[0]) => number): (typeof all)[0] => all.reduce((p, q) => (f(q) > f(p) ? q : p)), quiet = by((x) => -x.lufs), high = by((x) => x.lufs), top = by((x) => x.peak);
+  out.push(`  ${all.length} mixtures (drums+music+lead): ${quiet.lufs} (${quiet.name}) to ${high.lufs} LUFS (${high.name}), highest peak ${top.peak} dBFS (${top.name}; the game bends what is above -2)`);
+  return out.join('\n');
 }
 
 interface Clash { t: number; a: string; b: string; weight: number }
@@ -48,7 +65,7 @@ function clashes(score: Score): Clash[] {
 export function songReport(score: Score, song: RenderedSong): string {
   const out: string[] = [], has = STEMS.filter((s) => song.stems[s]);
   const full = mix(song), m = metrics(full[0], full[1]);
-  out.push(`"${score.title}" (${score.id})  ${score.bpm} bpm  intro ${round(score.introSec)} s  loop ${round(score.loopSec)} s  ${score.bars.length} bars  key ${score.key?.name ?? '-'}`);
+  out.push(`"${score.title}" (${score.id})  ${round(score.bpm)} bpm  intro ${round(score.introSec)} s  loop ${round(score.loopSec)} s  ${score.bars.length} bars  key ${score.key?.name ?? '-'}`);
   out.push(`mix: ${m.lufs} LUFS (want about -16), peak ${m.peakDb} dBFS (want below -1.5), brightness ${m.centroid} Hz (usual 500..1800)${m.nan ? '  BROKEN: not a number' : ''}`);
   if (score.loop) {
     const s = Math.max(seam(full[0], Math.round(song.loopStart * SR), Math.round(song.loopEnd * SR)), seam(full[1], Math.round(song.loopStart * SR), Math.round(song.loopEnd * SR)));
@@ -64,7 +81,13 @@ export function songReport(score: Score, song: RenderedSong): string {
     out.push(`  ${pad(x.section!, 6)}${pad(`${round(x.t)}s`, 14)}${has.map((s) => level(song.stems[s]!)).join('')}${level(full)}`);
   });
 
-  out.push('', 'tracks:');
+  out.push('', notesReport(score));
+  return out.join('\n');
+}
+
+/** The part of the report that needs no sound, only the score: who plays what, how often in all it rubs, and what the composer was warned of. */
+export function notesReport(score: Score): string {
+  const out = ['tracks:'];
   for (const t of score.tracks) {
     if (t.hits.length) { out.push(`  ${pad(t.name, 9)}${pad(t.spec.kit!, 14)}${pad(t.stem, 7)}${t.hits.length} hits`); continue; }
     if (!t.notes.length) continue;
@@ -96,7 +119,7 @@ export function readScore(score: Score, section?: string): string {
       const ns = t.notes.filter((n) => n.t >= bar.t - 0.02 && n.t < t1 - 0.02 && !n.auto);
       if (!ns.length) continue;
       const groups = new Map<string, string[]>();
-      for (const n of ns) { const at = String(Math.round((1 + (n.t - bar.t) / beat) * 10) / 10); let key = at; for (const g of groups.keys()) if (Math.abs(Number(g) - Number(at)) < 0.15) key = g; groups.set(key, [...(groups.get(key) ?? []), noteName(n.midi)]); }
+      for (const n of ns) { const at = String(Math.round((1 + (n.t - bar.t) / beat) * 10) / 10); let key = at; for (const g of groups.keys()) if (Math.abs(Number(g) - Number(at)) < 0.15) key = g; groups.set(key, [...(groups.get(key) ?? []), noteName(n.midi) + (n.word ? `(${n.word})` : '')]); }
       out.push(`${pad(`${name}.${inside}`, 6)}${pad(t.name, 8)}` + [...groups].map(([at, g]) => `${at}:${g.join('+')}`).join('  '));
     }
   });

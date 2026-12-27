@@ -11,7 +11,7 @@ export function shell(k: TrackKit): void {
   const wall = (a: V3, b: V3) => { const up = (y: number, p: V3): V3 => [p[0], y, p[2]]; k.quad(a, b, up(P, b), up(P, a), { mat: 'panel', world: true, id: 0.12, solid: false }); k.quad(up(P, a), up(P, b), up(h, b), up(h, a), { mat: 'wall', world: true, id: 0.16, solid: false }); };
   wall([x0, 0, z0], [x1, 0, z0]); wall([x0, 0, z1], [x0, 0, z0]); wall([x1, 0, z0], [x1, 0, z1]); k.quad([x0, h, z0], [x1, h, z0], [x1, h, z1], [x0, h, z1], { mat: 'ceiling', solid: false, id: 0.2 }); // beams, stars and pictures: see _decor
   for (const [x, z, w, d] of [[cx, z0 - 2, W + 8, 4], [x0 - 2, cz, 4, D], [x1 + 2, cz, 4, D]]) k.blocker(w, h, d, { at: [x, 0, z] });
-  k.deco(() => { for (const y of [P, h - 5]) { k.box(W, y === P ? 1.6 : 5, 1.6, { mat: 'white', at: [cx, y, z0 + 0.8] }); for (const x of [x0 + 0.8, x1 - 0.8]) k.box(1.6, y === P ? 1.6 : 5, D, { mat: 'white', at: [x, y, cz] }); } });
+  k.deco(() => { for (const y of [P, h - 5.06 /* below the beams, which are just as high */]) { k.box(W, y === P ? 1.6 : 5, 1.6, { mat: 'white', at: [cx, y, z0 + 0.8] }); for (const x of [x0 + 0.8, x1 - 0.8]) k.box(1.6, y === P ? 1.6 : 5, D, { mat: 'white', at: [x, y, cz] }); } });
 }
 
 /** Three tall windows, two of them open a hand's breadth, the seat in front of them and the snowy ledge behind. */
@@ -59,16 +59,16 @@ export function fire(k: TrackKit): void {
 }
 
 /** Sofa: comes with a cat, asleep, exactly in the middle. Everybody goes round. */
-export function sofa(k: TrackKit): void {
+export function sofa(k: TrackKit, runner: Pt[] = [{ p: [SOFA.x1 - 1, SOFA.y, -112.8], w: 8 }, ...CUSHIONS]): void {
   const { x0, x1, z0, z1, y } = SOFA, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
   k.box(w, y - 3, d, { mat: 'sofa', at: [cx, 0, cz], solid: false }); k.blocker(w, y, d, { at: [cx, 0, cz], surf: 'road' }); k.deco(() => { for (let i = 0; i < 3; i++) k.box(w, 3.2, d / 3 - 0.3, { mat: 'sofa', at: [cx, y - 3.2, z0 + (d / 3) * (i + 0.5)], round: 1.1, tint: 1.12 }); });
   for (const z of [z0 - 5, z1 + 5]) { k.box(w + 10, 21, 10, { mat: 'sofa', at: [cx - 3, 0, z], round: 3 }); } k.box(12, 38, d + 20.2, { mat: 'sofa', at: [x0 - 6, 0, cz], round: 4 });
   // a scratching mat for the sofa's sake, good as new, and the sofa beside it. Also the way back up for somebody who fell off the zip line
   if (!k.hasMat('clawed')) k.mat('clawed', { tex: 'clawmarks', color: '#2f5a8c', color2: '#efe2c6', scale: 10 }); k.box(27, 20.8, 0.8, { mat: 'sisal', at: [-131.5, 0, z1 + 10.2] }); k.deco(() => { k.box(33, 15, 0.3, { mat: 'clawed', at: [-162, 2.4, z1 + 10] }); for (const s of [-1, 1]) k.box(0.7, 20.9, 1.1, { mat: 'felt', at: [-131.5 + s * 13.4, 0, z1 + 10.2] }); });
   k.sign({ at: [-131.5, 15.5, z1 + 10.8], rot: [0, 0, -3], size: [15, 6], text: 'SCRATCH THIS.\nNot the sofa.', font: 'hand', fg: C.ink, bg: C.cream, border: C.red });
-  strip(k, [{ p: [x1 - 1, y, -112.8], w: 8 }, ...CUSHIONS], 'throw', { lights: false }); /* it begins at the very edge: this is what one aims at from the shelf */ k.cyl(12.6, 14, { mat: '', only: 'collision', at: [-140, y, -87], sides: 14, surf: 'slick' }); dozer(k, 'snooze', [-140, y, -87], 45, 1, '#e8944a', '#b9571f', { hat: C.red, foot: [-4.4, 1.4, -10.4] });
-  // cushions, all of them scratched. Each leans on a stuffed corner that slopes down to the runner: whatever comes down behind a cushion comes out again
-  for (const [m, px, pz, r, s, w, deep] of [['plaid', -169.6, -110.3, 44, 15, 25, 15], ['wrap4', -173.4, -99, 74, 12, 11.6, 7], ['throw', -170.2, -61.9, 128, 15, 14.6, 15], ['wrap1', -173.6, -73.6, 100, 11.5, 11, 6], ['scarf', -156.6, -117.6, 12, 13, 12.6, 5]] as [string, number, number, number, number, number, number][]) {
+  strip(k, runner, 'throw', { lights: false }); /* it begins at the very edge: this is what one aims at from the shelf */ k.cyl(12.6, 14, { mat: '', only: 'collision', at: [-140, y, -87], sides: 14, surf: 'slick' }); dozer(k, 'snooze', [-140, y, -87], 45, 1, '#e8944a', '#b9571f', { hat: C.red, foot: [-4.4, 1.4, -10.4] });
+  // cushions, all of them scratched. Each leans on a stuffed corner that slopes down to the runner: whatever comes down behind a cushion comes out again. The small one at the end keeps cats out of the corner beside it
+  for (const [m, px, pz, r, s, w, deep] of [['plaid', -169.6, -110.3, 44, 15, 25, 15], ['wrap4', -173.4, -99, 74, 12, 11.6, 7], ['throw', -170.2, -61.9, 128, 15, 14.6, 15], ['wrap1', -173.6, -73.6, 100, 11.5, 11, 6], ['scarf', -156.6, -117.6, 12, 13, 12.6, 5], ['wrap4', -146.7, -120.8, 25.5, 9, 8, 1]] as [string, number, number, number, number, number, number][]) {
     k.box(s, s, 4.6, { mat: m, at: [px, y - 0.4, pz], rot: [-13, r, 0], round: 1.9, surf: 'slick' }); const h0 = s * 0.98; k.group({ at: [px, y, pz], rot: r + 180 }, () => k.wedge(w, h0 + deep * 0.6, deep, { h0, mat: 'sofa', at: [0, 0, 1.6 + deep / 2] }));
   }
 }
@@ -92,24 +92,26 @@ export function armchair(k: TrackKit): void {
 export function skis(k: TrackKit): void {
   k.box(13, 0.8, 13, { mat: 'wrap5', at: [91.4, MANTEL.y - 0.82, -96.2], rot: 45, surf: 'road' }); k.deco(() => k.torus(0.9, 0.3, { mat: 'gold', at: [85.4, MANTEL.y + 0.1, -90.4], seg: 14, sides: 5 })); // a gift tag fills the inside of the corner
   hem(k, SKIS, -1, 'cuff', ([, , z]) => z < -85.5 && z > -89.5);
-  for (const s of [-1, 1]) { const x = 100 + s * 3.68, ski = (y: number, z: number, w = 3.7) => ({ p: [x, y, z] as V3, w }); k.road([ski(19.72, -49), ski(20.3, -51), ski(22.4, -62), ski(25.15, -76), ski(28.1, -92), ski(28.1, -100)], { mat: s > 0 ? 'wrap3' : 'wrap1', side: 'gold', thick: 0.9, surf: 'road' });
+  for (const s of [-1, 1]) { const x = 100 + s * 3.69, ski = (y: number, z: number, w = 3.69) => ({ p: [x, y, z] as V3, w }); k.road([ski(19.72, -49), ski(20.3, -51), ski(22.4, -62), ski(25.15, -76), ski(28.1, -92), ski(28.1, -100)], { mat: s > 0 ? 'wrap3' : 'wrap1', side: 'gold', thick: 0.9, surf: 'road' });
     k.deco(() => k.road([ski(27.85, -95.4, 3.6), ski(28.07, -100, 3.6), ski(28.21, -103, 3.6), ski(28.21, -109, 3.6), ski(28.21, -114.6, 3.6), ski(28.5, -120, 3.6), ski(30.6, -126.4, 3.3), ski(35.4, -131.6, 2.4), ski(40, -134, 1.4), ski(44, -135, 0.4)], { mat: s > 0 ? 'wrap3' : 'wrap1', side: 'gold', thick: 0.6 })); }
   // the poles that belong to them, crossed over the road; from there the cable of the fairy lights hangs on a clothes peg
   const [px, py, pz] = FAIRY[FAIRY.length - 1]; k.deco(() => {
     for (const s of [-1, 1]) { const at = (u: number): V3 => [px + s * (8.4 - 12 * u), 19.4 + 19.6 * u, -48.6 - 7.2 * u + s * 0.4]; k.tube([at(0), at(1)], 0.34, gloss('#d3d9ee', { sides: 7, step: 60 })); k.tube([at(0.84), at(1.02)], 0.62, gloss('#2c2a3c', { sides: 8, step: 60 })); k.tube([at(0.8), at(0.84)], 0.7, gloss(s > 0 ? C.red : C.green, { sides: 8, step: 60 })); const [bx, by, bz] = at(0.1); k.torus(1.5, 0.2, gloss('#2c2a3c', { at: [bx, by, bz], rot: [0, 0, s * 31], seg: 14, sides: 5 })); for (const a of [0, 90]) k.box(3, 0.16, 0.3, gloss('#2c2a3c', { at: [bx, by - 0.1, bz], rot: [0, a, s * 31] })); }
     k.curve(FAIRY.map((p) => ({ p })), { step: 4.4 }).frames.forEach((f, i) => { if (i) bulb(k, [f.pos.x, f.pos.y - 0.95, f.pos.z], i, 0.56, 9); });
-    k.tube([[px, 33.2, pz - 0.6], [px, py + 2, pz]], 0.12, paint(C.cream, { sides: 4, step: 9 })); k.torus(0.9, 0.2, paint(C.cream, { at: [px, 33.4, -53.6], rot: [90, 0, 0], seg: 10, sides: 4 })); for (const s of [-1, 1]) k.box(0.5, 3.4, 0.9, { mat: 'wood', at: [px + s * 0.34, py - 0.9, pz], rot: [0, 0, s * 5] });
+    k.tube([[px, 33.2, pz - 0.6], [px, py + 2, pz]], 0.12, paint(C.cream, { sides: 4, step: 9 })); k.torus(0.9, 0.2, paint(C.cream, { at: [px, 33.4, -53.6], rot: [90, 0, 0], seg: 10, sides: 4 })); for (const s of [-1, 1]) k.box(0.5, 3.4, s > 0 ? 0.9 : 0.82, { mat: 'wood', at: [px + s * 0.34, py - 0.9, pz], rot: [0, 0, s * 5] });
   });
 }
 
 /** Coffee table with Santa's supper. */
-export function table(k: TrackKit): void {
+export function table(k: TrackKit, top: Pt[] = TOP): void {
   const { x0, x1, z0, z1, y } = TABLE, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; k.box(w, 1.7, d, { mat: 'polish', at: [cx, y - 1.7, cz], round: 0.6 }); k.deco(() => k.box(w - 6, 1.6, d - 6, { mat: 'wood', at: [cx, y - 3.2, cz] }));
   for (const [x, z] of [[x0 + 4, z0 + 5], [x1 - 5, z0 + 5], [x1 - 5, z1 - 5], [x0 + 24, z1 - 4]]) k.cyl(1.7, y - 1.6, { mat: 'polish', at: [x, 0, z], r2: 2.6, sides: 12 });
-  strip(k, TOP, 'letter', { lights: false, lift: 0.13 }); // on top of the cloth
+  strip(k, top, 'letter', { lights: false, lift: 0.13 }); // on top of the cloth
 }
-export function scarf(k: TrackKit): void {
-  k.road([...SCARF.map((q, i) => ({ ...q, bank: i > 1 && i < SCARF.length - 2 ? 5 : 0 })), { p: [-56, 13.05, 9], w: 7.6 }], { mat: 'scarf', side: 'scarf', thick: 1 }); hem(k, SCARF, 1, 'cuff', ([x, y, z]) => y > 1.4 && (x < TABLE.x0 - 1 || z > TABLE.z1 + 1));
+/** `turned`: knitted from the other end, for those who come down it. */
+export function scarf(k: TrackKit, turned = false): void {
+  const way: (Pt & { bank?: number })[] = [...SCARF.map((q, i) => ({ ...q, bank: i > 1 && i < SCARF.length - 2 ? 5 : 0 })), { p: [-56, 13.05, 9], w: 7.6 }]; if (turned) way.reverse().forEach((q) => { q.bank = -(q.bank ?? 0); });
+  k.road(way, { mat: 'scarf', side: 'scarf', thick: 1, only: 'collision' }); k.road(way.map((q) => (q.p[1] > 12 ? { ...q, p: [q.p[0], q.p[1] + 0.04, q.p[2]] as V3 } : q)), { mat: 'scarf', side: 'scarf', thick: 1, only: 'visual' }); /* drawn on top of the tablecloth */ hem(k, SCARF, 1, 'cuff', ([x, y, z]) => y > 1.4 && (x < TABLE.x0 - 1 || z > TABLE.z1 + 1));
   // books hold it up
   SCARF.forEach((q, i) => { if (i % 2 || q.p[1] < 2.5 || i > SCARF.length - 3) return; const a = (Math.atan2(q.p[0] + 60, Math.min(0, q.p[2] - 39)) * 180) / Math.PI; k.group({ at: [q.p[0], 0, q.p[2]], rot: a }, () => { const n = Math.max(1, Math.round((q.p[1] - 2.1) / 2.6)), h = (q.p[1] - 2.1) / n; for (let j = 0; j < n; j++) k.box(10.5 - (j % 2), h, 8 + (j % 3), { mat: `wrap${(i + j) % 3}`, at: [0, h * j, 0], rot: (j % 3) * 5 - 5 }); }); });
 }

@@ -9,6 +9,10 @@ export function sillyStyle(s: StyleSpec, on: ReadonlySet<string>): StyleSpec {
   if (!on.has('ink') && !on.has('tv')) return s; const o: StyleSpec = { ...s, grade: { ...s.grade }, ink: { ...s.ink } }, g = o.grade;
   if (on.has('ink')) { g.saturation = 0; g.contrast *= 1.18; g.paper = Math.max(g.paper, 0.9); g.temperature = 0; g.tint = '#fff6e6'; g.posterize = 7; o.ink.strength = Math.max(1, o.ink.strength); o.ink.width *= 1.35; o.ink.wobble = Math.max(1.2, o.ink.wobble * 1.4); o.ink.boil = Math.max(6, o.ink.boil); }
   if (on.has('tv')) { g.chroma += 1.6; g.contrast *= 1.1; g.grain = Math.max(g.grain, 0.1); if (!on.has('ink')) g.saturation *= 1.25; }
+  if (on.has('tv') && o.looks) o.looks = Object.fromEntries(Object.entries(o.looks).map(([k, l]) => { // and so is every look that has numbers of its own
+    const q = { ...l.grade }; if (q.chroma !== undefined) q.chroma += 1.6; if (q.contrast !== undefined) q.contrast *= 1.1; if (q.grain !== undefined) q.grain = Math.max(q.grain, 0.1); if (q.saturation !== undefined) q.saturation *= 1.25; return [k, { ...l, grade: q }];
+  }));
+  if (on.has('ink') && o.looks) o.looks = Object.fromEntries(Object.entries(o.looks).map(([k, l]) => [k, { ...l, grade: undefined, ink: undefined }])); // ink stays ink, whatever the hour
   return o;
 }
 

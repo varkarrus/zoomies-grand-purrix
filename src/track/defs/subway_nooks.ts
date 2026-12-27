@@ -51,7 +51,7 @@ export function ratTown(k: TrackKit): void {
       k.box(1.3, 0.08, 0.08, { ...P(INK), at: [X - 0.62, -0.12, -0.9] }); k.sign({ at: [X - 0.68, -0.92, -0.9], rot: 180, size: [1.16, 1.44], text, font: 'display', fg: c === YELLOW ? NAVY : '#fff8e6', bg: c, double: true });
     }));
     // washing day
-    for (const u of [205, 224, 243, 262]) onLine(k, u, () => { k.box(0.05, 0.05, 5, { ...P(CREAM), at: [X - 0.3, -0.72, 0] }); for (let i = 0; i < 6; i++) k.box(0.05, i % 3 === 1 ? 0.66 : 0.4, i % 2 ? 0.3 : 0.52, { ...P([RED, CREAM, TEAL, YELLOW][(i + u) % 4]), at: [X - 0.3, i % 3 === 1 ? -1.36 : -1.1, -2 + i * 0.8] }); });
+    for (const u of [205, 224, 243, 262]) onLine(k, u, () => { k.box(0.08, 0.05, 5, { ...P(CREAM), at: [X - 0.3, -0.72, 0] }); for (let i = 0; i < 6; i++) k.box(0.05, i % 3 === 1 ? 0.66 : 0.4, i % 2 ? 0.3 : 0.52, { ...P([RED, CREAM, TEAL, YELLOW][(i + u) % 4]), at: [X - 0.3, i % 3 === 1 ? -1.36 : -1.1, -2 + i * 0.8] }); });
   });
 }
 

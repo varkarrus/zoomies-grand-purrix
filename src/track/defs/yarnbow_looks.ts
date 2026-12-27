@@ -33,7 +33,7 @@ const SIT = starCat(`float br = .012*sin(time*1.6+id); vec2 hip = vec2(-.34,-.42
   `A[12]=sho; B[12]=vec2(.17,-.14); A[13]=B[12]; B[13]=vec2(.18,-.50); A[14]=sho+vec2(-.05,-.10); B[14]=vec2(.02,-.18); A[15]=B[14]; B[15]=vec2(.05,-.50); A[16]=hip; B[16]=vec2(-.02,-.30); A[17]=B[16]; B[17]=vec2(-.12,-.50); A[18]=hip; B[18]=vec2(-.12,-.50); A[19]=t2; B[19]=t2+vec2(.03,.16);`);
 
 /** The last straight, from the last bend to the line: there one arrow of light follows close behind the other. */
-const HOME = 'smoothstep(-160.,-138.,wpos.z)*step(wpos.z,1.)*step(150.,abs(wpos.x))*step(52.,wpos.y)*step(wpos.y,76.)';
+export const HOME = 'smoothstep(-160.,-138.,wpos.z)*step(wpos.z,1.)*step(150.,abs(wpos.x))*step(52.,wpos.y)*step(wpos.y,76.)';
 /** Where stitch (col, row) stands between two arrows: 1 = the tip of the arrow is on it. The tail follows behind. */
 const RUNNING = `float home = ${HOME}, run = fract((row + 1.1*abs(col-10.))/mix(104., 26., step(.5,home)) - time*mix(1.12, 3.4, step(.5,home)));`;
 /**
@@ -57,13 +57,14 @@ const RIM = /* glsl */ `vec3 v = wpos-cameraPosition; float l = length(v), f = 1
 const NIGHT = /* glsl */ `vec3 d = normalize(wpos-cameraPosition); float rim = pow(1.-abs(dot(n,d)), 2.4); vec3 p = d*46., id = floor(p); float h = hash31(id), f = length(fract(p)-.5); vec3 p2 = d*96., id2 = floor(p2); float h2 = hash31(id2+5.); float s = h > .90 ? smoothstep(.36,.06,f)*(.55+.45*sin(time*2.2+h*777.)) : 0.; s += h2 > .93 ? smoothstep(.34,.1,length(fract(p2)-.5))*.5 : 0.;
     float g = fbm3(d*5.+vec3(0.,time*.02,0.)); albedo = mix(vec3(.030,.018,.170), vec3(.30,.040,.36), smoothstep(.35,.75,g)); emissive = albedo*.55 + vec3(1.,.93,.80)*s*1.1 + vec3(.62,.42,1.)*rim*.95;`;
 
-export function materials(k: TrackKit): void {
-  k.mat('rainbow', { tex: 'rainbow', color: '#ffffff', foot: 'yarn', glsl: ROAD });
+/** `turned` gets the text of every shader whose lights run along the road, for a track on which they run the other way. */
+export function materials(k: TrackKit, turned = (glsl: string): string => glsl): void {
+  k.mat('rainbow', { tex: 'rainbow', color: '#ffffff', foot: 'yarn', glsl: turned(ROAD) });
   k.mat('purl', { tex: 'knit', color: '#ffffff', scale: 9, foot: 'yarn', glsl: 'emissive += albedo*.20;' }); // always tinted, see `knit`
   k.mat('cord', { tex: 'yarn', color: '#fff3d6', scale: 2.2, emissive: 0.42, emissiveColor: '#ffe9c0' });
-  k.mat('ring', { tex: 'knit', color: '#ffffff', scale: 9, foot: 'yarn', glsl: RING });
+  k.mat('ring', { tex: 'knit', color: '#ffffff', scale: 9, foot: 'yarn', glsl: turned(RING) });
   // stars on the edges of the road: gold, and they flash when the arrow passes. uv.y counts stitches as on the road
-  k.mat('stud', { color: '#ffffff', shade: 'glow', emissive: 0.2, glsl: `float col = 21., row = uv.y*1.9286; ${RUNNING} float w = pow(run, mix(9., 3., step(.5,home))), lit = .62+.5*dot(n, normalize(vec3(.3,.85,.35))); albedo = mix(vec3(1.02,.60,.13)*lit, vec3(1.7,1.42,.92), w);` });
+  k.mat('stud', { color: '#ffffff', shade: 'glow', emissive: 0.2, glsl: turned(`float col = 21., row = uv.y*1.9286; ${RUNNING} float w = pow(run, mix(9., 3., step(.5,home))), lit = .62+.5*dot(n, normalize(vec3(.3,.85,.35))); albedo = mix(vec3(1.02,.60,.13)*lit, vec3(1.7,1.42,.92), w);`) });
   k.mat('yarn', { tex: 'yarn', color: '#ffffff', scale: 16, foot: 'yarn', glsl: RIM });
   { const o = at(M.pole), v = (p: number[]): string => `vec3(${p.map((x) => x.toFixed(3)).join(',')})`; // the planet with a moth hole: whatever lies inside the hole is not drawn
     k.mat('pole', { tex: 'yarn', color: '#35c9bd', scale: 16, foot: 'yarn', glsl: `vec3 q = wpos - ${v(from(o, CHIN_Y, POLE_L / 2, HOLE.left, HOLE.up))}, d = ${v(turn(o, 1, 0, 0))}; if(length(q - d*dot(q,d)) < ${HOLE.r.toFixed(2)}) discard;` }); }
@@ -74,7 +75,7 @@ export function materials(k: TrackKit): void {
     p = vec2((mod(lo+5.2,6.2832)-3.1416)*c, la-.18); d = min(d, length((p-vec2(0.,-.14))*vec2(.85,1.))-.20); q = vec2(abs(p.x), p.y); d = min(d, length(q-vec2(.12,.20))-.092); d = min(d, length(q-vec2(.30,.05))-.088);
     d += w; albedo = mix(albedo, albedo*vec3(.62,.80,.82), smoothstep(.10,.02,d)); vec3 land = mix(vec3(.13,.52,.14), vec3(.50,.62,.10), smoothstep(-.05,-.17,d)); albedo = mix(albedo, land*(.35+.9*albedo.b), smoothstep(.012,-.012,d)); albedo = mix(albedo, vec3(1.,.95,.86)*(.5+.6*albedo.b), smoothstep(1.13,1.17,abs(la)+w)); emissive += albedo*.12 + vec3(.20,.50,1.)*pow(1.-abs(dot(n,normalize(wpos-cameraPosition))),4.)*.5;` });
   k.mat('inside', { tex: 'yarn', color: '#2a7f8e', scale: 6, foot: 'yarn', glsl: 'emissive += albedo*vec3(.9,.55,.25);' });
-  k.mat('string', { color: '#ffffff', shade: 'glow', emissive: 0.7, foot: 'yarn', glsl: 'albedo *= .75+.45*smoothstep(.7,1.,sin(uv.y*.7-time*9.));' });
+  k.mat('string', { color: '#ffffff', shade: 'glow', emissive: 0.7, foot: 'yarn', glsl: turned('albedo *= .75+.45*smoothstep(.7,1.,sin(uv.y*.7-time*9.));') });
   k.mat('strand', { tex: 'yarn', color: '#ffffff', scale: 2.4, glsl: 'emissive += albedo*.30;' });
   // the letters over the gate exist twice, forwards and backwards. Mirrored tracks turn cameraPosition round in here, the view matrix stays true: together they tell which word can be read
   k.mat('thread', { color: '#ffffff', shade: 'glow', emissive: 0.45, glsl: 'if(uv.y > 5000.) { vec3 eye = -transpose(mat3(viewMatrix))*viewMatrix[3].xyz; if((uv.y < 7000.) != (eye.x*cameraPosition.x > 0.)) discard; }' });

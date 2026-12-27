@@ -12,7 +12,7 @@ const RAD = Math.PI / 180, [BX, BY, BZ] = BOWL.at;
 /** The kibble that is left: flat in the middle, heaped up at the rim, trodden down where everybody leaves (to the west). */
 const crater = (x: number, z: number): number => { const r = Math.hypot(x, z), west = clamp01((-x / Math.max(1, r) - 0.8) / 0.14); return 0.6 + ease((r - 9) / 9) * (5.4 - 4.2 * ease(west)); };
 
-function bowl(k: TrackKit): void {
+export function bowl(k: TrackKit): void {
   k.mat('kibble', { color: '#d9822e', scale: 1, foot: 'dirt', glsl: 'vec2 g = uv*1.05, id = floor(g), f = fract(g) - .5; f += (vec2(hash21(id), hash21(id + 5.)) - .5)*.35; float an = hash21(id + 2.)*6.28, c = cos(an), s = sin(an); f = mat2(c, s, -s, c)*f; float d = length(f*vec2(1., 1.5)); float h2 = hash21(id + 9.); vec3 a = h2 < .34 ? vec3(.86,.34,.10) : h2 < .67 ? vec3(.95,.55,.16) : vec3(.66,.22,.10); albedo = mix(vec3(.12,.03,.10), a*(1.15 - d*.9), smoothstep(.46, .40, d));' });
   const rim = (a: number): number => { const w = -Math.sin(a); return w > 0.8 ? 1.4 : w > 0.68 ? 1.4 + ((0.8 - w) / 0.12) * 6.6 : 8 - 2.6 * ease((-w - 0.72) / 0.2); }; // high all round, chipped where the kibble has worn it away, lower where everybody drops in
   const heap = (x: number, z: number): number => { const r = Math.hypot(x, z); return r < 17.8 ? crater(x, z) : mix(crater(x, z), rim(Math.atan2(x, z)) - 0.5, clamp01((r - 17.8) / 2.2)); };
@@ -35,12 +35,12 @@ const growl = (t: number): number => { const x = phase(t); return x > 0.16 && x 
 /** Whenever it is not lunging out it breathes in, and its hose takes whoever stands under the hood. */
 export const inhales = (t: number): boolean => { const x = phase(t); return x < 0.44 || x > 0.56; };
 
-function room(k: TrackKit): void {
+export function room(k: TrackKit, hosed = true): void {
   const { x0, x1, z0, z1, y, top } = ROOM, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0, h = top - y; k.mat('cupwall', { tex: 'planks', color: '#4a3390', color2: '#2b1a5e', scale: 16 }); k.mat('cupfloor', { tex: 'planks', color: '#6a4bb4', color2: '#3a2478', scale: 12 });
   k.box(w + 2, 1.6, d + 2, { mat: 'cupfloor', at: [cx, y - 1.6, cz], world: true, surf: { type: 'road', foot: 'wood' } }); k.box(w + 6, 2, d + 6, { mat: 'cupwall', at: [cx, top, cz], world: true });
-  k.wall([x1 + 1, z1 + 1], [x1 + 1, z0 - 1], { mat: 'cupwall', h, y, t: 2, openings: [{ at: z1 + 1 - BZ, w: 22, h: 24 }] }); k.wall([x0 - 1, z0 - 1], [x0 - 1, z1 + 1], { mat: 'cupwall', h, y, t: 2 }); k.wall([x0 - 1, z1 + 1], [x1 + 1, z1 + 1], { mat: 'cupwall', h, y, t: 2 }); k.wall([x1 + 1, z0 - 1], [x0 - 1, z0 - 1], { mat: 'cupwall', h, y, t: 2, openings: [{ at: x1 + 1 + 195, w: 24, h: 22 }, { at: x1 + 1 + 189.6, w: 13, y: 22, h: 12 }] /* the hose has made itself a hole */ });
+  k.wall([x1 + 1, z1 + 1], [x1 + 1, z0 - 1], { mat: 'cupwall', h, y, t: 2, openings: [{ at: z1 + 1 - BZ, w: 22, h: 24 }] }); k.wall([x0 - 1, z0 - 1], [x0 - 1, z1 + 1], { mat: 'cupwall', h, y, t: 2 }); k.wall([x0 - 1, z1 + 1], [x1 + 1, z1 + 1], { mat: 'cupwall', h, y, t: 2 }); k.wall([x1 + 1, z0 - 1], [x0 - 1, z0 - 1], { mat: 'cupwall', h, y, t: 2, openings: [{ at: x1 + 1 + 195, w: 24, h: 22 }, ...(hosed ? [{ at: x1 + 1 + 189.6, w: 13, y: 22, h: 12 }] : [])] /* the hose has made itself a hole */ });
   k.deco(() => {
-    for (const [px, pz, r, pw] of [[x1 + 2.3, BZ, 90, 22], [-195, z0 - 2.3, 180, 24]]) k.group({ at: [px, y, pz], rot: r }, () => { const ph = pw === 22 ? 24 : 22; for (const q of [-1, 1]) k.box(1.6, ph + 1.6, 1, { mat: 'glowPale', at: [q * (pw / 2 + 0.6), 0, 0] }); k.box(pw + 2.8, 1.6, 1, { mat: 'glowPale', at: [0, ph, 0] }); });
+    for (const [px, pz, r, pw] of [[x1 + 2.3, BZ, 90, 22], [-195, z0 - 2.3, 180, 24]]) k.group({ at: [px, y, pz], rot: r }, () => { const ph = pw === 22 ? 24 : 22; for (const q of [-1, 1]) k.box(1.6, ph + 1.55, 1, { mat: 'glowPale', at: [q * (pw / 2 + 0.6), 0, 0] }); k.box(pw + 2.9, 1.7, 1.1, { mat: 'glowPale', at: [0, ph - 0.1, 0] }); });
     // two doors that could not keep it in
     for (const q of [-1, 1]) k.group({ at: [x1 + 2, y, BZ + q * 11.4], rot: q * -34 }, () => { k.box(17, 24, 1, { mat: 'doorpaint', tint: '#6f52d0', at: [8.6, 0, 0] }); for (const z of [-0.6, 0.6]) for (const py of [2, 13]) k.box(13, 9, 0.2, { mat: 'doorpaint', tint: '#8f74e8', at: [8.6, py, z] }); });
     // things people keep, in case
@@ -70,9 +70,9 @@ function room(k: TrackKit): void {
 }
 
 /** The spill of kibble that leads from the bowl down to the cupboard's floor. */
-function spill(k: TrackKit): void { k.road(SPILL.map(([x, y], i) => ({ p: [-x, y, BZ] as V3, w: [8, 8, 8.5, 9][i] })), { mat: 'kibble', thick: 3, step: 2, surf: { type: 'road', foot: 'dirt' } }); k.box(3.6, 3, 36, { mat: 'kibble', only: 'collision', surf: 'slick', at: [-169.3, 20.35, BZ] }); /* no gutter between the bowl and the wall */ }
+export function spill(k: TrackKit): void { k.road(SPILL.map(([x, y], i) => ({ p: [-x, y, BZ] as V3, w: [8, 8, 8.5, 9][i] })), { mat: 'kibble', thick: 3, step: 2, surf: { type: 'road', foot: 'dirt' } }); k.box(3.6, 3, 36, { mat: 'kibble', only: 'collision', surf: 'slick', at: [-169.3, 20.35, BZ] }); /* no gutter between the bowl and the wall */ }
 
-function vacuum(k: TrackKit): void {
+export function vacuum(k: TrackKit): void {
   k.mat('vac', { color: '#c4123f', spec: 1 }); k.mat('vacdark', { color: '#1a0d33', spec: 0.6 });
   // where it will be in a moment: stripes that come up through the floor and flash
   k.mover('stripes', { solid: false, motion: (t, p) => { const x = phase(t); p.set(VAC[0], ROOM.y + (x > 0.14 && x < 0.66 && (x > 0.42 || (t * 7) % 1 < 0.6) ? 0.12 : -0.6), VAC[2]); }, build: () => { for (const q of [-1, 1]) { k.box(REACH + 11, 0.05, 0.5, { mat: 'glowRed', at: [(REACH + 11) / 2, 0, q * 7.4] }); for (let i = 0; i < 6; i++) k.add(H.flat([[0, -1.6], [1.5, 0], [0, 1.6], [-0.9, 1.6], [0.6, 0], [-0.9, -1.6]]), { mat: 'glowRed', at: [4 + i * 4.2, 0.03, q * 5], rot: [-90, 0, 0] }); } } });
@@ -112,6 +112,7 @@ function hose(k: TrackKit): void {
   k.zone('cannon', [x, ROOM.y + 2.6, z], [7.4, 5.4, 6], { path: GULP, power: 1.5, when: (t) => inhales(t) }); k.light([x, y - 1, z], N.mint, { intensity: 1.1, radius: 18, flicker: 'pulse' });
 }
 
+export const kib = (k: TrackKit): void => { k.prop('kib', () => k.torus(0.8, 0.42, { mat: 'p-home-paint', seg: 9, sides: 6, solid: false })); };
 export function cupboard(k: TrackKit): void {
-  k.prop('kib', () => k.torus(0.8, 0.42, { mat: 'p-home-paint', seg: 9, sides: 6, solid: false })); bowl(k); spill(k); room(k); vacuum(k); hose(k);
+  kib(k); bowl(k); spill(k); room(k); vacuum(k); hose(k);
 }

@@ -5,12 +5,13 @@
 // A track takes 10 to 45 seconds, all of them some five minutes.
 // For writers, --more also prints what else there is: every side route and what a robot gets out of it, the names of all things that fall over, and
 // how far round the lap the pink notes hang.
+import { existsSync } from 'node:fs';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 import { Vector3 } from 'three';
 import { clamp, mod } from '../src/core/math.ts';
 import { RF, type CatInput, type TrackData, type TrackDef } from '../src/core/types.ts';
-import { CHORE_TIME, choresOf, ChoreWatch, type Chore } from '../src/game/chores.ts';
+import { CHORE_TIME, choresOf, ChoreWatch, learnSlip, type Chore, type SlipFile } from '../src/game/chores.ts';
 import { placesOf } from '../src/game/places.ts';
 import { RedDot } from '../src/game/reddot.ts';
 import { Bot } from '../src/sim/ai.ts';
@@ -19,7 +20,7 @@ import { RaceSim } from '../src/sim/race.ts';
 import { Tracker } from '../src/sim/route.ts';
 import { DT, T } from '../src/sim/tuning.ts';
 import { makeHit, World } from '../src/sim/world.ts';
-import { TRACK_IDS } from '../src/track/infos.ts';
+import { defFile, TRACK_IDS } from '../src/track/infos.ts';
 
 /** What a robot is up to. `force`: this side route every time (0 = never one, null = as it likes). `all`: goes for what it has not knocked over yet. `nap`: sits down on this side route, `from` so many units along it. */
 interface Job { name: string; force: number | null; seed: number; proves?: number[]; wreck?: string; all?: boolean; careful?: boolean; dot?: boolean; claws?: boolean; nap?: number; from?: number; sulk?: boolean; vault?: boolean }
@@ -73,7 +74,7 @@ function run(track: TrackData, list: readonly Chore[], job: Job): Report {
     }
     if (vaulter && R.time > 0) vaulter.drive(inp, calm); if (job.sulk && R.time > 0) inp.jump = false;
     R.step({ 0: inp }); let put = false; for (const e of R.events) { if (e.t === 'fall') falls++; else if (e.t === 'respawn') put = true; else if (e.t === 'knock') had?.add(e.index); }
-    if (put) own.put(R.trackers[0].route, R.trackers[0].i); else if (R.time >= 0) own.update(cat.pos, cat.state === 'ground' || cat.state === 'rail' || cat.state === 'wallrun', DT);
+    if (put) own.put(R.trackers[0].route, R.trackers[0].i); else if (R.time >= 0) own.update(cat.pos, cat.state === 'ground' || cat.state === 'rail' || cat.state === 'wallrun', DT, cat.state === 'rail');
     if (dot) { if (dot.chased > 0 && !seen) seen = R.time; if (dot.step(R, DT)) { watch.caught(); if (Number.isNaN(chase)) chase = R.time - seen; } }
     watch.step(R, R.events, DT); yard.step(R, R.events, DT); for (const i of watch.fresh) if (when[i] === null) when[i] = R.time; R.events.length = 0;
     if (dot?.caught && R.time > seen + chase + 0.5) break;
@@ -83,13 +84,17 @@ function run(track: TrackData, list: readonly Chore[], job: Job): Report {
 
 const clock = (t: number): string => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`, n0 = (x: number): string => String(Math.floor(x + 1e-6));
 
+/** A slip in a file of its own has to be fetched here: chores.ts can only do that inside the game. */
+async function fetchSlip(id: string): Promise<void> { const at = new URL(`../src/game/chores/${id}.ts`, import.meta.url); if (existsSync(at) && !['alley', 'catnip'].includes(id)) learnSlip(id, (await import(at.href)) as SlipFile); }
+
 if (!isMainThread) {
-  const { track: def } = (await import(`../src/track/defs/${workerData as string}.ts`)) as { track: TrackDef }, track = def.build(), list = choresOf(workerData as string);
+  await fetchSlip(workerData as string);
+  const { track: def } = (await import(`../src/track/defs/${defFile(workerData as string)}.ts`)) as { track: TrackDef }, track = def.build(), list = choresOf(workerData as string);
   parentPort!.on('message', (job: Job) => parentPort!.postMessage(run(track, list, job)));
 } else {
   const args = process.argv.slice(2), which = args.find((x) => !x.startsWith('--') && !/^\d+$/.test(x)) ?? 'all', more = args.includes('--more'), seeds = args.includes('--seeds') ? Number(args[args.indexOf('--seeds') + 1]) : 3; let bad = 0;
   for (const id of which === 'all' ? TRACK_IDS : which.split(',')) {
-    const t0 = performance.now(), list = choresOf(id), { track: def } = (await import(`../src/track/defs/${id}.ts`)) as { track: TrackDef }, track = def.build();
+    await fetchSlip(id); const t0 = performance.now(), list = choresOf(id), { track: def } = (await import(`../src/track/defs/${defFile(id)}.ts`)) as { track: TrackDef }, track = def.build();
     const open = track.routes.flatMap((r, k) => (k && r.when !== 'final' ? [k] : [])), jobs: Job[] = [{ name: 'main road', force: 0, seed: 1 }, { name: 'as it likes', force: null, seed: 2 }];
     // Only what this slip needs, unless somebody wants to know everything.
     const route = (id: string): number => track.routes.findIndex((r) => r.id === id), sums = list.flatMap((c, i) => (['wall', 'wallOnce', 'air', 'rail', 'speed', 'purrfect', 'tricks', 'bounce', 'zoomies', 'lap'].includes(c.kind) ? [i] : []));

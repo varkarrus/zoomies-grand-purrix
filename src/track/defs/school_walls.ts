@@ -24,7 +24,7 @@ function photo(k: TrackKit): void {
   k.group({ at: [x0 + 0.4, 23, 44], rot: 90 }, () => {
     k.deco(() => {
       k.add(plate(43, 24, GOLD_FRAME), H.metal(H.GOLD)); k.box(39.6, 20.6, 0.2, paint('#f3dcae', [0, 1.7, 0.4])); k.box(39.6, 7, 0.1, paint('#c9b06a', [0, 1.7, 0.55])); k.add(H.flat([[-19.8, 8.6], [19.8, 8.6], [19.8, 11.6], [12, 13.6], [4, 11.8], [-6, 14.4], [-14, 12.2], [-19.8, 13.4]]), paint('#dcc588', [0, 0, 0.56]));
-      const row = (y: number, z: number, s: number, list: [number, Hex, Mood, object?][]): void => { for (const [x, c, m, o] of list) flatCat(k, [x, y, z], s, c, m, o ?? {}); };
+      const row = (y: number, z: number, s: number, list: [number, Hex, Mood, object?][]): void => { list.forEach(([x, c, m, o], i) => flatCat(k, [x, y, z + (i % 2) * 0.02], s, c, m, o ?? {})); }; // tails overlap
       for (const [y, w, zz] of [[9.8, 34, 0.6], [6, 38, 1.1]]) { k.box(w, 0.6, 0.2, paint(C.timber, [0, y - 0.6, zz])); }
       row(9.8, 0.75, 2, [[-14.6, '#f39a4a', 'calm'], [-9.2, '#9a9ac0', 'shock', { tail: -1 }], [-3.6, C.ink, 'smug'], [2.2, '#f3e3c3', 'sleep', { tilt: 14 }], [8, '#c98a55', 'grin'], [13.6, '#9a9ac0', 'calm', { back: true }]]);
       row(6, 1.25, 2.1, [[-16.4, '#4a4058', 'grin'], [-11.4, '#f3e3c3', 'calm', { bib: '#f39a4a' }], [-6, '#f39a4a', 'sleep', { tilt: -12 }], [6.2, '#f3e3c3', 'shock', { tilt: 8 }], [11.6, C.ink, 'calm', { bib: C.white }], [16.6, '#f39a4a', 'smug', { back: true, tail: -1 }]]);
@@ -69,7 +69,7 @@ function notices(k: TrackKit): void {
     k.deco(() => { k.add(H.pipe([[-3, 4.6, 0.6], [0.4, 3.9, 0.7], [4.6, 4.6, 0.6]], 0.07, { sides: 4 }), paint(C.cream)); for (let i = 0; i < 6; i++) { const c = [C.rasp, C.teal, C.sun][i >> 1], x = -2.6 + i * 1.32; k.group({ at: [x, 2.4 - (i > 1 && i < 4 ? 0.25 : 0), 0.7], rot: [0, 0, ((i * 37) % 20) - 10] }, () => { k.ball(0.62, { ...H.cloth('knit', c), at: [0, 0.6, 0], squash: 1.25, scale: [1, 1, 0.5], seg: 9 }); k.ball(0.26, { ...H.cloth('knit', c), at: [0.6, 0.7, 0], scale: [1, 1.3, 0.6], seg: 7 }); k.cyl(0.5, 0.5, { ...H.cloth('knit', C.white), at: [0, 1.15, 0], scale: [1, 1, 0.6], sides: 9 }); }); } });
   });
   // lines, written by somebody who then knocked everything over
-  k.group({ at: [-66, 8.6, -Z + 1.7] }, () => { k.deco(() => { k.box(26, 13.4, 0.5, { mat: 'slate', at: [0, 0, 0] }); for (const [w, h, x, y] of [[27.4, 0.9, 0, -0.6], [27.4, 0.9, 0, 13.2], [0.9, 14.6, -13.3, -0.6], [0.9, 14.6, 13.3, -0.6]]) k.box(w, h, 1, paint(C.timber, [x, y, 0.2])); }); k.sign({ at: [0, 6.8, 0.4], size: [24.4, 12], text: 'I must not knock things over.\nI must not knock things over.\nI must not knock things over.\nI must not knock things ov', font: 'hand', fg: C.chalk }); });
+  k.group({ at: [-66, 8.6, -Z + 1.7] }, () => { k.deco(() => { k.box(26, 13.4, 0.5, { mat: 'slate', at: [0, 0, 0] }); for (const [w, h, x, y] of [[27.4, 0.9, 0, -0.6], [27.4, 0.9, 0, 13.2], [0.9, 14.6, -13.3, -0.6], [0.9, 14.6, 13.3, -0.6]]) k.box(w, h, 1, paint(C.timber, [x, y, 0.2], { id: 0.41 })); }); k.sign({ at: [0, 6.8, 0.4], size: [24.4, 12], text: 'I must not knock things over.\nI must not knock things over.\nI must not knock things over.\nI must not knock things ov', font: 'hand', fg: C.chalk }); });
 }
 
 /** Eight colours of paw, from the paint pots in the corner up to the round window, where the artist is asleep. */

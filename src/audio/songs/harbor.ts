@@ -5,15 +5,15 @@
 // turns out what kind of crew this is. After that the chorus comes back twice as long and climbs one wave higher than it should (D2).
 import { motif, song } from '../sequencer.ts';
 
-const at = (n: number, hits: Record<number, string>): string => Array.from({ length: n }, (_, i) => hits[i + 1] ?? '.').join(' | ');
+export const at = (n: number, hits: Record<number, string>): string => Array.from({ length: n }, (_, i) => hits[i + 1] ?? '.').join(' | ');
 /** Concertina on the off-beats, one or two chords a bar. */
-const wheeze = (bars: string): string => bars.split('|').map((bar) => { const [a, b = a] = bar.trim().split(/\s+/); return `r *${a}^ r *${a}^ r *${b}^ r *${b}^`; }).join(' | ');
+export const wheeze = (bars: string): string => bars.split('|').map((bar) => { const [a, b = a] = bar.trim().split(/\s+/); return `r *${a}^ r *${a}^ r *${b}^ r *${b}^`; }).join(' | ');
 /** Palm-muted eighths with a push on the two and the four. */
-const chug = (bars: string): string => bars.split('|').map((bar) => { const [a, b = a] = bar.trim().split(/\s+/); return [a, a, a, a, b, b, b, b].map((c, i) => `*${c}@${[84, 60, 102, 64, 78, 60, 102, 70][i]}^`).join(' '); }).join(' | ');
+export const chug = (bars: string): string => bars.split('|').map((bar) => { const [a, b = a] = bar.trim().split(/\s+/); return [a, a, a, a, b, b, b, b].map((c, i) => `*${c}@${[84, 60, 102, 64, 78, 60, 102, 70][i]}^`).join(' '); }).join(' | ');
 
-const verse = 'Em | D Em | C D | Em | Em | D | G B7 | Em', chorus = 'Em | G | D | Bm7 | C | G | Am7 | B7';
-const call1 = ['E4:4 E4:8 F#4 G4:4 F#4:8 E4', 'D4:4 B3:8 D4 E4!{vib}:2'], call2 = ['E4:4 E4:8 F#4 G4:4 A4:8 G4', 'F#4:4 D4:8 F#4 A4!{vib}:2'];
-const whistle = [motif('E5', 'minor', 'bar'), 'C6:4. D6:8 E6:2', 'D6:4. B5:8 G5:2', 'A5:4 B5:8 C6:4. A5:4', 'B5{vib}:2. r:4'].join(' | ');
+export const verse = 'Em | D Em | C D | Em | Em | D | G B7 | Em', chorus = 'Em | G | D | Bm7 | C | G | Am7 | B7';
+export const call1 = ['E4:4 E4:8 F#4 G4:4 F#4:8 E4', 'D4:4 B3:8 D4 E4!{vib}:2'], call2 = ['E4:4 E4:8 F#4 G4:4 A4:8 G4', 'F#4:4 D4:8 F#4 A4!{vib}:2'];
+export const whistle = [motif('E5', 'minor', 'bar'), 'C6:4. D6:8 E6:2', 'D6:4. B5:8 G5:2', 'A5:4 B5:8 C6:4. A5:4', 'B5{vib}:2. r:4'].join(' | ');
 const surf = { kick: 'x...xx..', snare: '..xx..x.' };
 const wipeout = { tomH: 'xXxx .... .... ....', tomM: '.... xXxx .... ....', tomL: '.... .... xXxx XxXx' };
 

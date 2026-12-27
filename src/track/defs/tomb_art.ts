@@ -59,7 +59,7 @@ export function procession(k: TrackKit): void {
   });
 }
 export function panel(k: TrackKit, x0: number, x1: number, y: number, h: number): void {
-  k.box(x1 - x0, h, 0.4, { ...paint('#2c4f8e', [(x0 + x1) / 2, y, -0.1]) }); for (const [a, t, c] of [[-0.5, 0.5, GOLD], [0.45, 1, CARN], [h - 0.6, 0.6, CARN], [h, 0.7, GOLD]] as const) k.box(x1 - x0, t, 0.7, { ...paint(c, [(x0 + x1) / 2, y + a, 0]), mat: c === GOLD ? 'gold' : 'plain' });
+  k.box(x1 - x0, h, 0.4, { ...paint('#2c4f8e', [(x0 + x1) / 2, y, -0.1]) }); for (const [a, t, c] of [[-0.5, 0.5, GOLD], [0.45, 1, CARN], [h - 0.6, 0.6, CARN], [h, 0.7, GOLD]] as const) k.box(x1 - x0 + 0.1, t, 0.7, { ...paint(c, [(x0 + x1) / 2, y + a, 0]), mat: c === GOLD ? 'gold' : 'plain' });
 }
 
 // ------------------------------------------------------------------------------------------------ jars, and a mummy
@@ -80,7 +80,7 @@ export function jars(k: TrackKit): void {
 export function mummy(k: TrackKit): void {
   const at: V3 = [-49, F, 449]; k.group({ at, rot: -40 }, () => {
     k.box(11, 3.4, 9, { mat: 'relief', world: false }); k.box(11.8, 0.7, 9.8, { mat: 'gold', at: [0, 3.2, 0] });
-    k.deco(() => { for (const [w, d, x, z] of [[8, 0.6, 0, 2.7], [8, 0.6, 0, -2.7], [0.6, 6, 3.7, 0], [0.6, 6, -3.7, 0]] as const) k.box(w, 3.2, d, { mat: 'reliefBlue', at: [x, 3.9, z], world: false }); k.ball(1, { mat: 'bandage', at: [0, 7, 0], scale: [4.7, 2.7, 3.7], seg: 20 }); k.tube([[-3.6, 7, 0.6], [-5.4, 6.4, 1.4], [-5.6, 4.4, 2]], (t) => 0.75 - t * 0.2, { mat: 'bandage', sides: 7 }); });
+    k.deco(() => { for (const [w, d, x, z] of [[8, 0.6, 0, 2.7], [8, 0.6, 0, -2.7], [0.6, 4.8, 3.7, 0], [0.6, 4.8, -3.7, 0]] as const) k.box(w, 3.2, d, { mat: 'reliefBlue', at: [x, 3.9, z], world: false }); k.ball(1, { mat: 'bandage', at: [0, 7, 0], scale: [4.7, 2.7, 3.7], seg: 20 }); k.tube([[-3.6, 7, 0.6], [-5.4, 6.4, 1.4], [-5.6, 4.4, 2]], (t) => 0.75 - t * 0.2, { mat: 'bandage', sides: 7 }); });
   });
   const a = (-40 * Math.PI) / 180, s = Math.sin(a), c = Math.cos(a);
   k.mover('mummy', { solid: false, motion: (t, p, q) => { const u = P.smooth(Math.sin(t * 0.5) * 3 + 0.5) - 0.5, yaw = a + u * 1.1, r = 0.06 * Math.sin(t * 1.7); p.set(at[0] + s * 1.6, at[1] + 10.6 + 0.12 * Math.sin(t * 1.7), at[2] + c * 1.6); q.set(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)); q.x += r * 0.5; q.normalize(); }, build: () => {
@@ -99,7 +99,7 @@ export function judges(k: TrackKit): void {
 }
 /** Where they sit: on a ledge over the outer bend of the well. */
 export function bench(k: TrackKit, x: number, z0: number, z1: number, y: number): void {
-  k.box(4.6, 1.2, z1 - z0, { mat: 'gold', at: [x, y - 1.2, (z0 + z1) / 2] }); for (let z = z0 + 4; z < z1; z += (z1 - z0 - 8) / 3) for (const [d, h] of [[3.4, 1.4], [2, 2.9]] as const) k.box(d, h, 2.2, { mat: 'gold', at: [x - 2.3 + d / 2, y - 1.2 - h, z], solid: false });
+  k.box(4.6, 1.2, z1 - z0, { mat: 'gold', at: [x, y - 1.2, (z0 + z1) / 2] }); for (let z = z0 + 4; z < z1; z += (z1 - z0 - 8) / 3) for (const [d, h] of [[3.4, 1.4], [2, 2.9]] as const) k.box(d, h, 2.2, { mat: 'gold', at: [x - 2.3 + d / 2, y - 1.2 - h, z], solid: false, id: 0.4 });
   const marks = ['9.5', '10', '9', 'FISH', '9.8', '2', '9.9'], fur = ['#5a4a72', '#c98a4a', '#e9e0cc', '#3d3550', '#b06a3c', '#8a86a0', '#d9b27a']; k.deco(() => marks.forEach((m, i) => { const z = z0 + 3.4 + (i * (z1 - z0 - 6.8)) / 6; k.place('judge', { at: [x, y, z], rot: 90, tint: fur[i] });
     k.group({ at: [x, y, z], rot: 90 }, () => { k.ball(1, { ...paint('#fffaf0', [0, 7.1, -0.35]), scale: [2.2, 1.1, 1.6], seg: 12 }); for (const s of [-1, 1]) k.ball(1, { ...paint('#fffaf0', [s * 1.9, 5.5, -0.1]), scale: [0.55, 1.5, 0.8], seg: 8 }); k.cyl(0.14, 2.4, { ...paint('#8a5a34', [1.7, 1.2, 2.9]), sides: 5 }); k.box(3.4, 2.3, 0.2, { ...paint(CREAM, [1.7, 3.2, 2.9]) }); k.sign({ at: [1.7, 4.35, 3.04], size: [3.1, 2], text: m, fg: m === '2' ? CARN : INKY, font: 'display' }); }); })); // the sixth one has never been pleased with anybody
 }
@@ -107,7 +107,7 @@ export function bench(k: TrackKit, x: number, z0: number, z1: number, y: number)
 /** The souls whose hearts are still to be weighed. It may take a while. */
 export function queue(k: TrackKit, x: number, z0: number, z1: number, y: number): void {
   const z = (z0 + z1) / 2, n = 6; k.deco(() => {
-    k.box(4.6, 1.2, z1 - z0, { mat: 'gold', at: [x, y - 1.2, z] }); for (const q of [z0 + 3, z1 - 3]) for (const [d, h] of [[3.4, 1.4], [2, 2.9]] as const) k.box(d, h, 2.2, { mat: 'gold', at: [x - 2.3 + d / 2, y - 1.2 - h, q] });
+    k.box(4.6, 1.2, z1 - z0, { mat: 'gold', at: [x, y - 1.2, z] }); for (const q of [z0 + 3, z1 - 3]) for (const [d, h] of [[3.4, 1.4], [2, 2.9]] as const) k.box(d, h, 2.2, { mat: 'gold', at: [x - 2.3 + d / 2, y - 1.2 - h, q], id: 0.4 });
     k.box(0.5, 7.6, z1 - z0 + 1, { mat: 'gold', at: [x - 2.1, y + 1.7, z] }); k.box(0.5, 6.6, z1 - z0, { ...paint(CREAM, [x - 1.8, y + 2.2, z]) });
   });
   k.sign({ at: [x - 1.5, y + 5.6, z], rot: 90, size: [z1 - z0 - 0.6, 6], text: 'NOW WEIGHING\n4,000,001\nTAKE A NUMBER', fg: CARN, font: 'serif' });
@@ -128,7 +128,7 @@ export function mirrors(k: TrackKit, sun: V3): void {
 
 /** The curse, in plain view, where everybody waits for the start. */
 export function curse(k: TrackKit): void {
-  k.deco(() => { for (const s of [-1, 1]) k.tube([[s * 10.6, 23.2, 0], [s * 10.4, 20.6, 0]], 0.12, { mat: 'gold', sides: 5 }); k.box(21.4, 3.9, 0.16, { mat: 'linen', at: [0, 16.8, 0] }); k.box(22.2, 0.34, 0.34, { mat: 'gold', at: [0, 20.6, 0] }); for (const y of [16.8, 20.2]) k.box(21.4, 0.4, 0.2, { ...paint(CARN, [0, y, 0]) }); });
+  k.deco(() => { for (const s of [-1, 1]) k.tube([[s * 10.6, 23.2, 0], [s * 10.4, 20.6, 0]], 0.12, { mat: 'gold', sides: 5 }); k.box(21.4, 3.9, 0.16, { mat: 'linen', at: [0, 16.8, 0] }); k.box(22.2, 0.34, 0.34, { mat: 'gold', at: [0, 20.6, 0] }); for (const y of [16.75, 20.2]) k.box(21.5, 0.4, 0.2, { ...paint(CARN, [0, y, 0]) }); });
   for (const r of [0, 180]) k.sign({ at: [0, 18.8, r ? -0.14 : 0.14], rot: r, size: [20, 2.9], text: 'WHO WAKES THE CAT\nSHALL FEED THE CAT', fg: '#7a2a1c', font: 'serif' });
 }
 

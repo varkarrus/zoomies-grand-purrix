@@ -9,37 +9,37 @@
 import { rep, song } from '../sequencer.ts';
 
 /** One bar of shamisen: a line of six notes on every third sixteenth, over an open string that never stops. */
-const pick = (line: string, open = 'E3'): string => { const [a, b, c, d, e, f] = line.split(' '); return `${a}! . ${open}? ${b} . ${open}? ${c}! . ${open}? ${d} . ${open}? ${e}! . ${f} ${open}?`; };
+export const pick = (line: string, open = 'E3'): string => { const [a, b, c, d, e, f] = line.split(' '); return `${a}! . ${open}? ${b} . ${open}? ${c}! . ${open}? ${d} . ${open}? ${e}! . ${f} ${open}?`; };
 /** The bass walks under it in the same threes. */
 const step = (root: string, x: string, y: string): string => `${root}! . . ${root} . . ${root} . . ${root} . . ${x} . ${y} .`;
 const TIPTOE = 'B D E . B D A . F E D . B'.split(' ');
 /** Three bars of the motif on tiptoe, from the B of this octave upwards, starting so many eighths late. */
 const tiptoe = (octave: number, wait: number): string => [0, 1, 2].map((bar) => Array.from({ length: 8 }, (_, i) => { const n = TIPTOE[bar * 8 + i - wait]; return !n || n === '.' ? '.' : `${n}${n === 'B' ? octave : octave + 1}^`; }).join(' ')).join(' | ');
 /** A tune in quarters, every note struck again and again, the way they play the shamisen up north. */
-const struck = (...tune: string[]): string => tune.map((n) => `${n}! ${n}? ${n} ${n}?`).join(' ');
+export const struck = (...tune: string[]): string => tune.map((n) => `${n}! ${n}? ${n} ${n}?`).join(' ');
 /** One bar of guitar in the finale. */
 const gallop = (chord: string): string => `${chord}!:4. ${chord}!:4. ${chord}:4`;
 
-const picking = [
+export const picking = [
   pick('E4 B3 G3 F#3 G3 F#3'), pick('E4 C4 G3 F#3 G3 B3'), pick('E4 B3 G3 B3 E4 F#4'), pick('F#4 D4 B3 A3 B3 D4', 'F#3'),
   pick('E4 C4 B3 A3 B3 C4'), pick('E4 C4 B3 F#3 A3 B3', 'F#3'), pick('E4 C4 G3 A3 D4 F#4'), 'E4! . E3? B3 . E3? G3! . E3? F#3 . E3? E3! . . .',
 ];
 const walk = [step('E2', 'G2', 'F#2'), step('C2', 'G2', 'B1'), step('E2', 'E3', 'D3'), step('B1', 'F#2', 'B1'), step('A1', 'E2', 'A1'), step('B1', 'C2', 'B1'), 'C2! . . C2 . . C2 . D2! . . D2 . . D2 .', 'E2! . . E2 . . E2 . . E2 . . B1 . D2 .'];
 
 // The ninja tune.
-const sneak = [
+export const sneak = [
   'B4:8 C5:8 E5:4. B4:8 C5:8 G5:8', '-:4. F#5:8 E5:8 C5:8 B4:8 r:8',
   'B4:8 C5:8 E5:4. B4:8 C5:8 F#5:8', '-:4. E5:8 F#5:8 G5:8 F#5:8 r:8',
   'E5:8 F#5:8 G5:4. F#5:8 G5:8 B5:8', '-:4. C6:8 B5:8 G5:8 F#5:8 r:8',
   'G5:8 F#5:8 E5:4. r:8 B4:8 D5:8', 'E5{vib}:2. r:4',
 ];
 // The tune of the roofs. It is built to fit under the motif, which it meets in E.
-const roofs = ['G5{vib}:2 F#5:8 E5:8 D5:8 B4:8', 'F#5{vib}:2 D5:8 E5:8 F#5:8 G5:8', 'A5{vib}:2 G5:8 F#5:8 D5:8 B4:8', '(D5)E5:4. G5:8 B5{vib}:2', 'B5:4 C6:8 B5:8 G5:8 A5:8 B5:4', 'A5:4. G5:8 F#5:4 A5:4', '(E5)F#5:4 G5:4 A5:4 C6:4', 'B5{vib}:2. r:4'];
-const roofChords = ['*Cmaj9:1', '*D6:1', '*Bm7:1', '*Em9:1', '*Cmaj9:1', '*D6:1', '*D#dim7:1', '*Em:1'];
+export const roofs = ['G5{vib}:2 F#5:8 E5:8 D5:8 B4:8', 'F#5{vib}:2 D5:8 E5:8 F#5:8 G5:8', 'A5{vib}:2 G5:8 F#5:8 D5:8 B4:8', '(D5)E5:4. G5:8 B5{vib}:2', 'B5:4 C6:8 B5:8 G5:8 A5:8 B5:4', 'A5:4. G5:8 F#5:4 A5:4', '(E5)F#5:4 G5:4 A5:4 C6:4', 'B5{vib}:2. r:4'];
+export const roofChords = ['*Cmaj9:1', '*D6:1', '*Bm7:1', '*Em9:1', '*Cmaj9:1', '*D6:1', '*D#dim7:1', '*Em:1'];
 // The motif, how it climbs, and how it lets go again.
-const motif = ['B4:4 D5:4 E5{vib}:2', 'B4:4 D5:4 G5{vib}:2', 'F#5:4 E5:4 D5{vib}:2', 'B4{vib}:1'];
-const climb = ['B4:4 D5:4 E5{vib}:2', 'D5:4 E5:4 A5{vib}:2', 'A5:4 G5:4 F#5{vib}:2', 'E5{vib}:2. r:4'];
-const settle = ['B4:4 D5:4 E5{vib}:2', 'D5:4 G5:4 B5{vib}:2', 'F#5:4 E5:4 D5{vib}:2', 'B4{vib}:2. r:4'];
+export const motif = ['B4:4 D5:4 E5{vib}:2', 'B4:4 D5:4 G5{vib}:2', 'F#5:4 E5:4 D5{vib}:2', 'B4{vib}:1'];
+export const climb = ['B4:4 D5:4 E5{vib}:2', 'D5:4 E5:4 A5{vib}:2', 'A5:4 G5:4 F#5{vib}:2', 'E5{vib}:2. r:4'];
+export const settle = ['B4:4 D5:4 E5{vib}:2', 'D5:4 G5:4 B5{vib}:2', 'F#5:4 E5:4 D5{vib}:2', 'B4{vib}:2. r:4'];
 const run = {
   C: 'C2! . C2 C2 . C2 C2 . C2! . C2 C2 . C2 G2 B1', D: 'D2! . D2 D2 . D2 D2 . D2! . D2 D2 . D2 A2 C2', B: 'B1! . B1 B1 . B1 B1 . B1! . B1 B1 . B1 F#2 D2',
   E: 'E2! . E2 E2 . E2 E2 . E2! . E2 E2 . D2 B1 D2', Ds: 'D#2! . D#2 D#2 . D#2 D#2 . D#2! . F#2 F#2 . F#2 A2 D#2',

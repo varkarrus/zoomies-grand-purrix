@@ -2,7 +2,7 @@
 // shares: packed colours, the wind, matrices fetched from a texture, and shadow casters that move exactly like what casts them.
 import * as THREE from 'three';
 import type { MatSpec, TexName } from '../core/types.ts';
-import { createInkMaterial, createToonMaterial, G, newInkId } from './toon.ts';
+import { createInkMaterial, createToonMaterial, G, newInkId, type CelKind } from './toon.ts';
 import { getTexture } from './textures.ts';
 import { TileStacks, type TilePlace, type TileStack } from './tiles.ts';
 import { TEX_INFO } from './texinfo.ts';
@@ -139,9 +139,13 @@ const TILE_VERT = 'in vec2 aTile; out vec3 vTile, vTone;';
 const TILE_WORLD = 'vTile = vec3(uv/aTile.x, aTile.y); vTone = vTint; vTint = vec3(1.,0.,0.);';
 const TILE_FRAG = 'uniform highp sampler2DArray uTiles; in vec3 vTile, vTone;';
 const TILE_PAINT = `{
+  #ifdef CEL
+  vec3 paint = texture(uTiles, vTile, SIMPLER).rgb; albedo = gouache(paint*vTone, vUvw + vId*31.);
+  #else
   float k = albedo.r + albedo.b, t = albedo.b/k;
   albedo = texture(uTiles, vTile).rgb*vTone*k;
   albedo = mix(albedo, albedo.gbr, t);
+  #endif
 }`;
 
 /** The inner block lets a body reuse the names of the parameters (`float n = noise(...)`). */
@@ -183,7 +187,7 @@ export function classify(s: MatSpec): MatClass {
 }
 
 const FIELDS = [
-  'shade', 'tex', 'color', 'color2', 'color3', 'scale', 'emissive', 'emissiveColor', 'spec', 'alpha', 'double', 'ink', 'scroll', 'sway', 'glsl',
+  'shade', 'tex', 'color', 'color2', 'color3', 'scale', 'emissive', 'emissiveColor', 'spec', 'alpha', 'double', 'ink', 'scroll', 'sway', 'glsl', 'pars',
 ] as const;
 const specKey = (s: MatSpec): string => FIELDS.map((f) => s[f] ?? '').join('|') + (s.sway ? (isCloth(s) ? '|c' : '|p') : '');
 
@@ -192,6 +196,9 @@ export const scaleOf = (s: MatSpec): number => s.scale ?? (s.tex ? TEX_INFO[s.te
 
 const textureOf = (s: MatSpec): THREE.CanvasTexture | null =>
   s.tex ? getTexture({ tex: s.tex, color: s.color, color2: s.color2, color3: s.color3, scale: scaleOf(s) }) : null;
+
+/** In the animated look the scenery is a painting, and whatever can move in it a cel. */
+const celOf = (mode: VertexMode, leaves: boolean): CelKind => (mode === 'rigid' ? 'thing' : leaves ? 'leaves' : 'world'), GREENS = /hedge|leaves|petal|moss/;
 
 /** Creates each material once. One per owner (a track, the item view...), so everything can be thrown away together. */
 export class MaterialLibrary {
@@ -223,7 +230,7 @@ export class MaterialLibrary {
     if (had) return had;
     const shade = spec.shade ?? 'toon', sway = cls.sway > 0;
     return this.keep(key, createToonMaterial({
-      name: `world ${key}`, shade, color: '#ffffff', scale: 1, tint: true, ids: true,
+      name: `world ${key}`, cel: celOf(mode, cls.leafy), shade, color: '#ffffff', scale: 1, tint: true, ids: true,
       side: cls.double ? THREE.DoubleSide : THREE.FrontSide,
       uniforms: {
         ...(stack ? { uTiles: stack.uniform } : null), ...(o.rigid ? { uRigid: o.rigid } : null),
@@ -247,17 +254,17 @@ export class MaterialLibrary {
     if (spec.glsl) surface += 'matHook(albedo, emissive, alpha, uv, vWorld, N, uTime);';
     surface += (isLeafy(spec) ? LEAF_INK : '') + (o.extra?.surfaceHook ?? '');
     return createToonMaterial({
-      name: o.extra?.name ?? `world ${spec.tex ?? spec.color} ${shade} ${mode}`, shade, map,
+      name: o.extra?.name ?? `world ${spec.tex ?? spec.color} ${shade} ${mode}`, cel: celOf(mode, isLeafy(spec) || GREENS.test(`${spec.tex} ${spec.foot}`)), shade, map,
       color: spec.color, scale: scaleOf(spec),
       scroll: spec.scroll, emissive: spec.emissive, emissiveColor: spec.emissiveColor, spec: spec.spec,
       alpha: spec.alpha ?? (shade === 'glass' ? 0.3 : 1), ink: inkOf(spec),
       side: spec.double ? THREE.DoubleSide : THREE.FrontSide,
       tint: packed || o.tint, ids: packed || o.ids, id: o.id ?? (packed ? 0.5 : newInkId()),
-      uniforms: { ...(o.rigid ? { uRigid: o.rigid } : null), ...(sway && !packed ? { uSwayAmt: { value: isCloth(spec) ? -spec.sway! : spec.sway } } : null), ...o.extra?.uniforms },
+      uniforms: { ...(o.rigid ? { uRigid: o.rigid } : null), ...(spec.pars?.includes('uPaws') ? { uPaws: G.uPaws, uSteps: G.uSteps } : null), ...(sway && !packed ? { uSwayAmt: { value: isCloth(spec) ? -spec.sway! : spec.sway } } : null), ...o.extra?.uniforms },
       vertexPars: `${mode === 'rigid' ? RIGID_PARS : ''}\n${sway ? swayPars(mode) : ''}`,
       vertexHook: vertexHook(mode, sway, 'paint'),
       worldHook: sway ? worldHook(mode) : '',
-      fragmentPars: `${spec.glsl ? matHook(spec.glsl) : ''}\n${o.extra?.fragmentPars ?? ''}`,
+      fragmentPars: `${spec.pars ?? ''}\n${spec.glsl ? matHook(spec.glsl) : ''}\n${o.extra?.fragmentPars ?? ''}`,
       surfaceHook: surface,
       infoHook: isLeafy(spec) && !o.extra && !spec.glsl ? LEAFY + LEAF_INK : undefined,
     });

@@ -1,4 +1,4 @@
-// How sixteen cats sleep: curled up, on their backs, on each other. The ready-made acts know one way to sleep, which is not enough for a heap, so a
+// How twenty cats sleep: curled up, on their backs, on each other. The ready-made acts know one way to sleep, which is not enough for a heap, so a
 // sleeper slips a pose of its own in between the animator and the bones: tail, ears, bells and bellies follow it as they follow everything else.
 import * as THREE from 'three';
 import { BLINK, GAZE_X, GAZE_Y, HAPPY, PUPIL, SLEEPY, TAU, WIDE_EYED, WINK, hump, ramp, type Actor } from '../cats/actor.ts';
@@ -215,6 +215,7 @@ const HEAP: readonly Place[] = [
   { who: 'bjorn', x: 3.0, z: -2.0, yaw: -92, nap: 'flop', side: 1 }, { who: 'noodle', x: 3.2, z: -2.2, yaw: -66, nap: 'drape', side: 1 }, { who: 'domino', x: -2.95, z: -0.5, yaw: 6, nap: 'bat', side: -1 }, { who: 'nebula', x: -4.2, z: -3.4, yaw: -75, nap: 'curl', side: 1, hover: 0.42 },
   { who: 'sesame', x: -4.55, z: -1.0, yaw: 84, nap: 'flop', side: -1, dreams: 1 }, { who: 'schrody', x: -6.3, z: -1.4, yaw: -86, nap: 'curl', side: 1, level: true, peek: true }, { who: 'boxcar', x: -7.55, z: -3.05, yaw: 24, nap: 'loafed', side: 1 }, { who: 'loaf', x: 4.75, z: -0.95, yaw: -14, nap: 'loafed', side: -1, level: true },
   { who: 'saffron', x: 6.75, z: -0.9, yaw: -50, nap: 'rug', side: 1 }, { who: 'duchess', x: 6.1, z: -3.1, yaw: 60, nap: 'curl', side: -1 }, { who: 'lucky', x: 4.55, z: -5.95, yaw: -6, nap: 'charm', side: 1, level: true }, { who: 'void', x: 1.8, z: -3.6, yaw: -64, nap: 'curl', side: 1 },
+  { who: 'bilbo', x: -5.75, z: -3.6, yaw: 30, nap: 'bellyUp', side: 1, dreams: 0.4 }, { who: 'sashimi', x: 8.3, z: -2.9, yaw: -80, nap: 'flop', side: 1 }, { who: 'ceviche', x: 1.0, z: -2.5, yaw: -58, nap: 'curl', side: 1 }, { who: 'meowna', x: -9.3, z: -1.5, yaw: 70, nap: 'flop', side: -1 },
 ];
 /** For cats that were taken in later, and for whoever they send away. */
 const SPARE: readonly Place[] = [

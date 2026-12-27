@@ -48,6 +48,24 @@ leap + automatic trick), a boost pad before the gap, or `jump: 'glide'` and heig
 
 Falling is a set-back of about two seconds. Early cups: most mistakes land you on a lower, slower road, not in the void. Late cups: be cruel, but honestly.
 
+## What belongs to a track
+
+Everything is found by the name of its file. A track appears in the game (menus, cups, tools, builds) as soon as its first file exists, and nothing breaks before that.
+
+| file | what | without it |
+|---|---|---|
+| `src/track/defs/<id>.ts` | the front, `export const track: TrackDef` | the track is not offered |
+| `src/track/defs/<id>_back.ts` | the Backside, `export const track`, with `INFO['<id>-b']` | the Backside is not offered; a cup needs all four for a Grand Prix |
+| `src/ui/posters/<id>.ts`, `<id>-b.ts` | the picture in the menus, an SVG scene of 320 x 180; how, says the top of `src/ui/posters.ts` | a Backside gets its front's, turned over, in the evening |
+| `src/game/chores/<id>.ts`, `<id>-b.ts` | the list for While You Were Out: `export const slip: Chore[]`, `export const when = 'before breakfast'`; how, says the top of `src/game/chores.ts` | a list that fits any track |
+| `src/audio/songs/<id>.ts`, `<id>-b.ts` | the song | a Backside plays its front's after dark: slower, lower, darker (`node src/audio/check.ts <id>-b`) |
+
+While a track is not finished its TrackDef says `draft: true`: the page server offers it, `tools/build.mjs` leaves it out. Take the word out when the track is done.
+
+Names, mottos, difficulty, colours and the order of the cups are in `src/track/infos.ts`, which is the only place that knows all tracks. The id of a Backside is `<id>-b` everywhere (saves, ghosts, tools, `?race=`); only its file is
+called `_back`. The page server notices a new file only when the file that
+looks for it is touched: `touch src/track/index.ts src/ui/posters.ts src/game/chores.ts src/audio/songs/index.ts`. Look at a poster with `dev/ui.html?screen=tracks&cup=<cup>`, and `&side=1` for the Backsides; `&have=files` shows what players get to see now.
+
 ## Conventions
 
 - Y up. A cat facing +Z has +X on its **left** and -X on its **right**. A right turn from +Z leads to -X.
@@ -83,7 +101,7 @@ A `rail` built inside a `mover` rides along with it. Zones take `when: (t) => bo
 `nature.ts` (trees, plants, rocks, fences...). Each file starts with a catalogue: names, sizes, options. Use them for the furniture of the world; build the *signature* pieces of your track yourself, by hand, in your own file.
 
 Texture tiles have a sensible default size; `scale` in the material overrides it (world units per tile). The list of textures with what `color2` / `color3` mean is `src/gfx/texinfo.ts`.
-`shade: 'glow'` for lamps, neon, screens (with `emissive`), `'glass'`, `'water'`, `'holo'` (light shafts). `glsl` in a material and in the sky lets you do anything special.
+`shade: 'glow'` for lamps, neon, screens (with `emissive`), `'glass'`, `'water'`, `'holo'` (light shafts). `glsl` in a material and in the sky lets you do anything special; functions and constants that it calls go into `pars` of the material.
 
 ## Surfaces
 
@@ -91,6 +109,7 @@ Texture tiles have a sensible default size; `scale` in the material overrides it
 `bounce` (`power`) `boost` `ramp` `puddle` `water` (splash, fished out) `kill` `sticky` (gravity follows the surface: loops, wall roads, ceilings; the route nodes there need `up`) `ghost` (no collision).
 Ordinary walls can be wall-run and climbed unless `slick`. Use `slick` (or a `blocker`) where climbing would break the track, and roof things over or make them tall where nobody should go.
 `oneWay: true` lets cats jump up through a floor (shelves, branches, awnings).
+What paws sound like comes from the material's texture; `foot: 'metal'` in the material or the surface says otherwise (`FootSound` in `src/core/types.ts`). `foot: 'keys'` is a piano: another note every three units, always in the key and at the speed of the song that is playing (noir).
 `push: [x, y, z]` on any surface carries whoever stands on it along at that velocity (world space): conveyor belts, escalators, currents. Give the material a matching `scroll`.
 
 ## Things that move
@@ -100,6 +119,80 @@ Ordinary walls can be wall-run and climbed unless `slick`. Use `slick` (or a `bl
 `hazard: { kind, radius, offset?, when?(t) }` hurts cats that touch that ball ('spin' bowled over, 'squash' flattened, 'launch' thrown up, 'bonk', 'splat'); `when` = only while it is dangerous (a foot coming down). Bots look ahead and
 dodge or wait. `avoid: radius` makes bots steer around a harmless solid thing. A hazard must be readable: a clear rhythm, a shadow or a sign, and always a gap.
 A cat fails the same spot three times? It gets carried across. Nobody is ever stuck, but do not rely on it.
+
+## Characters
+
+`k.star(name, who, { at, rot, act, ... })` puts a cat on stage that belongs to the track and does not race: one line, no model, no shader. `who` = an id from the list below, any cat of the roster (`'biscuit'`), or a `CatLook` of your own.
+They are for looking at. What hurts stays a mover with a `hazard`; what is solid stays a `blocker`. For crowds use `k.spectator`: a star costs as much as a racer (a dozen close together is fine, thirty is not), a spectator next to nothing.
+
+```ts
+k.star('lord', 'nosfuratu', { at: [0, 4, 80], rot: 180, act: 'rise', when: (t, c) => c.finalT >= 0 });            // only there on the last lap
+k.star('myew', 'myew', { at: [30, 9, 0], rot: 90, scale: 4, act: 'sing' });                                        // her lips and feet follow the song by themselves
+k.star('late1', 'student1', { path: [[0, 0, 0], [0, 0, 60], [40, 0, 60]], speed: 16, start: 2 });                  // runs round this loop; closed: false = there and back
+k.star('ice', 'nyanderthal', { at: [0, 0, 5], act: (t, c) => (c.finalT < 0 ? 'frozen' : 'win') });              // another act: any time, no jump
+k.star('bat', 'nosfuratu', { at: [0, 20, 0], act: 'swoop', motion: (t, pos, quat, ctx) => { pos.x += 30 * Math.sin(t); } }); // like a mover's, but starts from `at` and `rot`
+```
+
+- `scale` 1 is the size they are meant to be: a racer's for most, 5.4 times that for the Lord. Feet at `at`, face towards +Z before `rot`. Inside a mover's `build` they ride on it (then `motion` is in its space too).
+- No `act` = what this one is best at (Myew sings, the clown juggles, mercats swim). `when(t, ctx)` = is there at all; `from` = race time of the first entrance; `ghost` = 0 solid .. 1 hardly there, or a function; `mood` 'happy' 'angry' 'smug' 'sad' 'panic' 'sleepy'; `watch: false` = does not follow the racers with its eyes;
+  `bpm` = to dance to where no music runs (otherwise they dance to the song of the track); `speed` without a `path` = runs on the spot (treadmills, or for a `motion` that lies); `lod: 0` for the finer model if the camera gets very close.
+- **Words that change**: `k.board({ at, rot, size: [w, h], words: (t, ctx) => ({ big, small }), fg, bg })` paints a surface anew whenever the words are others than before (return the same object as long as they are the same). `words: 'song'` = the line Catsune Myew is singing, `idle` = what it says while she is not. Mirrored races turn it round by themselves.
+- **On a big screen**: no texture needed. Leave a box about `scale` deep open behind the frame of the screen, glowing at the back, and put the star in it: the picture is sharp from everywhere, and she casts light and shadow. `karaoke.ts` has the words for a sign below.
+- **Acts** for everybody: `idle sit loaf sleep groom wave win lose wiggle stand walk run dance sing talk shout point bow tiphat eat rise float swoop frozen hang robot`, for the gunslinger `whip` (his tail), for mercats `swim`, for clowns `juggle`. `walk` and `run` take their pace from how fast the star moves; "gallop" is `run` for those on four legs.
+  `rise` = out of a casket at `at`: flat on the back, up in 3.4 s, a yawn, then floating (5 s in all; it begins when `when` becomes true). On two legs `sit` is on an edge or a chair at `at`. `hang` wants nothing behind it: the scarecrow brings his own pole.
+- **Who**: `nosfuratu` (huge, see-through, caped) · `myew` (pop star, two tails) · `noname` (gunslinger in boots) · `nyanderthal` · `nyanderthal2` (the same one on holiday, with an ice cream; `eat`) · `student1` .. `student6` (uniform, toast) · `mercat1` .. `mercat3` · `ringmaster` · `clown1` `clown2` · `spayed` (detective) ·
+  `cave1` .. `cave3` · `robot1` .. `robot3` · `pale` (talks to a squid ring) · `scarecrow`. All of them at once: `node tools/look.mjs _stars out cam:0,7,26,0,2,-4`; or `dev/cats.html?view=cast`; one of them: `dev/cats.html?cat=myew&view=tall,tallback`.
+  A new one = a look, clothes and an act in `src/cats/stars.ts`. Clothes add up (`accessory: 'uniform-skirt+glasses'`, names at the end of `starkit.ts`); `quirks: ['upright']` = two legs and a body for clothes, `['fins']` = a fish's tail.
+
+## Sounds
+
+`k.zone('trigger', at, size, { name: 'sfx:geyser', when? })` plays a sound where the cat is that enters the zone, at most once in 2.5 s for each name (`when: (t, ctx) => boolean`: only while something is going on). Put the
+zone where the sound is wanted, a little early: a cat covers 32 units in a second. Every sound can be used on every track. Footsteps, items, bounces, splashes and things that break make their noises by themselves.
+What a place sounds like when nobody passes is its `ambience` in `infos.ts`: every new track has one of its own in `src/audio/ambience.ts`. (`noir` rains harder the longer the race lasts; `noir-b` dries up.)
+
+Made for the new tracks:
+
+| name | what it is, and for whom |
+|---|---|
+| `portal` | into a picture, a hat or a hole in time and out again; the plop comes after 0.3 s (circus, time, manors) |
+| `geyser` | gurgles, bursts after 0.4 s, 2.8 s in all (burrow, catlantis; ice: the crack that blows) |
+| `bubbleIn` | one gulp, and you are inside a bubble (catlantis) |
+| `bubblePop` | and out of it again, dripping (catlantis; soap, foam) |
+| `crossingBell` | two tones on a pole, 2.5 s: level crossing, tram (homeroom, kaiju) |
+| `schoolBell` | four notes from the loudspeaker on the roof, 5 s (homeroom) |
+| `whipCrack` | cracks after 0.14 s (west, circus) |
+| `trainWhistle` | steam, short and long, 2.4 s (west, burrow) |
+| `vinylScratch` | a record moved by hand, four ways (needle) |
+| `needleDrop` | thump, crackle (needle: start, tonearm) |
+| `giantStep` | one step of something enormous; one zone or `when` for each step (kaiju, vet, manors, time) |
+| `topple` | a building leans for 1.1 s, falls, and the lift goes ding; 4 s (kaiju) |
+| `dinosaur` | a long-neck says something, 1.9 s (time; kaiju in a pinch) |
+| `robovac` | beep, and it drives past, 2 s (time). The item has its own: `roomba` |
+| `stamp` | rubber stamp, hits after 0.2 s (mewton, vet, burrow) |
+| `jar` | a lid is turned and pops off after 0.4 s (second, vet) |
+| `organSting` | da-DAAA (manors, vet, the Backside of circus) |
+| `coffinLid` | creaks for a second and falls open (manors; heavy doors, chests) |
+| `ghost` | ooooh, 1.7 s, three voices (manors, the Backside of circus) |
+| `monsterYawn` | something very large wakes up, 3.4 s (second, cloud, manors) |
+| `iceCrack` | a crack runs through the ice (ice) |
+| `sonar` | ping, and the answer is a mew (ice) |
+| `catapult` | lever and rubber band throw a cat (the Backsides of cardboard, library and dojo; second) |
+| `cannon` | bang (circus, west; fireworks) |
+| `siren` | wound up by hand, 4.3 s: wait for 1.5 s before the lights go red (vet, kaiju) |
+| `goose` | honk (barley) |
+| `flyby` | a propeller plane passes, loudest after 1.3 s (cloud, kaiju) |
+| `saucer` | lifts off, 2 s (mewton) |
+| `flood` | a wall of water arrives after 1.3 s, 5 s in all (noir, catlantis, the Backside of harbor) |
+| `carHorn` | small car, taxi or van (homeroom, noir) |
+
+Older ones that go with places: `thunder` `train` `bell` `gong` `crowd` (cats cheering) `dogBark` `steam` `creak` `toaster` (it pops) `whoosh` `camera` `pageTurn` `clockTick` `hiss` `bounce` `splash` `boostBig` `feather` (harp)
+`knockMetal` `knockWood` `knockGlass` `knockCeramic` `knockPaper` `boxPop`. All names: `SFX_NAMES` in `src/audio/sfx.ts`.
+
+**Songs that change** (`versions` in the song: needle has funk cats chip house, time has stone park future). A launch pad is a `bounce` surface with a trigger zone just above it:
+`k.zone('trigger', [x, y + 2, z], [8, 4, 8], { name: 'music:drums:next' })`: whoever enters swaps the `drums`, the `music` (with the bass) or the `lead`, for everybody; `all` = all three; a name instead of `next` picks that version.
+`my-` in front (`'my-music:all:park:0.8'`) = only when it is the first player: holes in time. The last number is the fade in seconds. A song always starts with its first version, so another one needs a zone just behind the start.
+`'fader:all:house'` = a crossfader: as far as the first player has come through the zone along its own z (use `rot`), a ferry for instance, so far it is pushed, and there it stays. `'fader:filter'` closes a filter the same way (0 = open).
+`'my-music:drop'` = silence, and one to two beats later everybody is back exactly on a beat. The simulation does not know which version is playing: whatever a pad shows has to count its own triggers.
 
 ## Routes: how bots, progress and respawning know the way
 
@@ -121,7 +214,87 @@ Chimney: see `src/track/defs/_proving.ts`. Bots time leaps onto movers by themse
 
 `k.alt(name, { from, to, weight, skill, needs }, nodes)`: starts at the main route's `from`, ends at `to`. `weight` 0..1 = how often bots take it, `skill` = how good they must be, `needs: 'feather'` for feather-only
 shortcuts. `when: 'early' | 'final'` = the route only exists before / during the final lap (`settle` = seconds into the final lap until it is ready). The main route must work on every lap.
-Player progress follows alternatives automatically, so **every way a player can sensibly go must be a route**; anything skipping more than 14 % of a lap without a route does not count.
+Player progress follows alternatives automatically, so **every way a player can sensibly go must be a route**; leaving the road to come back more than about 38 units further on than one has run does not count, and the big paw fetches whoever keeps at it.
+
+## Special machinery
+
+`import * as F from '../feats.ts';` Every function takes the kit first and does zone, collision, motion, bots, camera, respawn, replays and the mirrored track by itself. All of it runs on two small
+courses: `/?race=_proving2` and `/?race=_proving3` (`src/track/defs/_proving2.ts`, `_proving3.ts`); copy from there. Keep the whole track within 1300 units of the origin (the ghost recorder ends there).
+
+**Gravity.** Route nodes in there need `up`; the helpers hand out finished ones.
+
+```ts
+const shaft = F.pipe(k, { along: [[0, -10, 0], [0, -110, 0], [0, -140, 12], [0, -150, 50]], r: 14, mat: 'rock', up: [0, 0, 1] });      // inside, all the way round; upright = one runs down it
+{ const q = shaft.at(40, 90); k.group({ at: q.at, rot: q.rot }, () => k.ball(1.4, { mat: 'wall' })); }                                 // an obstacle: 40 along, 90 degrees round
+const stalk = F.pipe(k, { along: [a, b], r: 7, mat: 'stalk', outside: true });                                                       // round the outside of a pole
+const moon = F.planet(k, { at: [0, 0, 0], r: 30, reach: 12, power: 0.6 });                                                           // draw the ball yourself
+k.main([..., ...shaft.nodes({ from: 6, deg: (s) => s * 0.8 }), ..., moon.node(0, 90), moon.node(0, 60), ...]);
+k.zone('gravity', at, size, { power: 0.5 });                                                                                         // only lighter: bubble, night side. power: (c) => c.leaderLap > 1 ? 0.5 : 1 works too
+```
+
+- `r` 10-16 inside, 6 or more outside, 25 or more for a planet (30 holds 200 cc with `power` 0.6). `deg` may wander 1-2 degrees a unit. `reach` = how far off the surface it still pulls: leave no other road inside it.
+- Lead in with a curved `sticky` road (radius 10) whose nodes have `up`, or drop into the shaft. A pipe with bends pulls in a box round all its points: give `box: [min, max]` if something else is in there.
+
+**Laps that differ.** *One stretch:* `k.alt('leg3', { from: 'fork', to: 'join', when: 'final', instead: true }, nodes)`: in the final lap this **is** the main road (progress, bots, minimap, respawn), before it does not exist. Whoever is on the old stretch when `settle` is over finishes it there, unless the new way is nearer: leave the old road whole, or let the new one lift them off it.
+`when: 'early'` = the other way round. Close the old way for good with a mover (`c.finalT`). *Whole laps:* put all of them into `k.main` one after the other and say where each ends: `k.laps('era2', 'era3', 'end')`
+(tags; a run-up simply belongs to the first). `laps: 3` in the info must be the same number. `_proving3` has it with portals in between.
+
+**Portals.** `const P = F.portal(k, { at, rot }, { at, rot }, { w: 9, h: 8, round: true });` gives two route nodes: `k.main([..., ...P, ...])`. `rot` = the way one *runs* through it, at both ends. Speed is kept and turned, camera, bots and
+loose things follow, sound and flash are there. `mat: null` = no picture in it, `both: true` = also back again. Leave 15 straight units before it and 10 of floor behind.
+
+**Water.** `const level = F.water(k, 'tide', { at: [x, z], size: [w, l], level: (t, c) => -4 + 6 * F.ease(0, 20, c.finalT), mat: 'water' });` Below 3 units/s, please. `deep: false` = one wades. `flow: [6, 0, 0]` or
+`{ path, speed }` = a current (8 is a lot across a road 16 wide). `F.float(k, 'crate', { at, level, build })` lies there until the water lifts it; `path` and `speed` let it drift.
+`F.flood(k, 'wave', { along, half: 9, start: 24, mat, foam, float: (i) => k.cyl(3, 0.6, { mat: 'pad' }) })` = a wave down a road in the final lap, `start` seconds (at 150 cc, others in proportion) after the leader has begun it. It makes 21 units/s (at 150 cc, others in
+proportion): whoever keeps running gets away. Whoever does not sits on the next float and rides to the end of `along`; jump gets off. `along` ends where the road goes on. `start` = when the *last* cats should be about 60 units past its beginning. Curves of radius 40 or more.
+
+**Kick turns.** `const T = F.kickTurn(k, { at, from: 180, turn: 90, mat: 'pad' });` The road hits a wall at an angle, one leaps off it and flies on in the new direction: `k.main([..., ...T.nodes, ...])`, `T.out` = the new heading.
+`turn` 60 to 130, + = left. Bots do it in all four classes. It lands 15 (50 cc) to 28 (200 cc) units on: 30 units of floor, 12 wide. For two in a row drop the last node of the first: `...one.nodes.slice(0, -1), ...two.nodes` (48 units apart).
+
+**Big ones.** `F.chaser(k, 'monster', { who: 'last', lead: -14, speed: 30, den: 20, when: (t) => t > 6, hazard: { kind: 'spin', radius: 2.5 }, build })` runs along the road behind the last cat (`lead` + = ahead; `who: 'leader'`), sleeps at `den` until `when`.
+`pose` moves it on top of that; `carry: { seat, hold, radius, offset }` instead of `hazard` picks cats up within `radius` and sets them down after `hold` seconds (any `k.mover` can have it).
+**Size.** `k.zone('size', at, size, { power: 0.5 })` makes whoever is in it half as big, 1.8 a giant (tried: 0.5 to 1.8); outside they grow back, so cover the whole stretch.
+**Records.** `F.record(k, 'lp', { at, r: 33, rpm: 3, last: -3, mat })`. The rim moves at 0.105 x rpm x r: stay under 12 units/s where the road crosses it.
+**The beat.** `F.drop(t, bpm, { every: 4, on: 0 })` = 1 up, 0 exactly on the beat: `p.y = 0.5 + 14 * F.drop(t, 128)` for a crane, with a `hazard` whose `when` is `F.drop(...) < 0.1`. `F.beat(t, bpm)` gives the number of the beat and how far into it.
+**Memory.** `F.remember(k, 'cork', at, size)`, then in any motion `F.since(t, c, 'cork')` = seconds since somebody first ran through there, or -1. **Veins:** `surf: F.VEIN` = a strip on a wall that speeds up wall-runners.
+**Mirrors.** `F.mirror(k, { at, rot, w: 36, h: 14, stretch: [0.7, 1.5, 1], lead: 0 })`: everybody within 34 units in front has a double behind the glass; `rot` = where its face points. Build a dark, simple room behind it, at least as deep as the road is
+wide, closed at the back: the doubles are real and can be seen from there. Not for floors.
+
+**Looks: light that changes with the lap.** Up to four `looks` in the style, each only what is different, and `wear` says which:
+
+```ts
+looks: { film: { grade: { saturation: 0, contrast: 1.2 } }, night: { sky: { top: '#0b1030', stars: { amount: 1 } }, sun: { intensity: 0.45 }, mist: { density: 0.06 } } },
+wear: (c) => c.lap === 1 ? 'film' : c.finalT >= 0 ? 'night' : '',            // '' = the style itself; melts within `fade` seconds (2.5)
+wear: (c) => ['', 'night', F.ease(0.3, 0.8, c.race)],                         // or exactly between two: a sunset over the whole race
+```
+
+- `c`: `lap` and `s` (units into it) of the cat in this view, `lead` (the leader's lap), `laps`, `finalT`, `race` 0..1, `t`. Split screens may wear different ones. For "everybody at once" use `lead` or `finalT`, for eras `lap`.
+- All numbers and colours of sky, sun, ambient, shade, fog, mist, ink, bloom, grade and wind can change. Kinds cannot (`shade.hatch`, `clouds.style`, `glsl`): no shader is built during a race. Behind a portal, `fade: 0.6`.
+- `cel` (below) melts as well, if the style itself has one: whether there is one at all is decided when the track is built.
+- `k.light(..., { look: 'night' })`, `ambientFx: [{ kind: 'snow', amount: 1, look: 'night' }]` are only there in that look. In any `glsl` (materials, sky, grade): `uWear.x` .. `uWear.w` = share of the first to fourth look (lamps: `emissive *= uWear.y`).
+
+**Giants.** `giants: 1` in the style says that the racers are fifty feet tall: wherever one of them comes down or skids there is a ring of dust, a deep thud, a short shake for whoever is near (none if shaking is off in the settings) and now and then a car alarm, and whatever is knocked over goes up in dust. A paint may then ask who is where: name `uPaws[8]` (xyz, w = how fast it runs on the ground) and `uSteps[8]` (xyz of the last landing, w = seconds ago) in its `pars`, as `GIANTS` in `src/track/defs/kaiju_ground.ts` does.
+
+**The animated look.** `cel: {...}` in the style draws the whole track like an animated film: two flat tones with a coloured shade, a brush for a pen, printed dots along the edge of cast shadows,
+an edge of light on cats and things, streaks at top speed, wedges and a ragged star at a hit. Together with `onTwos: 12` cats, bystanders and effects hold every drawing for a twelfth of a second; camera, travel and
+movers stay smooth. A track without `cel` compiles and costs nothing of it. `STYLE` and `EVENING` in `src/track/defs/homeroom_plan.ts` are the two to start from.
+
+| number | what it does |
+|---|---|
+| `world`, `fur`, `cloth` | what paint is multiplied by in the shade: a colour, never grey. Wood and blossoms are treated more gently by themselves |
+| `deep`, `gloss`, `paint` | more colour in the shade; hard highlights; how plainly the world shows the brush (0..1) |
+| `edge`, `dots` | light along the sunny edge of cats and things; dots along cast shadows on roads, floors and walls within 35 units (0..1). Hedges, tree tops and water never get dots |
+| `line`, `brush`, `swell` | racers and things against scenery (1.5); size of the brush (1.6; 1 = the fine pen; goes with `ink.width` 2 and more); how much a stroke swells and tapers (0..1) |
+| `glow`, `film`, `streaks` | halo round what is bright; grain and print colours; streaks at top speed (0..1) |
+| `rays` | flat rays round the sun's disc in a painted sky (0..1); 0.5 in the evening |
+| `stretch` | how far a cat is stretched at take-off, landing and a hit (0..1). Does not melt |
+
+- In the `glsl` of a paint, inside `#ifdef CEL`: `gGap = 1.` lets the sun through where a real shadow lies, for the gaps in a roof of leaves (`paints()` in `homeroom_plan.ts`) or the windows on the floor of a corridor (`hall` in `homeroom_school.ts`). It only does so where the shade comes from something high: cats keep their own shadow. End such a block with a line of its own for `#endif`, and a line break after it.
+- A road wants a plain colour: shade, dots and lines are drawn over it. What is painted on it stays visible in the shade.
+- Homeroom in the evening: `town(k, { lit })`, `shops(k, { lit, idle })` and `school(k, { lit, hour })` light the windows; `hour` is what clock and board of the school say.
+
+**Fog in the valley.** `mist: { floor: 0, top: 6, density: 0.05, lit: '#fff0de', shade: '#8b8fcf' }` in the style lies between `floor` and `top` units above it; cats cut lanes that close after `close` (5) seconds. All numbers: `src/gfx/fog.ts`.
+`box: [x, z, w, d]` = where there are lanes (by default all roads; up to 500 units wide they stay sharp). The road disappears in it, so bots do not mind and players do: 0.03 to 0.05, and nothing hard inside.
+Costs 1.2 ms at 1080p, 0.2 at low quality, nothing with `density: 0`. A look can thicken it.
 
 ## Learned the hard way
 
@@ -146,6 +319,17 @@ Player progress follows alternatives automatically, so **every way a player can 
    a place it lists is unfair to people even if every bot manages it: widen the landing, shorten the gap, or put something soft below. `node tools/human.ts <id> 150 6 2` is twice as clumsy, for the early cups.
 3. **Look.** `node tools/look.mjs <id> <outdir>` makes a map with the routes drawn in, a tilted view and contact sheets of the racing camera; `at:240`, `sheet:100:300`, `cam:...`, `time:12` for details.
    Read the pictures. Is the road obvious in every single frame? Is something interesting in every single frame? Is any frame empty, flat, grey, or confusing? Is something floating, z-fighting, or stretched?
+   Then `node tools/flicker.ts <id>` (or `all`; Backsides as `<id>-b`): it lists, worst first, every place where two surfaces share a plane and flicker as the camera moves, with the two lines
+   of code that built them, and every boost pad that has sunk into its road. `--more` adds the faint ones, `--look` prints a `cam:` for each that `tools/look.mjs` understands, `--test` checks the tool itself.
+   To mend one, make one of the two shapes 0.05 larger or smaller (enough as far away as anybody looks), or cut away the part nobody sees. "Ink lines only" means that the paint is
+   the same and only the outlines scribble: give both shapes the same `id`, or pull one back. Pads on a slope need the slope's own pitch and yaw. The exit code is 1 as long as something is left.
+   It does not look at kibble, item boxes, spectators, grass and the finish banner.
+   Then `node tools/skips.ts <id>` (or `all`; Backsides as `<id>-b`; under a minute a track): a stubborn driver with real physics tries to leave the road everywhere and come back further on, at 50, 100 and 150 cc.
+   It lists every cut that the race would count and that beats a good cat on the designed ways by more than 0.7 s, worst first (slipping into the middle of a side way is none, as long as those who took it from its start are there no later); the exit code is 1 as long as there is one. Put something big and natural in the way, or make it a `k.alt`.
+   "Open doors" are gaps under 50 units across which the rule refuses: no fault, but nobody likes to be fetched, so close them where people are tempted (the middle of a hairpin, a spiral, the last bend).
+   The rule (`Tracker.fair` and `Tracker.watch` in `src/sim/route.ts`): a lap counts only for whoever comes through the finish line itself, forwards, on the ground or in the air above it, after really having been round.
+   Falling a storey onto a later bit costs nothing as long as it saves less than those 38 units. Hopping or gliding along does not keep the paw away, and whoever leaves the road and goes through the line backwards gets no lap until it is back where it left. `node tools/laps.ts <id>` proves all that, on every side way too; run it when a route crosses the line in a new manner.
+   When all of it is done, `node tools/ready.mjs <id>` runs every one of these tests at every speed and says only what is wrong.
 4. **Dress it**, from big to small: architecture and landmarks, then furniture, then things to knock over, signs, spectators, lights. Look again. And again. Most of the quality comes from this loop.
 5. Performance: under ~450k triangles and ~25 materials; repeated things through `prop` / `place`. 8-12 lights near each other at most.
 

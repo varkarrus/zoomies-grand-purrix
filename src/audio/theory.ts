@@ -8,7 +8,7 @@ export function parseNote(s: string): number | undefined {
   const m = /^([A-G])([#b]?)(-?\d)$/.exec(s);
   return m ? PC[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + 12 * (Number(m[3]) + 1) : undefined;
 }
-export const noteName = (midi: number): string => NAMES[((midi % 12) + 12) % 12] + (Math.floor(midi / 12) - 1);
+export const noteName = (midi: number): string => { const m = Math.round(midi); return NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1); }; // rounded: a section may stand a fraction of a semitone too low
 export const pitchClass = (s: string): number | undefined => { const m = /^([A-G])([#b]?)$/.exec(s); return m ? (PC[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? 11 : 0)) % 12 : undefined; };
 export const className = (pc: number): string => NAMES[((pc % 12) + 12) % 12];
 
@@ -86,7 +86,7 @@ export function parseKey(s: string): { tonic: number; steps: number[]; name: str
   const m = /^([A-G][#b]?)\s+([A-Za-z]+)$/.exec(s.trim());
   return m && SCALES[m[2]] ? { tonic: pitchClass(m[1])!, steps: SCALES[m[2]], name: s.trim() } : undefined;
 }
-export const inKey = (midi: number, key: { tonic: number; steps: number[] }): boolean => key.steps.includes((((midi - key.tonic) % 12) + 12) % 12);
+export const inKey = (midi: number, key: { tonic: number; steps: number[] }): boolean => key.steps.includes((((Math.round(midi) - key.tonic) % 12) + 12) % 12);
 
 const MAJOR = SCALES.major;
 /** One scale degree above a tonic: "5", "b7", "#4", "1'" (octave up), "6," (octave down). */

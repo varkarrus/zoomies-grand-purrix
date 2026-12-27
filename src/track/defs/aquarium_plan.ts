@@ -58,5 +58,5 @@ export const LANE = on(CHUTE, 8).line(56, { y: 3 });
 export const POOL: V3 = [LANE.x + 16, 0, LANE.z + 38];
 export const WALK = on(LANE, 7.6).line(16, { y: 2.4 }).arc(38, -60, { y: 0.7, ease: true }).arc(38, -120, { y: 0.6 }).line(14);
 const BEND = 28, SWAY = 40;
-export const SHOP = on(WALK, 7.4).line(8, { y: 0 }).arc(SWAY, -BEND).arc(SWAY, 2 * BEND).arc(SWAY, -BEND).line(WALK.x - 8 - 4 * SWAY * Math.sin(BEND * RAD) - 26);
+export const SHOP = on(WALK, 7.4).arc(SWAY, -11.5, { y: 0 }).arc(SWAY, 11.5 - BEND).arc(SWAY, 2 * BEND).arc(SWAY, -BEND).line(WALK.x - 4 * SWAY * Math.sin(BEND * RAD) - 26); // the S begins at once, or the door to the hall would stand in it
 export const LAST = on(SHOP, 8.4).arc(26, 90);

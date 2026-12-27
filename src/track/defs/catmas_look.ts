@@ -1,6 +1,6 @@
 // THE NIGHT BEFORE CATMAS, part 2: paints and light, and the small things that are used all over the room.
 import { Quaternion, Vector3 } from 'three';
-import type { DeepPartial, Hex, StyleSpec, V3 } from '../../core/types.ts';
+import type { DeepPartial, Hex, MotionContext, StyleSpec, V3 } from '../../core/types.ts';
 import * as G from '../geo.ts';
 import type { Prim, TrackKit } from '../kit.ts';
 import { BULBS, C, type Pt } from './catmas_plan.ts';
@@ -182,9 +182,9 @@ function strokes(k: TrackKit, c: V3, R: V3, L: { dir: (u: number) => V3; w: numb
   k.add(s, { ...o, solid: false });
 }
 /** A very large cat, asleep, curled up nose to tail, about 27 across. It breathes, it snores a little, and if a hind paw sticks out of the heap, that one runs in its dreams. Local +z is where the face is. */
-export function dozer(k: TrackKit, name: string, at: V3, rot: number, scale: number, fur: Hex, dark: Hex, o: { bow?: Hex; hat?: Hex; foot?: V3 } = {}): void {
+export function dozer(k: TrackKit, name: string, at: V3, rot: number, scale: number, fur: Hex, dark: Hex, o: { bow?: Hex; hat?: Hex; foot?: V3; /** Taken up or let down as a whole. */ lift?: (t: number, ctx: MotionContext) => number } = {}): void {
   const breath = (t: number): number => at[1] + (Math.sin(t * 1.35) - 1) * 0.28 * scale, coat = (p: object = {}): Prim => paint(fur, { id: 0.31, ...p }), mark = (p: object = {}): Prim => paint(dark, { id: 0.31, ...p }), bean = '#ff9fb4', D = Math.PI / 180;
-  k.mover(name, { solid: false, motion: (t, p) => { p.set(at[0], breath(t), at[2]); }, build: () => k.group({ rot, scale }, () => {
+  k.mover(name, { solid: false, motion: (t, p, _q, c) => { p.set(at[0], breath(t) + (o.lift?.(t, c) ?? 0), at[2]); }, build: () => k.group({ rot, scale }, () => {
     const body: V3 = [0, 3.6, -1], R: V3 = [12.5, 9, 12.5]; k.ball(12.5, coat({ at: body, squash: 0.72, seg: 26 }));
     // a line down the back, and ribs of a darker colour on either side of it
     const rib = (q: number, e: number, to: number) => (u: number): V3 => { const b = (6 + u * to) * D, g = (e + 14 * u * u) * D; return [q * Math.sin(b), Math.cos(b) * Math.sin(g), Math.cos(b) * Math.cos(g)]; };
@@ -207,7 +207,7 @@ export function dozer(k: TrackKit, name: string, at: V3, rot: number, scale: num
       k.tube([[0, 0.6, 1.5], [0, 0.3, -1.2], [0, 0.5, -3.4]], (u) => 2.4 - 0.7 * u, coat({ sides: 10, step: 1.4, id: 0.5 })); for (const z of [-0.6, -2.2]) k.torus(z < -1 ? 1.86 : 2.2, 0.16, mark({ at: [0, 0.36, z], rot: [90, 0, 0], seg: 14, sides: 4, id: 0.5 })); k.ball(1.95, paint(C.cream, { at: [0, 1.25, -3.9], scale: [1, 1, 0.62], seg: 14, id: 0.55 }));
       k.ball(0.95, paint(bean, { at: [0, 0.8, -4.95], scale: [1.05, 0.8, 0.3], seg: 11 })); for (const [bx, by, r] of [[-1.42, 2.35, 0.72], [-0.52, 3.05, 0.82], [0.52, 3.05, 0.82], [1.42, 2.35, 0.72]]) { k.ball(r, paint(C.cream, { at: [bx, by, -4.1], scale: [1, 1.12, 0.9], seg: 10, id: 0.55 })); k.ball(r * 0.56, paint(bean, { at: [bx, by - 0.05, -4.1 - r * 0.78], scale: [0.86, 1.05, 0.36], seg: 8 })); } }) }); }
   // z, z and z, each a little larger than the one before
-  const a = (rot * Math.PI) / 180, nose: V3 = [at[0] + (3.6 * Math.cos(a) + 13 * Math.sin(a)) * scale, at[1] + 10 * scale, at[2] + (-3.6 * Math.sin(a) + 13 * Math.cos(a)) * scale]; for (let i = 0; i < 3; i++) k.mover(`${name}z${i}`, { solid: false, motion: (t, p, q) => { const u = (((t * 0.42 - i / 3) % 1) + 1) % 1, h = (i + u) * 3.4 * scale; p.set(nose[0] + Math.sin(h * 0.5) * 1.6, nose[1] + h, nose[2] + Math.cos(h * 0.5) * 1.6); q.setFromAxisAngle(UPWARD, a + Math.sin(t + i) * 0.3); }, build: () => { const r = (0.9 + i * 0.45) * scale; for (const y of [-1, 1]) k.box(r * 2, r * 0.46, r * 0.4, { mat: 'warm', at: [0, y * r - r * 0.23, 0] }); k.box(r * 2.5, r * 0.46, r * 0.4, { mat: 'warm', at: [0, -r * 0.2, 0], rot: [0, 0, 45] }); } });
+  const a = (rot * Math.PI) / 180, nose: V3 = [at[0] + (3.6 * Math.cos(a) + 13 * Math.sin(a)) * scale, at[1] + 10 * scale, at[2] + (-3.6 * Math.sin(a) + 13 * Math.cos(a)) * scale]; for (let i = 0; i < 3; i++) k.mover(`${name}z${i}`, { solid: false, motion: (t, p, q, c) => { const u = (((t * 0.42 - i / 3) % 1) + 1) % 1, h = (i + u) * 3.4 * scale; p.set(nose[0] + Math.sin(h * 0.5) * 1.6, nose[1] + h + (o.lift?.(t, c) ?? 0), nose[2] + Math.cos(h * 0.5) * 1.6); q.setFromAxisAngle(UPWARD, a + Math.sin(t + i) * 0.3); }, build: () => { const r = (0.9 + i * 0.45) * scale; for (const y of [-1, 1]) k.box(r * 2, r * 0.46, r * 0.4, { mat: 'warm', at: [0, y * r - r * 0.23, 0] }); k.box(r * 2.5, r * 0.46, r * 0.4, { mat: 'warm', at: [0, -r * 0.2, 0], rot: [0, 0, 45] }); } });
 }
 const UPWARD = new Vector3(0, 1, 0);
 

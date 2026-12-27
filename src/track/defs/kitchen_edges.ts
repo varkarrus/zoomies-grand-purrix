@@ -60,6 +60,19 @@ export function cheese(k: TrackKit): void {
   k.group({ at: [-8.6, h - 0.3, 1.2], rot: -34 }, () => { k.deco(() => { k.cyl(0.13, 6.6, matte(OAK, undefined, { sides: 6 })); k.box(8, 3.6, 0.12, matte(WHITE, [4.05, 2.7, 0], { round: 0.05 })); }); k.sign({ at: [4.1, 4.5, 0.08], size: [7.2, 3], text: 'FREE CHEESE\n(no reason)', fg: INK, font: 'hand' }); });
 }
 
+/** A gate for keeping cats out of kitchens, up the end of the island, behind the cheese and round the bend to the pantry: 9 high, varnished, and one sees the other half of the race through it. `P`: its posts on the floor, [x, z], from right to left as seen from the road. `h`: how high; `over`: how much higher it is for whoever tries to leap it; `free`: its first post stands in the open; `words`: on the side of the road and on the other. */
+export function catGate(k: TrackKit, P: [number, number][], { h = 9, over = 3.5, free = false, words = ['CAT GATE\n(please go round)', 'it has never\nstopped anybody else'] } = {}): void {
+  for (let i = 1; i < P.length; i++) {
+    const [x0, z0] = P[i - 1], [x1, z1] = P[i], L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / 2.1); k.group({ at: [(x0 + x1) / 2, 0, (z0 + z1) / 2], rot: Math.atan2(z1 - z0, x0 - x1) / RAD }, () => {
+      k.blocker(L + 0.6, h + over, 1, { at: [0, 0, 0] }); /* the cheese is a good step */ k.deco(() => {
+        for (const y of [0.7, h - 1.5]) k.box(L, 0.8, 0.5, matte(OAK, [0, y, 0])); for (let j = 1; j < n; j++) k.box(0.5, h - 1.6, 0.36, matte(WHITE, [(j / n - 0.5) * L, 0.9, 0]));
+        for (const x of free && i === 1 ? [-L / 2, L / 2] : [-L / 2]) { k.box(1.1, h + 0.4, 1.1, matte(OAK, [x, 0, 0])); k.ball(0.85, matte(TEAL, [x, h + 0.9, 0], { seg: 9 })); }
+      });
+      if (i === P.length - 2) { k.deco(() => k.box(13, 5, 0.24, matte(CREAM, [0, 2.2, 0.4]))); k.sign({ at: [0, 4.7, 0.54], size: [12, 4.4], text: words[0], fg: TOMATO, font: 'display' }); k.deco(() => k.box(13, 5, 0.24, matte(CREAM, [0, 2.2, -0.4]))); k.sign({ at: [0, 4.7, -0.54], rot: 180, size: [12, 4.4], text: words[1], fg: INK, font: 'hand' }); }
+    });
+  }
+}
+
 /** Bath towels, folded, exactly as high as the worktop. They fill the corner beside the sink: who leaps too far out of the bath lands on them and not in a pit. 14.2 x 9 x 13.4. */
 export function towels(k: TrackKit): void {
   const W = 14.2, D = 13.4; bulk(k, W, 9, D + 0.6, [0, 0, D / 2 - 0.3]); k.deco(() => {

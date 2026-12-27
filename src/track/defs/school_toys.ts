@@ -30,6 +30,17 @@ export function train(k: TrackKit): void {
   k.group({ at: [-35.4, 0, z + 1.4], rot: -90 }, () => k.deco(() => { k.cyl(0.9, 0.4, gloss(C.ink)); k.cyl(0.22, 7, gloss(C.white, undefined, { sides: 8 })); k.box(1.5, 3, 0.9, { ...gloss(C.ink, [0, 5, 0]), round: 0.3 }); for (const s of [-0.4, 0.4]) { k.ball(0.48, gloss('#5b2436', [0, 7.2, s])); k.ball(0.48, H.lamp('#ffd23f', [0, 5.9, s])); } }));
 }
 
+/** The toy drum in the inside of the last bend: too high to leap onto and too smooth to climb, or the shortest way home would lead straight over the floor behind the crayons. Somebody has found the one place where nobody drums. */
+export function drum(k: TrackKit): void {
+  const R = 9, h = 7.4, n = 10; k.cyl(R, h, { ...gloss(C.rasp), only: 'collision', surf: 'slick', sides: 28 });
+  k.deco(() => {
+    k.cyl(R - 0.3, h - 0.6, gloss(C.rasp, [0, 0.3, 0], { sides: 28 })); k.cyl(R - 0.45, 0.3, paint(C.cream, [0, h - 0.32, 0], { sides: 28 })); for (const y of [0.55, h - 0.55]) k.lathe([[R - 0.4, y - 0.55], [R, y - 0.45], [R, y + 0.45], [R - 0.4, y + 0.55]], gloss(C.sun, undefined, { sides: 28 }));
+    const at = (i: number, y: number): V3 => { const a = (i / n) * Math.PI; return [Math.sin(a) * (R - 0.12), y, Math.cos(a) * (R - 0.12)]; }; for (let i = 0; i < 2 * n; i++) { const a = at(i, i % 2 ? 1 : h - 1), b = at(i + 0.5, h / 2), c = at(i + 1, i % 2 ? h - 1 : 1); k.add(H.bar(a, b, 0.13, 0.13, 5), paint(C.white)); k.add(H.bar(b, c, 0.13, 0.13, 5), paint(C.white)); k.ball(0.34, gloss(C.blue, a, { seg: 6 })); }
+    for (const [x, z, r] of [[2.2, -2.6, 24], [0.4, -4.4, 52]]) k.group({ at: [x, h + 0.32, z], rot: r }, () => { k.cyl(0.3, 9, paint(C.beech, [-4.5, 0, 0], { rot: [0, 0, -90], sides: 8 })); k.ball(0.62, gloss(C.teal, [4.7, 0.1, 0], { seg: 10 })); });
+  });
+  k.spectator([-1.6, h, 2.6], 200, { pose: 'sleep', coat: 0 });
+}
+
 /** A tent for reading in, with a torch. */
 export function tent(k: TrackKit): void {
   k.group({ at: [-16, 0, 37], rot: 18 }, () => {

@@ -31,6 +31,7 @@ export function yarnBall(k: TrackKit, r: number, tint: Hex, o: { at?: V3; dark?:
 const PEN: Record<string, number[][]> = {
   Y: [[0, 1, 0.5, 0.48, 1, 1], [0.5, 0.48, 0.5, 0]], A: [[0, 0, 0.5, 1, 1, 0], [0.19, 0.36, 0.81, 0.36]], R: [[0, 0, 0, 1, 0.62, 1, 0.95, 0.77, 0.62, 0.52, 0, 0.52], [0.5, 0.52, 1, 0]], N: [[0, 0, 0, 1, 1, 0, 1, 1]],
   B: [[0, 0.52, 0, 1, 0.58, 1, 0.88, 0.77, 0.58, 0.52, 0, 0.52, 0, 0, 0.62, 0, 1, 0.27, 0.58, 0.52]], O: [[0.5, 1, 0.1, 0.8, 0, 0.5, 0.1, 0.2, 0.5, 0, 0.9, 0.2, 1, 0.5, 0.9, 0.8, 0.5, 1]], W: [[0, 1, 0.24, 0, 0.5, 0.72, 0.76, 0, 1, 1]], D: [[0, 0, 0, 1, 0.5, 1, 0.92, 0.78, 1, 0.5, 0.92, 0.22, 0.5, 0, 0, 0]],
+  U: [[0, 1, 0, 0.3, 0.2, 0, 0.8, 0, 1, 0.3, 1, 1]], V: [[0, 1, 0.5, 0, 1, 1]], L: [[0, 1, 0, 0, 1, 0]],
   E: [[1, 1, 0, 1, 0, 0, 1, 0], [0, 0.52, 0.8, 0.52]], F: [[1, 1, 0, 1, 0, 0], [0, 0.52, 0.8, 0.52]],
 };
 /** Words in glowing yarn, for whoever comes along the road. `put` turns (left of the middle, 0..1 from the foot to the top of the letters) into a place, `r`: how thick the yarn is. */
@@ -42,12 +43,13 @@ export function letters(k: TrackKit, text: string, width: number, r: number, put
 }
 
 // ------------------------------------------------------------------------------------------------ the gate, and the needles the road hangs from
-export function gate(k: TrackKit): void {
-  here(k, 0, HIGH(0), () => {
+/** `word`: what is embroidered on the banner; with `back` it is hung for those who come the other way. */
+export function gate(k: TrackKit, word = 'YARNBOW ROAD', back = false): void {
+  k.group({ at: from(at(0), HIGH(0), 0, 0, 0), rot: at(0).yaw + (back ? 180 : 0) }, () => {
     const X = 17, t = Math.tan((40 * Math.PI) / 180), p = (y: number, q: number): V3 => [q * (X - y) * t, y, q * 1.1]; // they cross 17 above the line
     needle(k, p(-17, 1), p(39, 1), 1.15, '#ff8fc4'); needle(k, p(-17, -1), p(39, -1), 1.15, '#6fdcff');
     k.box(17, 4.2, 0.5, { mat: 'purl', tint: '#271474', at: [0, 6.8, -2.6], round: 0.25, solid: false }); for (const q of [-1, 1]) k.torus(1.5, 0.22, { mat: 'cord', at: [q * 6.6, 10.3, -1.3], rot: [80, 0, 0], solid: false });
-    letters(k, 'YARNBOW ROAD', 15.9, 0.2, (left, up) => [left, 7.65 + 2.5 * up, -2.95], (i) => (i < 7 ? YARN[i] : '#fff0cf') as Hex);
+    letters(k, word, 15.9, 0.2, (left, up) => [left, 7.65 + 2.5 * up, -2.95], (i) => (i < 7 ? YARN[i] : '#fff0cf') as Hex);
     // the seven yarns come from seven balls that hang beside the road
     YARN.forEach((c, i) => { const q = i < 4 ? 1 : -1, j = i < 4 ? i : i - 4, b: V3 = [q * (21 + j * 5.5), -5 + (j % 2) * 7 + j * 2.2, 9 + j * 7.5], r = 3 + (j % 2) * 0.7; yarnBall(k, r, c as Hex, { at: b, winds: 3 }); k.tube([[0, 17.6, 0], [q * 3.5, 16.2, 1], [mix(0, b[0], 0.5), mix(17, b[1], 0.75), b[2] * 0.5], [b[0], b[1] + r, b[2]]], 0.2, { mat: 'strand', tint: c as Hex, sides: 5, solid: false }); });
     for (let i = 0; i < 7; i++) k.torus(1.35, 0.2, { mat: 'strand', tint: YARN[i] as Hex, at: [(i - 3) * 0.34, 17 + (i - 3) * 0.2, 0], rot: [90, 0, (i - 3) * 14], solid: false });
@@ -75,9 +77,11 @@ export function dish(k: TrackKit): void {
 // ----------------------------------------------------------------------------------------------------- moon in the loop, crochet hook, lip
 /** Where the moon hangs: as far as possible from the road that runs around it. */
 export const MOON: V3 = from(at(M.loop), LOOP_Y, 3.6, 5, 20.4);
-export function moonAndHook(k: TrackKit): void {
-  const q = at(M.loop); k.group({ at: MOON, rot: [8, q.yaw + 180, 0], scale: 1.22 }, () => { // it faces the cats that come up the straight, and it is fast asleep
-    k.ball(6.6, { mat: 'moon', seg: 36, solid: false }); for (const s of [-1, 1]) { k.torus(1.25, 0.2, { mat: 'paint', tint: '#6a4a8c', at: [s * 2.35, 0.9, 5.98], rot: [68, s * 21, 0], arc: 170, seg: 14, solid: false }); k.cone(1.9, 3.2, { mat: 'moon', at: [s * 3.9, 5, 0], rot: [0, 0, -s * 30], sides: 14, solid: false }); k.ball(1, { mat: 'bean', at: [s * 3.5, -1.2, 5.1], scale: [1, 0.6, 0.3], solid: false }); for (let i = 0; i < 2; i++) bar(k, [s * 2.6, -1.2 - i * 0.7, 5.9], [s * 5.3, -0.9 - i * 1.2, 5.6], 0.07, 'thread', '#fff3d6'); }
+/** With `back` the moon looks the other way and has been woken by the noise, and the road has no loose threads at its end. */
+export function moonAndHook(k: TrackKit, back = false): void {
+  const q = at(M.loop); k.group({ at: MOON, rot: [back ? -4 : 8, q.yaw + (back ? 0 : 180), 0], scale: 1.22 }, () => { // it faces the cats that come up the straight, and it is fast asleep
+    if (back) for (const s of [-1, 1]) { k.ball(1.25, { mat: 'thread', tint: '#fff8e6', at: [s * 2.35, 1.5, 5.6], scale: [1, 1.1, 0.5], seg: 16, solid: false }); k.ball(0.5, { mat: 'paint', tint: '#2a1a4a', at: [s * 2.05, 1.3, 6.2], seg: 10, solid: false }); k.ball(1.36, { mat: 'moon', at: [s * 2.35, 2.35, 5.55], scale: [1, 0.62, 0.56], seg: 14, solid: false }); }
+    k.ball(6.6, { mat: 'moon', seg: 36, solid: false }); for (const s of [-1, 1]) { if (!back) k.torus(1.25, 0.2, { mat: 'paint', tint: '#6a4a8c', at: [s * 2.35, 0.9, 5.98], rot: [68, s * 21, 0], arc: 170, seg: 14, solid: false }); k.cone(1.9, 3.2, { mat: 'moon', at: [s * 3.9, 5, 0], rot: [0, 0, -s * 30], sides: 14, solid: false }); k.ball(1, { mat: 'bean', at: [s * 3.5, -1.2, 5.1], scale: [1, 0.6, 0.3], solid: false }); for (let i = 0; i < 2; i++) bar(k, [s * 2.6, -1.2 - i * 0.7, 5.9], [s * 5.3, -0.9 - i * 1.2, 5.6], 0.07, 'thread', '#fff3d6'); }
     k.ball(0.55, { mat: 'bean', at: [0, -0.7, 6.5], scale: [1.3, 0.8, 0.6], solid: false });
     // night cap, striped, because everybody sees it from above, upside down, at the top of the loop. It hangs down over one ear: standing up it would be in front of the road there
     { const c = new CatmullRomCurve3([[-1.2, 5, 0], [-4, 6.5, -0.5], [-7.2, 5, -0.8], [-8.6, 1.6, -0.4]].map((p) => new Vector3(...p))), q = (t: number): V3 => { const p = c.getPoint(Math.min(1, t)); return [p.x, p.y, p.z]; }, n = 9; for (let i = 0; i < n; i++) k.tube([q(i / n), q((i + 0.5) / n), q((i + 1.03) / n)], (t) => mix(3.7, 0.4, Math.sqrt((i + t) / n)), { mat: 'strand', tint: i % 2 ? '#ffe9b0' : '#6f7df2', sides: 16, step: 0.5, solid: false }); } k.torus(3.8, 0.75, { mat: 'cord', at: [-1.2, 5.1, 0], rot: [0, 0, 14], solid: false }); k.ball(1.1, { mat: 'cord', at: [-8.7, 0.7, -0.4], solid: false });
@@ -85,6 +89,7 @@ export function moonAndHook(k: TrackKit): void {
   // the crochet hook the road winds around
   here(k, M.hook, LINK_Y, () => { const y = (z: number): number => 9 + (HOOK_UP * z) / HOOK, a: V3 = [0, y(-3), -3], b: V3 = [0, y(HOOK - 9), HOOK - 9]; bar(k, a, b, 1.15, 'metal', '#ff7fc0'); k.ball(1.15, { mat: 'metal', tint: '#ff7fc0', at: a, solid: false }); k.torus(1.2, 0.3, { mat: 'metal', tint: '#ffd3ea', at: [0, y(-1.6), -1.6], rot: [80.3, 0, 0], solid: false });
     k.tube([b, [0.4, b[1] + 0.8, HOOK - 5], [2, b[1] + 1.2, HOOK - 2.4], [4.4, b[1] + 0.6, HOOK - 2.6], [5.2, b[1] - 0.2, HOOK - 5.6]], (t) => mix(1.15, 0.35, t * t), { mat: 'metal', tint: '#ff7fc0', sides: 12, solid: false }); k.ball(0.36, { mat: 'metal', tint: '#ff7fc0', at: [5.2, b[1] - 0.2, HOOK - 5.6], seg: 8, solid: false }); k.box(1.5, 5, 13, { mat: 'metal', tint: '#ffd3ea', at: [0, y(22) - 2.5, 22], rot: [-9.7, 0, 0], round: 0.7, solid: false }); });
+  if (back) return;
   // the end of the road: loose threads that reach out over the Milky Way
   here(k, M.lip, LIP_Y, () => { for (let i = 0; i < 28; i++) { const x = 6.5 - (i * 13) / 27, c = YARN[clamp(Math.floor((i * 7) / 28), 0, 6)] as Hex, l = k.rng.range(5, 15), w = k.rng.range(-2, 2), d = k.rng.range(0.25, 0.9); k.tube([[x, -0.25, -0.8], [x, -0.1, 1], [x + w * 0.3, -l * d * 0.4 - 0.3, 1 + l * 0.35], [x + w, -l * d - 0.6, 1 + l * 0.72], [x + w * 0.4, -l * d - 0.4 + k.rng.range(-1, 2), 1 + l]], (t) => mix(0.3, 0.12, t), { mat: 'strand', tint: c, sides: 5, solid: false }); } });
 }
@@ -103,13 +108,13 @@ export function starRings(k: TrackKit): void {
 }
 
 // ------------------------------------------------------------------------------------------------------------------ Saturn
-/** The rest of the ring (cats who miss the exit simply go round), and thinner ones farther out and in. */
+/** The planet, and thin rings farther out and in. The wide one belongs to the road and to the scenic route; of the rest of it only a few threads are left. */
 export function saturn(k: TrackKit): void {
   yarnBall(k, 26, '#ff7fae', { at: SAT, dark: '#ffd0a0', winds: 7, seg: 48, tail: [[-6, 24, 8], [-10, 33, 14], [-2, 40, 10], [6, 36, 2], [2, 46, -8], [-12, 52, -14]] });
   const a0 = Math.atan2(at(M.ring).x - SAT[0], at(M.ring).z - SAT[2]) / (Math.PI / 180), P = (R: number, deg: number, drop = 0): V3 => { const x = SAT[0] + R * sin(a0 + deg), z = SAT[2] + R * cos(a0 + deg); return [x, tilt(x, z) - drop, z]; };
   // the lap covers the first 86 degrees (clockwise from above, so angles grow downwards here)
   const band = (R: number, w: number, d0: number, d1: number, solid: boolean, drop: (d: number) => number): void => knit(k, frames((d): Pt => ({ p: P(R, -d, drop(d)), w }), d0, d1, 2), { mat: 'ring', under: 'purl', solid, cord: solid ? 'cord' : null, thick: solid ? 0.7 : 0.3 });
-  band(52, 7.5, 86, 346, true, (d) => 0.12 + 0.25 * (1 - ease((d - 86) / 30)) + 0.35 * ease((d - 322) / 18)); band(66.5, 1.5, 118, 322, false, () => 0); band(71, 0.7, 126, 312, false, () => 0);
+  for (const [r, w] of [[47, 0.5], [51, 1], [55.5, 0.6]]) band(r, w, 196, 338, false, () => 0.4); band(66.5, 1.5, 118, 322, false, () => 0); band(71, 0.7, 126, 312, false, () => 0);
 }
 
 /** Things around the yarn planet with the pole: threads and the sign everybody wants to pass first. */

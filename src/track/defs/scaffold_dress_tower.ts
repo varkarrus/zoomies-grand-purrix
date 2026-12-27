@@ -30,7 +30,7 @@ export function wear(k: TrackKit): void {
 }
 
 /** The cubby hole, as its tenant left it. */
-export function den(k: TrackKit, U: Plan): void {
+export function den(k: TrackKit, U: Plan, outwards = false): void {
   const s0 = U.at.p2a, leaf = (s: number, west: boolean): void => { const f = U.p(s), q = west ? -1 : 1, face = west ? 1 : -1; k.group({ at: [f[0] + q * 1.1, f[1] + 5, f[2] + 9.9], rot: west ? 191 : -11 }, () => k.deco(() => {
     k.cyl(9.5, 1, { mat: 'plushPlum', at: [10.2, 0, -0.5], rot: [90, 0, 0], sides: 34 }); k.torus(9.3, 0.62, { mat: 'plushCream', at: [10.2, 0, 0], rot: [90, 0, 0], seg: 34, sides: 7 }); for (const y of [-5, 5]) k.cyl(0.5, 2.2, { mat: 'gloss', tint: C.yellow, at: [0.1, y - 1.1, 0], sides: 8 });
     k.group({ at: [10.2, 0, face * 0.56], rot: west ? 0 : 180 }, () => { k.cyl(2.5, 0.12, { mat: 'pane', at: [0, 4.2, 0], rot: [90, 0, 0], sides: 18 }); k.torus(2.5, 0.3, { mat: 'plushCream', at: [0, 4.2, 0.1], rot: [90, 0, 0], seg: 18, sides: 6 }); k.box(4.6, 0.24, 0.2, { mat: 'plushCream', at: [0, 4.1, 0.16] }); k.box(0.24, 4.6, 0.2, { mat: 'plushCream', at: [0, 1.9, 0.16] }); k.sign({ at: [0, 0, 0.12], size: [11, 2.3], text: 'NO HUMANS', fg: C.cream, font: 'display' }); k.box(4.2, 4.6, 0.16, { mat: 'dark', at: [0, -7, 0], round: 0.08 }); k.box(3.5, 3.9, 0.16, { mat: 'paint', tint: C.rose, at: [0, -6.6, 0.3], rot: [-9, 0, 0], round: 0.08 }); k.ball(0.75, { mat: 'gloss', tint: C.yellow, at: [6.9, 0.4, 0.6], seg: 10 }); });
@@ -43,7 +43,7 @@ export function den(k: TrackKit, U: Plan): void {
     // on the roof: where helicopters would land, if they were ever tired
     k.torus(7.2, 0.4, { mat: 'print', tint: C.cream, at: [2.4, 71.82, 18.8], scale: [1, 0.12, 1], seg: 32, sides: 4 }); k.sign({ at: [2.4, 71.88, 18.8], rot: [-90, 90, 0], size: [8, 9], text: 'Z', fg: C.cream, font: 'display' }); for (let i = 0; i < 8; i++) k.ball(0.34, { mat: 'lampglow', at: [2.4 + 8.4 * Math.cos(i * 0.7854), 71.9, 18.8 + 8.4 * Math.sin(i * 0.7854)], seg: 6 }); k.spectator([5.4, 71.84, 21.4], 300, { pose: 'sleep', coat: 3 });
     // and in front of the door
-    k.group({ at: U.p(s0 - 23.6, 0, 0.03), rot: [-slope(U, s0 - 23.6), U.deg(s0 - 23.6), 0] }, () => { k.box(8.2, 0.07, 3.9, { mat: 'paint', tint: '#8a5a3c', round: 0.03 }); k.box(7.5, 0.09, 3.2, { mat: 'paint', tint: '#c48c58', round: 0.03 }); }); paintOn(k, U, s0 - 23.6, 0, [7, 2.2], { text: 'WIPE PAWS', fg: '#4a2f3c' });
+    k.group({ at: U.p(s0 - 23.6, 0, 0.03), rot: [-slope(U, s0 - 23.6), U.deg(s0 - 23.6), 0] }, () => { k.box(8.2, 0.07, 3.9, { mat: 'paint', tint: '#8a5a3c', round: 0.03 }); k.box(7.5, 0.09, 3.2, { mat: 'paint', tint: '#c48c58', round: 0.03 }); }); if (outwards) k.sign({ at: U.p(s0 - 23.6, 0, 0.17), rot: [-90 - slope(U, s0 - 23.6), U.deg(s0 - 23.6), 0], size: [7, 2.2], text: 'WIPE PAWS', fg: '#4a2f3c', font: 'display' }); else paintOn(k, U, s0 - 23.6, 0, [7, 2.2], { text: 'WIPE PAWS', fg: '#4a2f3c' });
     S.paperLantern(k, [-5, 70.3, 16], { scale: 0.62, kind: 'cat', solid: false }); S.paperLantern(k, [5.4, 70.3, 17], { scale: 0.62, kind: 'round', color: C.rose, solid: false });
     k.group({ at: [-13.9, 65.6, 14], rot: -90 }, () => { k.box(10, 2.6, 0.3, { mat: 'paint', tint: C.cream, at: [0, -1.3, 0], round: 0.12 }); k.sign({ at: [0, 0, 0.2], size: [9.4, 2.2], text: 'FLAT 1', fg: C.plum, font: 'display' }); });
   });
@@ -64,7 +64,7 @@ function vest(k: TrackKit, at: V3, rot: Rot, tint: Hex): void {
 export function laundry(k: TrackKit): void {
   const a: V3 = [P2 - POST_R, 100.4, -3], b: V3 = [P1 + POST_R, 99, -4], n = 11, at = (u: number): V3 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - 3.4 * 4 * u * (1 - u), a[2] + (b[2] - a[2]) * u]; const L = new Sticks(); L.line(Array.from({ length: n + 1 }, (_, i) => at(i / n)), 0.1, 4); L.done(k, 'white');
   const hang = (u: number, build: (p: V3) => void): void => { const p = at(u); build([p[0], p[1] - 0.1, p[2]]); };
-  k.deco(() => { hang(0.13, (p) => vest(k, p, 184, '#ff8a3c')); hang(0.27, (p) => vest(k, p, 178, '#d8f04a')); hang(0.41, (p) => vest(k, p, 186, '#ff8a3c')); for (let i = 0; i < 4; i++) hang(0.53 + i * 0.035, (p) => { k.box(0.8, 2.5, 0.1, { mat: 'flag', tint: C.teal, at: [p[0], p[1] - 2.5, p[2]] }); k.box(1.4, 0.8, 0.1, { mat: 'flag', tint: C.cream, at: [p[0] - 0.3, p[1] - 3, p[2]] }); }); hang(0.74, (p) => vest(k, p, 182, '#d8f04a')); hang(0.87, (p) => k.cloth([p[0] - 3, p[1], p[2]], [p[0] + 3, p[1], p[2]], [p[0] + 3, p[1] - 4.6, p[2]], [p[0] - 3, p[1] - 4.6, p[2]], { mat: 'flag', tint: C.rose, folds: 2, wave: 0.16, seg: 8 })); });
+  k.deco(() => { hang(0.13, (p) => vest(k, p, 184, '#ff8a3c')); hang(0.27, (p) => vest(k, p, 178, '#d8f04a')); hang(0.41, (p) => vest(k, p, 186, '#ff8a3c')); for (let i = 0; i < 4; i++) hang(0.53 + i * 0.035, (p) => { k.box(0.8, 2.5, 0.1, { mat: 'flag', tint: C.teal, at: [p[0], p[1] - 2.5, p[2]] }); k.box(1.4, 0.8, 0.2, { mat: 'flag', tint: C.cream, at: [p[0] - 0.3, p[1] - 3, p[2]] }); }); hang(0.74, (p) => vest(k, p, 182, '#d8f04a')); hang(0.87, (p) => k.cloth([p[0] - 3, p[1], p[2]], [p[0] + 3, p[1], p[2]], [p[0] + 3, p[1] - 4.6, p[2]], [p[0] - 3, p[1] - 4.6, p[2]], { mat: 'flag', tint: C.rose, folds: 2, wave: 0.16, seg: 8 })); });
 }
 
 /** Second corner and the wet ramp: canteen for the eleven on the girder, one signature, one perfectly good door. */
@@ -102,7 +102,7 @@ export function pool(k: TrackKit, U: Plan): void {
   });
   N.beachBall(k, [-30.4, top(-30.4) + 0.02, -36.8], { knock: true, r: 1.15, seed: 0 });
   // a feather on a string, out over the drop: whoever flies through it scores nothing at all
-  const fx = 42, fy = 118.3, fz = -59.2; k.mover('teaser', { solid: false, motion: (t, p, q) => { p.set(fx, fy, fz); q.setFromAxisAngle(X, 0.3 * Math.sin(t * 0.9) - 0.22).multiply(q1.setFromAxisAngle(Y, t * 0.5)); }, build: () => { k.cyl(0.1, 12, { mat: 'rope', at: [0, -12, 0], sides: 4 }); k.ball(0.9, { mat: 'gloss', tint: C.yellow, at: [0, -12.4, 0], seg: 10 }); for (const [r, c, l] of [[-20, C.rose, 7], [10, C.teal, 8], [34, C.yellow, 6]] as const) k.group({ at: [0, -12.8, 0], rot: [0, 0, 180 + r] }, () => k.extrude([[0, 0], [1, 0.9], [1.4, l * 0.5], [0.8, l * 0.86], [0, l], [-0.8, l * 0.82], [-1.3, l * 0.45], [-0.9, 0.7]], 0.12, { mat: 'paint', tint: c })); } });
+  const fx = 42, fy = 118.3, fz = -59.2; k.mover('teaser', { solid: false, motion: (t, p, q) => { p.set(fx, fy, fz); q.setFromAxisAngle(X, 0.3 * Math.sin(t * 0.9) - 0.22).multiply(q1.setFromAxisAngle(Y, t * 0.5)); }, build: () => { k.cyl(0.1, 12, { mat: 'rope', at: [0, -12, 0], sides: 4 }); k.ball(0.9, { mat: 'gloss', tint: C.yellow, at: [0, -12.4, 0], seg: 10 }); for (const [r, c, l, z] of [[-20, C.rose, 7, -0.18], [10, C.teal, 8, 0], [34, C.yellow, 6, 0.18]] as const) k.group({ at: [0, -12.8, z], rot: [0, 0, 180 + r] }, () => k.extrude([[0, 0], [1, 0.9], [1.4, l * 0.5], [0.8, l * 0.86], [0, l], [-0.8, l * 0.82], [-1.3, l * 0.45], [-0.9, 0.7]], 0.12, { mat: 'paint', tint: c })); } });
 }
 
 /** Tarpaulin corner: bulbs along the frame, a bed by the window, rules for the wind. */

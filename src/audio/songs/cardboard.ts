@@ -6,16 +6,16 @@
 import { motif, shift, song } from '../sequencer.ts';
 
 // The hook marches up the chord, trips, does it again from one step lower, and then remembers the motif.
-const hook = [
+export const hook = [
   'Bb4:4. Bb4:8 D5:4 F5:4', 'G5{scoop}:4. F5:8 D5:2', 'Ab4:4. Ab4:8 C5:4 Eb5:4', 'F5{scoop}:4. Eb5:8 C5:2',
   motif('Bb4', 'major', 'half'), 'Eb5:4. D5:8 C5:4 A4:4', 'Bb4:4 r:2.',
 ];
-const hook2 = [...hook.slice(0, 5), 'Db5:4. Bb4:8 C5:4 Eb5:4', '>F5{shake}:2 r:2'];
+export const hook2 = [...hook.slice(0, 5), 'Db5:4. Bb4:8 C5:4 Eb5:4', '>F5{shake}:2 r:2'];
 
 const dash = [motif('Bb5', 'major', 'beat'), '.', motif('Ab5', 'major', 'beat'), '.', motif('Bb5', 'major', 'beat'), '.', '.', motif('Bb5', 'major', 'beat')];
 
-const chop = (bars: string): string => bars.split('|').map((b) => { const [x, y = x] = b.trim().split(' '); return `. *${x}^ . *${x}^ . *${y}^ . *${y}{up}^`; }).join(' | ');
-const kazoo = { drive: 0.42, hp: 260, body: [[900, 2.6, 1], [2600, 5, 1.5]] as [number, number, number][], vibrato: [5.6, 24] as [number, number] };
+export const chop = (bars: string): string => bars.split('|').map((b) => { const [x, y = x] = b.trim().split(' '); return `. *${x}^ . *${x}^ . *${y}^ . *${y}{up}^`; }).join(' | ');
+export const kazoo = { drive: 0.42, hp: 260, body: [[900, 2.6, 1], [2600, 5, 1.5]] as [number, number, number][], vibrato: [5.6, 24] as [number, number] };
 
 export default song({
   id: 'cardboard', title: 'This Side Up',

@@ -12,8 +12,9 @@ import { AMBIENCES, type Happening, type Place } from './ambience.ts';
 import { SR, db } from './dsp.ts';
 import { CAT_LOOPS, CatSound, STEP_TAKES, type CatLoop, type CatStage, type CatState, type Heard, type Point } from './purr.ts';
 import { STEMS, type RenderedSong, type Stem } from './sequencer.ts';
-import { SFX_NAMES, inTune, levelOf, takesOf, type SfxName } from './sfx.ts';
+import { LOCAL_FROM, SFX_NAMES, inTune, levelOf, takesOf, type SfxName } from './sfx.ts';
 import type { Job } from './render.ts';
+import { stage } from './karaoke.ts';
 import { Studio, toBuffer } from './studio.ts';
 import { TAKES, type Mood } from './voice.ts';
 import type { CatVoice, FootSound } from '../core/types.ts';
@@ -26,6 +27,7 @@ const FLAT = new Set<SfxName>(['count', 'go', 'lap', 'finalLap', 'finish', 'unlo
 const DUCK: Partial<Record<SfxName, [number, number]>> = {
   go: [0.65, 0.5], finalLap: [0.1, 2.3], finish: [0.12, 3.1], unlock: [0.1, 4.2],
   zoomies: [0.55, 1.2], zoomiesReady: [0.7, 0.8], tuna: [0.45, 2.2], hiss: [0.6, 0.6], thunder: [0.7, 1.5],
+  organSting: [0.4, 1.4], monsterYawn: [0.65, 2.4], topple: [0.75, 1.6], cannon: [0.7, 0.7], siren: [0.75, 3],
 };
 /** Songs of the menus and the jingles: nobody takes their band apart, so they are kept as one buffer instead of three, and they stay in memory. */
 const WHOLE = new Set(['title', 'menu', 'flyover', 'results', 'bedtime', 'jingle_win', 'jingle_lose', 'jingle_podium']);
@@ -37,7 +39,9 @@ const SHARES: [Stem, [number, number]?][] = [['music', [0, 2]], ['music', [1, 2]
 const WALK: Partial<Record<SfxName, number>> = { kibble: 1.4, itemRoll: 0.4 };
 /** Rendered first, because they may be wanted the moment somebody touches a key. */
 const FIRST: SfxName[] = ['uiMove', 'uiSelect', 'uiBack', 'uiToggle', 'uiError', 'uiStart', 'whoosh', 'pageTurn', 'camera', 'count', 'go', 'jump', 'land', 'driftStart', 'tier1', 'tier2', 'tier3', 'boost', 'purrfect'];
-const FEET: FootSound[] = ['wood', 'tile', 'stone', 'grass', 'dirt', 'sand', 'metal', 'carpet', 'paper', 'glass', 'snow', 'water', 'cloth', 'yarn', 'leaves', 'neon'];
+/** What paws can play on a piano: root, fifth, octave, ninth and twelfth. None of them is ever wrong, in major or in minor. */
+const KEYS = [0, 7, 12, 14, 19];
+const FEET: FootSound[] = ['wood', 'tile', 'stone', 'grass', 'dirt', 'sand', 'metal', 'carpet', 'paper', 'glass', 'snow', 'water', 'cloth', 'yarn', 'leaves', 'neon', 'keys'];
 
 const NEAR = 13; // units at which something is half as loud as next to your ears
 const FAR = 110; // beyond this nothing is heard
@@ -83,7 +87,7 @@ export class AudioEngine {
   constructor(o: { context?: BaseAudioContext } = {}) {
     this.music = new Music(this.studio);
     const jobs: Promise<unknown>[] = [];
-    const urgent = (n: SfxName): number => { const i = FIRST.indexOf(n); return i < 0 ? 4 : i < 6 ? 0 : 2; };
+    const urgent = (n: SfxName): number => { const i = FIRST.indexOf(n); return i < 0 ? (SFX_NAMES.indexOf(n) < LOCAL_FROM ? 4 : 8) : i < 6 ? 0 : 2; };
     for (const name of SFX_NAMES) for (let k = 0; k < takesOf(name); k++) jobs.push(this.fetch(`${name}/${k}`, { kind: 'sfx', name, take: k }, urgent(name) + (k ? 1 : 0)));
     this.ready = Promise.all(jobs).then(() => undefined);
     for (const name of Object.keys(CAT_LOOPS) as CatLoop[]) { this.loops[name] = null; void this.fetch(name, { kind: 'loop', name }, 5).then((b) => { this.loops[name] = b; }); }
@@ -180,6 +184,7 @@ export class AudioEngine {
 
   /** Changes the room: its echo, its background and everything that happens in it now and then. */
   setSpace(place: Place): void {
+    this.music.late = 0; // another race, even if it is in the same place
     if (place === this.place) return;
     this.place = place;
     if (this.ctx) this.arrive(place);
@@ -219,12 +224,14 @@ export class AudioEngine {
     const ctx = this.ctx;
     if (!ctx) return;
     const t = ctx.currentTime;
+    const swell = this.bed && AMBIENCES[this.bed.place].swell, more = swell ? db(swell * this.music.lateness()) : 1; // it rains harder
+    if (swell) this.bed!.gain.gain.setTargetAtTime(more / WORLD, t, 3);
     for (const e of this.due) {
       if (t < e.at) continue;
       const [lo, hi] = e.what.every;
       e.at = t + lo + Math.random() * (hi - lo);
       const b = this.pick(`event/${this.place}/${e.name}`, e.what.takes), wide = e.what.wide ?? 0.9;
-      if (b) this.shoot(b, `event/${e.name}`, { pan: (Math.random() * 2 - 1) * wide, vol: (0.75 + 0.25 * Math.random()) / WORLD, rate: 0.95 + 0.1 * Math.random(), wet: e.what.wet, level: 0.05, same: 2, gap: 0, pool: this.channels });
+      if (b) this.shoot(b, `event/${e.name}`, { pan: (Math.random() * 2 - 1) * wide, vol: ((0.75 + 0.25 * Math.random()) * more) / WORLD, rate: 0.95 + 0.1 * Math.random(), wet: e.what.wet, level: 0.05, same: 2, gap: 0, pool: this.channels });
     }
     for (const c of this.cats) c?.sound?.rest(); // seats may be taken in any order
     for (let i = this.retired.length - 1; i >= 0; i--) if (t > this.retired[i].at) this.retired.splice(i, 1)[0].node.disconnect();
@@ -241,7 +248,7 @@ export class AudioEngine {
    * one tick of the wheel (call it about twelve times a second).
    */
   sfx(name: SfxName, o: { pos?: Point; vol?: number; rate?: number } = {}): void {
-    if (!this.awake) return;
+    if (!this.awake || !SFX_NAMES.includes(name)) return; // tracks ask for sounds by name (sfx:...), and a slip of the pen must not stop the picture
     const takes = takesOf(name), walk = o.pos ? undefined : WALK[name], roll = name === 'itemRoll';
     let rate = o.rate ?? 1, take: number | undefined;
     if (walk) {
@@ -275,6 +282,7 @@ export class AudioEngine {
   footstep(foot: FootSound, o: { pos: Point; vol: number; rate: number }): void {
     if (!this.awake) return;
     const b = this.pick(`step/${foot}`, STEP_TAKES);
+    if (foot === 'keys') { const at = Math.abs(Math.floor((o.pos.x + o.pos.y + o.pos.z) / 3)) % 8, n = KEYS[at < 5 ? at : 8 - at]; o = { ...o, vol: o.vol * 1.5, rate: 2 ** ((this.music.root + n) / 12) * this.music.rate }; }
     if (b) this.shoot(b, 'step', { ...o, wet: this.place ? AMBIENCES[this.place].wet * 0.6 : 0, level: 0.12, same: 7, gap: 0.012, pool: this.paws });
   }
 
@@ -376,8 +384,24 @@ const voiceId = (v: CatVoice): number => Math.round(v.pitch * 100) * 1e6 + Math.
 
 // -------------------------------------------------------------------------------------------------------- music
 
-interface Loaded { id: string; stems: Partial<Record<Stem, AudioBuffer>>; info: RenderedSong }
-interface Playing { song: Loaded; hurried: boolean; mix: GainNode; stems: Partial<Record<Stem, { src: AudioBufferSourceNode; gain: GainNode }>> }
+/** One buffer of a song: a stem, or 'stem@version' where the song has versions. */
+type Part = Stem | `${Stem}@${string}`;
+/** `all`: everything has been rendered. A song with versions starts as soon as its first one is there. */
+interface Loaded { id: string; stems: Partial<Record<Part, AudioBuffer>>; info: RenderedSong; all: boolean }
+/** `since`: when the parts that came in last begin to play. Until then nobody touches the faders, or they would open for somebody who is not there yet. */
+interface Playing { song: Loaded; hurried: boolean; since: number; mix: GainNode; stems: Partial<Record<Part, { src: AudioBufferSourceNode; gain: GainNode }>> }
+/** What a layer of a song with versions is playing: `on`, and `x` (0..1) of the way over to `to`. */
+interface Slot { on?: string; to?: string; x: number }
+const partsOf = (x: { stems: Partial<Record<Part, unknown>> }): Part[] => Object.keys(x.stems) as Part[];
+const SEMITONE = 2 ** (1 / 12);
+/** Seconds since the first bar of the loop into beats, and back. Some songs change their tempo on the way: those bring their bar lines along. */
+const along = (g: [number, number][], v: number, by: 0 | 1): number => { let i = 1; while (i < g.length - 1 && g[i][by] < v) i++; const a = g[i - 1], b = g[i], to = 1 - by; return a[to] + ((v - a[by]) / (b[by] - a[by])) * (b[to] - a[to]); };
+const beatAt = ({ grid, bpm }: RenderedSong, x: number): number => (grid ? along(grid, x, 0) : (x * bpm) / 60);
+const secondsAt = ({ grid, bpm, loopEnd }: RenderedSong, beat: number): number => { const end = grid?.at(-1); return !grid ? (beat * 60) / bpm : loopEnd > 0 && beat > end![1] ? end![0] + along(grid, beat - end![1], 1) : along(grid, beat, 1); };
+/** Phones and small laptops keep the versions that are not playing yet in mono: half the memory. */
+const small = (): boolean => ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4 || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
+
+const layersOf = (layer: Stem | 'all'): Stem[] => (layer === 'all' ? ['drums', 'music', 'lead'] : [layer]);
 
 export class Music {
   private studio: Studio;
@@ -386,11 +410,16 @@ export class Music {
   private onMuffle: (x: number) => void = () => {}; private retire: (node: AudioNode, at: number) => void = () => {};
   private songs = new Map<string, Promise<Loaded | null>>();
   private wanted: { id: string; fade: number } | null = null; private now: Playing | null = null;
+  private desk = new Map<Stem, Slot>(); private shade = 0;
   private heat = 1; private fog = 0; private level = 0.6; private last = false;
   private clock = { at: 0, heard: 0, rate: 1 }; // at that time so many seconds of the song had been played, and since then it runs at that rate
   private low = { to: 1, until: 0 }; // how far the music has stepped back, and until when
 
-  constructor(studio: Studio) { this.studio = studio; }
+  /** The root of the song's key, in semitones from the nearest C, and how much faster and higher than written it is being played. For whoever wants to join in. */
+  get root(): number { const r = this.now?.song.info.root ?? 0; return r > 6 ? r - 12 : r; }
+  get rate(): number { return this.clock.rate; }
+
+  constructor(studio: Studio) { this.studio = studio; stage.beat = () => (this.song === 'homeroom' || this.song === 'homeroom-b' ? this.beat : null); stage.song = () => this.song ?? ''; stage.pulse = () => this.beat; }
 
   /** @internal */
   wire(ctx: BaseAudioContext, to: AudioNode, onMuffle: (x: number) => void, retire: (node: AudioNode, at: number) => void): void {
@@ -412,7 +441,7 @@ export class Music {
    */
   play(id: string, o: { fade?: number } = {}): void {
     if (this.wanted?.id === id && !this.last) return;
-    this.wanted = { id, fade: o.fade ?? 0 }; this.last = false;
+    this.wanted = { id, fade: o.fade ?? 0 }; this.last = false; this.desk.clear(); if (this.shade) this.filter(0);
     void this.begin(this.wanted);
   }
 
@@ -423,38 +452,38 @@ export class Music {
     const { ctx } = this, t = ctx.currentTime + 0.05, mix = ctx.createGain(), stems: Playing['stems'] = {};
     mix.connect(this.ducker);
     if (want.fade > 0) { mix.gain.setValueAtTime(0, t); mix.gain.linearRampToValueAtTime(1, t + want.fade); }
-    for (const s of STEMS) {
-      const buffer = song.stems[s];
-      if (!buffer) continue;
-      const src = ctx.createBufferSource(), gain = ctx.createGain();
-      src.buffer = buffer;
-      if (song.info.loopEnd > 0) { src.loop = true; src.loopStart = song.info.loopStart; src.loopEnd = song.info.loopEnd; }
-      gain.gain.value = this.share(s);
-      src.connect(gain); gain.connect(mix); src.start(t); // all at the same time: they stay together to the sample
-      stems[s] = { src, gain };
-    }
-    this.now = { song, mix, stems, hurried: false }; this.clock = { at: t, heard: 0, rate: 1 };
+    this.now = { song, mix, stems, hurried: false, since: 0 }; if (!WHOLE.has(song.id)) this.late = 0; this.clock = { at: t, heard: 0, rate: 1 };
+    for (const p of partsOf(song)) this.join(p, t); // all at the same time: they stay together to the sample
     if (this.last) this.hurry(0.05);
     if (NEXT[want.id]) void this.load(NEXT[want.id], 3);
   }
 
-  /** The last lap: everything runs a semitone faster and higher, and the stem reserved for it joins in. No gap, nothing to load. */
+  /** Lets one more part of the song in, at the place where the others are at the time `t`. */
+  private join(p: Part, t: number): void {
+    const { now, ctx } = this, { info, stems } = now!.song, src = ctx!.createBufferSource(), gain = ctx!.createGain(), at = this.time(t), loops = info.loopEnd > 0;
+    src.buffer = stems[p]!; src.playbackRate.value = this.clock.rate;
+    if (loops) { src.loop = true; src.loopStart = info.loopStart; src.loopEnd = info.loopEnd; }
+    gain.gain.value = at > 0 ? 0 : this.share(p); // whoever comes late sneaks in
+    src.connect(gain); gain.connect(now!.mix); src.start(t, loops && at > info.loopEnd ? info.loopStart + ((at - info.loopStart) % (info.loopEnd - info.loopStart)) : at);
+    now!.stems[p] = { src, gain };
+  }
+
+  /** The last lap: everything runs a semitone faster and higher (or as much as the song's `rush` says), and the stem reserved for it joins in. No gap, nothing to load. */
   finalLap(): void {
     if (this.last) return;
-    this.last = true; this.hurry(0.5);
+    this.last = true; this.hurry(this.now?.song.info.rush ? 1.2 : 0.5);
     void this.load('results', 3);
   }
 
   private hurry(seconds: number): void {
     if (!this.now || !this.ctx) return;
-    const t = this.ctx.currentTime, faster = 2 ** (1 / 12);
+    const t = this.ctx.currentTime, faster = this.now.song.info.rush ?? SEMITONE;
     this.now.hurried = true;
     this.clock = { at: t + seconds / 2, heard: this.time(t + seconds / 2), rate: faster };
-    for (const s of STEMS) {
-      const x = this.now.stems[s];
-      if (!x) continue;
+    for (const s of partsOf(this.now)) {
+      const x = this.now.stems[s]!;
       x.src.playbackRate.setValueAtTime(1, t); x.src.playbackRate.linearRampToValueAtTime(faster, t + seconds);
-      x.gain.gain.setTargetAtTime(this.share(s), t, 0.15);
+      x.gain.gain.setTargetAtTime(this.share(s), Math.max(t, this.now.since), 0.15);
     }
   }
 
@@ -463,21 +492,85 @@ export class Music {
     if (Math.abs(clamp(x) - this.heat) < 0.01) return; // asked in every frame
     this.heat = clamp(x);
     if (!this.now || !this.ctx) return;
-    for (const s of STEMS) this.now.stems[s]?.gain.gain.setTargetAtTime(this.share(s), this.ctx.currentTime, 0.25);
+    this.balance(0.25);
   }
-  private share(s: Stem): number {
-    const x = this.heat, lift = 1 - 0.1 * (1 - smooth(0.6, 1, x));
-    return s === 'drums' ? smooth(0.02, 0.35, x) * lift : s === 'lead' ? smooth(0, 0.52, x) * lift : s === 'final' ? (this.last ? 1 : 0) : lift;
+  private balance(slow: number): void {
+    if (this.now && this.ctx) for (const s of partsOf(this.now)) this.now.stems[s]!.gain.gain.setTargetAtTime(this.share(s), Math.max(this.ctx.currentTime, this.now.since), slow);
+  }
+  private share(p: Part): number {
+    const [s, version] = p.split('@') as [Stem, string?], x = this.heat, lift = 1 - 0.1 * (1 - smooth(0.6, 1, x));
+    return (s === 'drums' ? smooth(0.02, 0.35, x) * lift : s === 'lead' ? smooth(0, 0.52, x) * lift : s === 'final' ? (this.last ? 1 : 0) : lift) * (version ? this.part(s, version) : 1);
+  }
+
+  // Songs with versions (`versions` in sequencer.ts): all of them run all the time, in step, and only the faders move. A layer is one of the
+  // stems 'drums' 'music' 'lead', or 'all'. Everything here does nothing while a song without versions plays, and a song always starts
+  // with its first version.
+
+  /** Swaps a layer for that of another version, or for the 'next' one. Returns what the (last) layer plays now, null when this song has nothing to swap. `fade`: seconds. */
+  version(layer: Stem | 'all', name: string, o: { fade?: number } = {}): string | null {
+    const V = this.now?.song.info.versions; let on: string | null = null;
+    if (V ? name !== 'next' && !V.includes(name) : name === 'next') return null;
+    for (const s of layersOf(layer)) {
+      const d = this.desk.get(s), had = d?.to && d.x > 0.5 ? d.to : d?.on ?? V?.[0];
+      on = name === 'next' ? V![(V!.indexOf(had!) + 1) % V!.length] : name;
+      this.desk.set(s, { on, x: 0 });
+    }
+    this.balance(Math.max(0.012, (o.fade ?? 0.06) / 3));
+    return V ? on : null;
+  }
+
+  /** The crossfader: 0 = what the layer was playing, 1 = that version instead of it. It stays where it is put until somebody moves it or calls `version`. */
+  blend(layer: Stem | 'all', name: string, x: number): void {
+    if (this.now?.song.info.versions?.includes(name) === false) return;
+    let moved = false;
+    for (const s of layersOf(layer)) {
+      const d = this.desk.get(s) ?? { x: 0 };
+      if (d.to === name && Math.abs(clamp(x) - d.x) < 0.004) continue; // asked in every frame
+      this.desk.set(s, { on: d.to && d.to !== name && d.x > 0.5 ? d.to : d.on, to: name, x: clamp(x) }); moved = true;
+    }
+    if (moved) this.balance(0.03);
+  }
+
+  /** Closes a filter over the music alone: 0 = open, 1 = only the bass comes through the wall. */
+  filter(x: number): void { if (Math.abs(clamp(x) - this.shade) < 0.004) return; this.shade = clamp(x); if (this.ctx) this.tone(); }
+
+  /** The drop: silence, and after `beats` everybody is back exactly on a beat. Returns how many seconds that is. */
+  drop(beats = 1): number {
+    const beat = this.beat;
+    if (beat === null || !this.ctx) return 0;
+    const t = this.ctx.currentTime, { info } = this.now!.song, wait = (secondsAt(info, Math.ceil(beat - 0.2) + beats) - secondsAt(info, beat)) / this.clock.rate, g = this.ducker.gain;
+    this.low = { to: 0, until: t + wait };
+    g.cancelScheduledValues(t); g.setTargetAtTime(0, t, 0.006); g.setTargetAtTime(1, t + wait - 0.008, 0.003);
+    return wait;
+  }
+
+  /**
+   * What the names of a track's trigger zones say (see docs/TRACK_GUIDE.md): 'music:drums:next', 'music:lead:cats', 'music:all:synth:0.8' (seconds), 'music:drop'.
+   * With `x`, for zones that are faders: 'fader:all:house', 'fader:filter'. Other names are none of its business.
+   */
+  cue(name: string, x?: number): void {
+    const [what, layer, version, fade] = name.replace(/^my-/, '').split(':');
+    if (what === 'music' && layer === 'drop') this.drop();
+    else if (what === 'music' && version) this.version(layer as Stem | 'all', version, fade ? { fade: Number(fade) } : {});
+    else if (what === 'fader' && x !== undefined) { if (layer === 'filter') this.filter(x); else if (version) this.blend(layer as Stem | 'all', version, x); }
+  }
+
+  /** How much of a version is heard in its layer. The last-lap stem goes with the tune. One that is still being rendered is not missed: the first plays on until it is there. */
+  private part(s: Stem, version: string): number {
+    const { song } = this.now!, V = song.info.versions!, d = this.desk.get(s === 'final' ? 'lead' : s);
+    const here = (n?: string): string => (n && V.includes(n) && (song.all || song.stems[`${s}@${n}` as Part]) ? n : V[0]);
+    const a = here(d?.on), b = d?.to ? here(d.to) : a, x = ((d?.x ?? 0) * Math.PI) / 2;
+    return a === b ? Number(version === a) : version === a ? Math.cos(x) : version === b ? Math.sin(x) : 0;
   }
 
   /** 0 = clear, 1 = head in a bucket: cone of shame, under water, pause. The world goes along at half strength. */
   muffle(x: number): void {
     this.fog = clamp(x);
     if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    this.veil.frequency.setTargetAtTime(20000 * (430 / 20000) ** this.fog, t, 0.06);
+    this.tone();
     this.onMuffle(this.fog);
   }
+  private tone(): void { this.veil.frequency.setTargetAtTime(20000 * (430 / 20000) ** Math.max(this.fog, this.shade), this.ctx!.currentTime, 0.06); }
 
   /** Steps back for a jingle or a big moment. A small moment during a big one changes nothing. */
   duck(to: number, seconds: number): void {
@@ -496,17 +589,26 @@ export class Music {
     this.now = null;
     const t = this.ctx.currentTime;
     p.mix.gain.cancelScheduledValues(t); p.mix.gain.setTargetAtTime(0, t, fade / 4);
-    for (const s of STEMS) p.stems[s]?.src.stop(t + fade * 1.6);
+    for (const s of partsOf(p)) p.stems[s]!.src.stop(t + fade * 1.6);
     this.retire(p.mix, t + fade * 1.6 + 0.3);
   }
 
   /** Seconds of music heard since the song began, at its own tempo. */
   private time(t: number): number { return this.clock.heard + (t - this.clock.at) * this.clock.rate; }
+  /** How far a race has come, as far as the band can tell: 0 when its song begins, 0.5 after a minute and a quarter, 1 in the last lap. It stays there for the jingle and the results. */
+  lateness(): number {
+    if (this.now && this.ctx && !WHOLE.has(this.now.song.id)) this.late = Math.max(this.late, this.last ? 1 : clamp(this.time(this.ctx.currentTime) / 150, 0, 0.5));
+    return this.late;
+  }
+  /** @internal */
+  late = 0;
+  /** The id of the song that can be heard; null when nothing is playing. */
+  get song(): string | null { return this.now?.song.id ?? null; }
   /** Beats since the first bar of the loop, for things that want to nod along; null when nothing is playing. */
   get beat(): number | null {
     if (!this.now || !this.ctx) return null;
     const { info } = this.now.song, x = this.time(this.ctx.currentTime) - info.bodyStart;
-    return ((x < 0 || info.loopEnd === 0 ? x : x % info.loopSec) * info.bpm) / 60;
+    return beatAt(info, x < 0 || info.loopEnd === 0 ? x : x % info.loopSec);
   }
 
   /** A rendered song. One that is missing or broken becomes the title theme: a race without music is only half a race. */
@@ -527,9 +629,35 @@ export class Music {
     if (!whole) this.tidy();
     const raw = await Promise.all(shares.map(([stem, part]) => this.studio.render({ kind: 'stem', song: id, stem, part }, urgency)));
     if (raw[0].missing) { console.warn(`There is no song "${id}" yet`); return null; }
-    const parts = shares.flatMap(([stem], i): [Stem, Float32Array[]][] => (raw[i].audio.length ? [[stem, raw[i].audio]] : []));
-    const info = (await this.studio.render({ kind: 'master', song: id, parts, whole }, urgency)).song!, stems: Loaded['stems'] = {};
-    for (const s of STEMS) if (info.stems[s]) { stems[s] = await toBuffer(info.stems[s]!); delete info.stems[s]; }
-    return { id, stems, info };
+    const song = await this.master(id, shares.flatMap(([stem], i): [Stem, Float32Array[]][] => (raw[i].audio.length ? [[stem, raw[i].audio]] : [])), urgency, whole);
+    if (song.info.versions && !this.studio.alone) void this.others(song).catch((e: Error) => console.error(`The versions of "${id}" cannot be played: ${e.message}`));
+    return song;
+  }
+  private async master(id: string, parts: [Stem, Float32Array[]][], urgency: number, whole = false, version?: string): Promise<Loaded> {
+    const info = (await this.studio.render({ kind: 'master', song: id, parts, whole, version }, urgency)).song!, stems: Loaded['stems'] = {}, name = version ?? info.versions?.[0];
+    for (const s of STEMS) if (info.stems[s]) {
+      const [l, r] = info.stems[s]!, mono = version !== undefined && small(), p: Part = info.split?.includes(s) ? `${s}@${name!}` : s;
+      if (mono) for (let i = 0; i < l.length; i++) l[i] = (l[i] + r[i]) / 2;
+      stems[p] = await toBuffer(mono ? [l] : [l, r]); delete info.stems[s];
+    }
+    return { id, stems, info, all: !info.versions };
+  }
+
+  /** The other versions of a song, one stem after the other: by now somebody is racing, and the first version is what they hear. */
+  private async others(song: Loaded): Promise<void> {
+    for (const version of song.info.versions!.slice(1)) {
+      const parts: [Stem, Float32Array[]][] = [];
+      for (const stem of song.info.split!) {
+        if ((await this.songs.get(song.id)) !== song || this.studio.alone) return; // it has been given up for the next race (and perhaps rendered again since), or the workers have gone
+        const { audio } = await this.studio.render({ kind: 'stem', song: song.id, version, stem }, 3);
+        if (audio.length) parts.push([stem, audio]);
+      }
+      const more = await this.master(song.id, parts, 3, false, version);
+      Object.assign(song.stems, more.stems); song.all = version === song.info.versions!.at(-1);
+      if (this.now?.song !== song || !this.ctx) continue;
+      const t = Math.max(this.ctx.currentTime + 0.05, this.clock.at + 0.7); // not while the record is getting faster
+      for (const p of partsOf(more)) this.join(p, t);
+      this.now.since = t; this.balance(0.05);
+    }
   }
 }

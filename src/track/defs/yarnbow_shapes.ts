@@ -65,6 +65,8 @@ export interface RibbonOptions {
   /** Stitch columns when a single band is used (each repeats the band's three stitches). */
   repeat?: number;
   tint?: number; solid?: boolean;
+  /** Draws the first row of stitches this much lower: where a piece begins under the end of another one. Paws do not notice. */
+  tuck?: number;
   /** Which ends are seen: a road that goes on in another piece must not show an edge there. Default both. */
   ends?: 'both' | 'start' | 'end' | 'none';
 }
@@ -105,7 +107,7 @@ export const PURL = '#7650cf'; const BACK = ['#d63a50', '#ea7420', '#e0ac20', '#
 export function knit(k: TrackKit, F: Frame[], o: RibbonOptions): void {
   const th = o.thick ?? 0.7, rep = o.band === undefined ? 7 : o.repeat ?? 3, surf = o.surf ?? 'road', TILE = 14;
   // top: one column per band, so that the texture never swims when the road changes its width; rows stretch with it, like loosened knitting
-  const top = G.sweep(F, (f) => Array.from({ length: rep + 1 }, (_, i): [number, number] => [-f.w + (2 * f.w * i) / rep, 0]), { smooth: true }); let v = o.mat === 'rainbow' ? count.v : 0; const V = [v]; for (let i = 1; i < F.length; i++) { const w = o.band === undefined ? F[i].w / 8 : (F[i].w * 7) / rep / 8; v += (F[i].s - F[i - 1].s) / clamp(w, 0.6, 2.2); V.push(v); } if (o.mat === 'rainbow' && o.band === undefined) count.v = v; if (o.band === undefined && o.cord === undefined && o.surf !== 'ramp') edges.push({ F, V });
+  const top = G.sweep(F, (f) => Array.from({ length: rep + 1 }, (_, i): [number, number] => [-f.w + (2 * f.w * i) / rep, f === F[0] ? -(o.tuck ?? 0) : 0]), { smooth: true }); let v = o.mat === 'rainbow' ? count.v : 0; const V = [v]; for (let i = 1; i < F.length; i++) { const w = o.band === undefined ? F[i].w / 8 : (F[i].w * 7) / rep / 8; v += (F[i].s - F[i - 1].s) / clamp(w, 0.6, 2.2); V.push(v); } if (o.mat === 'rainbow' && o.band === undefined) count.v = v; if (o.band === undefined && o.cord === undefined && o.surf !== 'ramp') edges.push({ F, V });
   const n = F.length; for (let c = 0; c < rep; c++) for (let i = 0; i < n; i++) { const b = c * n * 2 + i * 2, u0 = o.band === undefined ? c / 7 : o.band / 7, e = o.band === undefined ? 0.004 : 0.011; top.uv[b * 2] = (u0 + e) * TILE; top.uv[b * 2 + 1] = V[i]; top.uv[b * 2 + 2] = (u0 + 1 / 7 - e) * TILE; top.uv[b * 2 + 3] = V[i]; }
   k.add(top, { mat: o.mat, only: 'visual', id: 0.31, tint: o.tint });
   if (o.solid !== false) k.add(G.sweep(F, (f) => [-1, -0.5, 0, 0.5, 1].map((x): [number, number] => [x * f.w, 0])), { mat: '', only: 'collision', surf }); // several columns: a twisting road must not have kinks
@@ -115,8 +117,10 @@ export function knit(k: TrackKit, F: Frame[], o: RibbonOptions): void {
   if (o.cord !== null) { const r = o.cordR ?? 0.34; for (const q of [-1, 1]) k.add(G.sweep(F, (f) => Array.from({ length: 8 }, (_, i): [number, number] => { const a = -(i / 7) * Math.PI * 2; return [q * (f.w + r * 0.35) + Math.cos(a) * r, -0.08 + Math.sin(a) * r]; }), { smooth: true, caps: E === 'both' }), { mat: o.cord ?? 'cord', only: 'visual', id: 0.52 }); }
 }
 
-/** Glowing arrows lying on the road at distance `s` of a course. */
-export function pad(k: TrackKit, c: Course, s: number, side: number, o: { w?: number; l?: number; power?: number } = {}): void { const f = c.at(s); k.boostPad(off(f, side, 0.03), lie(f), { w: o.w ?? 4, l: o.l ?? 6, power: o.power }); }
+/** The same place for somebody who comes the other way. */
+export const flip = (f: Frame): Frame => ({ ...f, tan: f.tan.clone().negate(), right: f.right.clone().negate() });
+/** Glowing arrows lying on the road at distance `s` of a course; `back`: for those who run towards its beginning. */
+export function pad(k: TrackKit, c: Course, s: number, side: number, o: { w?: number; l?: number; power?: number; back?: boolean } = {}): void { const f = c.at(s); k.boostPad(off(f, side, 0.08), lie(o.back ? flip(f) : f), { w: o.w ?? 4, l: o.l ?? 6, power: o.power }); }
 
 /** Round bar beside a course (its own up, so it never twists). */
 export function along(k: TrackKit, F: Frame[], side: (f: Frame) => number, lift: number, r: number, mat: string, tint?: string): void { k.add(G.sweep(F, (f) => Array.from({ length: 7 }, (_, i): [number, number] => { const a = -(i / 6) * Math.PI * 2; return [side(f) + Math.cos(a) * r, lift + Math.sin(a) * r]; }), { smooth: true, caps: true }), { mat, only: 'visual', tint }); }

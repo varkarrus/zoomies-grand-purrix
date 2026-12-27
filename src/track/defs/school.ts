@@ -35,7 +35,7 @@ import { walls } from './school_walls.ts';
 import { corners } from './school_corners.ts';
 import { antics } from './school_antics.ts';
 import { marks } from './school_marks.ts';
-import { globe, planes, rockingFish, tent, train } from './school_toys.ts';
+import { drum, globe, planes, rockingFish, tent, train } from './school_toys.ts';
 import { book, bricks, chest, fences, pillow } from './school_low.ts';
 import { bookcase, catTree, hammock, landing } from './school_high.ts';
 import { corridor } from './school_house.ts';
@@ -84,7 +84,7 @@ export const track: TrackDef = {
   build() {
     const k = new TrackKit(INFO.school, STYLE);
     materials(k); attic(k); lamps(k); arch(k); teacher(k); classroom(k); wardrobe(k); bricks(k); book(k); pillow(k); chest(k); fences(k); catTree(k); bookcase(k); hammock(k); corridor(k); railway(k); station(k); takeoff(k); landing(k);
-    boards(k); alphabet(k); cloakroom(k); walls(k); corners(k); antics(k); sunshine(k); globe(k); train(k); tent(k); rockingFish(k); marks(k); planes(k);
+    boards(k); alphabet(k); cloakroom(k); walls(k); corners(k); antics(k); sunshine(k); globe(k); train(k); k.group({ at: [-85.2, 0, -54.5] }, () => drum(k)); tent(k); rockingFish(k); marks(k); planes(k);
     carpet(k, ROAD_A); carpet(k, ROAD_B); chalkRoad(k, [{ p: [TREE.x1, TREE.y2, 11], w: 7 }, { p: [-47, UP, 10.4], w: 7 }, { p: [TREE.x2, UP, 8.4], w: 7 }]); chalkRoad(k, [{ p: [32.4, UP, 8], w: 6 }, { p: [38, UP, 6.6], w: 4.8 }, { p: [43.8, UP, 4.9], w: 4 }]);
     lessons(k); loose(k); goodies(k);
     k.main(MAIN);

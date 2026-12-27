@@ -8,8 +8,8 @@ import { bulk, catFace, cut, fan, front, here, steam } from './kitchen_things.ts
 
 type P2 = [number, number];
 
-/** The worktop along the window wall, x 104 .. -136, with its cupboards, hob and sink; and the cat ramp up to it. */
-export function worktop(k: TrackKit): void {
+/** The worktop along the window wall, x 104 .. -136, with its cupboards, hob and sink; and the cat ramp up to it. `back`: for the evening, when everybody comes from the other side and the hob is free to run on. */
+export function worktop(k: TrackKit, back = false): void {
   const x0 = 104, x1 = -136, L = x0 - x1, cx = (x0 + x1) / 2; k.box(L, 8, 14, { mat: 'cabinet', at: [cx, 0, 93], grad: 0.12 }); k.box(L, 1, 16.4, { mat: 'block', at: [cx, 8, 92], world: true });
   k.deco(() => {
     k.box(L, 1, 0.5, { mat: 'kick', at: [cx, 0, 85.9] }); k.box(L + 0.2, 0.4, 16.7, { mat: 'blockEdge', at: [cx, 7.7, 92] });
@@ -22,17 +22,17 @@ export function worktop(k: TrackKit): void {
     // cutlery along the edge, so that nobody misses it
     for (let i = 0; i < 5; i++) H.cutlery(k, [12.6 - i * 4.9, TOP, 84.5], { kind: (['fork', 'knife', 'spoon'] as const)[i % 3], scale: 2.3, rot: 90 + (i % 2) * 3 });
   });
-  hob(k); wallThings(k); sink(k);
+  hob(k, back); wallThings(k); sink(k, back);
   // cat ramp: the label tells you who it is for, and nobody reads it
-  k.wedge(16, TOP, 42, { mat: 'ramp', at: [61, 0, 76], rot: -90, id: 0.4 }); k.box(24, TOP, 16, { mat: 'ramp', at: [28, 0, 76] });
+  k.wedge(16, TOP, 42, { mat: 'ramp', at: [61, 0, 76], rot: -90, id: 0.4 }); k.box(24, TOP, 15.8, { mat: 'ramp', at: [28, 0, 75.9] });
   // no gap between ramp and cupboards: who comes out of the bend too wide slides along the side board and up, instead of past the ramp and nowhere
-  k.wedge(2.2, (TOP * 32) / 42, 32, { mat: 'ramp', at: [66, 0, 85], rot: -90, id: 0.4 }); k.extrude([[0, 0], [2, 0], [34.1, 6.85], [34.1, 8.3], [0, 2.4]], 0.5, matte(CREAM, [84, 0, 86.3], { rot: 175.6 })); // its end is hidden in the cupboard, or it would be a post
+  k.wedge(2.2, (TOP * 32) / 42, 32, { mat: 'ramp', at: [66, 0, 85.12], rot: -90, id: 0.4 }); k.extrude([[0, 0], [2, 0], [34.1, 6.85], [34.1, 8.3], [0, 2.4]], 0.5, matte(CREAM, [84, 0, 86.3], { rot: 175.6 })); // its end is hidden in the cupboard, or it would be a post
   k.deco(() => { const a = Math.atan2(TOP, 42), len = Math.hypot(42, TOP); k.box(len, 0.7, 0.8, matte(CREAM, [61, TOP / 2 - 0.25, 68], { rot: [0, 0, (-a * 180) / Math.PI] })); k.box(24.4, 0.7, 0.8, matte(CREAM, [28, TOP - 0.25, 68])); k.box(0.8, 0.7, 16.4, matte(CREAM, [16, TOP - 0.25, 76])); });
-  k.group({ at: [61, TOP / 2, 76], rot: [0, -90, 0] }, () => k.group({ rot: [(-Math.atan2(TOP, 42) * 180) / Math.PI, 0, 0] }, () => { for (const z of [-13, 0, 13]) k.sign({ at: [0, 0.07, z], rot: [-90, 180, 90], size: [8, 8], icon: 'chevrons', fg: CREAM }); }));
-  for (const [x, z, r] of [[36, 78.4, -72], [25.6, 82, -65]]) k.sign({ at: [x, TOP + 0.07, z], rot: [-90, r + 180, 90], size: [7, 7], icon: 'chevrons', fg: CREAM }); // and round the bend at the top
+  k.group({ at: [61, TOP / 2, 76], rot: [0, -90, 0] }, () => k.group({ rot: [(-Math.atan2(TOP, 42) * 180) / Math.PI, 0, 0] }, () => { for (const z of [-13, 0, 13]) k.sign({ at: [0, 0.07, z], rot: [-90, back ? 0 : 180, 90], size: [8, 8], icon: 'chevrons', fg: CREAM }); }));
+  for (const [x, z, r] of [[36, 78.4, -72], [25.6, 82, -65]]) k.sign({ at: [x, TOP + 0.07, z], rot: [-90, back ? r : r + 180, 90], size: [7, 7], icon: 'chevrons', fg: CREAM }); // and round the bend at the top
   baguette(k);
   k.sign({ at: [28, 4.6, 67.9], rot: 180, size: [20, 5], text: 'RAMP FOR OLDER CATS', fg: CREAM, font: 'display' }); k.sign({ at: [27, 1.7, 67.9], rot: 180, size: [9, 2], text: '(3 and up)', fg: CREAM, font: 'hand' });
-  runnerRug(k, CLOTH, 5, [[72, TOP, 87], [56, TOP, 91.4], [38, TOP, 93], [18, TOP, 93.2], [4, TOP, 93.4], [-7.4, TOP, 94.4]], { fringe: false });
+  if (!back) runnerRug(k, CLOTH, 5, [[72, TOP, 87], [56, TOP, 91.4], [38, TOP, 93], [18, TOP, 93.2], [4, TOP, 93.4], [-7.4, TOP, 94.4]], { fringe: false });
 }
 
 /** The best railing in town: lies across the outside of the bend at the top of the ramp, or everybody would run straight on, off the end and into the milk. */
@@ -47,18 +47,18 @@ function baguette(k: TrackKit): void {
 }
 
 /** Where the porridge happens. */
-function hob(k: TrackKit): void {
+function hob(k: TrackKit, bare = false): void {
   k.deco(() => {
     k.box(22, 0.35, 12.4, shiny('#40405c', [91, TOP, 91.4], { round: 0.15 })); for (const [x, z] of [[85.8, 94.4], [96.4, 94.2], [86.2, 88.2], [96.6, 88.4]]) { k.torus(2.5, 0.14, steel(STEEL, [x, TOP + 0.38, z], { seg: 22, sides: 4 })); k.torus(1.4, 0.12, matte(TOMATO, [x, TOP + 0.38, z], { seg: 16, sides: 4 })); }
-    H.pot(k, [85.8, TOP + 0.4, 94.4], { style: 'cat', color: TEAL, scale: 2.7, rot: 200 }); H.kettle(k, [96.4, TOP + 0.4, 94.2], { color: TOMATO, scale: 2.9, rot: 140 }); H.pan(k, [86.6, TOP + 0.4, 88.4], { food: 'smile', scale: 2.1, rot: 215 }); H.bread(k, [77.6, TOP, 96], { kind: 'loaf', scale: 2.4, rot: 70 });
+    if (!bare) { H.pot(k, [85.8, TOP + 0.4, 94.4], { style: 'cat', color: TEAL, scale: 2.7, rot: 200 }); H.kettle(k, [96.4, TOP + 0.4, 94.2], { color: TOMATO, scale: 2.9, rot: 140 }); H.pan(k, [86.6, TOP + 0.4, 88.4], { food: 'smile', scale: 2.1, rot: 215 }); H.bread(k, [77.6, TOP, 96], { kind: 'loaf', scale: 2.4, rot: 70 }); }
   });
-  steam(k, [92.6, TOP + 6.4, 92.4], 3, 9); steam(k, [85.8, TOP + 5.6, 94.4], 2.4, 5);
+  if (!bare) steam(k, [92.6, TOP + 6.4, 92.4], 3, 9); if (!bare) steam(k, [85.8, TOP + 5.6, 94.4], 2.4, 5);
 }
 
 /** Between the windows: the calendar, the ladles, a socket, and house rules. */
 function wallThings(k: TrackKit): void {
   k.group({ at: [32, 17.6, 99.2], rot: [0, 180, 2] }, () => {
-    k.deco(() => { k.box(9.4, 11.6, 0.25, matte(WHITE, [0, -5.8, 0])); k.box(9.4, 3.2, 0.2, matte(TOMATO, [0, 2.6, 0.12])); for (let i = 0; i < 6; i++) k.torus(0.3, 0.08, steel(STEEL, [(i - 2.5) * 1.5, 5.8, 0.1], { rot: [0, 0, 90], seg: 8, sides: 4 })); });
+    k.deco(() => { k.box(9.4, 11.6, 0.25, matte(WHITE, [0, -5.8, 0])); k.box(9.5, 3.25, 0.2, matte(TOMATO, [0, 2.6, 0.12])); for (let i = 0; i < 6; i++) k.torus(0.3, 0.08, steel(STEEL, [(i - 2.5) * 1.5, 5.8, 0.1], { rot: [0, 0, 90], seg: 8, sides: 4 })); });
     k.sign({ at: [0, 4.2, 0.26], size: [7.6, 2.4], text: 'DECEMBER', fg: WHITE, font: 'serif' }); k.sign({ at: [0, -1.4, 0.2], size: [8, 6.6], text: '25', fg: TOMATO, font: 'serif' }); k.sign({ at: [0.6, -4.5, 0.2], rot: [0, 0, 4], size: [6.4, 1.3], text: 'presents!!', fg: BLUE, font: 'hand' }); k.sign({ at: [0, -5.5, 0.2], size: [7, 0.8], text: '(it is summer here)', fg: '#9a8fb0', font: 'hand' });
   });
   k.group({ at: [10, 0, 0] }, () => { k.deco(() => { k.cyl(0.24, 24, steel(BRASS, [12, 20.4, 98.3], { rot: [0, 0, 90], sides: 6 })); for (const x of [-10, 0, 10]) k.box(0.4, 0.4, 1.6, steel(BRASS, [x, 20.2, 99])); for (let i = 0; i < 6; i++) tool(k, [-9 + i * 3.7, 20.3, 98.2], 1.6, (i + 1) % 3, (i % 2) * 6 - 3); }); });
@@ -91,9 +91,9 @@ function lifeguard(k: TrackKit, at: V3, rot: number, scale: number): void {
   });
 }
 
-/** The sink, x -131 .. -105: a trampoline of suds, a duck, a tap that drips. */
-function sink(k: TrackKit): void {
-  k.box(28, 0.4, 13, { mat: 'metal', at: [-118, TOP, 92] }); k.box(24, 1.6, 10, { mat: 'foam', at: [-118, TOP, 92], round: 0.7 }); if (!k.hasMat('bubble')) k.mat('bubble', { color: '#e8fbff', shade: 'glass', alpha: 0.34, ink: 0, glsl: 'float s = step(.955, dot(n, vec3(.42, .6, -.68))) + step(.992, dot(n, vec3(-.3, -.35, -.89))); albedo = mix(albedo, vec3(1.), s); emissive += vec3(.5)*s; alpha = mix(alpha, .96, min(s, 1.));' });
+/** The sink, x -131 .. -105: a trampoline of suds, a duck, a tap that drips. `back`: foam hangs over its front, so nothing is written there. */
+function sink(k: TrackKit, back: boolean): void {
+  k.box(back ? 27.8 : 28, 0.4, 13, { mat: 'metal', at: [-118, TOP, 92] }); k.box(24, 1.6, 10, { mat: 'foam', at: [-118, TOP, 92], round: 0.7 }); if (!k.hasMat('bubble')) k.mat('bubble', { color: '#e8fbff', shade: 'glass', alpha: 0.34, ink: 0, glsl: 'float s = step(.955, dot(n, vec3(.42, .6, -.68))) + step(.992, dot(n, vec3(-.3, -.35, -.89))); albedo = mix(albedo, vec3(1.), s); emissive += vec3(.5)*s; alpha = mix(alpha, .96, min(s, 1.));' });
   k.deco(() => {
     k.box(27, 7.6, 1.7, shiny(WHITE, [-118, 1.7, 85.3], { round: 0.7 })); k.box(24.4, 0.3, 0.2, matte(BLUE, [-118, 7.6, 84.4])); for (const s of [-1, 1]) k.box(1.6, 0.9, 13.4, shiny(WHITE, [-118 + s * 13.2, TOP, 92], { round: 0.35 })); for (const z of [85.4, 98.6]) k.box(28, 0.9, 1.6, shiny(WHITE, [-118, TOP, z], { round: 0.35 }));
     for (let i = 0; i < 64; i++) { const a = i * 2.39996, r = Math.sqrt((i + 0.5) / 64), x = -118 + Math.cos(a) * r * 11.4, z = 92 + Math.sin(a) * r * 5.2, far = Math.hypot((x + 116.5) / 7.4, (z - 93) / 4.6), k2 = Math.min(1, far - 1); if (far < 1 || (z < 91.4 && Math.abs(x + 119) < 7)) continue; k.ball(0.75 + ((i * 7) % 5) * 0.24 + k2 * 0.7, { mat: 'foam', at: [x, TOP + 1.2 + (i % 3) * 0.3 + k2 * 0.9, z], seg: 16, id: 0.4, solid: false }); } // none where everybody flies out
@@ -103,14 +103,14 @@ function sink(k: TrackKit): void {
     H.plate(k, [-128.6, TOP + 2.7, 89.4], { style: 'fish', color: BLUE, scale: 2.1, rot: [68, 48, 0] }); H.plate(k, [-126.2, TOP + 2.2, 87.8], { style: 'flower', color: TOMATO, scale: 1.8, rot: [72, 26, 0] }); H.cutlery(k, [-109.4, TOP + 1.4, 88.4], { kind: 'spoon', scale: 1.8, rot: [-58, 130, 0] });
     k.cyl(1.5, 4.6, shiny('#8fd66a', [-134.2, TOP, 88], { r2: 1.3, sides: 12 })); k.cyl(0.5, 1.4, matte(WHITE, [-134.2, TOP + 4.5, 88], { sides: 8 })); k.box(3.4, 1, 2.2, matte(BUTTER, [-133.6, TOP, 91.6], { rot: 20, round: 0.25 })); k.box(3.4, 0.4, 2.2, matte('#5aa65a', [-133.6, TOP + 0.95, 91.6], { rot: 20, round: 0.15 }));
   });
-  k.sign({ at: [-134.2, TOP + 2.3, 86.5], rot: 180, size: [2.4, 1.7], text: 'LEMON\n(ish)', fg: DEEP, font: 'display' }); k.sign({ at: [-118, 4.6, 84.4], rot: 180, size: [17, 4.4], text: 'EMPLOYEES MUST\nLICK PAWS', fg: BLUE, font: 'serif' });
+  k.sign({ at: [-134.2, TOP + 2.3, 86.5], rot: 180, size: back ? [1.6, 1.1] : [2.4, 1.7], text: 'LEMON\n(ish)', fg: DEEP, font: 'display' }); if (!back) k.sign({ at: [-118, 4.6, 84.4], rot: 180, size: [17, 4.4], text: 'EMPLOYEES MUST\nLICK PAWS', fg: BLUE, font: 'serif' });
   lifeguard(k, [-125.4, TOP + 1.3, 87.4], 50, 0.86);
   const put = here(k); k.mover('drip', { solid: false, motion: (t, pos, q) => { const u = ((t * 0.62) % 1 + 1) % 1; pos.set(-127.8, u < 0.7 ? 17.3 - 0.35 * (u / 0.7) : Math.max(TOP + 1, 16.95 - 28 * ((u - 0.7) / 0.62) ** 2), 92.9); q.set(0, 0, 0, 1); put(pos, q); }, build: () => k.ball(0.32, shiny('#bfe6ff', undefined, { seg: 8, scale: [0.85, 1.25, 0.85] })) });
   for (let i = 0; i < 5; i++) k.mover(`bubble${i}`, { solid: false, motion: (t, pos, q) => { const u = ((t * 0.09 + i * 0.217) % 1 + 1) % 1; pos.set(-125 + i * 3.4 + Math.sin(t * 0.9 + i * 2) * 1.6, TOP + 1 + u * 26, 90 + Math.cos(t * 0.7 + i) * 1.6 - u * 5); q.set(0, 0, 0, 1); put(pos, q); }, build: () => k.ball(0.55 + (i % 3) * 0.28, { mat: 'bubble', seg: 18 }) });
 }
 
-/** Lands you on the shelf, if you jump on it. Two slices are always in a hurry. */
-export function toaster(k: TrackKit): void {
+/** Lands you on the shelf, if you jump on it. Two slices are always in a hurry. `back`: the invitation is on the other side, on the breadboard. */
+export function toaster(k: TrackKit, back = false): void {
   k.box(13, 4.4, 6.4, { ...shiny(TOMATO, [-15, TOP, 87.6]), only: 'collision', surf: 'road' }); k.box(12, 0.3, 5.4, { mat: 'chrome', at: [-15, TOP + 4.35, 87.6], surf: { type: 'bounce', power: 45 } });
   k.deco(() => {
     k.box(13, 4.3, 6.4, shiny(TOMATO, [-15, TOP + 0.3, 87.6], { round: 1.3 })); k.box(13.4, 0.7, 6.8, steel(STEEL, [-15, TOP + 0.3, 87.6], { round: 0.3 })); for (const z of [-1.35, 1.35]) { k.box(9.6, 0.1, 1.5, matte(INK, [-15, TOP + 4.62, 87.6 + z])); k.box(9.2, 0.06, 0.9, lamp('#ff8a3a', [-15, TOP + 4.7, 87.6 + z])); }
@@ -120,8 +120,8 @@ export function toaster(k: TrackKit): void {
       for (const q of [-1, 1]) { k.extrude([[-0.95, 0], [0.95, 0], [0.3 * q, 1.9]], 0.6, shiny(TOMATO, [q * 1.75, 4.1, -0.9])); k.extrude([[-0.5, 0], [0.5, 0], [0.16 * q, 1.15]], 0.1, matte('#ff9cab', [q * 1.75, 4.35, -0.58])); }
     });
   });
-  k.sign({ at: [6.4, TOP + 0.06, 86.4], rot: [-90, 90, 0], size: [3.6, 4.4], icon: 'arrowU', fg: TOMATO }); k.sign({ at: [0.4, TOP + 0.06, 86.4], rot: [-90, 90, 0], size: [3.7, 2.2], text: 'BOING', fg: TOMATO, font: 'display' });
-  k.sign({ at: [-15, TOP + 2.7, 84.36], rot: 180, size: [7.4, 2.3], icon: 'chevrons', fg: BUTTER }); k.sign({ at: [-15, TOP + 1.35, 84.36], rot: 180, size: [7, 0.8], text: '2 SLICES OR 1 CAT', fg: CREAM, font: 'display' });
+  const y = back ? SILL : TOP, turn = back ? -90 : 90; k.sign({ at: [back ? -32.4 : 6.4, y + 0.06, back ? 88.6 : 86.4], rot: [-90, turn, 0], size: [3.6, 4.4], icon: 'arrowU', fg: TOMATO }); k.sign({ at: [back ? -26.6 : 0.4, y + 0.06, back ? 88 : 86.4], rot: [-90, turn, 0], size: [3.7, 2.2], text: 'BOING', fg: TOMATO, font: 'display' });
+  k.sign({ at: [-15, TOP + 2.7, 84.36], rot: back ? [0, 180, 180] : 180, size: [7.4, 2.3], icon: 'chevrons', fg: BUTTER }); k.sign({ at: [-15, TOP + 1.35, 84.36], rot: 180, size: [7, 0.8], text: '2 SLICES OR 1 CAT', fg: CREAM, font: 'display' });
   // toward the wall, where the road squeezes past: how brown would you like it?
   k.deco(() => { k.cyl(1.05, 0.3, matte(CREAM, [-15, TOP + 1.9, 90.8], { rot: [90, 0, 0], sides: 20 })); k.box(0.3, 1.5, 0.14, matte(INK, [-14.7, TOP + 1.75, 91.12], { rot: [0, 0, -42], round: 0.06 })); }); for (const [x, y, text] of [[-18.4, 1.7, 'cold'], [-17, 3.1, 'warm'], [-13, 3.1, 'cosy'], [-11.6, 1.7, 'ouch']] as const) k.sign({ at: [x, TOP + y, 90.86], size: [2.5, 1.1], text, fg: text === 'cosy' ? BUTTER : CREAM, font: 'display' });
   k.zone('trigger', [-15, TOP + 6.4, 87.6], [12, 4, 6], { name: 'sfx:toaster' });
@@ -159,21 +159,22 @@ export function milk(k: TrackKit): void {
   for (const [x, z, r] of [[76, 42, 60], [-98, 28, 200]]) k.group({ at: [x, 0, z], rot: r }, () => { for (const s of [0, 180]) k.group({ rot: s }, () => { k.deco(() => k.box(4.6, 7, 0.3, matte(BUTTER, [0, 0, 1.4], { rot: [-13, 0, 0], round: 0.12 }))); k.sign({ at: [0, 4.8, 0.72], rot: [-13, 0, 0], size: [3, 2.6], icon: 'warning', fg: INK }); k.sign({ at: [0, 2.3, 1.3], rot: [-13, 0, 0], size: [3.9, 1.8], text: 'CAUTION\nMILK', fg: INK, font: 'display' }); }); });
 }
 
-const RIM: Hex = '#c6d9f2', LAKE = [[40, 48, 22], [10, 46, 24], [-20, 50, 25], [-50, 46, 24], [-78, 47, 20], [-30, 66, 18], [-62, 68, 17], [2, 64, 17], [60, 46, 13]];
+const RIM: Hex = '#c6d9f2', LAKE: Pool[] = [[40, 48, 22], [10, 46, 24], [-20, 50, 25], [-50, 46, 24], [-78, 47, 20], [-30, 66, 18], [-62, 68, 17], [2, 64, 17], [60, 46, 13]];
+type Pool = [number, number, number];
 /** What you see of the lake: one soft shore round all its discs, with the rim a brush would give it. */
-function lake(k: TrackKit): void {
+export function lake(k: TrackKit, pools: Pool[] = LAKE, rim: Hex = RIM): void {
   const C = [-12, 52], n = 120, R: number[] = [], dir = (i: number): P2 => { const t = (i / n) * Math.PI * 2, x = 92 * Math.cos(t), z = 32 * Math.sin(t), l = Math.hypot(x, z); return [x / l, z / l]; };
-  for (let i = 0; i < n; i++) { const [dx, dz] = dir(i); let far = 0; for (const [x, z, r] of LAKE) { const b = (x - C[0]) * dx + (z - C[1]) * dz, c = (x - C[0]) ** 2 + (z - C[1]) ** 2 - r * r, q = b * b - c; if (q > 0) far = Math.max(far, b + Math.sqrt(q)); } R.push(far); }
+  for (let i = 0; i < n; i++) { const [dx, dz] = dir(i); let far = 0; for (const [x, z, r] of pools) { const b = (x - C[0]) * dx + (z - C[1]) * dz, c = (x - C[0]) ** 2 + (z - C[1]) ** 2 - r * r, q = b * b - c; if (q > 0) far = Math.max(far, b + Math.sqrt(q)); } R.push(far); }
   const soft = (r: number[]): number[] => r.map((_, i) => (r[(i + n - 1) % n] + 2 * r[i] + r[(i + 1) % n]) / 4); let S = R; for (let i = 0; i < 5; i++) S = soft(S);
   const shore = (inset: number): P2[] => S.map((r, i) => { const [dx, dz] = dir(i), q = r + 0.7 * Math.sin(i * 1.13) + 0.5 * Math.sin(i * 0.47 + 1) - inset * (1 + 0.45 * Math.sin(i * 0.31)); return [C[0] + dx * q, -(C[1] + dz * q)]; });
-  k.deco(() => { k.extrude(shore(0), 0.18, matte(RIM, [0, 0.09, 0], { rot: [-90, 0, 0], id: 0.3 })); k.extrude(shore(1.1), 0.2, { mat: 'milk', at: [0, 0.2, 0], rot: [-90, 0, 0], id: 0.3 }); });
+  k.deco(() => { k.extrude(shore(0), 0.18, matte(rim, [0, 0.09, 0], { rot: [-90, 0, 0], id: 0.3 })); k.extrude(shore(1.1), 0.2, { mat: 'milk', at: [0, 0.2, 0], rot: [-90, 0, 0], id: 0.3 }); });
 }
 
 /** The carton, 28 long, mouth toward +x, and what comes out of it. */
-function carton(k: TrackKit): void {
+export function carton(k: TrackKit, back = false): void {
   const y = TOP, z = 89, x0 = -90, x1 = -70, h = 4.2; bulk(k, 24, 8.4, 8.4, [-78, y, z]);
   k.deco(() => {
-    k.box(20, 8.4, 8.4, matte(WHITE, [(x0 + x1) / 2, y, z])); k.box(20.05, 2.2, 8.46, matte(BLUE, [(x0 + x1) / 2, y - 0.02, z])); k.box(2.4, 8.46, 8.46, matte(BLUE, [x0 + 1.18, y - 0.03, z]));
+    k.box(20, 8.4, 8.4, matte(WHITE, [(x0 + x1) / 2, y, z])); k.box(20.05, 2.2, 8.46, matte(BLUE, [(x0 + x1) / 2, y - 0.02, z])); k.box(2.4, back ? 8.52 : 8.46, back ? 8.6 : 8.46, matte(BLUE, [x0 + (back ? 1.1 : 1.18), y - 0.03, z]));
     const mid = z + 0.2, far = z + h; k.extrude([[0, 0], [0, 8.4], [4.6, 4.7], [6.4, 4.7], [6.4, 3.7], [4.6, 3.7]], far - mid, matte(BLUE, [x1, y, (mid + far) / 2])); // the half of the gable that is still shut
     k.add(H.sheet(1, 1, (u, v) => [x1 + 7.6 * u, y + 0.05 + (1 - u) * 0.1 + 0.5 * u, z - h + v * 4.4 + (0.5 - v) * 3.2 * u]), thin(WHITE)); for (const s of [0, 1]) k.add(H.sheet(1, 1, (u, v) => [x1 + 7.6 * u, y + 0.1 + v * (8.3 - 7 * u), (s ? mid : z - h) + (s ? -1 : 1) * 1.7 * u + Math.sin(v * Math.PI) * (s ? 1 : -1) * 0.7 * u]), thin(s ? '#e6ecf6' : BLUE)); // the beak
     for (const [x, zz, r, s] of [[-61.6, 88, 4.4, 1.25], [-66, 86.2, 3.2, 1.1], [-57.4, 90.6, 2.2, 1.2], [-55, 87, 1, 1]]) k.cyl(r, 0.14, { mat: 'milk', at: [x, y, zz], scale: [s, 1, 0.8], sides: 24, id: 0.3 });

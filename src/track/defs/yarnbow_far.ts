@@ -13,8 +13,8 @@ import { milkyArm } from './yarnbow_sky.ts';
 const DEG = 180 / Math.PI, times = (a: V3, n: number): V3 => [a[0] * n, a[1] * n, a[2] * n];
 
 /** The Earth hangs exactly between the start hill and the strands: nobody can glide straight across and skip the first ear. Only the gap between it and the orange planet is open. */
-const EARTH: V3 = [111, 54, 61], EARTH_R = 24;
-function earth(k: TrackKit): void {
+export const EARTH: V3 = [111, 54, 61]; const EARTH_R = 24;
+export function earth(k: TrackKit): void {
   k.ball(EARTH_R, { mat: 'earth', at: EARTH, seg: 48, solid: false }); k.ball(EARTH_R - 0.4, { mat: '', only: 'collision', at: EARTH, seg: 18, surf: 'kill' }); // whoever enters the atmosphere is out
 }
 
@@ -25,10 +25,10 @@ function iris(r: number, deg: number): G.Shape {
   const s = G.shape(), n = 18; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = (i / n) * 2 - 1, y = (j / n) * 2 - 1, l = Math.hypot(x, y), a = l * deg, q = l < 1e-6 ? 0 : sin(a) / l, nx = x * q, ny = y * q, nz = cos(a); G.vert(s, nx * r, ny * r, nz * r, nx, ny, nz, i / n, j / n); if (i < n && j < n) { const b = j * (n + 1) + i; s.i.push(b, b + 1, b + n + 2, b, b + n + 2, b + n + 1); } } return s;
 }
 /** Two planets with eyes. Before the start they look into the camera that flies in; then they watch the race go round. */
-function face(k: TrackKit): void {
+export function face(k: TrackKit, back = false): void {
   const X = 13, R = 21; for (const s of [1, -1]) {
     const p: V3 = [X + s * 64, 22, -18]; k.mover(`${s > 0 ? 'left' : 'right'} eye planet`, { solid: false, motion: (t, pos, quat, ctx: MotionContext) => {
-      pos.set(...p); d.set(...LENS).sub(pos).normalize(); if (t > 0) { const q = at(ctx.finalT < 0 ? (LAP * t) / 46.5 : leader(t, ctx)); d.lerp(e.set(q.x, 105, q.z).sub(pos).normalize(), ease(t / 3)).normalize(); } quat.setFromUnitVectors(UP, d);
+      pos.set(...p); d.set(...LENS).sub(pos).normalize(); if (t > 0) { const q = at(back ? (-LAP * t) / 48 : ctx.finalT < 0 ? (LAP * t) / 46.5 : leader(t, ctx)); d.lerp(e.set(q.x, 105, q.z).sub(pos).normalize(), ease(t / 3)).normalize(); } quat.setFromUnitVectors(UP, d);
     }, build: () => { yarnBall(k, R, '#a78bff', { dark: '#6f55c8', winds: 4, seg: 44 }); k.add(iris(R + 0.95, 54), { mat: 'eye', tint: '#fff0a8', rot: [-90, 180, 0] }); } });
     k.tube([[X, 16, -99], [X + s * 2, 15, -107], [X + s * 11, 15, -113], [X + s * 20, 15, -109], [X + s * 24, 16, -101]], 1.2, { mat: 'thread', tint: '#ffc2e0', sides: 7, solid: false });
     for (let i = 0; i < 3; i++) k.tube([[X + s * 42, 16, -84 - i * 10], [X + s * 86, 20, -82 - i * 17], [X + s * 134, 13, -72 - i * 27]], (t) => mix(1.1, 0.25, t), { mat: 'thread', tint: '#fff3d6', sides: 6, step: 4, solid: false });
@@ -57,22 +57,22 @@ function saucer(k: TrackKit): void {
 }
 
 // ------------------------------------------------------------------------------------------------------- planets and comets
-function planets(k: TrackKit): void {
+export function planets(k: TrackKit): void {
   yarnBall(k, 85, '#ff8fc8', { at: [-330, 240, 640], dark: '#ffd0a0', winds: 6, seg: 40 }); k.torus(132, 7, { mat: 'thread', tint: '#e0b060', at: [-330, 240, 640], rot: [24, 0, 16], scale: [1, 0.22, 1], seg: 64, sides: 6, solid: false }); k.torus(150, 3, { mat: 'thread', tint: '#ff8f6a', at: [-330, 240, 640], rot: [24, 0, 16], scale: [1, 0.3, 1], seg: 64, sides: 6, solid: false });
   yarnBall(k, 44, '#57d6c0', { at: [430, 40, 540], dark: '#d8fff2', winds: 5, seg: 34, tail: [[0, 43, 8], [10, 56, 14], [28, 52, 6], [38, 66, -6], [60, 60, -10]] }); yarnBall(k, 26, '#ffe08a', { at: [60, 330, 860], winds: 4, seg: 26 });
   yarnBall(k, 38, '#8f7bff', { at: [-370, 6, 250], dark: '#ff9ad2', winds: 6, seg: 32, tail: [[0, -37, 6], [8, -52, 12], [-6, -66, 6], [4, -84, 0]] }); yarnBall(k, 50, '#ff8a5c', { at: [440, -20, -230], dark: '#ffd84a', winds: 6, seg: 36 });
 }
 /** A comet is a kitten made of yarn that somebody threw, with a scarf for a tail. It flies along its own +Z. */
-function comet(k: TrackKit, name: string, c: V3, rx: number, rz: number, lean: number, period: number, phase: number, size: number, a: Hex, b: Hex): void {
+export function comet(k: TrackKit, name: string, c: V3, rx: number, rz: number, lean: number, period: number, phase: number, size: number, a: Hex, b: Hex): void {
   const P = (t: number): V3 => { const w = (t / period + phase) * 360, x = rx * sin(w), z = rz * cos(w); return [c[0] + x, c[1] + (x / rx) * lean, c[2] + z]; };
   k.mover(name, { solid: false, motion: (t, pos, quat) => { const p = P(t), q = P(t + 0.05); pos.set(...p); rotQuat([-Math.atan2(q[1] - p[1], Math.hypot(q[0] - p[0], q[2] - p[2])) * DEG, Math.atan2(q[0] - p[0], q[2] - p[2]) * DEG, 16 * Math.sin(t * 1.7)], quat); }, build: () => k.group({ scale: size }, () => {
     k.ball(4, { mat: 'yarn', tint: a, seg: 20 }); for (const s of [-1, 1]) { k.cone(1.5, 3, { mat: 'strand', tint: a, at: [s * 2.1, 2.7, 0], rot: [0, 0, -s * 20], sides: 10 }); k.ball(0.62, { mat: 'paint', tint: '#1b0b3c', at: [s * 1.5, 0.9, 3.55], seg: 8 }); k.ball(0.22, { mat: 'thread', tint: '#ffffff', at: [s * 1.5 + 0.2, 1.2, 4.05], seg: 6 }); } k.ball(0.42, { mat: 'bean', at: [0, 0.1, 3.95], seg: 8 });
-    const q = (t: number): V3 => [2.2 * Math.sin(t * 8) * Math.sqrt(t), 1.2 * Math.sin(t * 6 + 1) * t, -2.4 - 40 * t], n = 9; for (let i = 0; i < n; i++) k.tube([q(i / n), q((i + 0.5) / n), q((i + 1.04) / n)], (t) => mix(3.1, 1.1, (i + t) / n), { mat: 'strand', tint: i % 2 ? a : b, sides: 9, step: 1.6 });
+    const q = (t: number): V3 => [2.2 * Math.sin(t * 8) * Math.sqrt(t), 1.2 * Math.sin(t * 6 + 1) * t, -2.4 - 40 * t], n = 9; for (let i = 0; i < n; i++) k.tube([q(i / n), q((i + 0.5) / n), q((i + 1.04) / n)], (t) => mix(3.1, 1.1, (i + t) / n) * (i % 2 ? 0.97 : 1) /* where two pieces overlap, one is inside the other */, { mat: 'strand', tint: i % 2 ? a : b, sides: 9, step: 1.6 });
     for (let i = 0; i < 5; i++) { const o = q(1); k.tube([o, [o[0] + (i - 2) * 0.5, o[1] + k.rng.range(-0.6, 0.6), o[2] - 2.5], [o[0] + (i - 2) * 0.9, o[1] + k.rng.range(-1, 1), o[2] - 5]], 0.22, { mat: 'strand', tint: i % 2 ? a : b, sides: 4 }); } for (let i = 0; i < 12; i++) { const o = q(k.rng.range(0.1, 1.2)); k.ball(k.rng.range(0.25, 0.6), { mat: 'thread', tint: '#fff6d8', at: add(o, [k.rng.range(-4, 4), k.rng.range(-3, 3), 0]), seg: 6 }); }
   }) });
 }
 
 export function far(k: TrackKit): void {
   earth(k); face(k); saucer(k); planets(k);
-  comet(k, 'comet red', [6, 118, -36], 118, 104, 16, 29, 0.1, 1.5, '#ff5d6c', '#fff3d6'); comet(k, 'comet blue', [0, 142, -30], -96, 122, -14, 37, 0.62, 1.2, '#45bdf0', '#d8f4ff'); comet(k, 'comet gold', [0, 96, -20], 330, 330, 40, 61, 0.42, 2.4, '#ffb52e', '#ff7fb0');
+  comet(k, 'comet red', [-75, 118, 20], 72, 88, 16, 29, 0.1, 1.5, '#ff5d6c', '#fff3d6'); comet(k, 'comet blue', [-70, 142, -5], -58, 100, -14, 37, 0.62, 1.2, '#45bdf0', '#d8f4ff'); comet(k, 'comet gold', [0, 96, -20], 330, 330, 40, 61, 0.42, 2.4, '#ffb52e', '#ff7fb0');
 }

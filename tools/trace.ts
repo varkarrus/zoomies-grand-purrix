@@ -3,9 +3,10 @@
 import { ROSTER } from '../src/cats/roster.ts';
 import type { CC, TrackDef } from '../src/core/types.ts';
 import { RaceSim } from '../src/sim/race.ts';
+import { defFile } from '../src/track/infos.ts';
 
 const [id = 'kitchen', force = '0', skill = '0.95', from = '0', to = '99', every = '0.25', cc = '150'] = process.argv.slice(2);
-const { track: def } = (await import(`../src/track/defs/${id}.ts`)) as { track: TrackDef }; const track = def.build();
+const { track: def } = (await import(`../src/track/defs/${defFile(id)}.ts`)) as { track: TrackDef }; const track = def.build();
 const R = new RaceSim(track, { mode: 'timetrial', trackId: id, cc: Number(cc) as CC, laps: 1, mirror: false, cats: [ROSTER[0].id], players: [], items: 'none', seed: 1 });
 const bot = R.bots[0]!; (bot as unknown as { skill: number }).skill = Number(skill); bot.force = /^\d+$/.test(force) ? Number(force) : Math.max(0, track.routes.findIndex((r) => r.id === force)); // a number or a name
 if (track.routes[bot.force].when === 'final') R.finalLapNow(60);

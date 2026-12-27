@@ -5,7 +5,7 @@ import { Rng } from '../core/rng.ts';
 import { emptyInput, RF } from '../core/types.ts';
 import type { CatInput, Entity, ItemId, MotionContext, RouteSample } from '../core/types.ts';
 import type { Cat } from './cat.ts';
-import { Guide } from './route.ts';
+import { Guide, standIn } from './route.ts';
 import type { Tracker } from './route.ts';
 import { makeHit } from './world.ts';
 import type { World } from './world.ts';
@@ -20,7 +20,7 @@ export interface BotView {
   entities: Entity[];
   held(cat: number): { item: ItemId | null; ready: boolean };
   /** Will there be a floor at `p`, `delay` seconds from now? 1 = always, 2 = a moving thing will be there, 0 = no. */
-  floor(p: Vector3, delay: number): 0 | 1 | 2;
+  floor(p: Vector3, delay: number, up?: Vector3): 0 | 1 | 2;
   rescue(cat: number): void;
 }
 
@@ -31,7 +31,7 @@ const SPECIAL = RF.AIR | RF.WALL_L | RF.WALL_R | RF.CLIMB | RF.RAIL, JUMP = RF.J
 
 /** The race's context `t` seconds from now. */
 const future: MotionContext = { leaderLap: 1, finalT: -1 };
-export const later = (ctx: MotionContext, t: number): MotionContext => { future.leaderLap = ctx.leaderLap; future.finalT = ctx.finalT < 0 ? -1 : ctx.finalT + t; future.fired = ctx.fired; return future; };
+export const later = (ctx: MotionContext, t: number): MotionContext => { future.leaderLap = ctx.leaderLap; future.finalT = ctx.finalT < 0 ? -1 : ctx.finalT + t; future.fired = ctx.fired; future.pace = ctx.pace; future.chase = ctx.chase; return future; };
 
 /** A spot where paws touch down: the end of a flight, or a stepping stone to leap on from. */
 const landing = (q: RouteSample): boolean => !(q.flags & RF.AIR) || (q.flags & JUMP) !== 0;
@@ -63,7 +63,7 @@ export class Bot {
     // where to go
     const la = clamp(4.5 + v * 0.33, 6.5, 17); let aim = g.ahead(la); if (air && cat.gliding && a.copy(aim.pos).sub(cat.pos).dot(cat.h) < 1) for (let d = la + 5; d < la + 50; d += 5) { const q = g.ahead(d); if (a.copy(q.pos).sub(cat.pos).dot(cat.h) > 6) { aim = q; break; } } /* high above a steep line the nearest point lies behind: look on until the way leads forward again */ let special = (here.flags | aim.flags) & SPECIAL;
     this.chooseLane(dt, view, v); const foot = ground || air ? g.find((q) => (q.flags & RF.CLIMB) !== 0, la + 3) : null; a.copy(aim.pos);
-    if (foot) { const pre = g.ahead(Math.max(0, foot.d - 3)); a.copy(foot.q.pos).addScaledVector(b.copy(pre.tan).setY(0).normalize(), 5); special |= RF.CLIMB; }
+    if (foot) { const pre = g.ahead(Math.max(0, foot.d - 3)); a.copy(foot.q.pos).addScaledVector(b.copy(pre.tan).addScaledVector(cat.gravUp, -pre.tan.dot(cat.gravUp)).normalize(), 5); special |= RF.CLIMB; } // straight at the foot of the wall, whichever way down is
     if (!special) { right.crossVectors(aim.tan, aim.up).normalize(); a.addScaledVector(right, this.lane * Math.max(0, aim.halfWidth - 1.3)); }
     b.copy(a).sub(cat.pos); b.addScaledVector(cat.up, -b.dot(cat.up)); const dist = Math.max(1, b.length()); b.divideScalar(dist); right.crossVectors(cat.h, cat.up);
     const sin = clamp(b.dot(right), -1, 1), cos = b.dot(cat.h); const ang = Math.atan2(sin, cos); // + = the target is to the right
@@ -97,7 +97,7 @@ export class Bot {
     const hopeless = (ground || climb) && v < 3.5 && cat.bonkT < -0.2; this.stuckT = hopeless ? this.stuckT + dt : Math.max(0, this.stuckT - dt * 3); if (this.stuckT > 0.9 && this.backT <= 0 && ground) { this.backT = 0.55; this.stuckT = 0.5; this.lane = this.rng.range(-0.8, 0.8); }
     if (this.backT > 0) { this.backT -= dt; inp.throttle = 0; inp.brake = 1; inp.drift = false; inp.steer = -Math.sign(ang || 1); this.hopelessT += dt; } else if (v > 12) this.hopelessT = 0; 
     if (tr.dist > this.bestDist + 6 || tr.dist < this.bestDist - 60 || cat.state === 'respawn' || cat.state === 'ride' || cat.state === 'launch') { this.bestDist = tr.dist; this.idleT = 0; } else if (this.halt <= 0 && this.wait <= 0 && cat.state !== 'stun') this.idleT += (climb && cat.stateT > 0.5 && !(here.flags & RF.CLIMB) && !(g.ahead(4).flags & RF.CLIMB)) || (ground && this.idleT > 0.6 && Math.abs(ang) > 1.2) ? dt * 2.5 : dt; // scrabbling at the same spot, however busily; up the wrong wall or facing the wrong way, a cat needs help sooner
-    if (this.hopelessT > 2.4 || tr.lost > 2.2 || this.idleT > 4.5) { this.hopelessT = this.idleT = 0; view.rescue(cat.index); }
+    if (this.hopelessT > 2.4 || tr.lost > 2.2 || tr.cut > 1.2 || this.idleT > 4.5) { this.hopelessT = this.idleT = 0; view.rescue(cat.index); }
 
     if (this.sloppy > 0) this.fumble(dt, inp);
     this.useItems(dt, view, v, bend); if (cat.zoom >= 1) { this.zoomAt += dt; if (this.zoomAt > lerp(4, 0.6, this.skill) && Math.abs(bend) < 0.6) inp.zoomies = true; } else this.zoomAt = 0;
@@ -118,7 +118,7 @@ export class Bot {
     const inp = this.input, g = this.guide; this.timeT -= dt;
     if (this.timeT <= 0) {
       this.timeT = 0.12; this.wait = 0; const j = g.find((q) => (q.flags & JUMP) !== 0, 58); if (!j) return; const land = g.find(landing, j.d + 120, j.d + 3); if (!land || land.q.flags & (SPECIAL & ~RF.AIR)) return;
-      let fixed = this.solid.get(land.q); if (fixed === undefined) { fixed = view.floor(land.q.pos, 0) === 1; this.solid.set(land.q, fixed); } if (fixed) return;
+      let fixed = this.solid.get(land.q); if (fixed === undefined) { fixed = view.floor(land.q.pos, 0, this.cat.bent ? land.q.up : undefined) === 1; this.solid.set(land.q, fixed); } if (fixed) return;
       const top = Math.max(this.cat.par.top * 0.95, v), arrive = j.d / top + (land.d - j.d) / top; let w = 0; while (w < 6 && !(view.floor(land.q.pos, arrive + w) === 2 && view.floor(land.q.pos, arrive + w + 0.25) === 2)) w += 0.12; if (w >= 6) return; // it will not come: try anyway
       this.wait = w > 0.1 ? Math.max(4, j.d / (j.d / top + w)) : 0;
     }
@@ -129,6 +129,7 @@ export class Bot {
   /** Leaps where the track's author said to. */
   private jumping(view: BotView, v: number, launchable: boolean, wall: boolean, climb: boolean, air: boolean, here: RouteSample): void {
     const cat = this.cat, g = this.guide; if (!air) this.hold = this.folded = false;
+    if (cat.kickable && this.tapT <= 0 && cat.wallT > lerp(0.16, 0.05, this.skill)) { this.edge(); return; }
     const next = g.find((q) => (q.flags & JUMP) !== 0, 3 + v * 0.2, cat.coyote > 0 ? -4.5 : 0); // the next take-off spot, or the one just missed while a leap still counts
     if (this.lateT >= 0 && (this.lateT -= DT) < 0 && this.lateQ) { const q = this.lateQ; this.lateQ = null; this.edge(); this.hold = (q.flags & (RF.JUMP_HOLD | RF.JUMP_GLIDE)) !== 0; this.kind = q.flags; return; }
     if (next && next.q !== this.jumped) {
@@ -140,18 +141,18 @@ export class Bot {
     }
     if (this.jumped && (Math.abs(this.tr.dist - this.jumpFrom) > 25 || this.tr.dist < this.jumpFrom - 8)) this.jumped = this.aimed = null; // put down in front of the same gap again: leap again, and with a new error
     // landed short or late but the gap is still ahead: go now
-    if (launchable && cat.state === 'ground' && here.flags & RF.AIR && this.cat.stateT > 0.05 && this.tr.dist - this.jumpFrom > 3 && g.ahead(-5).flags & RF.AIR && g.find((q) => !(q.flags & RF.AIR), 60)) { const land = g.find((q) => !(q.flags & RF.AIR), 60)!; if (land.d > 5 && !this.cat.braking && view.floor(b.copy(cat.pos).addScaledVector(cat.h, 3.5 + v * 0.1), 0) === 0) { this.edge(); this.hold = true; this.kind = RF.JUMP_HOLD; this.jumpFrom = this.tr.dist; } }
+    if (launchable && cat.state === 'ground' && here.flags & RF.AIR && this.cat.stateT > 0.05 && this.tr.dist - this.jumpFrom > 3 && g.ahead(-5).flags & RF.AIR && g.find((q) => !(q.flags & RF.AIR), 60)) { const land = g.find((q) => !(q.flags & RF.AIR), 60)!; if (land.d > 5 && !this.cat.braking && view.floor(b.copy(cat.pos).addScaledVector(cat.h, 3.5 + v * 0.1), 0, cat.bent ? cat.up : undefined) === 0) { this.edge(); this.hold = true; this.kind = RF.JUMP_HOLD; this.jumpFrom = this.tr.dist; } }
   }
   private kind = 0; private folded = false; private wasAir = 0;
 
   /** Steers a leap onto its landing spot: glides if it would fall short, brakes if it would overshoot. */
   private airborne(view: BotView, need: number, aim: RouteSample): void {
     const cat = this.cat, g = this.guide, inp = this.input; if (cat.airT < this.wasAir) { this.folded = false; this.kind = 0; } this.wasAir = cat.airT; /* a bounce starts a new flight */ inp.steer = clamp(need / ((cat.gliding ? T.glideTurn : T.airTurn) * cat.par.turn), -1, 1);
-    const here = this.tr.sample, vy = cat.vel.dot(cat.up), up0 = Math.max(0, a.copy(cat.pos).sub(here.pos).dot(cat.up)), down = cat.speed * this.fallTime(vy, up0, vy * vy + 2 * T.gravity * up0);
+    const here = this.tr.sample, vy = cat.vel.dot(cat.up), up0 = Math.max(0, a.copy(cat.pos).sub(here.pos).dot(cat.up)), down = cat.speed * this.fallTime(vy, up0, vy * vy + 2 * (T.gravity * cat.heft) * up0);
     const early = !(here.flags & RF.AIR) && down > 6 && (g.ahead(down).flags & RF.AIR) !== 0 && (g.ahead(down + 1.5).flags & RF.AIR) !== 0; // still over the road, but this flight ends in the gap ahead: glide while there is time
     const onAir = early ? RF.AIR : here.flags & RF.AIR, land = g.find(landing, onAir ? 200 : 40, early ? down : onAir ? 1.5 : 0); void aim; void view; if (!land) return;
     const tp = land.q.pos, vu = cat.vel.dot(cat.up); a.copy(cat.pos).sub(tp); const h = a.dot(cat.up); a.addScaledVector(cat.up, -h); const D = a.length(), way = D * this.detour(land); const sp = cat.speed;
-    const disc = vu * vu + 2 * T.gravity * h, t = disc > 0 ? this.fallTime(vu, h, disc) : 0.2; const reach = sp * t; const into = land.q.flags & (RF.WALL_L | RF.WALL_R);
+    const disc = vu * vu + 2 * (T.gravity * cat.heft) * h, t = disc > 0 ? this.fallTime(vu, h, disc) : 0.2; const reach = sp * t; const into = land.q.flags & (RF.WALL_L | RF.WALL_R);
     const glideOnly = (this.kind & RF.JUMP_GLIDE) !== 0 && onAir !== 0; if (vu > 0 && cat.trick > 0) this.hold = true; /* letting go would cut the leap short */ const was = this.hold, short = !this.folded && onAir !== 0 && cat.coyote <= 0 /* just off an edge: a press would be a leap */ && (reach < way + (was ? 5 : 1.2) || (glideOnly && reach < way + 10));
     if ((vu < 1.4 && this.tapT <= 0) || (!was && short && cat.airT > 0.12)) { this.hold = short && (was || (disc <= 0 && h < -4) || t > T.trickTime + 0.1) /* a fresh press is a trick first, then a glide: early, or not at all (a landing higher than any leap goes needs the wind) */; if (was && !this.hold && cat.gliding) this.folded = true; } // a second press would be a trick, not a glide
     if (onAir && !into && reach > way + 7 && sp > 9 && land.d > 3) { inp.brake = clamp01((reach - way - 7) / 12); inp.throttle = 0; }
@@ -161,7 +162,7 @@ export class Bot {
   }
 
   /** Time to come down `h` units: evenly once the cat is as fast as it can fall. */
-  private fallTime(vu: number, h: number, disc: number): number { const t = (vu + Math.sqrt(disc)) / T.gravity, tv = (vu + T.terminal) / T.gravity; return t <= tv ? t : tv + (h - (T.terminal ** 2 - vu * vu) / (2 * T.gravity)) / T.terminal; }
+  private fallTime(vu: number, h: number, disc: number): number { const G = T.gravity * this.cat.heft, t = (vu + Math.sqrt(disc)) / G, tv = (vu + T.terminal) / G; return t <= tv ? t : tv + (h - (T.terminal ** 2 - vu * vu) / (2 * G)) / T.terminal; }
   /** How much longer the way to a landing is than the straight line, seen from above: flights go round bends too. */
   private detour(land: { q: RouteSample; d: number }): number {
     if (land.q === this.bendQ && (this.bendT -= DT) > 0) return this.bendK; this.bendQ = land.q; this.bendT = 0.15; const up = this.cat.up, from = this.tr.sample.pos; let len = 0; b.copy(from);
@@ -182,7 +183,7 @@ export class Bot {
     tr.want = g.plan; if (tr.route !== 0) return;
     if (g.plan > 0) return;
     for (let k = 1; k < tr.routes.length; k++) {
-      const r = tr.routes[k], to = (r.from - tr.s + tr.L) % tr.L; if (to > 45 || this.decided.has(k)) continue; this.decided.add(k);
+      const r = tr.routes[k], to = (r.from - tr.s + tr.L) % tr.L; if (r.instead) { if (to < 45 && standIn(tr.routes, r.from + 3, view.ctx) === k) { g.plan = k; return; } continue; } if (to > 45 || this.decided.has(k)) continue; this.decided.add(k);
       if (this.force !== null) { if (this.force === k) { g.plan = k; this.laneT = 0; return; } continue; }
       if (r.when === 'final' ? view.ctx.finalT < (r.settle ?? 0) - to / 30 || view.ctx.finalT < 0 : r.when === 'early' && view.ctx.finalT >= 0) continue;
       if (r.needs && !this.cat.itemSlots.includes(r.needs)) continue; if (this.skill + 0.05 < r.skill) continue; if (this.rng.chance(r.weight)) { g.plan = k; this.laneT = 0; return; }

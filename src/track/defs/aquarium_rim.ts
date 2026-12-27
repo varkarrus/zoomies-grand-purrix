@@ -14,7 +14,7 @@ const RAD = Math.PI / 180, FAR = -3000, BRASS: Hex = '#ffd98a';
 export const arrow = (k: TrackKit, at: V3, yaw: number, tint: Hex = C.gold, s = 1): void => { k.add(G.extrude([[-1.7, -1], [0, -0.2], [1.7, -1], [1.7, 0.2], [0, 1.4], [-1.7, 0.2]].map(([x, y]): [number, number] => [x * s, y * s]), 0.06), lamp(tint, at, { rot: [90, yaw, 0] })); };
 
 /** The lunch line: from the deck out over the water and back, cutting the corner. Its first steps run beside the road, so that a tap is enough to catch it. */
-export const LUNCH: V3[] = [[66.9, RIM + 1.1, 155], [65.2, RIM + 1.3, 148.5], [61, RIM + 2, 142], [54, RIM + 3.2, 135], [45, RIM + 4, 127.6], [35.5, RIM + 3.8, 120.8], [27, RIM + 2.9, 114.6], [20, RIM + 2, 108.4]];
+export const LUNCH: V3[] = [[66.4, RIM + 1.7, 155], [64.3, RIM + 1.9, 148.8], [60.2, RIM + 2.5, 142.3], [54, RIM + 3.4, 135], [45, RIM + 4, 127.6], [35.5, RIM + 3.8, 120.8], [27, RIM + 2.9, 114.6], [20, RIM + 2, 108.4]];
 
 export function lunchLine(k: TrackKit): void {
   const c = k.curve(LUNCH.map((p) => ({ p }))), end = LUNCH[LUNCH.length - 1]; k.rail(LUNCH, { r: 0.24, mat: 'lamp', tint: BRASS });
@@ -26,7 +26,7 @@ export function lunchLine(k: TrackKit): void {
     // it stands on buoys
     for (const s of [17, 29.5, 42, 54]) { const { x, y, z } = c.at(s).pos; k.ball(1.9, shine(C.red, [x, WATER + 0.1, z], { seg: 12 })); k.cyl(1.96, 0.7, { ...flat(C.white, [x, WATER - 0.1, z]), sides: 16 }); k.cyl(0.24, y - WATER - 1.2, { ...flat(C.white, [x, WATER + 1.2, z]), sides: 7 }); k.cyl(0.5, 0.5, { ...shine('#e8ac45', [x, y - 0.55, z]), sides: 9 }); }
     // both ends grow out of the deck
-    k.tube([[67.5, RIM - 0.1, 158], [67.4, RIM + 0.7, 157.3], LUNCH[0]], 0.24, { ...lamp(BRASS), sides: 7 }); k.cyl(0.22, 2, { ...flat(C.white, [end[0], RIM - 0.06, end[2]]), sides: 7 }); k.ball(0.55, shine('#e8ac45', [...end], { seg: 9 })); k.cyl(0.22, 1.3, { ...flat(C.white, [65.2, RIM - 0.06, 148.5]), sides: 7 });
+    k.tube([[67.2, RIM - 0.1, 158.4], [67, RIM + 0.8, 157.5], LUNCH[0]], 0.24, { ...lamp(BRASS), sides: 7 }); k.cyl(0.22, 2, { ...flat(C.white, [end[0], RIM - 0.06, end[2]]), sides: 7 }); k.ball(0.55, shine('#e8ac45', [...end], { seg: 9 })); k.cyl(0.22, 1.9, { ...flat(C.white, [64.3, RIM - 0.06, 148.8]), sides: 7 });
     for (const [x, z, a] of [[70.4, 170, 194], [69.3, 165.4, 194], [68.2, 160.8, 194]] as V3[]) arrow(k, [x, RIM + 0.07, z], a);
     // whose line it is
     k.group({ at: [57.4, WATER, 150], rot: 14 }, () => { for (const x of [-4.4, 4.4]) k.cyl(0.26, 14, { ...flat(C.white, [x, -1, 0]), sides: 7 }); k.box(12, 5, 0.6, flat('#a8326a', [0, 8.6, 0])); for (const y of [8.5, 13.5]) k.box(12.4, 0.3, 0.9, lamp(C.pink, [0, y, 0])); k.sign({ at: [0, 12, 0.34], size: [11, 2.3], text: 'LUNCH LINE', fg: C.cream }); k.sign({ at: [0, 9.9, 0.34], size: [11, 1.5], text: 'TRY NOT TO BE LUNCH', fg: C.gold }); });

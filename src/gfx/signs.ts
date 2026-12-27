@@ -573,7 +573,7 @@ export function buildSigns(signs: SignData[], rigid: THREE.IUniform<THREE.Textur
 
   const uniforms = { uRigid: rigid, uAtlas: { value: atlas } }, meshes: THREE.Mesh[] = [];
   const add = (geometry: THREE.BufferGeometry, order: number, o: ToonOptions): THREE.ShaderMaterial => {
-    const mat = createToonMaterial({ uniforms, ...o }), mesh = new THREE.Mesh(geometry, mat);
+    const mat = createToonMaterial({ uniforms, cel: 'print', ...o }), mesh = new THREE.Mesh(geometry, mat);
     mesh.name = mat.name;
     mesh.renderOrder = order;
     mesh.frustumCulled = false; // some of it moves

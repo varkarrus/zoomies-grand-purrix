@@ -53,7 +53,7 @@ function pelican(k: TrackKit, at: V3, rot: number): void {
     const pt = (t: number): V3 => [Math.sin(t * 4.4) * 0.8 * t + t * 0.9, t * 4.4, 0.5 * t]; for (let i = 0; i < 7; i++) k.tube([pt(i / 7), pt((i + 0.5) / 7), pt((i + 1) / 7)], 0.42 - i * 0.018, flat(i & 1 ? '#7a4a34' : '#e8893c', [0, 0, 0], { sides: 8 })); k.ball(0.32, flat('#7a4a34', pt(1)));
   } });
   k.group({ at: [at[0] + 5, 0, at[2] - 4], rot: 226 }, () => {
-    for (const q of LR) k.box(0.5, 8.2, 0.5, flat(C.wood, [q * 2.6, 0, -0.1])); k.box(6, 5.8, 0.3, flat(C.honey, [0, 2.5, 0])); k.box(5, 5.2, 0.1, flat(C.cream, [0, 2.8, 0.2])); k.sign({ at: [0, 7.2, 0.3], size: [4.6, 1.2], text: 'MISSING', fg: C.red }); k.sign({ at: [0, 5.2, 0.3], size: [2.6, 2.6], icon: 'cat', fg: '#e8893c' }); k.sign({ at: [0, 3.4, 0.3], size: [4.4, 0.9], text: 'STRIPY TAIL', fg: C.dark, font: 'hand' });
+    for (const q of LR) k.box(0.5, 8.2, 0.5, flat(C.wood, [q * 2.6, 0, -0.15])); k.box(6, 5.8, 0.3, flat(C.honey, [0, 2.5, 0])); k.box(5, 5.2, 0.1, flat(C.cream, [0, 2.8, 0.2])); k.sign({ at: [0, 7.2, 0.3], size: [4.6, 1.2], text: 'MISSING', fg: C.red }); k.sign({ at: [0, 5.2, 0.3], size: [2.6, 2.6], icon: 'cat', fg: '#e8893c' }); k.sign({ at: [0, 3.4, 0.3], size: [4.4, 0.9], text: 'STRIPY TAIL', fg: C.dark, font: 'hand' });
   });
 }
 

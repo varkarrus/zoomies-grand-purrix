@@ -5,8 +5,8 @@
 //   -> out of the window, along the flower box -> back in, bounce on the washing-up foam, down to the floor -> lane A (z 8, heading +x) past the
 //   Human's slippers -> U-turn -> lane B (z -34, heading -x) beside or over the island -> hairpin -> start.
 //   On the final lap his coffee begins to work, and he walks half as fast again.
-// Ways up: the table (chair, then the top), the island (vault!), the toaster (launches you to the shelf, then a cable down to lane A), and the Cereal
-// Crossing (loops floating in the spilled milk). Whoever falls off the worktop lands in the milk: slow, wet, white.
+// Ways up: the table (chair, then the top), the island (vault!), the toaster (launches you to the shelf, then a cable down to lane A), the Cereal
+// Crossing (loops floating in the spilled milk), and the belly flop: off the breadboard instead of out of the window, right across the milk. Whoever falls off the worktop lands in the milk: slow, wet, white.
 //
 // The road is always a rug, a towel or a trail, and it always has paw prints on it. Rugs that carry straight on have a border, corners are round rugs.
 //
@@ -17,7 +17,8 @@
 //   kitchen_island    the island and its rack                                                kitchen_garden   flower box, front of the house, garden and village
 //   kitchen_things    fridge, dresser, range, egg-box grandstand, start arch, big shelf      kitchen_walls    door, pantry, laundry, pictures, presents, a fish
 //   kitchen_life      the Human, bunting; most other things that move live in the piece they belong to
-//   kitchen_edges     sausage dog, garland, cheese, towels: soft things on the outside of the bends, for everybody who brakes too late
+//   kitchen_middle    buffet and pews: what one has to go round in the two round bends; and the lids of the egg boxes
+//   kitchen_edges     sausage dog, garland, cheese, cat gate, towels: soft things on the outside of the bends, for everybody who brakes too late
 // Order of work, if you want to copy it: routes with boxes -> light and palette -> big shapes -> road -> clutter -> loose things, cats, signs -> movement.
 import type { TrackDef, V3 } from '../../core/types.ts';
 import { INFO } from '../infos.ts';
@@ -25,10 +26,11 @@ import { TrackKit } from '../kit.ts';
 import * as H from '../props/home.ts';
 import * as K from '../props/knockables.ts';
 import { BLUE, BUTTER, CORAL, INK, SAGE, SHELF, SILL, SUN, TABLE, TEAL, TOMATO, TOP, WALNUT, chequers, kitchenMats, matte, room, roundRug, runnerRug, sunbeams } from './kitchen_room.ts';
-import { cheese, draughtDog, garland, towels } from './kitchen_edges.ts';
+import { catGate, cheese, draughtDog, garland, towels } from './kitchen_edges.ts';
 import { facade, flowerbox, garden } from './kitchen_garden.ts';
 import { island } from './kitchen_island.ts';
 import { bunting, human } from './kitchen_life.ts';
+import { buffet, helping, lids, pews } from './kitchen_middle.ts';
 import { chair, cookbook, ironing, newspaper, table } from './kitchen_table.ts';
 import { backDoor, laundry, mousehole, noticeboard, pantry, portraits, presents, sacks, trophy, vacuum } from './kitchen_walls.ts';
 import { LOOPS, milk, shelf, toaster, worktop } from './kitchen_worktop.ts';
@@ -73,15 +75,19 @@ function furnish(k: TrackKit): void {
   k.group({ at: [112.8, 0, -67], rot: 27 }, () => cookbook(k)); k.group({ at: [121.8, 0, -48.6], rot: 27 - 90 }, () => chair(k, TOMATO, { soft: true })); ([[86.4, -19, 90, BUTTER], [86.2, 9, 86, BLUE], [86.4, 33, 95, CORAL], [140.6, -10, -92, SAGE], [140.4, 24, -84, BUTTER]] as const).forEach(([x, z, r, c]) => k.group({ at: [x, 0, z], rot: r }, () => chair(k, c, { w: 11 }))); k.group({ at: [96.6, 0, 45.4], rot: -36.9 }, () => ironing(k));
   k.group({ at: [23, 0, -19.5], rot: -73.7 }, () => rampForTheYoung(k));
   k.group({ at: [-45, 0, -78], rot: 90 }, () => arch(k)); k.group({ at: [141.6, 0, -83], rot: -90 }, () => fridge(k)); k.group({ at: [4, 0, -95] }, () => dresser(k)); k.group({ at: [-110, 0, -94] }, () => range(k));
-  k.group({ at: [8, 0, -67], rot: 180 }, () => grandstand(k)); k.group({ at: [42.1, 0, -52.4], rot: 32.8 }, () => spareRoad(k)); k.group({ at: [42, 0, -13], rot: 180 }, () => garland(k)); k.group({ at: [-109.5, 0, -59.5] }, () => draughtDog(k)); k.group({ at: [-85.2, 0, -12.3] }, () => cheese(k)); k.group({ at: [-149.4, 0, 93.1], rot: 90 }, () => towels(k));
-  k.group({ at: [77, 0, 2], rot: 90 }, () => etagere(k)); k.group({ at: [55, 17, -99.4] }, () => menu(k)); k.group({ at: [-136, 0, -36], rot: 62 }, () => clothesHorse(k));
+  k.group({ at: [8, 0, -67], rot: 180 }, () => grandstand(k)); k.group({ at: [8, 0, -67], rot: 180 }, () => lids(k)); k.group({ at: [43.7, 0, -52], rot: 11 }, () => spareRoad(k)); k.group({ at: [66.1, 0, -45.8], rot: -34 }, () => spareRoad(k, 30, 'ROAD, LONG\n(the short one is a rumour)', 'not a tunnel')); k.group({ at: [42, 0, -13], rot: 180 }, () => garland(k)); k.group({ at: [-109.5, 0, -59.5] }, () => draughtDog(k)); k.group({ at: [-85.2, 0, -12.3] }, () => cheese(k)); catGate(k, [[-85.9, -7], [-85.9, -17.6], [-114, -12.6], [-131, -1], [-142, 15.4]]);
+  catGate(k, [112, 91.2, 70.5, 49.8, 29].map((a) => [42 + 37.6 * Math.cos((a * Math.PI) / 180), -13 + 37.6 * Math.sin((a * Math.PI) / 180)]), { h: 7, over: 2, free: true, words: ['SPILT MILK\n(no crying)', 'NO WAY THROUGH\n(wet paws)'] }); // behind the garland, or whoever comes off the cereal walks straight into the last bend
+  k.group({ at: [-149.4, 0, 93.1], rot: 90 }, () => towels(k));
+  k.group({ at: [77, 0, 2], rot: 90 }, () => { etagere(k); k.blocker(78.1, 41, 5.1, { at: [0, 0, 0] }); }); /* seven coats of varnish: nobody gets over the roads by way of the cupboards */ k.group({ at: [55, 17, -99.4] }, () => menu(k)); k.group({ at: [-136, 0, -36], rot: 62 }, () => clothesHorse(k));
   H.wallClock(k, [149.6, 30, -48], { r: 7, time: [7, 0], color: TEAL, rot: -90 }); k.group({ at: [-149.4, 0, -78], rot: 90 }, () => backDoor(k)); H.catTree(k, [-90, 0, -56], { color: TEAL, accent: BUTTER, cat: true, scale: 1.25, rot: 200 });
   k.group({ at: [-149.4, 0, 34], rot: 90 }, () => pantry(k)); k.group({ at: [127, 0, 99.6], rot: 180 }, () => laundry(k)); k.group({ at: [149.4, 0, 6], rot: -90 }, () => portraits(k)); k.group({ at: [-66, 20, -99.4] }, () => noticeboard(k)); k.group({ at: [-33.4, 0.2, -98.3] }, () => mousehole(k));
   k.group({ at: [-149.4, 31.6, -19], rot: 90 }, () => trophy(k)); H.pictureFrame(k, [-149, 33, 5], { art: 'sailor', scale: 2.2, rot: [0, 90, 2] }); H.pictureFrame(k, [-149, 33.6, -45], { art: 'loaf', scale: 2, rot: [0, 90, -2] });
-  k.group({ at: [-26, 0, -91], rot: -16 }, () => presents(k)); k.group({ at: [80, 0, -49] }, () => vacuum(k)); k.group({ at: [86, 0, -99.4] }, () => sacks(k));
+  k.group({ at: [-26, 0, -91], rot: -16 }, () => presents(k)); k.group({ at: [84, 0, -55] }, () => vacuum(k)); k.group({ at: [86, 0, -99.4] }, () => sacks(k));
   k.group({ at: [-36, 0, 14.4], rot: 90 }, () => human(k));
-  H.cutlery(k, [63, 0.02, -51], { kind: 'fork', scale: 2.6, rot: 38 }); H.toyMouse(k, [-57.4, 0, -50], { color: '#8fc8c0', windup: true, scale: 1.7, rot: 118 }); // dropped
-  H.foodBowl(k, [42, 0, -13], { color: TOMATO, name: 'CHAMPION', fill: 'kibble', scale: 5, rot: -60 });
+  k.sign({ at: [-28.4, SILL + 0.06, 87.4], rot: [-90, 50, 0], size: [3.6, 4.4], icon: 'arrowU', fg: TOMATO }); k.sign({ at: [-24.2, SILL + 0.06, 90.6], rot: [-90, 50, 0], size: [4.6, 2.2], text: 'FLOP', fg: TOMATO, font: 'display' }); // off the breadboard, all in one go
+  k.blocker(1.6, 7, 8.4, { at: [-47.8, SILL, 95.4] }); H.jar(k, [-47, SILL, 97.4], { kind: 'pickles', scale: 2.9, rot: 80 }); H.jar(k, [-47.2, SILL, 93.4], { kind: 'jam', color: '#c2395a', scale: 2.7, rot: 100 }); // who has gone as far as the window goes out of it
+  H.cutlery(k, [66, 0.02, -59], { kind: 'fork', scale: 2.6, rot: 38 }); H.toyMouse(k, [-57.4, 0, -47], { color: '#8fc8c0', windup: true, scale: 1.7, rot: 118 }); // dropped
+  H.foodBowl(k, [43, 0, -11], { color: TOMATO, name: 'CHAMPION', fill: 'kibble', scale: 6.6, rot: -30 }); k.group({ at: [43, 0, -11] }, () => helping(k)); k.group({ at: [20.4, 0, -7.2] }, () => buffet(k)); k.group({ at: [-51.5, 0, -56] }, () => pews(k)); // the middles of the round bends, and what closes them
 }
 
 /** The road: a rug for every stretch, a round one for every turn. */
@@ -130,6 +136,10 @@ export const track: TrackDef = {
     ]);
     k.alt('toaster', { from: 'worktop', to: 'cable', weight: 0.4, skill: 0.45 }, [
       { p: [16, TOP, 86.5], w: 3 }, { p: [2, TOP, 87], w: 2.5, jump: 'hold' }, { p: [-13, TOP + 4.6, 87.6], w: 2.5, air: true }, { p: [-56, SHELF, 95], w: 3 }, { p: [-80, SHELF, 95.4], w: 3 }, { p: [-90, SHELF, 95.4], w: 2 }, { p: [-99.4, SHELF + 0.2, 95.35], w: 1, rail: true }, ...cable.slice(1, -1).map(([x, y, z]): { p: V3; w: number; rail: true } => ({ p: [x, y + 0.2, z], w: 1, rail: true })), { p: [-64, 7.4, 5.2], w: 2, air: true }, { p: [-46, 0, 4.8], w: 5 },
+    ]);
+    // stay indoors, past the loaf, and off the corner of the breadboard: the last loop is as far as a good leap goes
+    k.alt('flop', { from: 'bench', to: 'laneA', weight: 0.1, skill: 0.75 }, [
+      { p: [-14, 9.95, 95], w: 4 }, { p: [-27, SILL, 95.4], w: 4 }, { p: [-36, SILL, 86], w: 4, jump: 'hold' }, { p: [-54, SILL, 67], w: 4, air: true }, { p: [-74, 1.5, 48], w: 4 }, { p: [-88, 0, 43], w: 5 }, { p: [-100, 0, 36], w: 5 }, { p: [-107, 0, 25], w: 5 }, { p: [-105.6, 0, 13.6], w: 5 },
     ]);
     k.alt('rack', { from: 'rack', to: 'rackEnd', weight: 0.4, skill: 0.3 }, [{ p: [-74.5, 0, 3.3], w: 3, jump: 'hold' }, { p: [-59.5, 3.4, -3], w: 2, wall: 'L' }, { p: [-8, 4, -3], w: 2, jump: 'hold' }, { p: [7, 4, 1.6], w: 4, air: true }, { p: [20, 0, 4.8], w: 5.5 }, { p: [30, 0, 5.7], w: 7 }]);
     k.alt('island', { from: 'uturn', to: 'hairpin', weight: 0.6, skill: 0.4 }, [

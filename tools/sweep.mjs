@@ -1,8 +1,9 @@
 // Every track at a glance: static checks, solo laps, all alternatives and an eight-cat race, one line per track.
-//   node tools/sweep.mjs [--cc 150] [--no-race] [--only kitchen,garden] [--jobs 3] [--mirror]
+//   node tools/sweep.mjs [--cc 150] [--no-race] [--only kitchen,kitchen-b] [--jobs 3] [--mirror]
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-const args = process.argv.slice(2), val = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; }, ids = val('--only', 'school,kitchen,garden,washday,harbor,alley,library,subway,scaffold,dojo,tomb,aquarium,catmas,cardboard,purrspective,threeam,yarnbow').split(',').filter((id) => existsSync(new URL(`../src/track/defs/${id}.ts`, import.meta.url)));
+import { TRACK_IDS, defFile } from '../src/track/infos.ts';
+const args = process.argv.slice(2), val = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; }, ids = val('--only', ['school', ...TRACK_IDS].join(',')).split(',').filter((id) => existsSync(new URL(`../src/track/defs/${defFile(id)}.ts`, import.meta.url)));
 const run = (id) => new Promise((done) => {
   const t0 = Date.now(), p = spawn(process.execPath, ['tools/sim.ts', id, '--cc', val('--cc', '150'), ...['--no-race', '--mirror'].filter((x) => args.includes(x))], { cwd: new URL('..', import.meta.url), stdio: ['ignore', 'pipe', 'pipe'] }); let out = ''; p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; });
   p.on('exit', () => {

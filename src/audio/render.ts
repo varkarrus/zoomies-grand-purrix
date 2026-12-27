@@ -1,7 +1,7 @@
 // Everything the game has to render before it can play it, as jobs that can be sent to a worker.
 import { renderBed, renderHappening, renderSpace, type Place } from './ambience.ts';
 import { CAT_LOOPS, footstepSound, purrLoop, type CatLoop } from './purr.ts';
-import { finish, renderStem, stemsOf, type RenderedSong, type Score, type Stem } from './sequencer.ts';
+import { finish, renderStem, stemsOf, versionOf, type RenderedSong, type Score, type Stem } from './sequencer.ts';
 import { renderSfx, type SfxName } from './sfx.ts';
 import { loadSong } from './songs/index.ts';
 import { catVoice, type Mood } from './voice.ts';
@@ -15,8 +15,9 @@ export type Job =
   | { kind: 'step'; foot: FootSound; take: number }
   | { kind: 'bed' | 'space'; place: Place }
   | { kind: 'event'; place: Place; name: string; take: number }
-  | { kind: 'stem'; song: string; stem: Stem; part?: [number, number] } // part: only a share of its tracks, see RenderOptions
-  | { kind: 'master'; song: string; parts: [Stem, Float32Array[]][]; whole?: boolean }; // whole: everything in the 'music' stem
+  // version: of a song that has several, the first if nobody says
+  | { kind: 'stem'; song: string; version?: string; stem: Stem; part?: [number, number] } // part: only a share of its tracks, see RenderOptions
+  | { kind: 'master'; song: string; version?: string; parts: [Stem, Float32Array[]][]; whole?: boolean }; // whole: everything in the 'music' stem
 
 /** `audio` holds one array per channel. Songs also say how they loop. An unknown song comes back `missing`, a stem nobody plays on empty. */
 export interface Rendered { audio: Float32Array[]; song?: RenderedSong; missing?: boolean }
@@ -40,14 +41,14 @@ export async function run(job: Job, pause?: () => Promise<void> | undefined): Pr
     case 'space': return { audio: renderSpace(job.place) };
     case 'event': return { audio: [renderHappening(job.place, job.name, job.take)] };
     case 'stem': {
-      const s = await score(job.song);
+      const found = await score(job.song), s = found && versionOf(found, job.version);
       if (!s) return { audio: [], missing: true };
       if (!stemsOf(s).includes(job.stem)) return { audio: [] };
       const steps = renderStem(s, job.stem, { part: job.part });
       for (;;) { const r = steps.next(); if (r.done) return { audio: r.value }; const p = pause?.(); if (p) await p; }
     }
     case 'master': {
-      const s = await score(job.song);
+      const found = await score(job.song), s = found && versionOf(found, job.version);
       if (!s) return { audio: [], missing: true };
       const stems: RenderedSong['stems'] = {};
       const add = (to: Stem, [l, r]: Float32Array[]): void => {

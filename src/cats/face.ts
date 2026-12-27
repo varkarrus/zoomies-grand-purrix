@@ -14,6 +14,7 @@ export interface EyeShape { x: number; y: number; w: number; h: number; slant: n
 
 /** Placement and shape of the left eye in head units. Round-faced cats get rounder eyes, slender cats almond ones. */
 export function eyeShape(look: CatLook): EyeShape {
+  if (look.quirks?.includes('biped')) return { x: 0.128, y: 0.010, w: 0.084, h: 0.063, slant: 0.16, almond: 0.90 };
   const slender = Math.min(1, Math.max(0, (1.1 - look.chonk) / 0.28)), flat = Math.min(1, Math.max(0, (1 - look.snout) / 0.4));
   return { x: 0.142 + 0.008 * flat, y: 0.000 - 0.008 * flat, w: 0.086 + 0.006 * flat, h: 0.097 - 0.010 * slender + 0.004 * flat, slant: 0.10 + 0.20 * slender, almond: 0.35 + 0.55 * slender };
 }
@@ -84,6 +85,9 @@ const HOOK = /* glsl */ `
   d /= max(length(gd), .75); float w = length(fwidth(e))*.55, shut = smoothstep(.6, 1., blink);
   // ink: heavy along the upper lid, a soft hairline below (a full ring of black makes a cat stare), thin at the corners; a short point toward the nose and a flick outward
   float upper = smoothstep(-.35, .50, e.y - uEyeForm.x*e.x - mix(0., -.5, shut)), lw = mix(mix(.024, .115, upper), .085, shut)*mix(1., smoothstep(1.12, .55, abs(e.x)), .30 + .5*shut);
+  #ifdef HUMAN
+  lw *= .62;
+  #endif
   float line = abs(d - lw*.4) - lw;
   float tl = uEyeForm.x*.9, make = 1e3; float open = 1. - shut;
   { // liner: a wing at the outer corner and a point toward the nose; lashes along the outer half. Never inside the opening
@@ -91,11 +95,22 @@ const HOOK = /* glsl */ `
     if(uLash > 0.) for(int i=0;i<3;i++){ float a = .26 + .36*float(i); vec2 u = vec2(cos(a), sin(a)); x = min(x, dash(e, u*.98 + vec2(0., tl*.5*u.x), u*(1.36 - .05*float(i)) + vec2(.10, .08 + tl*.7*u.x), .100, .0)); }
     make = max(x, -d - .02) + shut; line = min(line, make); }
   float inkA = smoothstep(w, -w, line)*(1. - .40*(1. - upper)*open), inside = smoothstep(w, -w, d);
+  #ifdef HUMAN
+  { float cr = abs(e.y - (mix(1.12, .86, max(uSleepy*.6, blink)) - .52*e.x*e.x + uEyeForm.x*e.x)) - .012 - .016*smoothstep(-.9, .4, e.x); cr = max(cr, abs(e.x + .02) - .88); inkA = max(inkA, smoothstep(w, -w, cr)*.62*(1. - inside)); // the fold over the lid
+    float wg = dash(e, vec2(.86, .10 + tl), vec2(1.24, .30 + tl*1.2), .075, .0); inkA = max(inkA, smoothstep(w, -w, max(wg, -d))); }
+  #endif
   alpha = max(inkA, inside); if(alpha < .02) discard;
   vec3 iris = sd > 0. ? uIrisL : uIrisR; vec2 g = e - vec2(uGaze.x*sd*.26, uGaze.y*.20 - .02);
   float r = length(g*vec2(1.,.94)); vec3 c = mix(iris*1.30 + .08, iris*.50, smoothstep(-.80, .75, e.y)); // lit from below, shaded by the lid
   c = mix(c, iris*.42, smoothstep(.74, 1.02, r)*smoothstep(-1.1, .1, g.y)); // limbal ring
   { float an = atan(g.y, g.x); float ray = noise(vec2(an*7., 3.))*.6 + noise(vec2(an*17., 9.))*.4; c *= 1. + (ray-.5)*.35*smoothstep(.2,.5,r)*smoothstep(1.,.7,r); }
+  #ifdef HUMAN
+  if(uEyeFx < .5){ // white all round, a brown disc in the middle of it: nobody looks less like a cat
+    vec2 g3 = e - vec2(uGaze.x*sd*.56, uGaze.y*.26 + .02); g3.y *= .80; float r3 = length(g3), R3 = .52, P3 = mix(.15, .27, uPupil); c = mix(vec3(.99, .97, .94), vec3(.80, .85, .92), smoothstep(.0, .85, e.y)); c = mix(c, vec3(.93, .74, .70), .55*smoothstep(-.60, -1., e.x));
+    float an3 = atan(g3.y, g3.x), ray3 = noise(vec2(an3*6., 3.))*.6 + noise(vec2(an3*15., 9.))*.4; vec3 ir = mix(iris*1.75, iris*.62, smoothstep(-.42, .34, g3.y))*(1. + (ray3 - .5)*.5*smoothstep(.16, .30, r3)); ir = mix(ir, iris*.34, smoothstep(R3 - .13, R3 - .01, r3)); ir = mix(ir, vec3(.035, .022, .030), smoothstep(w, -w, r3 - P3));
+    c = mix(c, ir, smoothstep(w, -w, r3 - R3)); vec2 q3 = vec2(g3.x*sd, g3.y); c = mix(c, vec3(1.08), max(smoothstep(w, -w, length((q3 - vec2(-.17, .17))/vec2(1., 1.15)) - .115), smoothstep(w, -w, length(q3 - vec2(.17, -.20)) - .050)*.8));
+  } else
+  #endif
   #ifdef GOOGLY
   if(uEyeFx < .5){ // a white plastic dome with a loose black disc in it: gravity wins
     vec2 g2 = e - vec2(uGaze.x*sd*.34, uGaze.y*.34 - .20); float R = mix(.30, .56, uPupil); c = mix(vec3(.98, .98, .94), vec3(.80, .84, .90), smoothstep(.55, 1., length(e - vec2(-.12*sd, .16))));
@@ -121,7 +136,11 @@ const HOOK = /* glsl */ `
   c *= 1. - .42*smoothstep(-.34, .0, d)*smoothstep(-.1, .6, e.y); // shadow of the upper lid
   { vec2 q = vec2(e.x*sd, e.y) - uGaze*.10; // catch-lights, on the same side in both eyes
     float a = (length((q - vec2(-.30, .34))/vec2(.27, .31)) - 1.)*.29, b = length(q - vec2(.31, -.44)) - .125;
-    float hl = max(smoothstep(w, -w, a), smoothstep(w, -w, b)*.85)*(uEyeFx < .5 || uEyeFx > 1.5 && uEyeFx < 3.5 ? 1. : 0.); c = mix(c, vec3(1.08), hl); }
+    float hl = max(smoothstep(w, -w, a), smoothstep(w, -w, b)*.85)*(uEyeFx < .5 || uEyeFx > 1.5 && uEyeFx < 3.5 ? 1. : 0.);
+    #ifdef HUMAN
+    if(uEyeFx < .5) hl = 0.;
+    #endif
+    c = mix(c, vec3(1.08), hl); }
   vec3 amb = mix(uAmbGround, uAmbSky, .6) + uSunColor*.75; float lit = mix(1., clamp(luma(amb)*1.05, .35, 1.1), .6);
   c = mix(uEyeInk, c*lit, inside*(1. - inkA));
   c = mix(c, (iris*.95 + .16)*lit, smoothstep(w, -w, line + lw*.45)*shut*(sd > 0. ? uLid.x : uLid.y)); // dark fur swallows ink: there a shut eye is drawn in light
@@ -146,13 +165,13 @@ export function createEyeMaterial(look: CatLook, fx: { value: THREE.Vector4 }, o
   const e = eyeShape(look), googly = look.quirks?.includes('googly') ?? false;
   const uniforms: EyeUniforms = {
     uFx: fx,
-    uIrisL: { value: new THREE.Color() }, uIrisR: { value: new THREE.Color() }, uEyeInk: { value: new THREE.Color('#2b1626') },
+    uIrisL: { value: new THREE.Color() }, uIrisR: { value: new THREE.Color() }, uEyeInk: { value: new THREE.Color(look.quirks?.includes('biped') ? '#231a26' : '#2b1626') },
     uBlink: { value: new THREE.Vector2() }, uHappy: { value: 0 }, uAngry: { value: look.eyes.angry ?? 0 }, uSleepy: { value: look.eyes.sleepy ?? 0 }, uWide: { value: 0 },
     uPupil: { value: 0.68 }, uGaze: { value: new THREE.Vector2() }, uEyeFx: { value: 0 }, uEyeForm: { value: googly ? new THREE.Vector2() : new THREE.Vector2(e.slant, e.almond) },
     uLid: { value: new THREE.Vector2() }, uLash: { value: 0 }, uLiner: { value: 0 }, uSmile: { value: 0 },
   };
   makeUp(uniforms, look, own);
-  const material = createToonMaterial({ name: 'cat-eyes', shade: 'unlit', color: '#ffffff', uniforms, defines: googly ? { GOOGLY: 1 } : {}, vertexPars: 'in vec3 aEye; out vec3 vEye;', vertexHook: 'vEye = aEye;', fragmentPars: PARS, surfaceHook: HOOK });
+  const material = createToonMaterial({ name: 'cat-eyes', shade: 'unlit', color: '#ffffff', uniforms, defines: googly ? { GOOGLY: 1 } : look.quirks?.includes('biped') ? { HUMAN: 1 } : {}, vertexPars: 'in vec3 aEye; out vec3 vEye;', vertexHook: 'vEye = aEye;', fragmentPars: PARS, surfaceHook: HOOK });
   material.blending = THREE.CustomBlending; // solid, yet its edge melts into the fur: smooth lids on every machine, with or without MSAA
   return { material, uniforms };
 }

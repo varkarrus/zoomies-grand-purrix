@@ -2,7 +2,7 @@
 // so light, ink, fog and style profiles always agree.
 import * as THREE from 'three';
 import { hatchMap } from './hatch.ts';
-import { GLOBALS, GLSL_GLOBALS, GLSL_LIGHTING, GLSL_NOISE_TABLE, GLSL_OCT, MAX_LIGHTS, noiseTable } from './shaderlib.ts';
+import { CEL_GLOBALS, GLOBALS, GLSL_GLOBALS, GLSL_LIGHTING, GLSL_NOISE_TABLE, GLSL_OCT, MAX_LIGHTS, noiseTable } from './shaderlib.ts';
 import type { ShadeModel } from '../core/types.ts';
 
 const marks = { value: 0 };
@@ -23,8 +23,13 @@ export const G = {
   uFogColor: { value: new THREE.Color(0.8, 0.9, 1) },
   uFog: { value: new THREE.Vector4(100, 600, 0.9, -1000) },
   uFogHeightFade: { value: 0 },
+  uWear: { value: new THREE.Vector4() },
+  /** The animated look: see CEL_GLOBALS and StyleSpec.cel. */
+  uCel: { value: new THREE.Vector4() }, uCelWorld: { value: new THREE.Color() }, uCelFur: { value: new THREE.Color() }, uCelCloth: { value: new THREE.Color() }, uCelDots: { value: 0 }, uNow: { value: 0 },
   uBrush: { value: null as THREE.Texture | null },
   uHatchMap: { value: hatchMap('none') as THREE.Texture },
+  /** Where the racers are (w: 1 = on the ground) and where each of them came down last (w: seconds ago): only written, and only asked for, where they are giants (StyleSpec.giants). */
+  uPaws: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -999, 0, 0)) }, uSteps: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -999, 0, 99)) },
   /** 1 while racers wear bright outlines (an accessibility setting): ink then only uses the lower half of its channel, marks the upper half. */
   uMarks: marks, uMarksOn: marks, // materials know it by the longer name: patches of another colour are marks as well
   uNoise: { value: (() => { const t = new THREE.DataTexture(noiseTable(), 256, 256, THREE.RGBAFormat); t.needsUpdate = true; return t as THREE.Texture; })() },
@@ -51,7 +56,7 @@ interface Packs { toArray(to: Float32Array, at: number): unknown }
 /** The block of GPU memory that GLSL_GLOBALS declares. three.js asks for its contents once per frame, and gets what G holds at that moment. */
 function makeBlock(): THREE.UniformsGroup {
   let end = 0;
-  const fields = GLOBALS.map(([type, name, count]: readonly [keyof typeof PLACES, keyof typeof G, number?]) => {
+  const fields = [...GLOBALS, ...CEL_GLOBALS].map(([type, name, count]: readonly [keyof typeof PLACES, keyof typeof G, number?]) => {
     // the rules of std140: a number may stand anywhere, a pair at even places, everything else and every member of a list at multiples of four
     const n = PLACES[type], step = count || n > 2 ? 4 : n, at = Math.ceil(end / step) * step; end = at + (count ? count * 4 : n); return { from: G[name] as { value: unknown }, at };
   });
@@ -68,8 +73,19 @@ function makeBlock(): THREE.UniformsGroup {
 const blocks = [makeBlock()], current = [blocks[0]];
 export const useBlock = (view: number): void => { current[0] = blocks[view] ??= makeBlock(); };
 
+/** What a material paints, for the animated look: the painted background, or something that would lie on top of it as a cel. */
+export type CelKind = 'world' | 'leaves' | 'fur' | 'cloth' | 'thing' | 'print';
+const CEL_INDEX: Record<CelKind, number> = { world: 1, leaves: 1, fur: 2, cloth: 3, thing: 4, print: 5 };
+let cels = false;
+/** Materials made from now on are for a style with (or without) `cel`. The renderer says so with every style. */
+export const setCels = (on: boolean): void => { cels = on; };
+/** Whoever builds something for another style than the one on the screen builds it in here. */
+export function madeFor<T>(style: { cel?: unknown }, make: () => T): T { const was = cels; cels = !!style.cel; try { return make(); } finally { cels = was; } }
+
 export interface ToonOptions {
   name?: string;
+  /** Default: thing. */
+  cel?: CelKind;
   shade?: ShadeModel;
   color?: THREE.ColorRepresentation;
   map?: THREE.Texture | null;
@@ -186,6 +202,18 @@ in vec3 vWorld; in vec3 vN; in vec2 vUvw; in vec3 vTint; in float vId; in vec3 v
 ${GLSL_NOISE_TABLE}
 ${GLSL_OCT}
 ${GLSL_LIGHTING}
+#ifdef CEL
+#if CEL == 1
+#define SIMPLER 1.6*smoothstep(.02, .10, length(fwidth(vUvw))) /* far things lose their small print, near ones keep it */
+#else
+#define SIMPLER .3
+#endif
+/** A background painter fills a wall with a few strokes of a wide brush, each a little warmer or cooler than the last, and leaves the edges of the strokes alone. */
+vec3 gouache(vec3 a, vec2 p){
+  vec4 b = texture(uBrush, p*.0085), s = texture(uBrush, p*vec2(.021, .034) + b.gb*.12); float n = (b.r*.75 + s.r*.35 + (s.g - .5)*.30)*6., w = clamp(fwidth(n)*.8, .03, .5), v = (floor(n) + smoothstep(.5 - w, .5 + w, fract(n)))/6. - .55;
+  a *= 1. + v*.62*uCel.z; return mix(a, a*(v > 0. ? vec3(1.10, 1.01, .86) : vec3(.90, .98, 1.14)), min(abs(v)*2.6, .8)*uCel.z);
+}
+#endif
 #if SHADE == 4
 vec2 swell(vec2 p){ return vec2(noise(p*.35 + vec2(uTime*.35, uTime*.21)), noise(p*.8 - vec2(uTime*.5, -uTime*.3))); }
 #endif
@@ -206,17 +234,28 @@ void main(){
   vec2 uv = vUvw / uScale + uScroll * uTime;
   vec3 albedo = uColor; float alpha = uAlpha; float spec = uSpec; float rim = uRim; float ndlBias = 0.;
   #ifdef HAS_MAP
-  vec4 tx = texture(uMap, uv); albedo = tx.rgb; alpha *= tx.a;
+  #if defined(CEL) && !defined(INFO_PASS)
+  vec4 tx = texture(uMap, vUvw / uScale + uScroll * uNow, SIMPLER); // what runs along under paws runs smoothly
+  #else
+  vec4 tx = texture(uMap, uv);
+  #endif
+  albedo = tx.rgb; alpha *= tx.a;
   #ifdef ALPHA_TEST
   if(tx.a < .5) discard;
   #endif
   #endif
   albedo *= vTint;
+  #ifdef CEL
+  #if CEL == 1
+  albedo = gouache(albedo, vUvw + vId*31.);
+  #endif
+  #else
   { // gouache: blotches and strokes on every painted surface
     vec4 br = texture(uBrush, vUvw*.071 + vId*7.3); float k = uShade.w;
     albedo *= 1. + ((br.r-.5)*.20 + (br.g-.5)*.16) * k;
     albedo = mix(albedo, albedo.gbr, (br.b-.5)*.05*k);
   }
+  #endif
   vec3 emissive = uEmissiveColor * uEmissive;
   #endif
   SURFACE_HOOK
@@ -250,6 +289,14 @@ void main(){
     float gleam = min(streak*.30 + fr*.55, .8); col = mix(col, mix(albedo, vec3(1.), .45)*(.3 + .7*luma(uAmbSky + uSunColor)), gleam/(alpha + gleam)); alpha = clamp(alpha*.85 + gleam, 0., 1.);
     // round glass gets an ink line where it turns away from the eye
     float line = smoothstep(.0015, .006, turn)*smoothstep(1.6, .8, facing/max(turn, 1e-5)/uPx)*uInk; col = mix(col, col*.18, line); alpha = mix(alpha, .85, line); }
+  #elif SHADE == 4 && defined(CEL) // painted water: a few flat tones that lie on each other in long shapes, white crests, and the sun in it as stars
+  float foot = max(length(dFdx(vWorld.xz)), length(dFdy(vWorld.xz)))*uPx, lod = max(log2(foot*8.), 0.), far = floor(lod), turn = smoothstep(.3, .7, lod - far); vec2 P = vWorld.xz*vec2(1., 1.6);
+  vec2 wa = swell(P*exp2(-far)*.8), wb = swell(P*exp2(-far - 1.)*.8); float h = mix(wa.x*.6 + wa.y*.4, wb.x*.6 + wb.y*.4, turn), z = max(fwidth(h)*.8, .004);
+  col = toonLight(albedo*mix(1., .74, smoothstep(.47 + z, .47 - z, h)), vec3(0., 1., 0.), V, vWorld, 0., 0., .3); vec3 bright = uAmbSky + uSunColor;
+  col = mix(col, mix(albedo, vec3(1.), .45)*bright, smoothstep(.60 - z, .60 + z, h)*.8); col = mix(col, vec3(1.02)*bright, smoothstep(.665 - z, .665 + z, h));
+  { float size = 5.*exp2(floor(max(log2(foot*26.), 0.))); vec2 c = floor(vWorld.xz/size), q = (fract(vWorld.xz/size) - .5)*size; float r = hash21(c), beat = fract(r*7. + uTime*.7), on = step(.80, r)*step(size, 11.)*smoothstep(0., .2, beat)*smoothstep(.6, .3, beat);
+    vec3 across = normalize(cross(vec3(0., 1., 0.), V)); vec2 u = vec2(dot(q, across.xz), dot(q, normalize(vec2(-across.z, across.x)))*max(V.y, .06)*1.0)/(size*.17*(.6 + .6*fract(r*31.))*max(on, .01)); vec2 g = sqrt(abs(u)); col = mix(col, vec3(1.9, 1.8, 1.5)*bright, smoothstep(1.05, .85, g.x + g.y)*on*uCel.y); }
+  col += emissive; N = vec3(0.,1.,0.);
   #elif SHADE == 4 // water
   // Lines of foam where two slow swells are level. The pattern doubles in size whenever its lines would get thinner than a pixel or two, so far
   // water is drawn with as few strokes as near water.
@@ -268,6 +315,9 @@ void main(){
   #endif
   FINAL_HOOK
   oColor = vec4(col, alpha);
+  #if defined(CEL) && CEL > 1 && !defined(IS_TRANSPARENT)
+  if(alpha >= 1.) oColor.a = mix(.996, 1., gLit); // the inker puts light on the edges of what stands in the sun, and this is how he knows
+  #endif
   #endif
 }
 `;
@@ -282,6 +332,7 @@ export function createToonMaterial(o: ToonOptions = {}): THREE.ShaderMaterial {
   const shade = o.shade ?? 'toon';
   const transparent = shade === 'glass' || shade === 'holo' || (o.alpha ?? 1) < 1;
   const defines: Record<string, string | number> = { SHADE: SHADE_INDEX[shade], ...o.defines };
+  if (cels) { defines.CEL = CEL_INDEX[o.cel ?? 'thing']; if (o.cel === 'leaves') defines.LEAVES = 1; }
   if (o.map) defines.HAS_MAP = 1;
   if (o.tint) defines.HAS_TINT = 1;
   if (o.ids) defines.HAS_ID = 1;
@@ -337,8 +388,9 @@ export function infoMaterial(mat: THREE.Material): THREE.ShaderMaterial | null {
   const have = INFO.get(mat); if (have) return have;
   const o = RECIPE.get(mat); if (!o) return null; const m = mat as THREE.ShaderMaterial, body = matters(o.surfaceHook) || /\bdiscard\b/.test(o.fragmentPars ?? ''), end = !!o.finalHook && /\bdiscard\b/.test(o.finalHook);
   const bare = (!body || o.infoHook !== undefined) && !end && !m.defines.ALPHA_TEST, hook = bare ? o.infoHook ?? '' : body ? o.surfaceHook : ''; // is the shape all there is to know?
+  const { CEL: _, LEAVES: _l, ...plain } = m.defines as Record<string, string | number>; // lines do not care what lies between them
   const info = new THREE.ShaderMaterial({
-    name: `${mat.name} info`, glslVersion: THREE.GLSL3, defines: { ...m.defines, INFO_PASS: 1, ...(bare ? { BARE: 1 } : null) }, vertexShader: m.vertexShader, uniforms: m.uniforms, uniformsGroups: m.uniformsGroups, side: m.side,
+    name: `${mat.name} info`, glslVersion: THREE.GLSL3, defines: { ...plain, INFO_PASS: 1, ...(bare ? { BARE: 1 } : null) }, vertexShader: m.vertexShader, uniforms: m.uniforms, uniformsGroups: m.uniformsGroups, side: m.side,
     fragmentShader: fragment(hook || end ? o.fragmentPars : '', hook, end ? o.finalHook : ''),
     depthWrite: m.depthWrite, polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits,
   });

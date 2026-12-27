@@ -24,6 +24,8 @@ export interface Sound {
     intensity(x: number): void;
     muffle(x: number): void;
     duck(to: number, seconds: number): void;
+    /** What a trigger zone called 'music:...' or 'fader:...' wants from the band (docs/TRACK_GUIDE.md). */
+    cue(name: string, x?: number): void;
     stop(fade?: number): void;
     /** Beats since the first bar of the loop; null when nothing is playing. */
     readonly beat?: number | null;
@@ -32,7 +34,7 @@ export interface Sound {
 
 const quiet = { set: () => undefined, stop: () => undefined };
 export class Silence implements Sound {
-  music = { prepare: async () => undefined, play: () => undefined, finalLap: () => undefined, intensity: () => undefined, muffle: () => undefined, duck: () => undefined, stop: () => undefined };
+  music = { prepare: async () => undefined, play: () => undefined, finalLap: () => undefined, intensity: () => undefined, muffle: () => undefined, duck: () => undefined, cue: () => undefined, stop: () => undefined };
   async unlock(): Promise<void> {}
   setVolumes(): void {}
   setSpace(): void {}

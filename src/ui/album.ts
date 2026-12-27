@@ -1,7 +1,7 @@
 // Photographs, once they have been taken: one of them large on the table with everything that can be done to it, and the page of the scrapbook they are kept on.
 import { Album, ROOM, type Photo } from '../core/album.ts';
 import { catById } from '../cats/roster.ts';
-import { INFO } from '../track/infos.ts';
+import { infoOf } from '../track/infos.ts';
 import './album.css';
 import { el, pic, replay } from './dom.ts';
 import { sign } from './icons.ts';
@@ -74,7 +74,7 @@ export class Developed extends OnTable {
 // ------------------------------------------------------------------------------------------------------ the page
 
 const when = (at: number): string => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
-const trackName = (id: string): string => INFO[id as keyof typeof INFO]?.name ?? 'Somewhere';
+const trackName = (id: string): string => infoOf(id)?.name ?? 'Somewhere';
 const named = (p: Photo): string => p.name ?? catById(p.cat).name;
 const about = (p: Photo): string => `${named(p)}, ${trackName(p.track)}, ${when(p.at)}.${p.words ? ` ${p.words}${/[.?!]$/.test(p.words) ? '' : '.'}` : ''}`;
 

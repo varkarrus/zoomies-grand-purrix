@@ -244,7 +244,8 @@ export class World {
   }
 
   /** What would be under `p` at time `t`: 1 = something that never moves, 2 = a mover passing by, 0 = nothing. For bots that look before they leap. */
-  floorAt(p: Vector3, t: number, ctx: MotionContext): 0 | 1 | 2 {
+  floorAt(p: Vector3, t: number, ctx: MotionContext, up?: Vector3): 0 | 1 | 2 {
+    if (up) { _t.copy(up).negate(); return this.ray(_p.copy(p).addScaledVector(up, 1.5), _t, 5, _h) && _h.surf.type !== 'water' && _h.surf.type !== 'kill' ? (_h.mover < 0 ? 1 : 2) : 0; } // in a pipe or on a round world; what moves there counts where it is now
     if (this.fixed.ray(p.x, p.y + 1.5, p.z, 0, -1, 0, 5, this.surfaces) && !['water', 'kill'].includes(this.surfaces[this.fixed.surf[this.fixed.hitTri]].type)) return 1;
     for (const m of this.movers) {
       if (!m.bvh) continue; m.data.motion(t, _fp, _fq, ctx); _o.set(p.x - _fp.x, p.y + 1.5 - _fp.y, p.z - _fp.z); if (_o.x * _o.x + _o.z * _o.z > m.data.radius * m.data.radius) continue;
@@ -264,4 +265,4 @@ export class World {
 
   moverMatrix(i: number, out: Matrix4): Matrix4 { const m = this.movers[i]; return out.compose(m.pos, m.quat, ONE); }
 }
-const ONE = new Vector3(1, 1, 1);
+const ONE = new Vector3(1, 1, 1), _p = new Vector3(), _t = new Vector3(), _h = makeHit();

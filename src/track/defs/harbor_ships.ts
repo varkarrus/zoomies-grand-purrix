@@ -28,8 +28,8 @@ function bulwark(k: TrackKit, L: Lines, from: number, to: number, side: -1 | 1, 
 
 export const TRAWLER = { x: 105, z0: 52, z1: 138.5, deck: 6, roof: 15 } as const;
 
-/** 86 units of herring trawler. Local x = world x - 105, so port (+x) is the town side and starboard (-x) looks over the basin. */
-export function trawler(k: TrackKit): void {
+/** 86 units of herring trawler. `boats` = with the plank and the board that lead to them. Local x = world x - 105, so port (+x) is the town side and starboard (-x) looks over the basin. */
+export function trawler(k: TrackKit, o: { boats?: boolean } = {}): void {
   const L: Lines = {
     z0: 52, z1: 138.5, low: W - 1, rim: through([[52, 2.5], [110, 2.5], [124, 1.5], [138.5, 0.7]]), hb: through([[52, 12.6], [60, 13.7], [70, 14], [100, 14], [109, 13.4], [118, 11.4], [126, 8.4], [133, 4.7], [138.5, 0.3]]),
     hw: through([[52, 10], [60, 11.6], [70, 12.6], [100, 12.2], [109, 9.8], [118, 6.6], [126, 3.7], [133, 1.3], [138.5, 0.1]]), deck: through([[52, 6], [104, 6], [112, 6.4], [122, 7.2], [138.5, 8.7]]),
@@ -40,7 +40,7 @@ export function trawler(k: TrackKit): void {
     k.add(skin((u, v) => { const y = lerp(W - 1, 6, v); return [(1 - u * 2) * half(L, 52, y), y, 52]; }, 6, 3), { mat: 'paint', only: 'collision' });
     bulwark(k, L, 52, 138.3, 1, C.pine); bulwark(k, L, 74.4, 106, -1, C.pine); bulwark(k, L, 122.4, 138.3, -1, C.pine); // two gaps to starboard: in from the smack, out to the boats
     for (const q of LR) k.box(q > 0 ? 4.6 : 1.9, 2.5, 0.7, flat(C.pine, [q > 0 ? 10.2 : -8.85, 6, 52.3])); // stern, open in the middle, and at the corner where cats fly in from the barge
-    deckhouse(k); gallows(k); bow(k); for (const q of LR) k.sweep(Array.from({ length: 24 }, (_, i) => { const z = q < 0 ? lerp(52, 138, i / 23) : lerp(138, 52, i / 23); return { p: [q * half(L, z, W), W + 0.08, z] as V3 }; }), [[0, 0], [2.2, 0]], { mat: 'foam', solid: false, step: 5 });
+    const boats = o.boats ?? true; deckhouse(k, boats); gallows(k); bow(k, boats); for (const q of LR) k.sweep(Array.from({ length: 24 }, (_, i) => { const z = q < 0 ? lerp(52, 138, i / 23) : lerp(138, 52, i / 23); return { p: [q * half(L, z, W), W + 0.08, z] as V3 }; }), [[0, 0], [2.2, 0]], { mat: 'foam', solid: false, step: 5 });
   });
 }
 
@@ -48,12 +48,12 @@ export function trawler(k: TrackKit): void {
 export const BOW: [number, number][] = [[6.5, 112], [7.1, 119], [8.2, 125.5], [9.6, 131], [11, 135.6]]; export const PLANKTO: [V3, V3] = [[98.2, 6.35, 107.2], [89.5, 7.1, 120]];
 
 /** Full-width superstructure: a passage straight through (its walls are smooth blocks; the cabins one sees in them are drawn in harbor_deck), a net to climb on the starboard side, and the wheelhouse on top. */
-function deckhouse(k: TrackKit): void {
+function deckhouse(k: TrackKit, boats: boolean): void {
   const R = TRAWLER.roof, z = 92, len = 24; const wall = C.white;
   for (const q of LR) k.box(7.6, 9, len, { ...flat(wall, [q * 9.6, 6, z]), only: 'collision' }); k.box(27.6, 1, len + 1.4, { mat: 'deck', at: [0, R - 1, z], world: true }); k.box(11.8, 0.5, len, flat(C.shell, [0, 13.5, z], ghost)); // roof and lining
   k.deco(() => {
-    k.box(28.2, 0.7, 0.5, flat(C.red, [0, 13.5, 79.7])); k.box(28.2, 0.7, 0.5, flat(C.red, [0, 13.5, 104.3]));
-    for (const e of [79.9, 104.1]) { k.box(0.7, 7.6, 0.6, flat(C.red, [-5.9, 6, e])); k.box(0.7, 7.6, 0.6, flat(C.red, [5.9, 6, e])); k.box(12.4, 0.8, 0.6, flat(C.red, [0, 13, e])); }
+    k.box(28.2, 0.7, 0.4, flat(C.red, [0, 13.5, 79.7])); k.box(28.2, 0.7, 0.5, flat(C.red, [0, 13.5, 104.3]));
+    for (const e of [79.9, 104.1]) { k.box(0.8, 7.6, 0.6, flat(C.red, [-5.9, 6, e], { id: 0.35 })); k.box(0.8, 7.6, 0.6, flat(C.red, [5.9, 6, e], { id: 0.35 })); k.box(12.4, 0.8, 0.6, flat(C.red, [0, 13, e], { id: 0.35 })); }
     for (const q of LR) for (const e of [84, 92, 100]) { k.group({ at: [q * 13.45, 10.6, e], rot: q * 90 }, () => { k.torus(1.25, 0.22, { ...shiny(C.rope, [0, 0, 0]), rot: [90, 0, 0] }); k.cyl(1.15, 0.12, { mat: 'lamp', tint: '#ffcf8a', at: [0, 0, 0], rot: [90, 0, 0] }); }); }
   });
   k.light([0, 12.4, 86], '#ffc27a', { radius: 15, intensity: 1.1 }); k.light([0, 12.4, 99], '#ffc27a', { radius: 15, intensity: 1.1 });
@@ -68,7 +68,7 @@ function deckhouse(k: TrackKit): void {
     k.cyl(2.9, 9, { ...flat(C.red, [8.6, y, 83.4]), r2: 2.6, sides: 18 }); k.cyl(2.75, 1.6, { ...flat(C.dark, [8.6, y + 8.4, 83.4]), r2: 2.6, sides: 18 }); k.cyl(3, 1.4, { ...flat(C.white, [8.6, y + 4.4, 83.4]), sides: 18 });
     k.cyl(0.3, 9, flat(C.white, [X, y + 7.4, 91])); k.box(6, 0.3, 0.3, flat(C.white, [X, y + 12, 91])); k.ball(0.5, { mat: 'lamp', tint: '#ffd98a', at: [X, y + 16.6, 91] });
   });
-  departures(k);
+  if (boats) departures(k);
   k.sign({ at: [8.6, y + 5.1, 80.3], rot: 180, size: [3, 3], icon: 'fish', fg: C.navy }); k.mover('radar', { solid: false, motion: (t, p, q) => { p.set(TRAWLER.x + X, y + 13.2, 91); q.setFromAxisAngle(UP, t * 2.2); }, build: () => { k.box(5, 0.8, 0.5, flat(C.white, [0, 0, 0])); } });
 }
 const UP = new Vector3(0, 1, 0);
@@ -98,10 +98,10 @@ function gallows(k: TrackKit): void {
   for (const q of LR) pole([q * 9.2, 6, 53.4], [q * 8.6, 21, 57.5], 0.6, C.rope); k.box(18.7, 1.2, 1.4, flat(C.rope, [0, 20.6, 57.5], ghost)); // close beside the gangplank, clear of the flight from the barge
   k.deco(() => { for (const q of LR) pole([q * 8.7, 21, 57.6], [q * 8.6, 15, 80], 0.12, C.dark); for (const x of [-6, 0, 6]) { pole([x, 20.6, 57.5], [x, 18.6, 57.5], 0.12, C.dark); k.cyl(1, 0.5, { ...shiny(C.red, [x, 18.2, 57.25]), rot: [90, 0, 0] }); } });
   // net drum and fish hatch, both to port
-  k.group({ at: [9.6, 8.6, 66] }, () => { k.cyl(1.2, 6, { ...shiny(C.iron, [-3, 0, 0]), rot: [0, 0, -90] }); k.cyl(2, 4.6, { mat: 'net', at: [-2.3, 0, 0], rot: [0, 0, -90], solid: false }); k.cyl(1.9, 4.6, { ...flat('#c98a45', [-2.3, 0, 0]), rot: [0, 0, -90] }); for (const x of [-3, 3]) k.cyl(2.9, 0.4, { ...shiny(C.red, [x, 0, 0]), rot: [0, 0, -90] }); for (const x of [-3.2, 3.2]) k.box(0.7, 3, 2.4, flat(C.iron, [x, -2.6, 0])); });
+  k.group({ at: [9.6, 8.6, 66] }, () => { k.cyl(1.2, 6, { mat: 'gloss', at: [-3, 0, 0], rot: [0, 0, -90], only: 'collision' }); k.cyl(2, 4.6, { mat: 'net', at: [-2.3, 0, 0], rot: [0, 0, -90], solid: false }); k.cyl(1.9, 4.6, { ...flat('#c98a45', [-2.3, 0, 0]), rot: [0, 0, -90] }); for (const x of [-3, 3]) k.cyl(2.9, 0.4, { ...shiny(C.red, [x, 0, 0]), rot: [0, 0, -90] }); for (const x of [-3.2, 3.2]) k.box(0.7, 3, 2.4, flat(C.iron, [x, -2.6, 0])); });
   k.box(6, 1.6, 7, flat(C.pine, [9.8, 6, 74])); S.crate(k, [10, 7.6, 74], { scale: 0.42, fill: 'fish', rot: 12 }); S.ropeCoil(k, [-12, 6, 77.4], { scale: 0.42 }); S.barrel(k, [-12.4, 6, 71.6], { scale: 0.42 }); S.barrel(k, [-12.4, 6, 69], { scale: 0.42, kind: 'oil' });
 }
-function bow(k: TrackKit): void {
+function bow(k: TrackKit, boats: boolean): void {
   const pole = (a: V3, b: V3, r: number, t: Hex) => k.tube([a, b], r, { ...flat(t, [0, 0, 0]), sides: 8, straight: true });
   k.cyl(0.9, 40, { ...flat(C.honey, [9.4, 6, 107]), r2: 0.45, sides: 10 }); k.cyl(2, 1.8, { ...flat(C.white, [9.4, 33, 107]), r2: 2.4, open: true, solid: false, mat: 'cloth' });
   k.deco(() => { pole([9.4, 9, 107], [4, 24, 123], 0.4, C.honey); pole([9.4, 42, 107], [4, 24, 123], 0.08, C.dark); pole([4, 24, 123], [4, 18, 123], 0.08, C.dark); for (const [x, y, z] of [[13.2, 8.6, 100], [12.6, 8.8, 114], [6.4, 9.4, 131], [-13, 8.6, 104]] as V3[]) pole([9.4, 44, 107], [x, y, z], 0.1, C.dark); });
@@ -110,7 +110,7 @@ function bow(k: TrackKit): void {
   k.road(BOW.map(([y, z]) => ({ p: [0, y, z] as V3, w: 4.8 })), { mat: 'ramp', thick: 0.7, curb: 'paint', curbH: 0.35 });
   k.deco(() => { for (const q of LR) for (const [y, z] of [BOW[2], BOW[3], [BOW[4][0], BOW[4][1] - 1]]) k.box(0.5, y - 6.4, 0.5, flat(C.bark, [q * 4.5, 6, z])); });
   // and a plank to starboard, for whoever has seen the boats
-  const [a, b] = PLANKTO; k.road([{ p: [a[0] - 105, a[1], a[2]], w: 2.9 }, { p: [(a[0] + b[0]) / 2 - 105, (a[1] + b[1]) / 2 + 0.05, (a[2] + b[2]) / 2], w: 2.9 }, { p: [b[0] - 105, b[1], b[2]], w: 2.9 }], { mat: 'ramp', thick: 0.5, surf: 'road', curb: 'paint', curbH: 0.2, curbW: 0.35, straight: true });
+  const [a, b] = PLANKTO; if (boats) k.road([{ p: [a[0] - 105, a[1], a[2]], w: 2.9 }, { p: [(a[0] + b[0]) / 2 - 105, (a[1] + b[1]) / 2 + 0.05, (a[2] + b[2]) / 2], w: 2.9 }, { p: [b[0] - 105, b[1], b[2]], w: 2.9 }], { mat: 'ramp', thick: 0.5, surf: 'road', curb: 'paint', curbH: 0.2, curbW: 0.35, straight: true });
   for (const q of LR) k.sign({ at: [q * 11.6, 4.2, 117.5], rot: [0, q * 69, 0], size: [15, 2.6], text: 'PURRSEVERANCE', fg: C.cream, font: 'serif' });
 }
 
@@ -119,7 +119,7 @@ export function smack(k: TrackKit, o: { hull: Hex; trim: Hex; roof?: number; mas
   const roof = o.roof ?? 9, L: Lines = { z0: -12, z1: 14, low: -1, rim: () => 1.3, hb: through([[-12, 4.2], [-6, 5.2], [3, 5.2], [9, 3.6], [14, 0.2]]), hw: through([[-12, 3], [-6, 4.4], [3, 4.2], [9, 2], [14, 0.1]]), deck: through([[-12, 2.6], [2, 2.5], [14, 4]]) };
   band(k, L, () => -1, () => 0.5, C.red); band(k, L, () => 0.5, (z) => L.deck(z) + 1.3, o.hull); band(k, L, (z) => L.deck(z) + 0.7, (z) => L.deck(z) + 1.32, o.trim, { off: 0.1, solid: false }); band(k, L, L.deck, (z) => L.deck(z) + 1.3, o.trim, { inside: true, off: -0.4 });
   deckOf(k, L, 'deck', 0.2); k.add(skin((u, v) => { const y = lerp(-1, 3.9, v); return [(1 - u * 2) * half(L, -12, y), y, -12]; }, 3, 2), flat(o.hull, [0, 0, 0]));
-  const h = roof - 2.5; k.box(7.4, h, 11, flat(C.cream, [0, 2.5, -3])); k.box(8.8, 0.6, 13, { mat: 'deck', at: [0, roof - 0.6, -3], world: true }); k.deco(() => { k.box(9, 0.5, 13.2, flat(o.trim, [0, roof - 1, -3])); for (const q of LR) for (const z of [-6, 0]) k.box(0.2, 2.2, 3.4, shiny('#5f93a6', [q * 3.75, 5, z])); k.box(4.6, 2.2, 0.2, shiny('#5f93a6', [0, 5, 2.55])); });
+  const h = roof - 2.5; for (const only of ['collision', 'visual'] as const) k.box(7.4, only === 'visual' ? h - 0.3 : h, 11, flat(C.cream, [0, 2.5, -3], { only })); /* the walls end inside the roof */ k.box(8.8, 0.6, 13, { mat: 'deck', at: [0, roof - 0.6, -3], world: true }); k.deco(() => { k.box(9, 0.5, 13.2, flat(o.trim, [0, roof - 1, -3])); for (const q of LR) for (const z of [-6, 0]) k.box(0.2, 2.2, 3.4, shiny('#5f93a6', [q * 3.75, 5, z])); k.box(4.6, 2.2, 0.2, shiny('#5f93a6', [0, 5, 2.55])); });
   if (o.mast ?? true) k.deco(() => { k.cyl(0.4, 24, { ...flat(C.honey, [0, 3, 6]), r2: 0.2, sides: 7 }); k.tube([[0, 26, 6], [0, 5, 13.6]], 0.07, { ...flat(C.dark, [0, 0, 0]), sides: 3, straight: true }); k.tube([[0, 26, 6], [0, roof, -9]], 0.07, { ...flat(C.dark, [0, 0, 0]), sides: 3, straight: true }); });
 }
 
@@ -169,17 +169,20 @@ export function rowingBoats(k: TrackKit): void {
       if (i === 2 && u > 0) { P.set(0, WHALE_BACK(40.5) - 0.4, 40.5).applyQuaternion(yawQ).add(P2.set(...WHALE.at)); P.y += (u - 1) * 24; if (P.y > p.y) p.y = P.y; p.x = lerp(p.x, P.x, u); p.z = lerp(p.z, P.z, u); q.multiply(Q.setFromAxisAngle(SIDE, -0.18 * u)); } // the last one ends up on her nose
     },
     build: () => {
-      const { L, w } = BOAT; k.group({ at: [0, -4.75, -0.9] }, () => { S.rowBoat(k, [0, -0.1, 0], { scale: 0.92, color: looks[i][0], text: looks[i][1], tilt: 0, solid: false }); }); // origin = where cats stand
-      const h = L / 2; k.extrude([[-w, -h], [w, -h], [w, h - 6], [w * 0.72, h], [-w * 0.72, h], [-w, h - 6]], 2.4, { mat: 'paint', at: [0, -1.3, 0], rot: [90, 0, 0], only: 'collision', surf: { type: 'road', foot: 'cloth' } }); // in one piece: a wall inside would look like a ledge to falling cats
-      // a tarpaulin pulled tight over everything, narrower at the bow
-      const wide = (z: number): number => lerp(w + 0.1, w * 0.62, smooth((z - 3.5) / 7.5)); k.add(skin((u, v) => { const z = (v - 0.5) * (L + 0.4), e = Math.max(Math.abs(u - 0.5) * 2, Math.abs(v - 0.5) * 2); return [(u * 2 - 1) * wide(z) * (e > 0.99 ? 1.03 : 1), (e > 0.99 ? -1.5 : e > 0.84 ? -0.14 : 0) + Math.sin(v * 25) * 0.05, z]; }, 12, 18, true), { mat: 'tarp', solid: false });
-      if (i < 2) lifeRing(k, h);
+      launch(k, ...looks[i]); if (i < 2) lifeRing(k, BOAT.L / 2);
     },
   }); });
 }
+/** One of them, covered up. Her origin is where cats stand. */
+export function launch(k: TrackKit, color: Hex, text: string): void {
+  const { L, w } = BOAT; k.group({ at: [0, -4.75, -0.9] }, () => { S.rowBoat(k, [0, -0.1, 0], { scale: 0.92, color: color, text: text, tilt: 0, solid: false }); }); // origin = where cats stand
+  const h = L / 2; k.extrude([[-w, -h], [w, -h], [w, h - 6], [w * 0.72, h], [-w * 0.72, h], [-w, h - 6]], 2.4, { mat: 'paint', at: [0, -1.3, 0], rot: [90, 0, 0], only: 'collision', surf: { type: 'road', foot: 'cloth' } }); // in one piece: a wall inside would look like a ledge to falling cats
+  // a tarpaulin pulled tight over everything, narrower at the bow
+  const wide = (z: number): number => lerp(w + 0.1, w * 0.62, smooth((z - 3.5) / 7.5)); k.add(skin((u, v) => { const z = (v - 0.5) * (L + 0.4), e = Math.max(Math.abs(u - 0.5) * 2, Math.abs(v - 0.5) * 2); return [(u * 2 - 1) * wide(z) * (e > 0.99 ? 1.03 : 1), (e > 0.99 ? -1.5 : e > 0.84 ? -0.14 : 0) + Math.sin(v * 25) * 0.05, z]; }, 12, 18, true), { mat: 'tarp', solid: false });
+}
 const P2 = new Vector3();
 /** A rubber ring on a line in front of a bow at `z`: whoever leaps too far, or not at all, hops on to the next boat. */
-function lifeRing(k: TrackKit, z: number): void {
+export function lifeRing(k: TrackKit, z: number): void {
   k.group({ at: [0, -1.85, z + 5.6] }, () => {
     k.bouncePad([0, -0.3, 0], { r: 3.3, power: 19 }); k.cyl(4.1, 0.9, { mat: '', only: 'collision', at: [0, -0.45, 0], surf: { type: 'bounce', power: 19 } });
     k.torus(3.6, 0.72, { ...flat(C.cream, [0, 0, 0]), seg: 28, sides: 9, solid: false }); for (let q = 0; q < 4; q++) k.torus(3.6, 0.77, { ...flat(C.red, [0, 0, 0]), rot: [0, q * 90 + 22, 0], arc: 46, seg: 6, sides: 9, solid: false });

@@ -163,6 +163,25 @@ const EMBLEMS: Record<CupId, string> = {
   catnip: `<circle cx="60" cy="58" r="54" fill="#7a3fe0" ${O} stroke-width="7"/><path d="M60 58m0 0a7 7 0 0 1 12 4a13 13 0 0 1-25 3a20 20 0 0 1 37-13a27 27 0 0 1-50 20a34 34 0 0 1 61-32a42 42 0 0 1-76 40" fill="none" stroke="#d9a3ff" stroke-width="7" stroke-linecap="round"/>
     <path d="M60 119Q57 104 60 92" ${O} stroke-width="16" fill="none"/>${leaf(55, 99, -60, 50, 38, '#8cf05c', '#3cc052', 6)}${leaf(65, 99, 60, 50, 38, '#8cf05c', '#3cc052', 6)}${leaf(60, 97, 0, 82, 54, '#8cf05c', '#3cc052', 6)}<path d="M60 118Q57 104 60 92" stroke="#3cc052" stroke-width="6" stroke-linecap="round" fill="none"/>`,
 
+  // the warm spot on the floor, which is where everybody is
+  sunbeam: `<g ${O} stroke-width="6" fill="#ffd23f">${Array.from({ length: 10 }, (_, i) => `<path d="M53 14L60 -3 67 14Z" transform="rotate(${i * 36} 60 60)"/>`).join('')}</g>
+    <path d="M24 44L20 12 46 24ZM96 44L100 12 74 24Z" fill="#ff9a2b" ${O} stroke-width="6.500"/><path d="M28 32L27 21 37 26ZM92 32L93 21 83 26Z" fill="#ffd9a0"/>
+    <circle cx="60" cy="62" r="42" fill="#ffb52e" ${O} stroke-width="6.500"/><path d="M96 82A42 42 0 0 1 30 92Q74 96 96 82Z" fill="#ee8a14"/><path d="M27 50Q32 32 48 27" fill="none" stroke="#fff3c0" stroke-width="6" stroke-linecap="round"/>
+    <path d="M54 22V34M66 22V34M60 20V37" stroke="#d9641a" stroke-width="5" stroke-linecap="round"/><path d="M32 62Q40 71 49 62M71 62Q80 71 88 62" fill="none" ${O} stroke-width="6"/><path d="M54 72H66L60 79Z" fill="#ff5f6f" ${O} stroke-width="4"/><path d="M47 83Q54 91 60 83Q66 91 73 83" fill="none" ${O} stroke-width="5"/>`,
+
+  reddot: `<path d="${burst(47, 45, 12, 47, 34, 0.13)}" fill="#ffd3d8" ${O} stroke-width="6"/><circle cx="47" cy="45" r="25" fill="#ff1f3f" ${O} stroke-width="6.500"/><path d="M63 32A21 21 0 0 1 32 59A24 24 0 0 0 63 32Z" fill="#b8002c"/><ellipse cx="39" cy="36" rx="6.500" ry="4.500" fill="#fff" transform="rotate(-32 39 36)"/>
+    <path d="M124 124L122 94Q113 73 94 66Q82 48 68 58Q56 58 58 72Q48 78 55 88Q58 101 73 99L92 124Z" fill="#fff6e4" ${O} stroke-width="6.500"/><path d="M124 124L122 94Q114 78 102 71Q112 92 108 124Z" fill="#dccbb0"/>
+    <path d="M66 74L73 81M77 65L83 74M61 87L69 89" ${O} stroke-width="5"/><path d="M57 69L50 63M67 58L63 50M55 86L46 86" ${O} stroke-width="5"/>`,
+
+  spotlight: `<path d="M34 46L4 116Q58 126 104 112L66 34Z" fill="#fff2a8" ${O} stroke-width="6"/><ellipse cx="54" cy="107" rx="49" ry="10" fill="#fffbe0" stroke="${INK}" stroke-width="5"/>
+    <path d="M54 62L60 77 76 78 64 88 68 104 54 95 40 104 44 88 32 78 48 77Z" fill="#ff5fc4" ${O} stroke-width="5.500"/><path d="M56 68L60 77 76 78 64 88 68 104 60 98Q66 82 56 68Z" fill="#c22f98"/>
+    <path d="M70 2V14M84 2V12" ${O} stroke-width="7"/><g transform="rotate(26 66 30)"><path d="M46 10H88Q98 10 98 20V34Q98 44 88 44H46Z" fill="#8a5fd6" ${O} stroke-width="6.500"/><path d="M54 36H96Q96 44 88 44H54Z" fill="#5a3a9c"/><path d="M62 18H86M62 26H86" stroke="${INK}" stroke-width="4.500" stroke-linecap="round"/><path d="M48 4H34L30 27 34 50H48Z" fill="#b48cf0" ${O} stroke-width="6.500"/></g>`,
+
+  moonbeam: `<circle cx="60" cy="56" r="53" fill="#c8f3ee" ${O} stroke-width="6.500"/><path d="M112 66A53 53 0 0 1 14 82Q80 98 112 66Z" fill="#7fc9cf"/><g fill="#93d8da"><circle cx="30" cy="42" r="9"/><circle cx="52" cy="22" r="6"/><circle cx="95" cy="40" r="7"/><circle cx="24" cy="66" r="5"/></g><path d="M15 38Q24 17 44 10" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+    <path d="M2 104Q30 90 60 96T118 100V120H2Z" fill="#1c6f86" ${O} stroke-width="6"/>
+    <path d="M44 98Q38 74 50 62Q44 56 44 46L42 28 54 36Q61 34 68 36L80 28 78 46Q78 57 72 62Q82 74 78 98Z" fill="#3a2f6e" ${O} stroke-width="6.500"/><path d="M78 96Q102 98 98 78Q96 68 88 72" fill="none" ${O} stroke-width="13"/><path d="M78 96Q102 98 98 78Q96 68 88 72" fill="none" stroke="#3a2f6e" stroke-width="5" stroke-linecap="round"/>
+    <path d="M50 47Q54 42 58 47Q54 51 50 47ZM64 47Q68 42 72 47Q68 51 64 47Z" fill="#ffe27a"/><path d="M52 72Q50 82 53 92" fill="none" stroke="#6a5bb0" stroke-width="5" stroke-linecap="round"/>`,
+
   school: `<path d="M8 44L60 20 112 44 60 68Z" fill="#4a3a86" ${O} stroke-width="6.500"/><path d="M28 56V82Q60 102 92 82V56L60 70Z" fill="#6a55f5" ${O} stroke-width="6.500"/><path d="M104 48V80" ${O} stroke-width="6"/><circle cx="104" cy="86" r="8" fill="#ffd23f" ${O} stroke-width="5"/><path d="M24 42L58 28" stroke="#8d7cc8" stroke-width="5" stroke-linecap="round"/>`,
 };
 export const cupEmblem = (cup: CupId): string => svg('0 0 120 120', EMBLEMS[cup], `cup-${cup}`);
@@ -173,9 +192,17 @@ export const CUP_LOOK: Record<CupId, CupLook> = {
   alley: { name: 'Alley Cup', main: '#ff4a7d', deep: '#b8175c', light: '#ffc9da', accent: '#28dccb', motto: 'Up is a direction.' },
   ninelives: { name: 'Nine Lives Cup', main: '#6c5cf2', deep: '#3a2ba8', light: '#d3ccff', accent: '#ffe27a', motto: 'Legends and lateness.' },
   catnip: { name: 'Catnip Cup', main: '#41cf69', deep: '#118a55', light: '#d2fbc6', accent: '#b85cff', motto: 'Do not adjust your television.' },
+  sunbeam: { name: 'Sunbeam Cup', main: '#ff8f33', deep: '#d4521c', light: '#ffe2bf', accent: '#3fb6e8', motto: 'Follow the warm spot.' },
+  reddot: { name: 'Red Dot Cup', main: '#ee3340', deep: '#a3102c', light: '#ffd0d2', accent: '#ffe27a', motto: 'You will not catch it.' },
+  spotlight: { name: 'Spotlight Cup', main: '#c35cec', deep: '#7a22ad', light: '#f3d6ff', accent: '#ffe27a', motto: 'Everybody is looking. Good.' },
+  moonbeam: { name: 'Moonbeam Cup', main: '#27b3c4', deep: '#0f6683', light: '#ccf4f3', accent: '#ff8fa3', motto: 'Not a bedtime story.' },
   school: { name: 'Kitten School', main: '#38b6ff', deep: '#1f73c9', light: '#cdeeff', accent: '#ffd23f', motto: 'Learn to run, leap and feel no remorse.' },
 };
-export const RACING_CUPS: readonly RacingCup[] = ['saucer', 'alley', 'ninelives', 'catnip'];
+export const RACING_CUPS: readonly RacingCup[] = ['saucer', 'alley', 'ninelives', 'catnip', 'sunbeam', 'reddot', 'spotlight', 'moonbeam'];
+/** Each half of the game ends with one of these, and then everybody goes home by seven (ending.ts). */
+export const lastOfAll = (cup: CupId): boolean => cup === 'catnip' || cup === 'moonbeam';
+/** 'Saucer Cup', or on its other side 'Saucer Backside'. */
+export const cupName = (cup: CupId, back = false): string => (back ? CUP_LOOK[cup].name.replace('Cup', 'Backside') : CUP_LOOK[cup].name);
 
 // ------------------------------------------------------------------------------------------- trophies and medals
 

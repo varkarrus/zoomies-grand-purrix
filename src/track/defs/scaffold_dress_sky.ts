@@ -112,4 +112,4 @@ function hoops(k: TrackKit): void {
   })); const T = new Sticks(); for (const z of [-25, -1]) T.add([181.6, 88.8, z], [184.6, 96, -20], 0.16, 4); T.done(k, 'cable');
 }
 
-export function skyline(k: TrackKit): void { rival(k); bones(k); wheel(k); milk(k); can(k); works(k); bridge(k); airship(k); balloons(k); hoops(k); }
+export function skyline(k: TrackKit, fly = true): void { rival(k); bones(k); wheel(k); milk(k); can(k); works(k); bridge(k); airship(k); balloons(k); if (fly) hoops(k); }

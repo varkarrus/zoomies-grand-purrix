@@ -6,7 +6,7 @@ import { deck, fence, Sticks, truss } from './scaffold_parts.ts';
 import { heapY, H, P1, TIP_X } from './scaffold_plan.ts';
 import type { Plan } from './scaffold_plan.ts';
 
-export function yard(k: TrackKit, B: Plan, S: Plan): void {
+export function yard(k: TrackKit, B: Plan, S: Plan, heap?: (x: number, z: number) => number): void { // another shape for the hill, if somebody has been digging
   const b = B.at, slab = (x0: number, x1: number, z0: number, z1: number, y = -0.06, mat = 'mud'): void => { k.box(x1 - x0, 9, z1 - z0, { mat, at: [(x0 + x1) / 2, y - 9, (z0 + z1) / 2], world: true }); };
   // solid ground, with two holes in it: the fresh foundations in the west, the excavation in the middle
   slab(76, 280, -130, -82.5); slab(152, 280, -82.5, 100); slab(113, 152, -30, 100); slab(-20, 113, -82.5, 100); slab(-170, 76, -130, -112); slab(-170, -20, -8, 100); slab(-170, -152, -112, -8); slab(120, 152, -42, -30);
@@ -14,12 +14,12 @@ export function yard(k: TrackKit, B: Plan, S: Plan): void {
   k.quad([-152, -0.8, -82.5], [76, -0.8, -82.5], [76, -0.8, -112], [-152, -0.8, -112], { mat: 'cement' }); k.quad([-152, -0.8, -8], [-20, -0.8, -8], [-20, -0.8, -82.5], [-152, -0.8, -82.5], { mat: 'cement' }); k.quad([113, -5.5, -30], [152, -5.5, -30], [152, -5.5, -82.5], [113, -5.5, -82.5], { mat: 'puddle' });
   deck(k, B, 33, b.line, { mat: 'lane', side: 'plankEnd', curb: 'kerb', thick: 0.3, curbH: 0.22, open: [[-1, 33, 48], [-1, b.h4e - 12, b.line]] });
   fence(k, B, 47, b.h4 - 40, -1, 4.2, 0.9, 'barrier'); fence(k, B, b.h4 - 4, b.h4e + 4, 1, 4.2, 1.6, 'barrier'); fence(k, B, 58, b.h4 - 4, 1, 4.2, 1.6, 'barrier'); k.box(7, 5, 1.4, { mat: 'hoarding', at: [109, -0.2, -29.6], rot: 12 });
-  hill(k); sheet(k); pipe(k, S); deck(k, S, S.at.out - 3, S.at.turn + 44, { mat: 'planks', side: 'plankEnd', thick: 0.3 });
+  hill(k, heap); sheet(k); pipe(k, S); deck(k, S, S.at.out - 3, S.at.turn + 44, { mat: 'planks', side: 'plankEnd', thick: 0.3 });
 }
 
 /** SAND, says the sign. */
-function hill(k: TrackKit): void {
-  const side = (z: number): number => Math.max(0, Math.abs(z + 50) - 13); k.terrain(-20, -80, 96, -20, 3, (x, z) => Math.max(-0.5, heapY(x) - side(z) * 1.9 + (side(z) > 1 ? Math.sin(x * 0.7) * Math.cos(z * 0.9) * 0.5 : 0) - 0.02), { mat: 'litter' });
+function hill(k: TrackKit, heap?: (x: number, z: number) => number): void {
+  const side = (z: number): number => Math.max(0, Math.abs(z + 50) - 13); k.terrain(-20, -80, 96, -20, 3, heap ?? ((x, z) => Math.max(-0.5, heapY(x) - side(z) * 1.9 + (side(z) > 1 ? Math.sin(x * 0.7) * Math.cos(z * 0.9) * 0.5 : 0) - 0.02)), { mat: 'litter' });
 }
 
 /** The jumping sheet over the excavation. From the top of the tower it is a target. */
@@ -45,8 +45,8 @@ function pipe(k: TrackKit, S: Plan): void {
 }
 
 /** The tower crane inside the first corner. Its arm carries the last stretch of road, and then goes on by itself. */
-export function towerCrane(k: TrackKit, U: Plan): void {
+export function towerCrane(k: TrackKit, U: Plan, reach = 46): void {
   const x = -103, z = -56, a = U.at, top = 99, slope = (H.tip - H.jib) / (TIP_X - P1), y = (q: number): number => U.h(a.jib) + (q - P1) * slope + 1.1, zz = -59.2; truss(k, [x, -1, z], [x, top, z], 6, 6, 'crane', { bay: 6, r: 0.5 }); k.box(9, 2, 9, { mat: 'concrete', at: [x, -1.2, z] }); k.cyl(4.6, 2.2, { mat: 'dark', at: [x, top - 1, z] });
-  truss(k, [x + 2, y(x + 2) - 3.4, zz], [46, y(46) - 3.4, zz], 3.2, 3.4, 'crane', { bay: 3.6, r: 0.34 }); truss(k, [x, top + 1.5, z], [x - 38, top + 3, z], 4, 3, 'crane', { bay: 4, r: 0.3 }); for (let i = 0; i < 4; i++) k.box(3.4, 9, 6.4, { mat: 'concrete', at: [x - 24 - i * 3.6, top - 4, z] });
-  const S = new Sticks(), t: V3 = [x + 1, 131, z - 1]; for (const [u, v] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) S.add([x + u, top, z + v], t, 0.4); S.add(t, [-30, y(-30), zz], 0.2); S.add(t, [30, y(30), zz], 0.2); S.add(t, [x - 36, top + 5.5, z], 0.2); S.done(k, 'cable'); k.group({ at: [x - 3.4, top - 0.4, z + 5.6], rot: 52 }, () => { k.box(6, 6, 6, { mat: 'crane', round: 0.6 }); k.box(4.6, 3.2, 0.3, { mat: 'pane', at: [0, 2.2, 3.05], solid: false }); }); // the driver has the best seat of all
+  truss(k, [x + 2, y(x + 2) - 3.4, zz], [reach, y(reach) - 3.4, zz], 3.2, 3.4, 'crane', { bay: 3.6, r: 0.34 }); truss(k, [x, top + 1.5, z], [x - 38, top + 3, z], 4, 3, 'crane', { bay: 4, r: 0.3 }); for (let i = 0; i < 4; i++) k.box(3.4, 9, 6.4, { mat: 'concrete', at: [x - 24 - i * 3.6, top - 4, z] });
+  const S = new Sticks(), t: V3 = [x + 1, 131, z - 1]; for (const [u, v] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) S.add([x + u, top, z + v], t, 0.4); S.add(t, [-30, y(-30), zz], 0.2); if (reach > 30) S.add(t, [30, y(30), zz], 0.2); S.add(t, [x - 36, top + 5.5, z], 0.2); S.done(k, 'cable'); k.group({ at: [x - 3.4, top - 0.4, z + 5.6], rot: 52 }, () => { k.box(6, 6, 6, { mat: 'crane', round: 0.6 }); k.box(4.6, 3.2, 0.3, { mat: 'pane', at: [0, 2.2, 3.05], solid: false }); }); // the driver has the best seat of all
 }

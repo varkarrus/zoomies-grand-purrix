@@ -25,7 +25,7 @@ function orchard(k: TrackKit): void {
 }
 
 /** NOT A HEADQUARTERS. */
-function camp(k: TrackKit): void {
+export function camp(k: TrackKit): void {
   const c: V3 = on(-44, 148); k.group({ at: c, rot: -100 }, () => {
     k.cyl(7, 6.4, { mat: 'tent', only: 'collision', at: [0, 0, 0], sides: 12 }); k.deco(() => {
       k.cyl(7.2, 6, { mat: 'tent', at: [0, 0, 0], r2: 6.6, sides: 16, open: true }); k.lathe([[7.9, 5.4], [7.7, 6.1], [4.4, 9.6], [1.8, 13], [0.3, 16.4]], { mat: 'tent', sides: 16 }); k.extrude([[-2.6, 0], [2.6, 0], [1.4, 4], [0, 5.4], [-1.4, 4]], 0.4, { mat: 'dark', at: [0, 0, 7] }); eyes(k, [0, 2.4, 7.3], 0, 0.95); eyes(k, [-0.9, 1.1, 7.26], 0, 0.6);
@@ -46,13 +46,13 @@ function croquet(k: TrackKit): void {
 }
 
 /** Plastic, all of them. Probably. */
-function flamingos(k: TrackKit): void {
+export function flamingos(k: TrackKit): void {
   k.prop('flamingo', () => { k.ball(1.5, gloss(PINK, [0, 5.2, 0], { scale: [0.82, 0.8, 1.25], seg: 10 })); k.cone(0.7, 1.8, gloss(PINK, [0, 5.4, -1.4], { rot: [-68, 0, 0], sides: 6 })); k.tube([[0, 5.4, 1.4], [0, 6.6, 2.7], [0, 8, 2.1], [0, 9.2, 1.7], [0, 9.6, 2.6]], (u) => 0.42 - 0.14 * u, { ...gloss(PINK), sides: 6, step: 1.2 }); k.ball(0.55, gloss(PINK, [0, 9.5, 2.7], { seg: 7 })); k.cone(0.3, 1, gloss('#fff3d9', [0, 9.4, 3.1], { rot: [112, 0, 0], sides: 5 })); k.cone(0.2, 0.5, flat('#3a2f4f', [0, 9, 3.75], { rot: [160, 0, 0], sides: 5 })); for (const s of [-1, 1]) k.ball(0.11, flat('#3a2f4f', [s * 0.46, 9.65, 2.95], { seg: 4 })); k.cyl(0.13, 4.6, flat('#ffb0a0', [0.3, 0, 0], { sides: 5 })); k.tube([[-0.3, 4.4, 0], [-0.4, 2.9, 0.9], [0.2, 2.7, -0.4]], 0.12, { ...flat('#ffb0a0'), straight: true, sides: 4 }); });
   for (const [x, z, r, s] of [[-36, -8, 30, 1], [-45, -13, 70, 0.9], [-30, -18, -20, 1.1], [-52, -5, 200, 0.95]]) k.place('flamingo', { at: on(x, z), rot: r, scale: s, solid: false }); notice(k, { at: on(-38, -2.4), rot: 34, w: 7.4, posts: 1.8, tilt: 3, lines: [['PLASTIC', 1.5], ['(we think)', 1.1]] });
 }
 
 /** Across the pool from the road, so that everybody can see how safe it is. */
-function lifeguard(k: TrackKit): void {
+export function lifeguard(k: TrackKit): void {
   k.group({ at: on(-106, -17), rot: 12 }, () => { k.deco(() => {
     for (const s of [-1, 1]) { k.tube([[s * 3, 0, 2.6], [s * 1.9, 10.6, 0.8]], 0.3, { ...flat(CREAM), straight: true, sides: 5, step: 99 }); k.tube([[s * 3, 0, -3], [s * 1.9, 16.4, -1]], 0.3, { ...flat(CREAM), straight: true, sides: 5, step: 99 }); k.box(0.3, 0.3, 3.4, flat(CREAM, [s * 2.05, 12.4, 0.3])); } for (let i = 1; i < 6; i++) k.box(5.6 - i * 0.36, 0.34, 0.5, flat(RED, [0, i * 1.7, 2.75 - i * 0.3])); k.box(4.6, 0.4, 3.2, flat(RED, [0, 10.4, -0.2])); for (let i = 0; i < 3; i++) k.box(4, 1, 0.3, flat(RED, [0, 11.8 + i * 1.5, -0.85], { rot: [-7, 0, 0] }));
     k.cyl(0.16, 7, flat(CREAM, [-2.6, 11, -1.4], { sides: 5 })); k.lathe([[5, 17.2], [2.8, 18.6], [0, 19.4]], { mat: 'tent', at: [-2.6, 0, -1.4], sides: 10 }); k.torus(1.3, 0.42, gloss(RED, [3, 8, 1.9], { rot: [90, 0, 0], seg: 12 })); });
@@ -61,7 +61,7 @@ function lifeguard(k: TrackKit): void {
 }
 
 /** Three guests' rooms, no vacancies. */
-function skeps(k: TrackKit): void {
+export function skeps(k: TrackKit): void {
   const [x, y, z] = on(-186.5, 136); k.group({ at: [x, y, z], rot: 90 }, () => { k.deco(() => { k.box(17, 0.6, 4.4, { mat: 'wood', at: [0, 2.4, 0] }); for (const s of [-7, 7]) k.box(0.8, 2.6, 3.6, { mat: 'wood', at: [s, -0.2, 0] });
     for (const s of [-1, 0, 1]) { k.lathe([[2.1, 0], [2.4, 0.7], [2.25, 1.4], [2.4, 1.9], [2.05, 2.6], [2.05, 3.1], [1.5, 3.8], [1.3, 4.2], [0.4, 4.7], [0, 4.8]], { mat: 'sack', at: [s * 5.4, 3, 0], sides: 12 }); k.cyl(0.55, 0.3, { mat: 'dark', at: [s * 5.4, 3.5, 2.15], rot: [90, 0, 0], sides: 9 }); } });
     notice(k, { at: [0, 0, 4], w: 10.6, posts: 0.7, tilt: -2, lines: [['BEE & BREAKFAST', 1.7]] }); });
@@ -69,7 +69,7 @@ function skeps(k: TrackKit): void {
 }
 
 /** Between shed and fence: it will all come in useful one day. */
-function lumber(k: TrackKit): void {
+export function lumber(k: TrackKit): void {
   const g = (x: number, z: number): V3 => on(x, z); k.deco(() => {
     // a bath with a view
     k.group({ at: g(156.4, 128), rot: 16 }, () => { k.lathe([[1.9, 1], [2.7, 1.6], [3, 3.6], [3.3, 3.8], [3.2, 4.1], [2.7, 3.8]], { ...gloss('#f4fbfb'), sides: 16, scale: [0.82, 1, 1.5] }); k.cyl(2.7, 0.2, { mat: 'soil', at: [0, 3.4, 0], sides: 14, scale: [0.82, 1, 1.5] }); for (const s of [-1, 1]) for (const e of [-1, 1]) k.ball(0.5, gloss(SUNNY, [s * 1.3, 0.6, e * 2.6], { seg: 6 })); k.tube([[0, 3.8, -4.4], [0, 5.6, -4.4], [0, 5.8, -3.4], [0, 5.2, -3.1]], 0.24, { ...gloss(SUNNY), sides: 6, step: 1 }); });

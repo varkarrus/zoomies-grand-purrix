@@ -3,6 +3,7 @@
 import { SR, Noise, ad, amp, curve, filt, pts, scale, xpts, type Mode } from './dsp.ts';
 import { Sound, hits, metal } from './sound.ts';
 import type { FxSpec } from './fx.ts';
+import { clinic } from './haunts.ts';
 
 export interface Hit { vel: number; seed: number }
 type Drum = (h: Hit) => Float32Array;
@@ -328,7 +329,77 @@ const chip: Kit = {
 };
 function chipTom(h: Hit, a: number, b: number): Float32Array { const s = new Sound(0.2, h.seed); s.tone(0, 0.18, { f: xpts([0, a], [0.16, b]), a: (t) => (0.8 * v01(h) * Math.round((1 - t / 0.18) * 8)) / 8, wave: 'tri' }); return s.out(); }
 
-export const KITS = { brush, funk, rock, electro, breaks, toy, kitchen, taiko, hands, orchestra, chip } satisfies Record<string, Kit>;
+const porch: Kit = {
+  about: 'the old west, seen from a rocking chair: kick = boot heel on planks, snare = saddle slap, wood = hooves, hat = spur, clap = the tail that cracks, swish = the tail winding up, cow = anvil.',
+  rev: 0.16, human: [7, 0.1],
+  pieces: {
+    kick: (h) => { const s = new Sound(0.35, h.seed), g = v01(h); s.tone(0, 0.24, { f: (t) => 70 + 40 * Math.exp(-t / 0.014), a: ad(0.001, 0.19, 0.85 * g) }); s.ring(0, [[143, 0.4, 0.1], [231, 0.28, 0.08], [388, 0.16, 0.05]], g); s.air(0, 0.03, { a: ad(0.0005, 0.014, 0.35 * h.vel), lp: 1900 }); return s.out(); },
+    snare: (h) => { const s = new Sound(0.25, h.seed), g = v01(h); s.ring(0, [[214, 0.4, 0.08], [365, 0.24, 0.06]], g); s.air(0, 0.14, { a: ad(0.0008, 0.09, 0.7 * g), bp: 1500, q: 0.6 }); return s.out(); },
+    woodH: (h) => blip(h, [[655, 0.7, 0.05], [1130, 0.35, 0.04], [1890, 0.12, 0.025]], 0.25, 1700, 0.01), woodL: (h) => blip(h, [[465, 0.75, 0.06], [840, 0.35, 0.045], [1490, 0.12, 0.03]], 0.25, 1300, 0.01),
+    hat: (h) => blip(h, [[3920, 0.2, 0.12], [5870, 0.2, 0.1], [8130, 0.12, 0.07]], 0.05, 7000, 0.005),
+    ohat: (h) => { const s = new Sound(0.35, h.seed), g = v01(h); for (let i = 0; i < 4; i++) s.ring(i * 0.024 + 0.005 * R(h, i), metal(110 + i, 5, 3600, 9000, 0.16, -0.1), (0.4 * g * (1 - 0.18 * i)) / Math.sqrt(5)); return s.out(); },
+    clap: (h) => { // faster than sound for a moment, and then once more off the canyon wall
+      const s = new Sound(0.7, h.seed), g = v01(h);
+      s.air(0, 0.03, { a: ad(0.0002, 0.009, 1.5), hp: 900, lp: 9500 }); s.air(0.001, 0.25, { a: ad(0.001, 0.19, 0.6), bp: 2100, q: 0.7 });
+      for (const [t, a] of [[0.13, 0.2], [0.27, 0.1], [0.44, 0.045]]) s.air(t, 0.12, { a: ad(0.002, 0.06, a), bp: 1500, q: 0.7 });
+      const x = s.out(); scale(x, g); return x;
+    },
+    swish: (h) => { const s = new Sound(0.3, h.seed), g = v01(h); s.air(0, 0.28, { a: curve([0, 0], [0.2, 0.9], [0.27, 0]), color: 'pink', bp: xpts([0, 500], [0.24, 2600]), q: 1.6 }); const x = s.out(); scale(x, g); return x; },
+    cow: (h) => blip(h, [[1046, 0.4, 0.5], [2890, 0.3, 0.4], [4710, 0.2, 0.25], [6890, 0.1, 0.15]], 0.3, 4500, 0.008),
+  },
+};
+
+/** A drop: the bubble it leaves behind gets smaller, so the note rises. */
+const plip = (h: Hit, f: number, len: number, o: { rise: number; tap: number; hz: number }): Float32Array => {
+  const s = new Sound(len + 0.05, h.seed), g = v01(h), p = f * (1 + 0.16 * R(h, 1));
+  s.tone(0.004, len, { f: (t) => p * (1 + o.rise * Math.min(1, t / (len * 0.6))), a: ad(0.003, len, 0.6 * g) });
+  s.air(0, 0.03, { a: ad(0.0004, 0.01, o.tap * g), bp: o.hz * (1 + 0.2 * R(h, 2)), q: 0.9 });
+  return s.out();
+};
+const rain: Kit = {
+  about: 'weather that can keep time: hat = drop on the sill, ohat = in a puddle, phat = on an umbrella, toms = into three buckets, cow = on a dustbin lid, shaker = gust, swish = a taxi through a puddle, crash = thunder.',
+  rev: 0.2, human: [9, 0.16],
+  pieces: {
+    hat: (h) => plip(h, 2300, 0.035, { rise: 0.15, tap: 0.6, hz: 5200 }), ohat: (h) => plip(h, 900, 0.09, { rise: 0.9, tap: 0.25, hz: 3400 }),
+    phat: (h) => { const s = new Sound(0.09, h.seed), g = v01(h); s.ring(0, [[410 * (1 + 0.1 * R(h, 1)), 0.4, 0.04]], g); s.air(0, 0.05, { a: ad(0.0006, 0.025, 0.5 * g), bp: 1700, q: 0.8 }); return s.out(); },
+    tomL: (h) => plip(h, 330, 0.2, { rise: 0.35, tap: 0.15, hz: 1500 }), tomM: (h) => plip(h, 480, 0.16, { rise: 0.35, tap: 0.15, hz: 1900 }), tomH: (h) => plip(h, 690, 0.12, { rise: 0.35, tap: 0.15, hz: 2400 }),
+    cow: (h) => blip(h, [[742, 0.3, 0.16], [1310, 0.3, 0.13], [2270, 0.2, 0.09], [3640, 0.12, 0.06]], 0.3, 3600, 0.006),
+    shaker: (h) => { const s = new Sound(0.5, h.seed), g = v01(h); s.air(0, 0.48, { a: curve([0, 0], [0.2, 0.4 * g], [0.47, 0]), hp: 2600, lp: 9000 }); return s.out(); },
+    swish: (h) => { const s = new Sound(1.3, h.seed), g = v01(h); s.air(0, 1.25, { a: curve([0, 0], [0.45, 0.7 * g], [0.6, 0.5 * g], [1.24, 0]), color: 'pink', bp: xpts([0, 900], [0.5, 2400], [1.25, 700]), q: 0.6 }); return s.out(); },
+    crash: (h) => { const s = new Sound(3.4, h.seed), g = v01(h), roll = Array.from({ length: 40 }, (_, i) => 0.4 + 0.6 * Math.abs(R(h, i))); s.air(0, 3.3, { a: (t) => { const x = t * 9, i = Math.min(38, x | 0); return g * 1.6 * Math.min(1, t / 0.08) * Math.exp(-t * 1.5) * (roll[i] + (roll[i + 1] - roll[i]) * (x - i)); }, color: 'brown', lp: (t) => 900 * Math.exp(-t * 0.7) + 130, hp: 45 }); return s.out(); },
+  },
+};
+
+const colossus: Kit = {
+  about: 'fifty feet of kitten downtown: kick = a paw, snare = a parked car, hat = every window in the street, toms = water tanks, crash = a tower block, tipped off the edge.',
+  rev: 0.24, human: [6, 0.06],
+  pieces: {
+    kick: (h) => { const s = new Sound(1.1, h.seed), g = v01(h); s.tone(0, 0.9, { f: (t) => 44 + 62 * Math.exp(-t / 0.035), a: ad(0.002, 0.75, g), drive: 1.4 }); s.ring(0, [[86, 0.4, 0.25], [131, 0.25, 0.18]], g); s.air(0, 0.4, { a: ad(0.003, 0.26, 0.4 * g), color: 'brown', lp: 700 }); s.air(0.05, 0.4, { a: ad(0.03, 0.28, 0.035 * h.vel), hp: 2500, lp: 8000 }); return s.out(); },
+    snare: (h) => { const s = new Sound(0.6, h.seed), g = v01(h); s.ring(0, metal(120, 16, 170, 2600, 0.24, -0.35), (0.9 * g) / 4); s.air(0, 0.25, { a: ad(0.0008, 0.16, 0.6 * g), bp: 1500, q: 0.5 }); s.ring(0.05, metal(121, 10, 2800, 9000, 0.2, -0.2), (0.3 * g) / 3); return s.out(); },
+    hat: (h) => { const s = new Sound(0.12, h.seed), g = v01(h); for (let i = 0; i < 3; i++) s.ring(i * 0.016 + 0.003 * R(h, i), metal(130 + i, 6, 2300, 7600, 0.045, -0.1), (0.5 * g * (1 - 0.25 * i)) / 2.4); return s.out(); },
+    tomL: (h) => blip(h, [[92, 0.9, 0.7], [171, 0.4, 0.5], [263, 0.25, 0.4], [418, 0.12, 0.3]], 0.2, 700), tomM: (h) => blip(h, [[123, 0.9, 0.6], [229, 0.4, 0.45], [352, 0.25, 0.35], [560, 0.12, 0.25]], 0.2, 800), tomH: (h) => blip(h, [[164, 0.9, 0.5], [305, 0.4, 0.4], [469, 0.25, 0.3], [746, 0.12, 0.2]], 0.2, 900),
+    crash: (h) => { const s = new Sound(2.2, h.seed), g = v01(h), bits = Array.from({ length: 90 }, (_, i) => 0.25 + 0.75 * Math.max(0, R(h, i)) ** 2); s.tone(0, 1, { f: xpts([0, 80], [0.8, 34]), a: ad(0.004, 0.9, 0.6 * g) }); s.air(0, 2.1, { a: (t) => g * 0.9 * bits[Math.min(89, (t * 42) | 0)] * Math.min(1, t / 0.02) * Math.exp(-t * 2.6), color: 'pink', lp: (t) => 5200 * Math.exp(-t * 1.6) + 300 }); s.ring(0.06, metal(140, 18, 1900, 8200, 0.5, -0.2), (0.35 * g) / 4.2); return s.out(); },
+  },
+};
+
+const logs: Kit = {
+  about: 'the first band in the world, in D flat: kick = club on a hollow trunk, snare = stone on stone, toms and wood blocks = slit logs tuned Db3 Ab3 Db4 F4 Ab4, hat = shells on a string, ohat = more shells, clap = thigh, crash = the cave objects.',
+  rev: 0.24, human: [9, 0.13],
+  pieces: {
+    kick: (h) => blip(h, [[74, 0.95, 0.3], [139, 0.45, 0.17], [226, 0.24, 0.1], [391, 0.1, 0.05]], 0.25, 520, 0.03),
+    snare: (h) => { const s = new Sound(0.16, h.seed), g = v01(h), f = 1 + 0.03 * R(h, 1); s.ring(0, [[1240 * f, 0.4, 0.04], [2130 * f, 0.36, 0.05], [3390 * f, 0.22, 0.035], [4810 * f, 0.1, 0.03]], g); s.air(0, 0.05, { a: ad(0.0003, 0.02, 0.6 * g), bp: 3100, q: 0.6 }); return s.out(); },
+    rim: (h) => blip(h, [[720, 0.6, 0.04], [1330, 0.35, 0.03]], 0.4, 2200, 0.01),
+    tomL: (h) => slit(h, 138.6), tomM: (h) => slit(h, 207.7), tomH: (h) => slit(h, 277.2), woodL: (h) => slit(h, 349.2), woodH: (h) => slit(h, 415.3),
+    hat: (h) => shells(h, 3, 0.05), ohat: (h) => shells(h, 7, 0.22), phat: (h) => shells(h, 2, 0.03), shaker: (h) => shells(h, 5, 0.09),
+    clap: (h) => { const s = new Sound(0.12, h.seed), g = v01(h); s.ring(0, [[310, 0.4, 0.05], [620, 0.2, 0.03]], g); s.air(0, 0.06, { a: ad(0.0005, 0.028, 0.8 * g), bp: 1250, q: 0.7 }); return s.out(); },
+    crash: (h) => { const s = new Sound(1.7, h.seed), g = v01(h); for (let i = 0; i < 15; i++) { const t = i * 0.075 * (1 + 0.5 * R(h, i)), f = 260 + 900 * Math.abs(R(h, i + 40)); s.ring(Math.max(0, t), [[f, 0.4, 0.07], [f * 2.3, 0.3, 0.05], [f * 4.1, 0.15, 0.03]], g * 0.75 * (1 - i / 18)); } s.air(0, 1.4, { a: ad(0.01, 1.1, 0.4 * g), color: 'brown', lp: 900 }); return s.out(); },
+  },
+};
+/** A log with a slit in it: a round note, and a knock that tells what it is made of. */
+function slit(h: Hit, f: number): Float32Array { return blip(h, [[f, 0.9, 0.3 * (233 / f) ** 0.5], [f * 2.42, 0.2, 0.08], [f * 4.6, 0.12, 0.04]], 0.22, f * 5, 0.012); }
+function shells(h: Hit, n: number, len: number): Float32Array { const s = new Sound(len + 0.06, h.seed), g = v01(h); for (let i = 0; i < n; i++) s.ring((len * i) / n + 0.004 * Math.abs(R(h, i)), metal(150 + i, 4, 2700, 7800, 0.028, -0.15), (0.5 * g * (1 - (0.6 * i) / n)) / 2); return s.out(); }
+
+export const KITS = { brush, funk, rock, electro, breaks, toy, kitchen, taiko, hands, orchestra, chip, porch, rain, colossus, clinic, logs } satisfies Record<string, Kit>;
 export type KitName = keyof typeof KITS;
 
 /** Where each piece stands on stage, -1 left .. 1 right, from the audience. */
@@ -376,4 +447,10 @@ export const PIECE_LEVEL: Record<string, number> = {
   'orchestra.tomM': -7.4, 'orchestra.tomH': -7.7, 'chip.kick': -1.5, 'chip.snare': -4.5, 'chip.rim': 1.2, 'chip.clap': -3.3, 'chip.snap': -1.4, 'chip.hat': -4.9,
   'chip.ohat': -7.3, 'chip.phat': -2.7, 'chip.ride': -1.3, 'chip.bell': -1.5, 'chip.crash': -11.4, 'chip.splash': -10, 'chip.tomL': -2.7, 'chip.tomM': -2.9,
   'chip.tomH': -3.6, 'chip.shaker': -1.2, 'chip.tamb': -2.2, 'chip.cow': -7.5,
+  'porch.kick': 2.3, 'porch.tomL': -3.7, 'porch.tomM': -3.5, 'porch.tomH': -3.4, 'porch.snare': 7.6, 'porch.clap': 4.8, 'porch.hat': -2.4, 'porch.ohat': -1.6, 'porch.cow': -7.8, 'porch.woodH': -0.1,
+  'rain.kick': -0.9, 'rain.snare': 1.5, 'rain.hat': -4.7, 'rain.ohat': -1.1, 'rain.phat': 0.7, 'rain.crash': -7.9, 'rain.tomL': 3.6, 'rain.tomM': 4.4, 'rain.tomH': 4.8, 'rain.shaker': -11.9, 'rain.cow': -0.6, 'rain.swish': -13.6,
+  'colossus.kick': -3.6, 'colossus.snare': 3.2, 'colossus.hat': -0.7, 'colossus.crash': -6.3, 'colossus.tomL': -4.7, 'colossus.tomM': -4.6, 'colossus.tomH': -4.6,
+  'logs.kick': 0.5, 'logs.snare': 7.3, 'logs.rim': 3.9, 'logs.clap': 8.9, 'logs.hat': 1, 'logs.ohat': 2.5, 'logs.phat': 0.7, 'logs.crash': 1.3, 'logs.tomL': -1.9, 'logs.tomM': -1.3, 'logs.tomH': -1.3,
+  'logs.shaker': -1.6, 'logs.woodH': -8.1, 'logs.woodL': -7.4,
+  'clinic.kick': -2.2, 'clinic.rim': 3.4, 'clinic.clap': 6.7, 'clinic.hat': -4.1, 'clinic.ohat': -15.6, 'clinic.bell': -11.8, 'clinic.crash': -7.9, 'clinic.tomL': -3.8, 'clinic.tomM': -4.2, 'clinic.tomH': -4.9, 'clinic.cow': -15.2, 'clinic.swish': -5.4, 'clinic.snare': 3.2,
 };

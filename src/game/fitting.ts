@@ -10,6 +10,7 @@ import { Spring } from '../cats/springs.ts';
 import { CatVisual, cutOf } from '../cats/visual.ts';
 import { clamp01, damp, lerp, smooth } from '../core/math.ts';
 import type { CatAnimInput, CatDef, CatStatus } from '../core/types.ts';
+import { madeFor } from '../gfx/toon.ts';
 import type { BurstKind, FxSystem } from '../gfx/fx.ts';
 import type { GfxRenderer } from '../gfx/renderer.ts';
 import type { Aim, Feel, Fit, Viewport } from '../ui/ui.ts';
@@ -44,7 +45,7 @@ const FEELS: Record<Feel, { mood: CatAnimInput['mood']; time: number; look: 'you
 };
 const NOTHING: CatStatus = { cone: 0, box: 0, roomba: 0, tuna: 0, tangled: 0, wet: 0, ghost: 0 }, FOV = 24, HALF = 2 * Math.tan((FOV * Math.PI) / 360), SPARE = 20;
 
-function* sew(def: CatDef): Steps<CatVisual> { const body = yield* bodySteps(def.look, 0); yield; outfitFor(def.look, body, 0); yield; return new CatVisual(def, { lod: 0 }); }
+function* sew(def: CatDef): Steps<CatVisual> { const body = yield* bodySteps(def.look, 0); yield; outfitFor(def.look, body, 0); yield; return madeFor({}, () => new CatVisual(def, { lod: 0 })); }
 /** `quiet`: nobody has asked for it yet. */
 interface Job { def: CatDef; hop: boolean; quiet: boolean; steps: Steps<CatVisual>; cat: CatVisual | null; ready: boolean; dropped: boolean }
 

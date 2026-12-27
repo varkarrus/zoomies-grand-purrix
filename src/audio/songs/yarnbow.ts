@@ -9,15 +9,15 @@
 //   E F   and there is the road again: D major, everybody, and above the tune the strings sing the same tune at half speed
 import { deg, motif, rep, shift, song } from '../sequencer.ts';
 
-const ask = 'G4_:4 A4_:8 >C5:2+8 | G4_:4 A4_:8 >E5:2+8 | D5_:4 C5_:8 A4:2+8 | G4:2. r:4';
-const answer = 'G4_:4 A4_:8 >C5:2+8 | G4_:4 A4_:8 >G5{vib}:2+8 | F5_:4 E5_:8 D5_:4. B4_:8 C5:8 | -:2. r:4';
-const farewell = 'G4_:4 A4_:8 >C5:2+8 | C5_:4 D5_:8 >G5:2+8 | A5{vib}:4 G5_:8 E5:8+4 D5_:4 | C5:2 r:2';
+export const ask = 'G4_:4 A4_:8 >C5:2+8 | G4_:4 A4_:8 >E5:2+8 | D5_:4 C5_:8 A4:2+8 | G4:2. r:4';
+export const answer = 'G4_:4 A4_:8 >C5:2+8 | G4_:4 A4_:8 >G5{vib}:2+8 | F5_:4 E5_:8 D5_:4. B4_:8 C5:8 | -:2. r:4';
+export const farewell = 'G4_:4 A4_:8 >C5:2+8 | C5_:4 D5_:8 >G5:2+8 | A5{vib}:4 G5_:8 E5:8+4 D5_:4 | C5:2 r:2';
 
-const push = (...chords: string[]): string => chords.map((c) => { const [a, b] = c.split(' '); return b ? `*${a}:4. =:8 *${b}:4. =:8` : `*${a}:4. =:4. =:4`; }).join(' | ');
+export const push = (...chords: string[]): string => chords.map((c) => { const [a, b] = c.split(' '); return b ? `*${a}:4. =:8 *${b}:4. =:8` : `*${a}:4. =:4. =:4`; }).join(' | ');
 /** Falling stars: sixteenths in threes, which run across the beat. The third and the ninth of the chord decide its colour. */
-const fall = (root: string, t = '3', n = '2'): string => deg(root, `5'! ${t}' ${n}' ${t}'! ${n}' 5 ${n}'! 5 ${t} 5'! ${t}' ${n}' 5! ${t} ${n} 5`);
-const fall2 = (a: string, at: string, b: string, bt: string): string => `${deg(a, `5'! ${at}' 2' 5! ${at}' 2' 5! ${at}`)} ${deg(b, `5'! ${bt}' 2' 5! ${bt}' 2' 5! ${bt}`)}`;
-const pulse = (...roots: string[]): string => roots.map((r) => `${r} ${r} ${shift(r, 12)} ${r} ${r} ${shift(r, 12)} ${r} ${shift(r, 12)}`).join(' | ');
+export const fall = (root: string, t = '3', n = '2'): string => deg(root, `5'! ${t}' ${n}' ${t}'! ${n}' 5 ${n}'! 5 ${t} 5'! ${t}' ${n}' 5! ${t} ${n} 5`);
+export const fall2 = (a: string, at: string, b: string, bt: string): string => `${deg(a, `5'! ${at}' 2' 5! ${at}' 2' 5! ${at}`)} ${deg(b, `5'! ${bt}' 2' 5! ${bt}' 2' 5! ${bt}`)}`;
+export const pulse = (...roots: string[]): string => roots.map((r) => `${r} ${r} ${shift(r, 12)} ${r} ${r} ${shift(r, 12)} ${r} ${shift(r, 12)}`).join(' | ');
 
 export default song({
   id: 'yarnbow', title: 'All Nine Lives at Once',

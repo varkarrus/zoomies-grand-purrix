@@ -12,10 +12,10 @@ const strum = (bars: string): string => bars.split('|').map((bar) => {
   return `*${a}@72:4 *${a}@104^:8 *${a}{up}@66:4 *${b}{up}@84^:8 *${b}@100^:8 *${b}{up}@56:8`;
 }).join(' | ');
 
-const chords = 'F6 | Dm7 | Gm7 | C9 | F6 | Am7b5 D7b9 | Gm7 Bbm6';
-const tune = ['C5:4. D5:4. F5:4', 'A5:4. G5:4. F5:4', 'G5:4. F5:4. D5:4', 'C5:2. r:4', 'C5:4. D5:4. F5:4', 'A5:4. C6:4. A5:4', 'Bb5:4. G5:8 F5:4 Db5:4'];
+export const chords = 'F6 | Dm7 | Gm7 | C9 | F6 | Am7b5 D7b9 | Gm7 Bbm6';
+export const tune = ['C5:4. D5:4. F5:4', 'A5:4. G5:4. F5:4', 'G5:4. F5:4. D5:4', 'C5:2. r:4', 'C5:4. D5:4. F5:4', 'A5:4. C6:4. A5:4', 'Bb5:4. G5:8 F5:4 Db5:4'];
 // The same tune leaning forward: every bar line is crossed an eighth early.
-const eager = ['C5:4. D5:4. F5:8 A5', '-:4. G5:4. F5:8 G5', '-:4. F5:4. D5:8 C5', '-:2 r:2', 'C5:4. D5:4. F5:8 A5', '-:4. C6:4. A5:8 Bb5', '-:4. G5:8 F5:4 Db5:4'];
+export const eager = ['C5:4. D5:4. F5:8 A5', '-:4. G5:4. F5:8 G5', '-:4. F5:4. D5:8 C5', '-:2 r:2', 'C5:4. D5:4. F5:8 A5', '-:4. C6:4. A5:8 Bb5', '-:4. G5:8 F5:4 Db5:4'];
 const clave = 'x..x ..x. | ..x. .x..';
 
 export default song({

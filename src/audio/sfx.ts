@@ -18,8 +18,13 @@ export const SFX_NAMES = [
   'knockWood', 'knockPaper', 'knockPlastic', 'knockPlant', 'knockSoft', 'zoomiesReady', 'zoomies', 'overtake', 'overtaken', 'lap', 'finalLap', 'finish', 'uiMove', 'uiSelect', 'uiBack',
   'uiError', 'uiStart', 'uiToggle', 'unlock', 'crowd', 'dogBark', 'train', 'thunder', 'camera', 'whoosh', 'toaster', 'bell', 'gong', 'pageTurn', 'steam', 'creak',
   'clockTick', 'songbird', 'houseKey', 'doorLock', 'mugSlide', 'mugBreak', 'lastNote',
+  'portal', 'geyser', 'bubbleIn', 'bubblePop', 'crossingBell', 'schoolBell', 'whipCrack', 'trainWhistle', 'vinylScratch', 'needleDrop', 'giantStep', 'topple', 'dinosaur', 'robovac', 'stamp', 'jar',
+  'organSting', 'coffinLid', 'ghost', 'monsterYawn', 'iceCrack', 'sonar', 'catapult', 'cannon', 'siren', 'goose', 'flyby', 'saucer', 'flood', 'carHorn', 'scream',
+  'boxJingle', 'boxJingleOn', 'sunMotor', 'sunClunk', 'boxShake', 'politeKnock', 'boxFlaps', 'boxCreak', 'boxBurst', 'tapeCorner', 'sheSays', 'handSlap', 'squeakToy', 'slipperOn', 'giveUp', 'sheRises', 'sticker',
 ] as const;
 export type SfxName = (typeof SFX_NAMES)[number];
+/** From this one on, the sounds belong to single tracks, or to a box: nobody misses them in a menu, so they are rendered last. */
+export const LOCAL_FROM = SFX_NAMES.indexOf('portal');
 
 export type Clip = Float32Array | [Float32Array, Float32Array];
 interface Def {
@@ -81,6 +86,17 @@ const jingle = <T extends string>(spec: Omit<SongSpec<T>, 'id' | 'title' | 'loop
   for (const x of out) fades(x, 0, Math.min(1, (n / SR) * 0.2));
   return out;
 };
+
+/** Plays something again as if it were on a tape: `at` says where the head is at a moment, in seconds. */
+const tape = (x: Clip, dur: number, at: (t: number) => number): [Float32Array, Float32Array] => {
+  const both = x instanceof Float32Array ? [x, x] : x; return both.map((b) => { const o = new Float32Array(Math.round(dur * SR)); for (let i = 0; i < o.length; i++) { const p = at(i / SR) * SR, k = Math.floor(p), f = p - k; o[i] = p < 0 || k + 1 >= b.length ? 0 : b[k] * (1 - f) + b[k + 1] * f; } return o; }) as [Float32Array, Float32Array];
+};
+/** The tape stops in the middle of the longest note of the reward, and goes on from there when it is allowed to (game/unboxing.ts). The motor that does it takes this long to stand still. */
+const HALT = { from: 1.33, takes: 0.44 }, HELD = HALT.from + HALT.takes * 0.42;
+const reward = (): Clip => jingle({ // the one from `unlock`, note for note, with somebody at the trumpet who has been looking forward to this
+  bpm: 120, space: 'dream', key: 'D major', tracks: { c: { inst: 'celesta', vol: 0.9, stem: 'lead' }, h: { inst: 'harp', vol: 0.7 }, s: { inst: 'strings', vol: 0.5 }, b: { inst: 'glockenspiel', vol: 0.4 }, t: { inst: 'brass', vol: 0.55 }, d: { kit: 'orchestra', vol: 0.6 } },
+  sections: { A: { bars: 3, play: { c: 'A5:16 B5:16 D6:8 A5:16 B5:16 F#6:8 E6:16 D6:16 A6:4. | D7:4 r:2. | .', h: '[D3 A3 D4 F#4 A4 D5 F#5 A5]:4 [B3 D4 G4 B4 D5 G5 B5 D6]:4 A6+D6:2 | . | .', s: 'D4+F#4+A4:4 G4+B4+D5:4 D4+A4+D5+F#5:2 | -:2. r:4 | .', b: 'r:2 A6+D7:2 | . | .', t: 'r:2 A4+C#5+E5:2 | D4+A4+D5+F#5:2. r:4 | .', d: { sleigh: '..x. | . | .', tri: '..x. | . | .', roll: '..x. | . | .', crash: '.... | x... | .', kick: '.... | x... | .' } } } }, form: 'A',
+});
 
 // --------------------------------------------------------------------------------------------------- the sounds
 
@@ -348,13 +364,238 @@ const SFX: Record<SfxName, Def> = {
   } },
   // The one the lullaby has left out.
   lastNote: { level: -13, make: () => { const s = new Sound(4.2, 841); note(s, 0, 'musicBox', 79, 2.4, 0.55, 0.9); note(s, 0, 'vibraphone', 79, 2.2, 0.3, 0.4); return s.out(); } },
+
+  // ---- there and cat again: what the new places need. Which track wants which is in docs/TRACK_GUIDE.md ("Sounds").
+  // Into a painting and out of another one: a breath drawn in, a soft plop, and the varnish closing behind you.
+  portal: { level: -7, push: 4, takes: 2, make: (k) => {
+    const s = new Sound(1.7, k + 851), p = k ? 1.12 : 1;
+    s.air(0, 0.32, { a: (t) => 0.7 * Math.min(1, t / 0.3) ** 2.5 * (t < 0.3 ? 1 : 0), bp: xpts([0, 420 * p], [0.3, 4200 * p]), q: 1.3 }); s.tone(0, 0.32, { f: xpts([0, 196 * p], [0.3, 784 * p]), a: (t) => (t < 0.3 ? 0.4 * (t / 0.3) ** 2 : 0), wave: 'tri' });
+    s.tone(0.3, 0.14, { f: xpts([0, 260], [0.06, 720]), a: ad(0.002, 0.1, 0.8) }); thump(s, 0.3, 84, 0.6, 0.12);
+    [74, 81, 86, 93].forEach((m, i) => note(s, 0.31 + i * 0.045, 'vibraphone', m, 0.5, 0.65 - 0.07 * i, 0.5)); s.air(0.31, 0.9, { a: curve([0, 0], [0.03, 0.34], [0.88, 0]), bp: xpts([0, 3800 * p], [0.85, 600]), q: 1.6, am: (t) => 0.65 + 0.35 * sin1(9 * t) });
+    return s.out();
+  } },
+  // It clears its throat first. Water, lava or bubbles: the difference is only in the temperature.
+  geyser: { level: -7, push: 3, takes: 2, make: (k) => {
+    const s = new Sound(3, k + 861), up = 0.42;
+    for (let i = 0; i < 7; i++) { const f = 130 * v(s, 0.25) * (1 + 0.1 * i); s.tone(i * 0.058 + 0.02 * Math.abs(s.rnd()), 0.12, { f: (t) => f * (1 + 6 * t), a: ad(0.006, 0.08, 0.35 + 0.06 * i) }); }
+    s.air(0, 2.9, { a: curve([0, 0], [up, 0.35], [up + 0.05, 1], [1.4, 0.6], [2.85, 0]), lp: xpts([0, 160], [up, 260], [up + 0.12, 4200], [2.8, 500]), q: 0.8 }); s.tone(up, 1, { f: xpts([0, 48], [0.35, 92], [1, 60]), a: ad(0.01, 0.9, 0.7) });
+    s.air(up, 1.9, { a: curve([0, 0], [0.06, 0.3], [0.9, 0.18], [1.85, 0]), hp: 2600, lp: 9000, am: (t) => 0.8 + 0.2 * sin1(13 * t) });
+    for (let i = 0; i < 20; i++) { const t = 1 + 1.7 * ((i + Math.abs(s.rnd())) / 20), f = 480 * 3 ** Math.abs(s.rnd()); s.tone(t, 0.08, { f: (x) => f * (1 + 7 * x), a: ad(0.003, 0.05, 0.13 * (3 - t) / 2) }); }
+    return s.out();
+  } },
+  // One gulp, and the world is on the other side of a wet window.
+  bubbleIn: { level: -7, push: 2, takes: 2, make: (k) => {
+    const s = new Sound(1.4, k + 871), p = k ? 0.9 : 1;
+    s.tone(0, 0.5, { f: (t) => p * (150 + 330 * (1 - Math.exp(-t / 0.09))) * (1 + 0.16 * Math.exp(-t / 0.2) * sin1(8.5 * t)), a: ad(0.012, 0.42, 0.85) }); s.tone(0.02, 0.4, { f: (t) => p * (330 + 560 * (1 - Math.exp(-t / 0.08))), a: ad(0.012, 0.25, 0.22) });
+    s.air(0, 0.7, { a: curve([0, 0], [0.015, 0.45], [0.2, 0.3], [0.68, 0]), lp: xpts([0, 3800], [0.25, 420], [0.7, 260]), q: 1.2 });
+    for (let i = 0; i < 9; i++) { const f = 420 * v(s, 0.35) * (1 + 0.08 * i); s.tone(0.3 + i * 0.095 * v(s, 0.12), 0.1, { f: (t) => f * (1 + 6 * t), a: ad(0.005, 0.06, 0.26 - 0.022 * i) }); }
+    return s.out();
+  } },
+  bubblePop: { level: -7, push: 5, takes: 3, make: (k) => {
+    const s = new Sound(0.8, k + 881), p = [1, 1.15, 0.88][k];
+    s.tone(0, 0.09, { f: xpts([0, 380 * p], [0.02, 900 * p], [0.08, 2300 * p]), a: ad(0.0008, 0.055, 0.9) }); s.air(0, 0.05, { a: ad(0.0004, 0.022, 0.75), bp: 2600 * p, q: 0.7 }); s.ring(0, [[340 * p, 0.5, 0.07], [610 * p, 0.25, 0.05]]);
+    for (let i = 0; i < 10; i++) { const t = 0.05 + 0.5 * ((i + Math.abs(s.rnd())) / 10) ** 1.3, f = 900 * 2.6 ** Math.abs(s.rnd()); s.tone(t, 0.06, { f: (x) => f * (1 + 8 * x), a: ad(0.002, 0.035, 0.24 * (1 - t)) }); }
+    return s.out();
+  } },
+  // Two gongs on a pole that never agree, and a hammer that does not mind. Trams borrow it.
+  crossingBell: { level: -9, push: 3, make: () => { const s = new Sound(3, 891); for (let i = 0; i < 9; i++) { const f = i % 2 ? 740 : 659, g = i < 7 ? 1 : 0.8 - 0.25 * (i - 7); s.ring(i * 0.27, [[f, 0.55 * g, 0.42], [f * 2.72, 0.34 * g, 0.2], [f * 5.1, 0.12 * g, 0.08], [f * 0.503, 0.2 * g, 0.3]]); s.air(i * 0.27, 0.01, { a: ad(0.0004, 0.005, 0.3 * g), bp: 3600 }); } return s.out(); } },
+  /** Four notes out of a loudspeaker on the roof. It has seen better mornings. */
+  schoolBell: { level: -8, make: () => { const s = new Sound(5.2, 901); [[0, 69], [0.62, 74], [1.24, 67], [1.86, 69]].forEach(([t, m]) => { note(s, t, 'tubularBells', m, 1.3, 0.8, 0.8); note(s, t, 'vibraphone', m, 0.9, 0.7, 0.35); }); s.all({ hp: 330, lp: 3400, drive: 1.5 }); return s.out(); } },
+  // Somebody's tail.
+  whipCrack: { level: -6, push: 4, takes: 3, make: (k) => { const s = new Sound(0.75, k + 911), p = v(s, 0.08), at = 0.14; s.air(0, at + 0.02, { a: (t) => 0.4 * Math.min(1, t / at) ** 2, bp: xpts([0, 500 * p], [at, 3600 * p]), q: 1.8 }); s.air(at, 0.09, { a: ad(0.0003, 0.028, 1), bp: 2500 * p, q: 0.5 }); s.tone(at, 0.05, { f: xpts([0, 2100 * p], [0.03, 420]), a: ad(0.0004, 0.028, 0.6) }); s.air(at, 0.4, { a: ad(0.002, 0.24, 0.14), bp: 1300 }); for (const [t, g] of [[0.11, 0.18], [0.23, 0.08]] as const) s.air(at + t, 0.08, { a: ad(0.002, 0.04, g), bp: 1500 }); return s.out(); } },
+  // One short, one long, and steam that arrives before the note does.
+  trainWhistle: { level: -10.5, takes: 2, make: (k) => {
+    const s = new Sound(2.9, k + 921), p = k ? 0.945 : 1;
+    for (const [at, d] of [[0, 0.32], [0.5, 1.7]] as const) {
+      const pitch = (t: number): number => p * (1 - 0.09 * Math.exp(-t / 0.05) - (t > d - 0.25 ? 0.5 * (t - d + 0.25) : 0)) * (1 + 0.004 * sin1(6 * t));
+      for (const [f, a] of [[440, 0.4], [587.3, 0.36], [659.3, 0.3]] as const) s.tone(at, d + 0.06, { f: (t) => f * pitch(t), a: curve([0, 0], [0.05, a], [d - 0.15, a * 0.9], [d + 0.05, 0]), wave: 'hollow', lp: 2600 });
+      s.air(at, d + 0.2, { a: curve([0, 0], [0.012, 0.42], [0.1, 0.16], [d, 0.14], [d + 0.19, 0]), bp: 2300, q: 0.6, lp: 6500 });
+    }
+    return s.out();
+  } },
+  // A paw as big as a bus: forth and back, and the groove sings along with whatever speed it is moved at.
+  vinylScratch: { level: -10.5, push: 4, takes: 4, make: (k) => {
+    const s = new Sound(1, k + 931), moves = [[0.16, 0.14, 0.24], [0.09, 0.09, 0.09, 0.3], [0.26, 0.12, 0.12], [0.08, 0.07, 0.15, 0.08, 0.22]][k]; let t = 0;
+    moves.forEach((d, i) => { const top = (i % 2 ? 1150 : 860) * v(s, 0.12), hand = (x: number): number => Math.sin(Math.PI * Math.min(1, x / d)) ** 0.8; s.tone(t, d, { f: (x) => 90 + top * hand(x), a: (x) => 0.5 * hand(x), wave: 'saw', bp: (x) => 500 + 1.6 * top * hand(x), q: 1.4 }); s.air(t, d, { a: (x) => 0.6 * hand(x), bp: (x) => 400 + 2.4 * top * hand(x), q: 1.7 }); t += d + 0.012; });
+    return s.out();
+  } },
+  needleDrop: { level: -8, push: 7, make: () => { const s = new Sound(1.9, 941); thump(s, 0, 66, 1, 0.13); s.air(0, 0.03, { a: ad(0.0004, 0.014, 0.6), bp: 2200 }); thump(s, 0.09, 92, 0.4, 0.07); s.tone(0.02, 0.22, { f: xpts([0, 140], [0.2, 62]), a: ad(0.01, 0.18, 0.3) }); s.air(0.03, 1.8, { a: curve([0, 0], [0.1, 0.1], [1.1, 0.07], [1.78, 0]), bp: 3200, q: 0.4 }); crumple(s, 0.1, 1.6, 26, 1800, 6800, 0.5, 0.0025); return s.out(); } },
+  // Heard with the stomach, or, on small loudspeakers, by the cups that jump on the shelf.
+  giantStep: { level: -5, push: 5, takes: 3, make: (k) => { const s = new Sound(1.7, k + 951), p = [1, 0.92, 1.07][k]; s.tone(0, 0.9, { f: xpts([0, 96 * p], [0.12, 47 * p], [0.9, 36 * p]), a: ad(0.006, 0.75, 1) }); s.tone(0, 0.45, { f: xpts([0, 210 * p], [0.1, 104 * p], [0.4, 82 * p]), a: ad(0.004, 0.32, 0.5) }); s.air(0, 0.5, { a: ad(0.006, 0.32, 0.65), lp: xpts([0, 1500], [0.45, 180]) }); s.air(0.02, 0.9, { a: curve([0, 0], [0.12, 0.2], [0.88, 0]), bp: 520, q: 0.5 }); debris(s, 0.07, 0.9, 13, 700, 3400, 0.04, 0.13); return s.out(); } },
+  // A tower block that gives way politely: it groans, leans, lies down, and the lift arrives.
+  topple: { level: -4.5, push: 4, takes: 2, make: (k) => {
+    const s = new Sound(4.2, k + 961), down = 1.15; let t = 0;
+    while (t < down) { const x = t / down, g = 0.25 + 0.5 * x, f = 1.15 - 0.35 * x; s.ring(t, [[118 * f, 0.7 * g, 0.09], [265 * f, 0.6 * g, 0.06], [610 * f, 0.35 * g, 0.035], [1220 * f, 0.15 * g, 0.02]]); t += (0.085 - 0.055 * x) * v(s, 0.2); }
+    s.air(0.35, 0.95, { a: (x) => 0.5 * Math.min(1, x / 0.8) ** 2 * (x < 0.82 ? 1 : 0), bp: xpts([0, 300], [0.8, 900]), q: 0.7 });
+    s.tone(down, 1, { f: xpts([0, 105], [0.15, 50], [1, 38]), a: ad(0.004, 0.8, 1) }); s.air(down, 1.9, { a: curve([0, 0], [0.012, 1], [0.25, 0.55], [0.7, 0.24], [1.85, 0]), lp: xpts([0, 5200], [0.4, 1500], [1.8, 400]), q: 0.7 });
+    for (const x of [0.09, 0.2, 0.33]) thump(s, down + x, 90 * v(s, 0.2), 0.6 - x, 0.12); debris(s, down + 0.02, 1.3, 26, 1500, 5200, 0.05, 0.26); s.ring(down + 1.75, [[2300, 0.12, 0.04], [3700, 0.07, 0.03]]); chime(s, down + 2.05, 1174.66, 0.3, 0.8);
+    return s.out();
+  } },
+  // Ninety tons, and mostly neck: a note that has to come a long way up.
+  dinosaur: { level: -7.5, push: 2, takes: 2, make: (k) => {
+    const d = [1.9, 1.5][k], p = [1, 1.25][k], s = new Sound(d + 0.3, k + 971);
+    s.add(0, utter({ dur: d, f0: xpts([0, 92 * p], [d * 0.25, 168 * p], [d * 0.6, 142 * p], [d, 70 * p]), level: curve([0, 0], [0.16, 0.8], [d * 0.55, 1], [d, 0]), mouth: [curve([0, 300], [d * 0.35, 760], [d, 320]), curve([0, 800], [d * 0.35, 1350], [d, 700]), () => 2300, () => 3300], open: curve([0, 0.2], [d * 0.35, 1], [d, 0.3]), bright: 0.75, breath: () => 0.3, rough: curve([0, 0.2], [d * 0.5, 0.5], [d, 0.9]), lift: 0 }, { formant: 0.62, rasp: 0.3 }, k * 5 + 2));
+    s.tone(0, d, { f: xpts([0, 46 * p], [d * 0.25, 84 * p], [d, 35 * p]), a: curve([0, 0], [0.2, 0.25], [d * 0.6, 0.22], [d, 0]), wave: 'warm', lp: 400 });
+    return s.out();
+  } },
+  // Beep, and then it drives straight past: it has somewhere to be, and it is under the sofa.
+  robovac: { level: -12.5, push: 2, takes: 2, make: (k) => {
+    const s = new Sound(2.2, k + 981), near = curve([0, 0], [0.7, 0.7], [1, 1], [1.4, 0.6], [2.1, 0]), f = (t: number): number => (k ? 214 : 196) * (1 - 0.07 * Math.tanh((t - 1) * 5));
+    for (const t of [0.05, 0.2]) s.tone(t, 0.09, { f: k ? 1174.7 : 880, a: curve([0, 0], [0.006, 0.26], [0.07, 0.22], [0.088, 0]), wave: 'hollow', lp: 3600 });
+    s.tone(0, 2.1, { f, a: (t) => 0.4 * near(t), wave: 'warm', lp: 1900 }); s.tone(0, 2.1, { f: (t) => f(t) * 5.03, a: (t) => 0.09 * near(t), wave: 'tri' }); s.air(0, 2.1, { a: (t) => 0.5 * near(t), bp: (t) => 5.5 * f(t), q: 0.7, am: (t) => 0.75 + 0.25 * sin1(17 * t) });
+    return s.out();
+  } },
+  // Pad, paper. Approved.
+  stamp: { level: -6.5, push: 5, takes: 2, make: (k) => { const s = new Sound(0.75, k + 991), p = v(s, 0.06); thump(s, 0, 190 * p, 0.3, 0.04); s.air(0, 0.06, { a: ad(0.003, 0.035, 0.2), bp: 900 }); thump(s, 0.2, 98 * p, 1, 0.1); s.ring(0.2, [[236 * p, 0.7, 0.07], [470 * p, 0.45, 0.05], [1050 * p, 0.25, 0.025]]); s.air(0.2, 0.05, { a: ad(0.0006, 0.026, 0.6), bp: 1600 }); s.air(0.33, 0.09, { a: curve([0, 0], [0.06, 0.13], [0.088, 0]), bp: 2600, q: 1.4 }); return s.out(); } },
+  // The lid resists, the lid gives in. Honey, pickles, or whatever the vet keeps in there.
+  jar: { level: -8, push: 4, takes: 2, make: (k) => {
+    const s = new Sound(1.1, k + 1001), p = [1, 0.88][k];
+    for (const [at, d] of [[0, 0.13], [0.19, 0.17]] as const) s.air(at, d, { a: curve([0, 0], [d * 0.4, 0.5], [d, 0]), bp: xpts([0, 1500 * p], [d, 2500 * p]), q: 3, am: (t) => 0.5 + 0.5 * sin1(85 * t) });
+    s.tone(0.42, 0.08, { f: xpts([0, 300 * p], [0.045, 900 * p]), a: ad(0.001, 0.06, 0.9) }); s.ring(0.42, [[1090 * p, 0.35, 0.3], [2240 * p, 0.3, 0.24], [3910 * p, 0.16, 0.14]]); s.air(0.42, 0.03, { a: ad(0.0005, 0.014, 0.5), bp: 2600 });
+    s.ring(0.62, metal(1001, 7, 900 * p, 4200 * p, 0.2, -0.4), 0.14); s.ring(0.7, metal(1001, 7, 900 * p, 4200 * p, 0.12, -0.4), 0.08);
+    return s.out();
+  } },
+  // Somebody was sitting at the organ all along, waiting for this.
+  organSting: { level: -6, push: 2, make: () => { const s = new Sound(2.7, 1011); for (const m of [49, 56, 61, 68]) note(s, 0, 'pipeOrgan', m, 0.13, 0.9, 0.5); for (const [m, g] of [[38, 0.22], [50, 0.3], [57, 0.4], [62, 0.55], [69, 0.6], [74, 0.6], [81, 0.45]] as const) note(s, 0.2, 'pipeOrgan', m, 1.4, 1, g); s.tone(0.2, 1.7, { f: 73.4, a: curve([0, 0], [0.03, 0.12], [1.4, 0.1], [1.68, 0]) }); return s.out(); } },
+  coffinLid: { level: -7, push: 4, takes: 2, make: (k) => {
+    const s = new Sound(2.4, k + 1021), dur = [1.25, 0.9][k]; let t = 0;
+    while (t < dur) { const x = t / dur, g = (0.35 + 0.65 * x) * v(s, 0.25), f = (k ? 1.12 : 0.95) * (0.8 + 0.4 * x * x); s.ring(t, [[196 * f, 0.6 * g, 0.06], [455 * f, 0.6 * g, 0.045], [890 * f, 0.4 * g, 0.03], [1610 * f, 0.18 * g, 0.018]]); t += (1 / (13 + 34 * x)) * v(s, 0.16); }
+    s.air(0.1, dur, { a: curve([0, 0], [dur * 0.7, 0.12], [dur, 0]), bp: 380, q: 0.9 });
+    const at = dur + 0.16; thump(s, at, 62, 1, 0.2); s.ring(at, [[128, 0.8, 0.2], [233, 0.55, 0.14], [420, 0.3, 0.08], [760, 0.14, 0.04]]); thump(s, at + 0.13, 74, 0.35, 0.12); s.air(at, 0.5, { a: ad(0.01, 0.35, 0.18), bp: 900, q: 0.5 }); // forty years of dust
+    return s.out();
+  } },
+  // Ooooh. It would like to be scarier than it is.
+  ghost: { level: -12, takes: 3, make: (k) => {
+    const s = new Sound(1.9, k + 1031), p = [1, 0.84, 1.19][k], d = 1.6, line = xpts([0, 370 * p], [0.45, 660 * p], [0.9, 587 * p], [d, 294 * p]), f = (t: number): number => line(t) * (1 + 0.03 * Math.min(1, t * 2) * sin1(5.6 * t)), a = curve([0, 0], [0.3, 0.6], [0.9, 0.5], [d, 0]);
+    s.tone(0, d, { f, a }); s.tone(0, d, { f: (t) => f(t) * 2.004, a: (t) => 0.14 * a(t) }); s.tone(0.09, d, { f: (t) => f(t) * 0.996, a: (t) => 0.35 * a(t) }); s.air(0, d, { a: (t) => 0.8 * a(t), bp: (t) => f(t) * 2, q: 5 }); whoosh(s, 0, 1.2, 500, 1700, 0.12);
+    return s.out();
+  } },
+  // Something very large wakes up, and it is not angry. It is five minutes too early.
+  monsterYawn: { level: -7, push: 2, make: () => {
+    const s = new Sound(4, 1041), d = 2.7;
+    s.add(0, utter({ dur: d, f0: xpts([0, 78], [0.7, 118], [1.4, 185], [2, 120], [d, 52]), level: curve([0, 0], [0.5, 0.4], [1.3, 1], [2.1, 0.7], [d, 0]), mouth: [curve([0, 280], [1.3, 860], [d, 330]), curve([0, 1500], [1.3, 1250], [d, 700]), () => 2400, () => 3400], open: curve([0, 0.1], [1.2, 1], [2, 0.8], [d, 0.2]), bright: 0.95, breath: curve([0, 0.8], [1, 0.3], [d, 0.7]), rough: curve([0, 0], [1.6, 0.15], [d, 0.8]), lift: 0 }, { formant: 0.68, rasp: 0.1 }, 7));
+    s.air(0, 2.8, { a: curve([0, 0], [0.7, 0.16], [1.3, 0.05], [2.2, 0.2], [2.75, 0]), bp: xpts([0, 500], [1.2, 1300], [2.7, 380]), q: 0.9 });
+    for (const [t, g] of [[2.95, 0.4], [3.17, 0.3], [3.36, 0.2]] as const) { s.tone(t, 0.08, { f: xpts([0, 190], [0.05, 430]), a: ad(0.003, 0.05, g) }); s.air(t, 0.05, { a: ad(0.002, 0.025, g * 0.6), bp: 1300 }); } // and the lips
+    return s.out();
+  } },
+  // Long cracks in thick ice whistle: the high part of the noise travels faster and arrives first.
+  iceCrack: { level: -6.5, push: 4, takes: 3, make: (k) => {
+    const s = new Sound(1.5, k + 1051), p = [1, 1.2, 0.85][k];
+    for (const [t, g] of [[0, 1], [0.05 + 0.03 * k, 0.6], [0.17, 0.45]] as const) { s.air(t, 0.04, { a: ad(0.0003, 0.014, 0.9 * g), bp: 2900 * p, q: 0.6 }); s.ring(t, [[830 * p, 0.4 * g, 0.05], [1910 * p, 0.35 * g, 0.035], [3650 * p, 0.2 * g, 0.02]]); }
+    s.tone(0.015, 0.6, { f: xpts([0, 4200 * p], [0.05, 1500 * p], [0.18, 640 * p], [0.55, 330 * p]), a: ad(0.002, 0.42, 0.5) }); s.tone(0, 0.7, { f: xpts([0, 130], [0.6, 62]), a: ad(0.003, 0.5, 0.5) }); debris(s, 0.1, 0.9, 16, 2400, 6800, 0.05, 0.14);
+    return s.out();
+  } },
+  /** Ping. Mew? */
+  sonar: { level: -9, takes: 2, make: (k) => { const s = new Sound(2.4, k + 1061); s.tone(0, 1.5, { f: 1174.66, a: ad(0.006, 1.2, 0.7) }); s.tone(0, 0.8, { f: 2349.3, a: ad(0.004, 0.4, 0.1) }); const x = catVoice({ pitch: [1.25, 1.05][k], formant: 1.1, rasp: 0 }, 'meow', 41 + k); filt(x, 'bp', 1500, 0.9); s.add(0.62, x, 0.8); s.add(1.05, x, 0.22); return s.out(); } },
+  // Lever, spoon, rubber band, toaster with ambitions: anything that throws a cat.
+  catapult: { level: -5.5, push: 3, takes: 2, make: (k) => {
+    const s = new Sound(1.3, k + 1071), p = [1, 0.87][k];
+    s.ring(0, [[178 * p, 0.8, 0.1], [392 * p, 0.6, 0.07], [880 * p, 0.35, 0.04], [1700 * p, 0.16, 0.02]]); thump(s, 0, 96, 0.8, 0.1);
+    s.tone(0.01, 0.9, { f: (t) => 98 * p * (1 + 0.5 * Math.exp(-t / 0.05)) * (1 + 0.05 * Math.exp(-t / 0.3) * sin1(15 * t)), a: ad(0.002, 0.7, 0.55), wave: 'saw', lp: xpts([0, 2600], [0.8, 380]), q: 1.6 }); whoosh(s, 0.02, 0.6, 420, 3100, 0.65, { top: 0.35, back: 900 });
+    return s.out();
+  } },
+  cannon: { level: -3.5, push: 6, takes: 2, make: (k) => { const s = new Sound(2.2, k + 1081), p = [1, 0.9][k]; s.air(0, 0.35, { a: ad(0.0006, 0.16, 1), lp: xpts([0, 7500], [0.3, 500]) }); s.tone(0, 0.9, { f: xpts([0, 190 * p], [0.08, 72 * p], [0.9, 38 * p]), a: ad(0.001, 0.7, 1), drive: 1.6 }); s.ring(0, [[164 * p, 0.6, 0.25], [327 * p, 0.35, 0.18], [702 * p, 0.2, 0.1]]); s.air(0.05, 2, { a: curve([0, 0], [0.05, 0.3], [0.5, 0.16], [1.95, 0]), lp: xpts([0, 1700], [1.9, 220]) }); s.tone(0.08, 0.8, { f: xpts([0, 700], [0.35, 1500], [0.78, 1050]), a: curve([0, 0], [0.12, 0.14], [0.78, 0]) }); crumple(s, 0.3, 0.9, 10, 1800, 4600, 0.1); return s.out(); } },
+  // Wound up by hand, once a lap. Something down the corridor has been waiting for it.
+  siren: { level: -11, make: () => {
+    const s = new Sound(4.4, 1091), f = xpts([0, 130], [1.5, 494], [2.5, 520], [4.3, 160]), a = curve([0, 0], [0.5, 0.4], [1.6, 0.7], [2.6, 0.7], [4.3, 0]);
+    s.tone(0, 4.3, { f, a, wave: 'hollow', lp: 2300 }); s.tone(0, 4.3, { f: (t) => f(t) * 1.189, a: (t) => 0.55 * a(t), wave: 'warm', lp: 1800 }); s.air(0, 4.3, { a: (t) => 0.35 * a(t), bp: (t) => f(t) * 3, q: 2 });
+    return s.out();
+  } },
+  // She takes your item. There is no reason.
+  goose: { level: -8.5, push: 3, takes: 3, make: (k) => {
+    const s = new Sound(0.95, k + 1101), honk = (t: number, d: number, p: number, g: number): void => { s.add(t, utter({ dur: d, f0: xpts([0, 310 * p], [d * 0.25, 480 * p], [d * 0.7, 440 * p], [d, 330 * p]), level: curve([0, 0], [0.012, 1], [d * 0.7, 0.8], [d, 0]), mouth: [curve([0, 700], [d * 0.3, 1050], [d, 800]), () => 1650, () => 2900, () => 4100], open: () => 0.9, bright: 0.5, breath: () => 0.2, rough: () => 0.75, lift: 0.3 }, { formant: 0.95, rasp: 0.6 }, k * 11 + Math.round(t * 50)), g); };
+    honk(0, [0.24, 0.16, 0.3][k], [1, 1.08, 0.94][k], 1); if (k !== 2) honk(0.29, 0.22, 0.95, 0.85); if (k === 1) honk(0.56, 0.26, 1.02, 0.9);
+    return s.out();
+  } },
+  // A small propeller plane, and a pilot who waves.
+  flyby: { level: -10.5, push: 2, takes: 2, make: (k) => {
+    const s = new Sound(3, k + 1111), near = curve([0, 0], [0.8, 0.35], [1.35, 1], [1.8, 0.5], [2.95, 0]), f = (t: number): number => (k ? 104 : 92) * (1 - 0.16 * Math.tanh((t - 1.35) * 4));
+    s.tone(0, 2.95, { f, a: (t) => 0.7 * near(t), wave: 'saw', lp: (t) => 500 + 1700 * near(t), am: (t) => 0.72 + 0.28 * sin1(23 * t), drive: 1.8 }); s.tone(0, 2.95, { f: (t) => f(t) * 1.51, a: (t) => 0.25 * near(t), wave: 'warm', lp: 1300 }); s.air(0, 2.95, { a: (t) => 0.5 * near(t) ** 2, bp: (t) => 11 * f(t), q: 0.7 });
+    return s.out();
+  } },
+  // It lifts off without any hurry, wobbles once and is in another part of the sky.
+  saucer: { level: -11, takes: 2, make: (k) => {
+    const s = new Sound(2.1, k + 1121), p = k ? 0.89 : 1, f = (t: number): number => p * (220 + 90 * t) * (1 + 0.09 * sin1(6.5 * t)) * (t > 1.25 ? 1 + 9 * (t - 1.25) ** 2 : 1), a = curve([0, 0], [0.25, 0.55], [1.3, 0.6], [1.95, 0]);
+    s.tone(0, 1.95, { f, a }); s.tone(0, 1.95, { f: (t) => f(t) * 1.5, a: (t) => 0.35 * a(t), wave: 'tri' }); s.tone(0, 1.95, { f: (t) => 58 + 30 * t, a: (t) => 0.5 * a(t), wave: 'warm', lp: 420, am: (t) => 0.6 + 0.4 * sin1(13 * t) }); whoosh(s, 1.1, 0.9, 700, 5200, 0.4, { top: 0.5 });
+    return s.out();
+  } },
+  // It was only a puddle on lap one.
+  flood: { level: -6, push: 2, make: () => {
+    const L = new Loop(5, 1131), wall = curve([0, 0], [0.5, 0.35], [1.3, 1], [2.2, 0.7], [4.9, 0]), N = new Noise(1131);
+    L.noise({ a: (p) => 1.5 * wall(p * 5), lp: 190, q: 0.9 }); L.noise({ a: (p) => 0.8 * wall(p * 5), bp: (p) => 420 + 900 * wall(p * 5), q: 0.45 }); L.noise({ a: (p) => 0.16 * wall(p * 5) ** 2, hp: 2800, lp: 8000 });
+    for (let i = 0; i < 40; i++) { const t = 0.9 + 3.4 * ((i + Math.abs(N.next())) / 40), s = new Sound(0.12, 1131 + i), f = 300 * 3.2 ** Math.abs(N.next()); s.tone(0, 0.1, { f: (x) => f * (1 + 6 * x), a: ad(0.005, 0.06, 0.5) }); L.add(t, s.b, 0.45 * wall(t), N.next() * 0.9); }
+    for (const [t, f] of [[1.35, 150], [1.62, 118], [2.05, 170]] as const) { const s = new Sound(0.4, Math.round(t * 100)); thump(s, 0, f * 0.6, 0.8, 0.14); s.ring(0, [[f, 0.5, 0.12], [f * 2.3, 0.3, 0.07]]); L.add(t, s.b, 0.7, N.next() * 0.7); } // it has brought some furniture
+    for (const x of [L.l, L.r]) fades(x, 0.03, 0.6);
+    return [L.l, L.r];
+  } },
+  // Take 0 is a small car, take 1 a taxi, take 2 a van. None of them can see you.
+  // Somebody has found the body. A gasp, all of it, the echo off the canvas, and then the body asks whether it could be a little quieter.
+  scream: { level: -6, push: 3, make: () => {
+    const s = new Sound(3.1, 1351), cry = catVoice({ pitch: 1.5, formant: 1.14, rasp: 0.3 }, 'yowl', 7).slice(0, Math.round(1.35 * SR)), body = catVoice({ pitch: 0.72, formant: 0.9, rasp: 0.1 }, 'mrrp', 5); fades(cry, 0.004, 0.4);
+    s.air(0, 0.24, { a: curve([0, 0], [0.2, 0.3], [0.24, 0]), bp: xpts([0, 1500], [0.24, 3600]), q: 1.4 }); s.add(0.27, cry, 0.95); for (const [t, g] of [[0.36, 0.26], [0.71, 0.13], [1.05, 0.07]] as const) { const far = cry.slice(); filt(far, 'lp', 2600 - 1500 * t, 0.6); s.add(0.27 + t, far, g); }
+    s.add(2.3, body, 0.3); return s.out();
+  } },
+  carHorn: { level: -9, takes: 3, make: (k) => { const s = new Sound(0.9, k + 1141), [f, g] = [[494, 622], [392, 466], [262, 330]][k]; for (const [t, d] of [[[0, 0.09], [0.15, 0.2]], [[0, 0.42]], [[0, 0.14], [0.22, 0.4]]][k]) for (const h of [f, g]) s.tone(t, d + 0.03, { f: (x) => h * (1 - 0.03 * Math.exp(-x / 0.02)), a: curve([0, 0], [0.012, 0.45], [d, 0.4], [d + 0.028, 0]), wave: 'saw', bp: 1150, q: 0.6 }); return s.out(); } },
+
+  // ---- somebody who would like to be let out of a box (game/unboxing.ts)
+  // Take it away! And then the tape runs down, exactly while she looks at you.
+  boxJingle: { level: -4, push: 4, make: () => { const { from, takes } = HALT, out = tape(reward(), from + takes, (t) => (t < from ? t : from + takes * (1 - (1 - Math.min(1, (t - from) / takes)) ** 1.72) / 1.72 * 0.72)); for (const x of out) fades(x, 0, 0.05); return out; } },
+  // ... and from the very note on which it stopped.
+  boxJingleOn: { level: -2.5, push: 6, make: () => { const song = reward(), long = (song instanceof Float32Array ? song.length : song[0].length) / SR - HELD; return tape(song, long, (t) => HELD + (t < 0.14 ? (t * t) / 0.28 : t - 0.07)); } },
+  // It came out of something else, and it squeaks once in every turn.
+  sunMotor: { level: -19, push: 2, make: () => {
+    const s = new Sound(1.85, 1201), run = curve([0, 0.7], [0.12, 1], [1.5, 1], [1.72, 0.12], [1.85, 0]); let p = 0; const turn = new Float32Array(s.b.length); for (let i = 0; i < turn.length; i++) { p += run(i / SR) / SR; turn[i] = p; }
+    const at = (t: number): number => turn[Math.min(turn.length - 1, Math.round(t * SR))], loud = curve([0, 0], [0.08, 1], [1.6, 0.9], [1.76, 0]);
+    s.tone(0, 1.85, { f: (t) => 74 * Math.max(0.15, run(t)), a: (t) => 0.4 * loud(t), wave: 'saw', lp: 700, am: (t) => 0.75 + 0.25 * sin1(18.5 * at(t)) }); s.air(0, 1.85, { a: (t) => 0.1 * loud(t), bp: 1900, q: 0.7, am: (t) => 0.5 + 0.5 * sin1(18.5 * at(t)) });
+    for (const t of [0.2, 0.62, 1.04, 1.46]) { s.tone(t, 0.16, { f: xpts([0, 1500], [0.05, 2150], [0.15, 1720]), a: curve([0, 0], [0.03, 0.42], [0.09, 0.3], [0.15, 0]), wave: 'hollow', lp: 5200 }); s.tone(t + 0.2, 0.1, { f: xpts([0, 1280], [0.09, 1120]), a: curve([0, 0], [0.03, 0.18], [0.1, 0]), wave: 'hollow', lp: 4200 }); }
+    return s.out();
+  } },
+  sunClunk: { level: -5.5, push: 5, make: () => { const s = new Sound(0.9, 1211); thump(s, 0, 104, 0.9, 0.09); s.ring(0, [[318, 0.7, 0.09], [702, 0.45, 0.06], [1490, 0.3, 0.04], [2630, 0.14, 0.03]]); s.air(0, 0.03, { a: ad(0.0005, 0.015, 0.5), bp: 2400 }); s.ring(0.115, [[352, 0.32, 0.06], [760, 0.2, 0.04]]); s.ring(0.21, [[336, 0.15, 0.05]]); s.tone(0.02, 0.7, { f: (t) => 187 * (1 + 0.09 * Math.exp(-t / 0.2) * sin1(15 * t)), a: ad(0.004, 0.42, 0.26), wave: 'tri', lp: 1500 }); return s.out(); } },
+  boxShake: { level: -9, push: 4, make: () => { const s = new Sound(0.42, 1221); [0, 0.055, 0.11, 0.16, 0.215, 0.27].forEach((t, i) => { thump(s, t, 172 * v(s, 0.12), 0.6 - 0.06 * i, 0.05); s.air(t, 0.05, { a: ad(0.001, 0.03, 0.4), bp: 1250 * v(s, 0.2), q: 0.9 }); }); crumple(s, 0, 0.33, 15, 1300, 4200, 0.3); return s.out(); } },
+  // Two knuckles, on the inside. It is only polite.
+  politeKnock: { level: -6, push: 4, takes: 2, make: (k) => { const s = new Sound(0.3, k + 1231), p = [1, 1.05][k]; s.ring(0, [[262 * p, 0.9, 0.045], [416 * p, 0.5, 0.035], [905 * p, 0.26, 0.018]]); thump(s, 0, 168 * p, 0.6, 0.05); s.air(0, 0.02, { a: ad(0.0006, 0.01, 0.35), bp: 1900 }); return s.out(); } },
+  boxFlaps: { level: -11, push: 3, make: () => { const s = new Sound(0.6, 1241); whoosh(s, 0, 0.24, 420, 1500, 0.5, { top: 0.4, back: 700 }); crumple(s, 0, 0.3, 14, 1100, 3600, 0.4, 0.007); for (const t of [0.13, 0.19, 0.3]) { thump(s, t, 205 * v(s, 0.1), 0.45, 0.045); s.air(t, 0.05, { a: ad(0.001, 0.03, 0.35), bp: 1500, q: 0.8 }); } return s.out(); } },
+  // Cardboard that has been folded once too often: it sticks and slips.
+  boxCreak: { level: -12, push: 5, takes: 3, make: (k) => {
+    const s = new Sound(0.75, k + 1251); let t = 0.01, i = 0; const n = [15, 19, 12][k]; while (i < n) { const x = i / n, g = Math.sin(Math.PI * (0.12 + 0.86 * x)), f = [300, 262, 340][k] * (1 + 0.5 * x) * v(s, 0.06); s.ring(t, [[f, 0.55 * g, 0.022], [f * 2.3, 0.34 * g, 0.014], [f * 4.7, 0.16 * g, 0.008]]); s.air(t, 0.014, { a: ad(0.0004, 0.006, 0.5 * g), bp: 1700 * v(s, 0.3), q: 1.2 }); t += (0.05 - 0.026 * x) * v(s, 0.35); i++; }
+    crumple(s, 0.1, 0.5, 12, 900, 3000, 0.22, 0.007); return s.out();
+  } },
+  // A cork, a carton, and everything that was on top of it.
+  boxBurst: { level: -4.5, push: 4, make: () => {
+    const s = new Sound(1.5, 1261); s.tone(0, 0.12, { f: xpts([0, 330], [0.045, 980], [0.11, 520]), a: ad(0.001, 0.07, 0.9), wave: 'tri' }); thump(s, 0.01, 92, 1, 0.16); s.air(0, 0.3, { a: ad(0.001, 0.16, 0.9), lp: xpts([0, 6500], [0.28, 900]) }); s.air(0.02, 0.45, { a: curve([0, 0], [0.03, 0.6], [0.16, 0.3], [0.44, 0]), bp: 1150, q: 0.6 }); crumple(s, 0.01, 0.5, 34, 900, 4200, 0.5, 0.008);
+    whoosh(s, 0.04, 0.5, 500, 2300, 0.35, { top: 0.3 }); [0.33, 0.36, 0.41, 0.47].forEach((t, i) => { thump(s, t, [118, 131, 124, 140][i], 0.62 - 0.1 * i, 0.08); s.air(t, 0.07, { a: ad(0.001, 0.04, 0.42), bp: 900, q: 0.7 }); }); debris(s, 0.55, 0.7, 7, 500, 1400, 0.03, 0.13); return s.out();
+  } },
+  tapeCorner: { level: -14, push: 3, make: () => { const s = new Sound(0.5, 1271); for (let i = 0; i < 26; i++) s.air(0.0075 * i * (1 - 0.012 * i), 0.01, { a: ad(0.0004, 0.004, 0.35 + 0.02 * i), bp: 2100 + 90 * i, q: 1.4 }); s.tone(0.21, 0.2, { f: (t) => 290 * (1 + 0.16 * Math.exp(-t / 0.06) * sin1(24 * t)), a: ad(0.002, 0.11, 0.3), wave: 'tri', lp: 1600 }); thump(s, 0.2, 240, 0.24, 0.03); return s.out(); } },
+  // "Meow." It is a word, and that is how she says it.
+  sheSays: { level: -4, make: () => {
+    const dur = 0.56, at = (...p: [number, number][]) => curve(...p.map(([x, y]): [number, number] => [x * dur, y])), s = new Sound(1.1, 1281);
+    s.add(0, utter({ dur, f0: at([0, 214], [0.2, 222], [0.5, 208], [0.8, 178], [1, 163]), level: at([0, 0], [0.05, 0.42], [0.2, 0.5], [0.28, 0.95], [0.5, 1], [0.75, 0.74], [0.92, 0.32], [1, 0]),
+      mouth: [at([0, 270], [0.17, 270], [0.25, 330], [0.34, 420], [0.5, 800], [0.62, 760], [0.82, 460], [1, 360]), at([0, 1250], [0.17, 1500], [0.24, 2350], [0.33, 2300], [0.5, 1450], [0.66, 1080], [0.85, 820], [1, 760]), at([0, 2400], [0.25, 2950], [0.5, 2600], [1, 2450]), () => 3700],
+      open: at([0, 0.03], [0.17, 0.05], [0.25, 0.62], [0.5, 1], [0.75, 0.8], [1, 0.35]), breath: () => 0.028, bright: 1.12, lift: 0.12 }, { formant: 1, rasp: 0 }, 71), 1); return s.out();
+  } },
+  handSlap: { level: -6, push: 4, takes: 2, make: (k) => { const s = new Sound(0.35, k + 1291), p = v(s, 0.05); thump(s, 0, 142 * p, 0.95, 0.075); s.air(0, 0.09, { a: ad(0.001, 0.045, 0.75), bp: 850 * p, q: 0.7 }); s.air(0.012, 0.16, { a: ad(0.01, 0.1, 0.2), lp: 1700 }); return s.out(); } },
+  // The thing dogs carry about. In here it is the hair, or the box, or she.
+  squeakToy: { level: -14.5, push: 3, takes: 3, make: (k) => {
+    const s = new Sound(0.3, k + 1301), p = [1, 1.05, 0.96][k]; const f = xpts([0, 760 * p], [0.035, 1240 * p], [0.09, 1330 * p], [0.135, 1010 * p], [0.2, 820 * p]), a = curve([0, 0], [0.012, 0.8], [0.09, 0.9], [0.125, 0.28], [0.15, 0.44], [0.21, 0]);
+    s.tone(0, 0.22, { f, a, wave: 'hollow', lp: 5200 }); s.tone(0, 0.2, { f: (t) => f(t) * 2.02, a: (t) => 0.3 * a(t), wave: 'tri' }); s.air(0, 0.2, { a: (t) => 0.13 * a(t), bp: 2700 * p, q: 1.2 }); thump(s, 0, 176, 0.3, 0.035); return s.out();
+  } },
+  slipperOn: { level: -5.5, push: 4, make: () => { const s = new Sound(0.45, 1311); whoosh(s, 0, 0.12, 400, 900, 0.3); thump(s, 0.06, 112, 1, 0.1); s.air(0.06, 0.13, { a: ad(0.002, 0.08, 0.5), lp: 900 }); s.ring(0.06, [[330, 0.3, 0.04], [640, 0.16, 0.03]]); return s.out(); } },
+  // Nothing is said. One can hear what is meant.
+  giveUp: { level: -14, make: () => { const s = new Sound(0.75, 1321); s.air(0, 0.7, { a: curve([0, 0], [0.09, 0.5], [0.3, 0.32], [0.68, 0]), bp: xpts([0, 1500], [0.65, 620]), q: 0.9 }); for (const t of [0.06, 0.26]) whoosh(s, t, 0.17, 500, 1300, 0.3); return s.out(); } },
+  // The tide.
+  sheRises: { level: -8.5, make: () => {
+    const s = new Sound(2.75, 1331), up = (t: number): number => { const x = Math.min(1, t / 2.45); return x * x * (3 - 2 * x); }, a = curve([0, 0], [0.25, 0.3], [1.6, 0.66], [2.4, 1], [2.52, 0]); // a fifth, all the way up an octave, without any hurry
+    for (const [m, g] of [[0.5, 0.4], [1, 0.5], [1.5, 0.34], [2, 0.26], [3, 0.12]] as const) s.tone(0, 2.55, { f: (t) => 146.83 * m * 2 ** up(t) * (1 + 0.004 * sin1(5.1 * t)), a: (t) => g * a(t), wave: 'warm', lp: xpts([0, 520], [2.5, 2600]) });
+    s.tone(0, 2.55, { f: (t) => 293.66 * 2 ** up(t), a: (t) => 0.16 * a(t), wave: 'hollow', lp: 3000, am: (t) => 1 + 0.25 * sin1(5.6 * t) }); for (let i = 0; i < 44; i++) { const x = i / 44, t = 2.4 * x; s.tone(t, 0.2, { f: 73.4 * (1 + 0.5 * Math.exp(0)), a: ad(0.004, 0.13, 0.05 + 0.17 * x * x) }); } return s.out();
+  } },
+  sticker: { level: -7, push: 4, make: () => { const s = new Sound(0.4, 1341); crumple(s, 0, 0.06, 5, 2400, 5200, 0.25); thump(s, 0.05, 150, 0.85, 0.06); s.air(0.05, 0.07, { a: ad(0.001, 0.035, 0.6), bp: 1300, q: 0.8 }); s.air(0.14, 0.14, { a: curve([0, 0], [0.05, 0.18], [0.13, 0]), bp: 2600, q: 0.9 }); return s.out(); } },
 };
 
 export const takesOf = (name: SfxName): number => SFX[name].takes ?? 1;
 /** Peak level in dBFS: how much a sound matters. */
 export const levelOf = (name: SfxName): number => SFX[name].level;
 const TUNED = new Set<SfxName>(['count', 'go', 'superjump', 'tier1', 'tier2', 'tier3', 'pad', 'purrfect', 'trick', 'trickLand', 'respawn', 'boxPop', 'itemRoll', 'itemGet', 'feather', 'tuna', 'cone', 'roomba', 'kibble', 'zoomiesReady', 'zoomies', 'overtake',
-  'overtaken', 'lap', 'finalLap', 'finish', 'uiSelect', 'uiBack', 'uiStart', 'unlock', 'toaster', 'bell', 'gong', 'songbird', 'lastNote']);
+  'overtaken', 'lap', 'finalLap', 'finish', 'uiSelect', 'uiBack', 'uiStart', 'unlock', 'toaster', 'bell', 'gong', 'songbird', 'lastNote', 'portal', 'schoolBell', 'organSting', 'crossingBell', 'trainWhistle', 'boxJingle', 'boxJingleOn', 'sheSays', 'sheRises']);
 /** Whether a sound plays notes, and so must not be detuned for variety. */
 export const inTune = (name: SfxName): boolean => TUNED.has(name);
 

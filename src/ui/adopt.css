@@ -135,20 +135,20 @@
 
 /* ------------------------------------------------------------- in the cat selection: a fifth row, or two more columns */
 
-.cats:not(.multi) { --tile: min(8.8rem, calc((100vw - 41rem) / 4.4), calc((100vh - 12.3rem) / 5.42)); }
-.cats.multi.more { --tile: min(8.6rem, calc((100vw - 9.5rem) / 10.8)); } .cats.multi.more .cs-grid { grid-template-columns: repeat(10, var(--tile)); } .cats.multi .cs-tile.own { left: .8rem; }
+.cats:not(.multi) { --tile: min(8.8rem, calc((100vw - 41rem) / 5.5), calc((100vh - 12.3rem) / 5.42)); }
+.cats.multi.more { --tile: min(8.6rem, calc((100vw - 9.5rem) / 12.95)); } .cats.multi.more .cs-grid { grid-template-columns: repeat(12, var(--tile)); } .cats.multi .cs-tile.own { left: .8rem; }
 .cats:not(.multi) .own, .vacant { margin-top: .95rem; }
 .far, .snug.far { font-weight: 900; font-synthesis: none; } /* names in other alphabets, wherever they turn up */
 .rs-head .d.snug { font-size: min(5.4rem, calc((100vw - 43.5rem) / var(--em))); } .podium .words .d.snug { font-size: min(6.4rem, calc(97vw / var(--em))); } .podium .words .d.snug.long { font-size: min(4.7rem, calc(97vw / var(--em))); } /* headlines with a name in them */
 .cs-yours { position: absolute; left: -1rem; top: -1rem; z-index: 3; rotate: -7deg; font-size: 1.05rem; }
-.cats.multi .cs-yours { left: 2.6rem; top: -1.7rem; } .pol .cs-yours { left: -.9rem; top: -.8rem; } .pol .cs-yours .tape { position: relative; left: 0; top: 0; translate: none; width: auto; height: auto; padding: .1rem .9rem; rotate: 0deg; } .sb-cats.more { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 1.3rem .8rem; } .sb-cats.more .pol { padding: .7rem .55rem .6rem; } .pol .room { --size: 1.4rem; } .sb-cats.more .room { --size: 1.3rem; } .numb.fav .room { --size: 2.4rem; flex: 1; min-width: 0; } .pol .d.snug, .numb.fav .d.snug { font-size: min(var(--size), calc(100cqi / var(--em))); color: var(--ink); -webkit-text-stroke: 0; text-shadow: none; }
+.cats.multi .cs-yours { left: 2.6rem; top: -1.7rem; } .pol .cs-yours { left: -.9rem; top: -.8rem; } .pol .cs-yours .tape { position: relative; left: 0; top: 0; translate: none; width: auto; height: auto; padding: .1rem .9rem; rotate: 0deg; } .sb-cats.more { gap: 1.3rem .6rem; } .sb-cats.more .pol { padding: .7rem .55rem .6rem; } .pol .room { --size: 1.4rem; } .sb-cats.more .room { --size: 1.3rem; } .numb.fav .room { --size: 2.4rem; flex: 1; min-width: 0; } .pol .d.snug, .numb.fav .d.snug { font-size: min(var(--size), calc(100cqi / var(--em))); color: var(--ink); -webkit-text-stroke: 0; text-shadow: none; }
 .cs-pen { position: absolute; z-index: 6; right: -.9rem; bottom: -.9rem; width: 3.1rem; height: 3.1rem; padding: .6rem; border-radius: 50%; background: var(--butter); border: .28rem solid var(--ink); color: var(--ink); opacity: 0; scale: .4; transition: scale .16s var(--spring), opacity .1s; } .cs-tile.on > .cs-pen { opacity: 1; scale: 1; }
 .cs-tile.vacant { grid-column: span var(--span); width: auto; display: flex; align-items: center; color: var(--ink); } .cs-tile.vacant.on { transform: scale(1.05) rotate(-1deg); } .vacant.on::after { content: ''; position: absolute; inset: -.5rem; border: .5rem solid var(--cherry); border-radius: 1.2rem 1rem 1.3rem 1.1rem; box-shadow: 0 0 0 .26rem var(--ink), inset 0 0 0 .26rem var(--ink); pointer-events: none; }
-.vacant .deco { position: absolute; right: 2.2rem; top: 1.3rem; width: 6rem; height: 6rem; rotate: 18deg; color: #f2b63c; } .vacant[style*="span:4"] .txt .d { font-size: 2.9rem; }
+.vacant .deco { position: absolute; right: 2.2rem; top: 1.3rem; width: 6rem; height: 6rem; rotate: 18deg; color: #f2b63c; } .vacant[style*="span:5"] .txt .d { font-size: 2.9rem; }
 .vacant .ad-box { width: calc(var(--tile) - 2.2rem); height: calc(var(--tile) - 1.1rem); margin: 0 1.1rem .3rem; flex: none; }
 .cs-tile.vacant .face, .cs-tile.vacant.on .face { inset: auto 12% 30%; width: auto; translate: none; height: 100%; clip-path: inset(-20% -20% 0 -20%); z-index: auto; } .cs-tile.vacant .face svg { left: 0; width: 100%; transform: translateY(24%); transition: transform .2s var(--spring); } .cs-tile.vacant.on .face svg { transform: translateY(4%); }
-.vacant .lab { --size: 3rem; } .vacant[style*="span:1"] .lab { --size: 1.45rem; }
-.vacant .txt { flex: 1; min-width: 0; padding-right: 1rem; } .vacant .txt .d { display: block; font-size: 2.5rem; } .vacant .txt span { display: block; margin-top: .4rem; font-size: 1.2rem; text-wrap: balance; } .vacant[style*="span:2"] .txt .d { font-size: 2.1rem; white-space: normal; } .vacant[style*="span:4"] .txt { padding-right: 9rem; }
+.vacant .lab { --size: 3rem; }
+.vacant .txt { flex: 1; min-width: 0; padding-right: 1rem; } .vacant .txt .d { display: block; font-size: 2.5rem; } .vacant .txt span { display: block; margin-top: .4rem; font-size: 1.2rem; text-wrap: balance; } .vacant[style*="span:2"] .txt .d { font-size: 2.1rem; white-space: normal; } .vacant[style*="span:5"] .txt { padding-right: 9rem; }
 
 /* ------------------------------------------------------------------------------- telephones, old televisions */
 

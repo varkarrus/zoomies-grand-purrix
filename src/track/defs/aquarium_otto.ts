@@ -32,10 +32,10 @@ export function arm(k: TrackKit, name: string, o: { base: V3; yaw: number; n: nu
 }
 
 /** Tubes end flat; arms do not. */
-const tip = (k: TrackKit, P: V3[], R: (v: number) => number, mat: Skin = 'octo'): void => { k.ball(R(1) * 1.02, { mat, at: P[P.length - 1], seg: 12, solid: false, id: ID }); };
+export const tip = (k: TrackKit, P: V3[], R: (v: number) => number, mat: Skin = 'octo'): void => { k.ball(R(1) * 1.02, { mat, at: P[P.length - 1], seg: 12, solid: false, id: ID }); };
 
 /** Head, eyes and eight arms lying about. Origin = middle of his seat on the sand. */
-function body(k: TrackKit, skin: Skin): void {
+export function body(k: TrackKit, skin: Skin): void {
   const awake = skin === 'octo'; k.ball(12.5, { mat: skin, at: [0, 17, -5], scale: [1, 1.12, 1.08], seg: 26, id: ID }); k.ball(9.5, { mat: skin, at: [0, 8.5, 3], scale: [1.12, 0.92, 1], seg: 22, id: ID }); k.torus(8.6, 4.2, { mat: skin, at: [0, 3.6, 1], seg: 24, sides: 10, id: ID });
   for (const q of [-1, 1]) {
     k.ball(3.7, { mat: skin, at: [q * 6.6, 13.2, 7.2], seg: 16 }); if (awake) k.ball(3.2, { mat: 'ottoEye', at: [q * 7, 13.7, 8.5], seg: 22 }); else { k.tube([[q * 4.6, 13.4, 10.4], [q * 6.8, 12.2, 11], [q * 9, 13.2, 9.8]], 0.32, { ...flat('#3a2468'), sides: 6 }); }
@@ -48,7 +48,7 @@ function body(k: TrackKit, skin: Skin): void {
   for (const a of [8, 52, 96, 140, 186]) { const P: V3[] = [at(a, 7, 5), at(a + 5, 17, 3), at(a - 4, 27, 2.2), at(a + 9, 34, 1.7), at(a + 22, 34, 1.2), at(a + 27, 28, 2.2)]; k.tube(P, (v) => 2.8 - 2.2 * v, { mat: skin, sides: 10, step: 2.2, id: ID }); tip(k, P, () => 0.6, skin); }
 }
 /** Suckers on the side of a curved arm that faces the glass: we run underneath them. */
-function pads(k: TrackKit, P: V3[], R: (v: number) => number): void {
+export function pads(k: TrackKit, P: V3[], R: (v: number) => number): void {
   const c = k.curve(P.map((p) => ({ p }))); for (let s = 22; s < c.length - 8; s += 2.7) { const f = c.at(s), r = R(s / c.length); for (const q of [-1, 1]) { const w = (j: 'x' | 'y' | 'z') => -f.up[j] * 0.9 + f.right[j] * q * 0.44, d: V3 = [w('x'), w('y'), w('z')], e = r * 0.93; k.group({ at: [f.pos.x + d[0] * e, f.pos.y + d[1] * e, f.pos.z + d[2] * e], rot: [Math.acos(Math.max(-1, Math.min(1, d[1]))) / RAD, Math.atan2(d[0], d[2]) / RAD, 0] }, () => { k.lathe([[0.3, -0.06], [0.42, 0.08], [0.33, 0.2], [0.2, 0.08]].map(([x, y]): [number, number] => [x * r, y * r]), { ...flat('#ffe3ee'), sides: 9 }); k.cyl(r * 0.24, r * 0.09, { ...flat('#b05ab8'), sides: 7 }); }); } }
 }
 

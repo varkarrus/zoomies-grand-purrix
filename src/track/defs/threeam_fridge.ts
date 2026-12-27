@@ -42,7 +42,7 @@ function nave(k: TrackKit): void {
     for (const q of [-1, 1]) for (const y of [0.15, 0.95]) k.box(LONG, 0.35, 0.5, { mat: 'glowIce', at: [MID, Y + y - 1.2, Z + q * (W - 0.4)] });
   });
   // the door frame: seal and enamel
-  const ring = (out: number, inn: number, mat: string, x: number, d: number): void => { const o: P2[] = [[-out, -6], [out, -6], [out, 48], [out * 0.82, 56], [out * 0.45, 60], [-out * 0.45, 60], [-out * 0.82, 56], [-out, 48]]; k.extrude(o, d, { mat, at: [x, Y, Z], rot: 90, holes: [ARCH.map(([a, b]): P2 => [a * inn, b * inn - (b === 0 ? 0 : 0)])], surf: 'slick' }); }; ring(25, 1, 'enamel', X0 + 0.7, 1.4);
+  const ring = (out: number, inn: number, mat: string, x: number, d: number): void => { const o: P2[] = [[-out, -6], [out, -6], [out, 48], [out * 0.82, 56], [out * 0.45, 60], [-out * 0.45, 60], [-out * 0.82, 56], [-out, 48]]; for (const only of ['collision', 'visual'] as const) k.extrude(o, d, { mat, at: [x, Y, Z], rot: 90, holes: [ARCH.map(([a, b]): P2 => [a * inn, b === 0 && only === 'visual' ? -0.1 : b * inn])], surf: 'slick', only }); /* drawn, its sill lies below the floor */ }; ring(25, 1, 'enamel', X0 + 0.7, 1.4);
   k.deco(() => k.group({ at: [X0 + 1.7, Y, Z], rot: 90 }, () => k.tube(ARCH.map(([a, b]): V3 => [a * 1.06, b * 1.04, 0]), 0.8, { mat: 'glowPale', sides: 6, step: 3 })));
 }
 
@@ -65,7 +65,7 @@ function shelves(k: TrackKit): void {
 function rose(k: TrackKit): void {
   const cy = EYE - Y, R = 15.4, hole: P2[] = [[-8.9, 0], [8.9, 0], [2.6, cy - 4.5], ...Array.from({ length: 13 }, (_, i): P2 => { const a = (-60 + i * 25) * RAD; return [Math.cos(a) * 5.2, cy + Math.sin(a) * 5.2]; }), [-2.6, cy - 4.5]];
   k.group({ at: [X1 - 1, Y, Z], rot: 90 }, () => {
-    k.extrude(ARCH.map(([a, b]): P2 => [a * 1.01, b * 1.01]), 2.4, { mat: 'enamel', tint: '#9fb4ee', holes: [hole], surf: 'slick', id: 0.58 });
+    for (const only of ['collision', 'visual'] as const) { const dip = (P: P2[], y: number): P2[] => P.map(([a, b]) => [a, b === 0 && only === 'visual' ? y : b]); k.extrude(dip(ARCH.map(([a, b]): P2 => [a * 1.01, b * 1.01]), -0.2), 2.4, { mat: 'enamel', tint: '#9fb4ee', holes: [dip(hole, -0.1)], surf: 'slick', id: 0.58, only }); }
     k.deco(() => {
       for (const z of [-1.32, 1.32]) {
         const wedge = (a0: number, a1: number, r0: number, r1: number): G.Shape => { const s = G.shape(), n = 8, mid = ((a0 + a1) / 2) * RAD, off = 0.75, P = (a: number, r: number): V3 => [Math.cos(a * RAD) * r + Math.cos(mid) * off, cy + Math.sin(a * RAD) * r + Math.sin(mid) * off, 0]; for (let i = 0; i < n; i++) { const p = a0 + ((a1 - a0) * i) / n, q = a0 + ((a1 - a0) * (i + 1)) / n, V = [P(p, r0), P(p, r1), P(q, r1), P(q, r0)], b = s.p.length / 3; for (const v of V) G.vert(s, ...v, 0, 0, Math.sign(z), v[0], v[1] - cy); if (z > 0) s.i.push(b, b + 1, b + 2, b, b + 2, b + 3); else s.i.push(b, b + 2, b + 1, b, b + 3, b + 2); } return s; };
@@ -79,7 +79,7 @@ function rose(k: TrackKit): void {
 
 /** The way up: a jelly from last Sunday, a gallery and the remains of a very large fish. */
 function upper(k: TrackKit): void {
-  k.lathe([[0, 0], [5.4, 0], [5.5, 0.25], [4.6, 0.55], [0, 0.65]], { mat: 'jelly', at: JELLY, sides: 24, surf: { type: 'bounce', power: 41, foot: 'cloth' } }); k.deco(() => k.cyl(6.6, 0.2, { mat: 'enamel', at: JELLY, sides: 28 }));
+  k.lathe([[0, 0], [5.4, 0], [5.5, 0.25], [4.6, 0.55], [0, 0.65]], { mat: 'jelly', at: JELLY, sides: 24, surf: { type: 'bounce', power: 41, foot: 'cloth' } }); k.deco(() => k.cyl(6.6, 0.25, { mat: 'enamel', at: [JELLY[0], Y - 0.05, JELLY[2]], sides: 28 }));
   const B = k.road(FISHBONE.map((p) => ({ p, w: 2.8 })), { mat: 'bone', thick: 0.7, step: 2 }); k.deco(() => {
     for (let s = 3; s < B.length - 6; s += 3.4) { const f = B.at(s), l = 6.4 - s * 0.09; for (const q of [-1, 1]) { const P = (d: number, y: number, b: number): V3 => [f.pos.x + f.right.x * q * d - f.tan.x * b, f.pos.y + y, f.pos.z + f.right.z * q * d - f.tan.z * b]; k.tube([P(2.4, -0.4, 0), P(2.4 + l * 0.55, 0.3, 0.9), P(2.4 + l, -0.9, 2.6)], (t) => 0.42 - 0.24 * t, { mat: 'bone', sides: 5, step: 1.6 }); } }
     const h = B.at(0); k.group({ at: [h.pos.x + 4.4, h.pos.y - 0.6, h.pos.z], rot: -90 }, () => { k.add(H.flat([[-5, -1], [5, -1], [3.2, 6.4], [0, 9], [-3.2, 6.4]]), { mat: 'bone', rot: [-90, 0, 0], at: [0, 0.02, 0] }); });
@@ -89,7 +89,7 @@ function upper(k: TrackKit): void {
 /** One door still hangs, the other has come off and lies across the void like a drawbridge. */
 export const FALLEN: V3[] = [[93.4, 12.5, 110.8], [80.4, 16.5, 113.5], [67.6, Y + 0.12, 116.4], [55, Y + 0.14, 119.4]];
 function doors(k: TrackKit): void {
-  k.box(25, 1.4, W * 2, { mat: 'enamel', at: [X0 + 12.4, Y - 1.4, Z] }); k.deco(() => { k.box(24, 5, W * 2 - 2, { mat: 'fridge', at: [X0 + 12.4, Y - 6.4, Z] }); for (const q of [-1, 1]) k.box(24.8, 0.5, 0.4, { mat: 'glowIce', at: [X0 + 12.4, Y - 0.7, Z + q * W] }); });
+  for (const [w, only] of [[25, 'collision'], [24.9, 'visual']] as const) k.box(w, 1.4, W * 2, { mat: 'enamel', at: [X0 + 24.9 - w / 2, Y - 1.4, Z], only }); k.deco(() => { k.box(24, 5, W * 2 - 2, { mat: 'fridge', at: [X0 + 12.4, Y - 6.4, Z] }); for (const q of [-1, 1]) k.box(24.8, 0.5, 0.4, { mat: 'glowIce', at: [X0 + 12.4, Y - 0.7, Z + q * W] }); });
   const R = k.road([...FALLEN.slice(0, 3), [63.4, Y + 0.12, 117.4] as V3].map((p) => ({ p, w: 7 })), { /* its rims end where the fridge begins */ mat: 'enamel', side: 'fridge', thick: 2.6, curb: 'chromeg', curbH: 1.1, curbW: 0.8, step: 3 }); runner(k, FALLEN.map((p) => ({ p, w: 4 })), { tint: '#ff5fa8', ends: 2, lift: 0.1 });
   k.deco(() => { // the egg rack and the bottle rack go with the door
     for (let i = 0; i < 6; i++) { const f = R.at(6 + i * 3.4), o = 6; k.ball(1.15, matte(['#fff1de', '#ffc2a0', '#ffe0c4'][i % 3], [f.pos.x + f.right.x * o, f.pos.y + 1.2, f.pos.z + f.right.z * o], { scale: [1, 1.3, 1], seg: 10 })); } const f = R.at(30); H.bottle(k, [f.pos.x + f.right.x * 5.6, f.pos.y, f.pos.z + f.right.z * 5.6], { kind: 'milk', scale: 3 });
@@ -126,9 +126,9 @@ function carpet(k: TrackKit): void {
   for (let s = R.length - 3.2; s > 14; s -= 6.1) { const f = R.at(s), q = (i++ % 2 ? 1 : -1) * 0.9; k.place('ham', { at: [f.pos.x + f.right.x * q, Y + 0.09 + (i % 3) * 0.045, f.pos.z + f.right.z * q], rot: [2.2 * Math.sin(i), i * 67, 0], scale: [8, 1, 7.6], tint: ['#ffffff', '#fff0f4', '#fffaf0'][i % 3] as Hex, solid: false }); }
 }
 
-export function fridge(k: TrackKit): void {
+export function fridge(k: TrackKit, tail: V3[] = []): void {
   mats(k); if (!k.hasMat('bone')) k.mat('bone', { color: '#ddcdb2', shade: 'glow', emissive: 0.05, scale: 1, glsl: 'float s = uv.y - 3., c = abs(fract(s/3.4 + .5) - .5)*3.4, x = abs(uv.x + .14*sin(s*1.85)), wv = fwidth(uv.y) + .02, back = smoothstep(1.02 + wv, 1.02 - wv, x), joint = smoothstep(.40 + wv, .30 - wv, c + .10*sin(uv.x*3.)), groove = smoothstep(.10 + wv, .02, abs(x - 1.06)), pore = smoothstep(.30, .22, noise(uv*vec2(4.4, 2.1)))*(1. - back); albedo *= mix(vec3(.70,.62,.66), vec3(1.), back); albedo = mix(albedo, vec3(.80,.27,.36), joint*.72); albedo *= 1. - .42*groove - .36*pore; albedo = mix(albedo, vec3(.42,.62,.74), smoothstep(.62, .70, noise(uv*1.5 + 11.))*(1. - back)*.6);' }); nave(k); shelves(k); rose(k); upper(k); doors(k); carpet(k); kettle(k); sausages(k);
-  k.rail(CABLE, { mat: 'glowAmber', r: 0.32, sides: 6 });
+  k.rail([...CABLE, ...tail], { mat: 'glowAmber', r: 0.32, sides: 6 });
   k.deco(() => { k.box(9, 1.6, 9, { mat: 'glowIce', at: [16, Y + TIP - 7, Z], round: 0.5 }); k.box(9, 1.6, 9, { mat: 'glowIce', at: [-20, Y + TIP - 7, Z], round: 0.5 }); for (const x of [16, -20]) for (const a of [0, 60, 120]) { const s = G.shape(); G.quad(s, [-13, -44, 0], [13, -44, 0], [4, 0, 0], [-4, 0, 0], [0, 0, 1, 1]); k.add(s, { mat: 'shaft', at: [x, Y + TIP - 7, Z], rot: a }); } });
   for (const [x, y, c, i, r] of [[52, 40, '#dff4ff', 0.9, 56], [16, 52, '#d4f1ff', 0.95, 60], [-20, 50, '#d4f1ff', 0.95, 60], [10, 25, '#7dff9a', 0.8, 22], [-28, 27, N.pink, 0.6, 24], [-52, 34, '#ff7a5a', 0.9, 40]] as [number, number, Hex, number, number][]) k.light([x, y, Z], c, { intensity: i, radius: r });
 }

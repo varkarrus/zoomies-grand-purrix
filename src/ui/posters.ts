@@ -1,51 +1,23 @@
 // A travel poster for every track, drawn in vectors so that the same picture works on a card and across the whole loading
-// screen. Scenes are chosen by the track's place in the cups (falling back to its ambience) and tinted with its own colours.
-import type { Hex, TrackInfo } from '../core/types.ts';
+// screen. The first sixteen are in here, tinted with the colours of their tracks. Every other track brings its own in a file:
+//
+//   src/ui/posters/<id>.ts      import { cat, P, type Scene } from '../posterkit.ts';
+//                               export default { strip: 40, draw: ({ a, b, c }) => `...shapes...${cat(150, 160, 1.1)}` } satisfies Scene;
+//
+// The page is 320 x 180, `strip` is the upper edge of the 82 high piece that small cards show, and a, b and c are the colours from infos.ts.
+// Draw inside `draw`: the menus ask for a poster once and keep it. A Backside brings its own as well (<id>-b.ts; the game folds back its upper right corner, some 60 by 45). Without one it gets the
+// picture of its front, turned over, in the evening.
+import type { TrackInfo } from '../core/types.ts';
+import { dusk, infoOf } from '../track/infos.ts';
+import { cat, chevrons, cloud, dim, E, floor, G, INK, L, lite, mug, n, P, type Pal, R, rnd, type Scene, star4, stars, times } from './posterkit.ts';
 import { luma, mix } from './portrait.ts';
+export { cat } from './posterkit.ts';
 
-const INK = '#2a1f3d';
-const n = (v: number): string => String(Math.round(v * 10) / 10);
-const st = (w: number, c = INK): string => (w ? ` stroke="${c}" stroke-width="${w}"` : '');
-const P = (d: string, fill: string, w = 3): string => `<path d="${d}" fill="${fill}"${st(w)}/>`;
-const R = (x: number, y: number, w: number, h: number, fill: string, s = 3, rx = 0): string => `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="${rx}" fill="${fill}"${st(s)}/>`;
-const E = (x: number, y: number, rx: number, ry: number, fill: string, s = 3): string => `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(rx)}" ry="${n(ry)}" fill="${fill}"${st(s)}/>`;
-const L = (d: string, c: string, w = 3, extra = ''): string => `<path d="${d}" fill="none"${st(w, c)} ${extra}/>`;
-const G = (t: string, s: string): string => `<g transform="${t}">${s}</g>`;
-const times = (count: number, f: (i: number) => string): string => { let s = ''; for (let i = 0; i < count; i++) s += f(i); return s; };
-const rnd = (i: number, k = 1): number => { const x = Math.sin(i * 127.1 * k + 311.7) * 43758.5453; return x - Math.floor(x); };
-const lite = (c: Hex, t: number): Hex => mix(c, '#fff8ea', t), dim = (c: Hex, t: number): Hex => mix(c, '#24123f', t);
-
-interface Pal { a: Hex; b: Hex; c: Hex }
-
-// ------------------------------------------------------------------------------------------------- shared props
-
-/** A small cat going flat out, facing right. Feet at y = 0. */
-export const cat = (x: number, y: number, s = 1, fill: Hex = '#ff9a2b', extra = ''): string => G(`translate(${x} ${y}) scale(${s}) ${extra}`,
-  `<path d="M-20-15C-31-17-36-26-31-34" fill="none" stroke="${INK}" stroke-width="8"/><path d="M-20-15C-31-17-36-26-31-34" fill="none" stroke="${fill}" stroke-width="3.600"/>
-   <path d="M-15-10L-27-1M-11-9L-20 2M13-9L25 0M9-8L18 3" stroke="${INK}" stroke-width="8.500"/><path d="M-15-10L-27-1M13-9L25 0" stroke="${fill}" stroke-width="4"/><path d="M-11-9L-20 2M9-8L18 3" stroke="${dim(fill, 0.25)}" stroke-width="4"/>
-   <path d="M-22-13C-20-21 2-20 9-20L10-31 16-26 22-26 28-31 29-19C30-11 22-9 17-9C8-5-20-3-22-13Z" fill="${fill}" stroke="${INK}" stroke-width="2.800"/><circle cx="22.500" cy="-19" r="1.800" fill="${INK}"/><path d="M-10-18L-9-13M-3-19L-2-14" stroke="${dim(fill, 0.3)}" stroke-width="2.400"/>`);
-
-const cloud = (x: number, y: number, s: number, c: string, w = 3): string => G(`translate(${x} ${y}) scale(${s})`, P('M-30 8C-40 8-42-6-30-8C-30-20-12-24-6-15C0-26 20-24 21-11C34-14 40 6 28 8Z', c, w / s));
-const star4 = (x: number, y: number, s: number, c: string): string => `<path d="M${x} ${y - s}Q${x} ${y} ${x + s} ${y}Q${x} ${y} ${x} ${y + s}Q${x} ${y} ${x - s} ${y}Q${x} ${y} ${x} ${y - s}Z" fill="${c}"/>`;
-const stars = (count: number, y0: number, y1: number, c: string, k = 1): string => times(count, (i) => (i % 5 === 0 ? star4(rnd(i, k) * 320, y0 + rnd(i, k + 1) * (y1 - y0), 2.5 + rnd(i, 3) * 3, c) : `<circle cx="${n(rnd(i, k) * 320)}" cy="${n(y0 + rnd(i, k + 1) * (y1 - y0))}" r="${n(0.6 + rnd(i, 5) * 1.1)}" fill="${c}"/>`));
-const chevrons = (x: number, y: number, count: number, step: number, h: number, c = '#d9ff66'): string => times(count, (i) => P(`M${x + i * step} ${y - h}L${x + i * step + h * 0.7} ${y}L${x + i * step} ${y + h}L${x + i * step + h * 0.55} ${y + h}L${x + i * step + h * 1.25} ${y}L${x + i * step + h * 0.55} ${y - h}Z`, c, 0));
-/** Checkerboard running away to a vanishing point. */
-function floor(vx: number, vy: number, y0: number, y1: number, c1: string, c2: string, tile = 46): string {
-  let s = R(-4, y0, 328, y1 - y0 + 4, c1, 0), d = '';
-  const row = (k: number): number => vy + (y1 - vy) / (1 + k * 0.34);
-  for (let j = 0; j < 9; j++) {
-    const a = Math.min(y1 + 2, row(j - 0.4)), b = Math.max(y0, row(j + 0.6));
-    if (b >= a) break;
-    const at = (i: number, y: number): number => vx + (i * tile) * (y - vy) / (y1 - vy);
-    for (let i = -9; i < 9; i++) if ((i + j) % 2 === 0) d += `M${n(at(i, a))} ${n(a)}L${n(at(i + 1, a))} ${n(a)}L${n(at(i + 1, b))} ${n(b)}L${n(at(i, b))} ${n(b)}Z`;
-  }
-  return s + P(d, c2, 0) + L(`M-4 ${y0}H324`, INK, 3);
-}
-const mug = (x: number, y: number, s: number, c: string, rot: number): string => G(`translate(${x} ${y}) rotate(${rot}) scale(${s})`, `<path d="M8-4Q20-5 18 4T7 12" fill="none" stroke="${INK}" stroke-width="7"/><path d="M8-4Q20-5 18 4T7 12" fill="none" stroke="${c}" stroke-width="2.600"/>${P('M-11-10H11L9 13Q8 17 3 17H-3Q-8 17-9 13Z', c)}${L('M-10-3H10', '#ff4565', 4)}`);
+const brought = import.meta.glob<Scene>('./posters/*.ts', { eager: true, import: 'default' });
 
 // -------------------------------------------------------------------------------------------------- the scenes
 
-const SCENES: Record<string, (p: Pal) => string> = {
+const SCENES: Record<string, Scene['draw']> = {
   // Breakfast Dash
   kitchen: ({ a, b, c }) => `${R(-4, -4, 328, 130, lite(a, 0.45), 0)}${times(9, (i) => R(-4 + i * 38, -4, 16, 126, lite(a, 0.62), 0))}
     ${P('M36 88L120 88 210 180 60 180Z', '#fffbe0', 0)}
@@ -144,7 +116,7 @@ const SCENES: Record<string, (p: Pal) => string> = {
     ${E(100, 104, 9, 9, '#fff6c8', 3)}${E(168, 104, 9, 9, '#fff6c8', 3)}${P('M127 98H141L134 106Z', '#ff8fa3', 2.4)}${L('M134 106V111M122 112Q128 118 134 111Q140 118 146 112', INK, 3)}${P('M91 104L40 128V150L95 112ZM177 104L228 128V150L173 112Z', '#fff6c8', 0)}
     ${P('M-4 138H60L20 184H-4Z', '#3b2a5c')}${P('M60 138H210L250 184H20Z', '#2c1d4a', 0)}${L('M96 140L70 184M172 140L198 184', INK, 7)}${L('M96 140L70 184M172 140L198 184', '#c9d3ea', 2.6)}${L('M88 150H180M80 163H188M70 178H198', '#7a5a4a', 4)}
     ${P('M210 138H324V184H250Z', '#d9cbe9')}${P('M210 138H222L264 184H250Z', '#ffd23f', 2.6)}${L('M240 146H324M252 160H324', '#b9a6d2', 2.4)}
-    ${G('translate(268 88)', E(0, 0, 32, 32, '#fff', 0) + `<circle r="24" fill="none" stroke="${INK}" stroke-width="15"/><circle r="24" fill="none" stroke="#ff4565" stroke-width="9"/>` + R(-44, -10, 88, 20, '#2f55c9') + `<text x="0" y="5" text-anchor="middle" font-family="'Bagel Fat One','Arial Black',sans-serif" font-size="13.500" fill="#fff" textLength="78" lengthAdjust="spacingAndGlyphs">MIND THE CAT</text>`)}
+    ${G('translate(268 88)', P('M-29 -10L-26 -38L-5 -27ZM29 -10L26 -38L5 -27Z', '#ff4565', 3) + E(0, 0, 32, 32, '#fff', 0) + `<circle r="24" fill="none" stroke="${INK}" stroke-width="15"/><circle r="24" fill="none" stroke="#ff4565" stroke-width="9"/>` + R(-44, -10, 88, 20, '#2f55c9') + `<text x="0" y="5" text-anchor="middle" font-family="'Bagel Fat One','Arial Black',sans-serif" font-size="13.500" fill="#fff" textLength="78" lengthAdjust="spacingAndGlyphs">MIND THE CAT</text>`)}
     ${cat(134, 25, 0.8)}${cat(286, 166, 1.1, '#4a3b66', 'scale(-1 1)')}`,
 
   // Scaffold Scramble
@@ -296,22 +268,38 @@ const BY_AMBIENCE: Record<string, string> = { dream: 'impossible', void: 'threea
 
 let serial = 0;
 
+/** What a track shows: its own file, one of the drawings in here, or something that sounds like it. */
+function sceneOf(t: TrackInfo): Scene {
+  const own = brought[`./posters/${t.id}.ts`]; if (own) return own;
+  const key = t.cup === 'school' ? 'school' : BY_SLOT[t.cup + t.order] ?? BY_AMBIENCE[t.ambience] ?? t.ambience;
+  return { draw: SCENES[key] ?? SCENES.school, strip: STRIP[key] };
+}
+
+/** The corner at the top right, folded back: this is a Backside. */
+const FOLD = `<path d="M262-4H324V44Z" fill="${INK}"/><path d="M268-4L324 40Q296 44 276 34Q272 16 268-4Z" fill="#fff6e4" stroke="${INK}" stroke-width="3"/><path d="M276 34Q296 40 324 40L300 21Q290 32 276 34Z" fill="#d9c7ea"/>`;
+
+/** The other side of a poster: everything the wrong way round, and the light of another hour over it. */
+function turned(t: TrackInfo): Scene {
+  const front = infoOf(t.back!)!, scene = sceneOf(front), [a, b, c] = front.colors, evening = t.colors[0] === dusk(a), id = `du${serial++}`, veil = mix(t.colors[0], evening ? '#4a3fb0' : '#fff8ea', evening ? 0.62 : 0.4);
+  return { strip: scene.strip, draw: () => `<defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${evening ? '#1a1050' : veil}" stop-opacity="${evening ? 0.62 : 0}"/><stop offset=".75" stop-color="#ff8a5a" stop-opacity="${evening ? 0.12 : 0.24}"/></linearGradient></defs>
+    <g transform="matrix(-1 0 0 1 320 0)">${scene.draw({ a, b, c })}</g><rect x="-4" y="-4" width="328" height="190" fill="${veil}" style="mix-blend-mode:multiply"/><rect x="-4" y="-4" width="328" height="190" fill="url(#${id})"/>` };
+}
+
 /** The poster as an <svg> that fills its box; `strip` picks the best part for boxes that are much wider than tall. */
 export function poster(t: TrackInfo, strip = false): string {
-  const key = t.cup === 'school' ? 'school' : BY_SLOT[t.cup + t.order] ?? BY_AMBIENCE[t.ambience] ?? t.ambience;
-  const [a, b, c] = t.colors, id = `po${serial++}`;
+  const scene = t.back && !brought[`./posters/${t.id}.ts`] ? turned(t) : sceneOf(t), [a, b, c] = t.colors, id = `po${serial++}`;
   // One corner of halftone ties all the pictures together.
   let dots = '';
   for (let i = 0; i < 36; i++) { const r = n(2.150 * Math.pow(Math.min(1, i / 15), 0.85)); dots += i % 2 ? `<circle cx="2.500" cy="${i * 2.500}" r="${r}"/>` : `<circle cx="0" cy="${i * 2.500}" r="${r}"/><circle cx="5" cy="${i * 2.500}" r="${r}"/>`; }
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="poster" viewBox="${strip ? `0 ${STRIP[key] ?? 49} 320 82` : '0 0 320 180'}" preserveAspectRatio="xMidYMid slice"><defs><pattern id="${id}" width="5" height="90" patternUnits="userSpaceOnUse" patternTransform="rotate(-24 320 180) translate(0 23.5)"><g fill="${luma(a) > 0.45 ? '#7a3f9a' : '#0d0524'}" opacity=".5">${dots}</g></pattern></defs>
-    <g stroke-linejoin="round" stroke-linecap="round">${(SCENES[key] ?? SCENES.school)({ a, b, c })}</g><path d="M150 184L324 106V184Z" fill="url(#${id})"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="poster" viewBox="${strip ? `0 ${scene.strip ?? 49} 320 82` : '0 0 320 180'}" preserveAspectRatio="xMidYMid slice"><defs><pattern id="${id}" width="5" height="90" patternUnits="userSpaceOnUse" patternTransform="rotate(-24 320 180) translate(0 23.5)"><g fill="${luma(a) > 0.45 ? '#7a3f9a' : '#0d0524'}" opacity=".5">${dots}</g></pattern></defs>
+    <g stroke-linejoin="round" stroke-linecap="round" style="isolation:isolate">${scene.draw({ a, b, c })}${t.back && !strip ? FOLD : ''}</g><path d="M150 184L324 106V184Z" fill="url(#${id})"/></svg>`;
 }
 
 const pictures = new Map<string, HTMLImageElement>();
 
 /**
- * The poster as an <img>, or the game's own `photo` of the track. A page with sixteen drawings made of hundreds of shapes opens
- * slowly, one with sixteen images does not; and they are kept for the next time.
+ * The poster as an <img>, or the game's own `photo` of the track. A page with dozens of drawings made of hundreds of shapes opens
+ * slowly, one with images does not; and they are kept for the next time.
  */
 export function picture(t: TrackInfo, strip = false, photo?: string): HTMLImageElement {
   const key = photo ?? t.id + (strip ? '|strip' : ''), kept = pictures.get(key);
@@ -323,14 +311,14 @@ export function picture(t: TrackInfo, strip = false, photo?: string): HTMLImageE
   return img;
 }
 
-/** Gets the pictures ready, one per idle moment: the large ones for the cups, then the strips for the track cards. */
+/** Gets the pictures ready, one per idle moment. */
 export function warmPictures(list: readonly TrackInfo[], photos?: Record<string, string>): void {
   const idle = (f: () => void): void => { if ('requestIdleCallback' in window) requestIdleCallback(f); else setTimeout(f, 60); };
-  const todo = [false, true].flatMap((strip) => list.map((t) => ({ t, strip }))).reverse();
+  const todo = [...list].reverse();
   const step = (): void => {
-    const p = todo.pop();
-    if (!p) return;
-    picture(p.t, p.strip, photos?.[p.t.id]).decode().catch(() => undefined); // a broken photo is no reason to stop
+    const t = todo.pop();
+    if (!t) return;
+    picture(t, false, photos?.[t.id]).decode().catch(() => undefined); // a broken photo is no reason to stop
     idle(step);
   };
   idle(step);

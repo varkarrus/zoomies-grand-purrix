@@ -44,7 +44,7 @@ function kibble(k: TrackKit): void {
   k.kibble(chain().slice(2, -2), 6, 0.9); for (const [x, y, z] of LOOPS) k.kibble([[x - 2.6, y, z], [x + 1.6, y, z + 2.2], [x + 1.6, y, z - 2.2]], 3); k.kibble(pipePts().slice(1, 4).map((q) => q.p), 4);
 }
 
-function clutter(k: TrackKit): void {
+export function clutter(k: TrackKit): void {
   const put = (names: KnockName[], P: V3[], scale = 1.5): void => P.forEach((p, i) => knock(k, names[i % names.length], p, { scale, look: i }));
   put(['can', 'jar', 'fruit', 'mug', 'fruit'], [[33, 0, -87.2], [41, 0, -69.2], [47, 0, -87.6], [55, 0, -69], [97, 0, -80.4]]); put(['glass', 'can', 'fruit', 'jar', 'bottle', 'fruit', 'can'], [[38, 20, 141.4], [31, 20, 140.4], [15.5, 20, 144.2], [6, 20, 130.6], [-2, 20, 131.4], [-12, 20, 131.8], [-24, 20, 130.2]], 1.9);
   // everybody has set an alarm, just in case
@@ -53,7 +53,7 @@ function clutter(k: TrackKit): void {
 }
 
 /** Nobody else is asleep either. */
-function crowd(k: TrackKit, whirl: Road): void {
+export function crowd(k: TrackKit, whirl: Road): void {
   for (const [i, [a]] of HOURS.entries()) if (i % 3 !== 2) k.group({ at: dial(a, brim(a) + 4.6, -0.4), rot: [a % 360 === 330 ? -9 : -4, a, 0] }, () => k.spectator([0, 10.15, 0], a));
   for (const x of [26.5, 15.5, 3.4, -9, -22, -36]) k.spectator([x, FRIDGE.gallery, 149.4], 180); for (const x of [13, -10.4, -24]) k.spectator([x, FRIDGE.gallery + 13, 121], 0);
   // the bed is taken

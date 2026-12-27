@@ -117,6 +117,14 @@ updown random (the same every time). Write long chords for it:  *Am7 | *Fmaj7 | 
   tracks   the band (see 5)      sections  the parts (see 6)
   form     the loop, repeated without a seam by the game: 'A A B A'. Its last bar must lead into its first.
   intro    played once before the loop      loop: false   for a jingle that plays once and rings out
+  backwards  true: the finished record is played backwards, room and all, over the same bars. Tracks with `forwards` are laid over it as written
+  rush     how much faster (and higher) the last lap is, if not the usual semitone: 2 ** (5 / 12) is a third faster and a fourth up
+  versions ['funk', 'house']: the song exists more than once, over the same bars, and the game may swap or cross-fade the drums, the
+           music and the lead of one for those of another at any moment. The first one is what plays until somebody does. Tracks say which
+           they belong to: { inst: 'tuba', version: 'house' }, or several: 'funk house'; without `version` they play in all of them.
+           Each version needs drums, music and lead, all about as loud as in the others (the report compares them and every mixture).
+           'final' goes with the lead if any of its tracks has a version, otherwise it plays over everything. Every version of a layer
+           costs as much memory as the layer itself, so keep the loop near 50 seconds.
 
 --------------------------------------------------------------------------------------------------------------------------------
 5. TRACKS (everything is optional except inst or kit)
@@ -139,6 +147,9 @@ updown random (the same every time). Write long chords for it:  *Am7 | *Fmaj7 | 
   pump         0..1: ducks on every beat, like dance music under its kick
   fx           added to the instrument's own sound: { hp, lp: Hz; low, mid, high: dB; drive, crush, wah, phaser, chorus, ensemble: 0..1;
                tremolo: [Hz, depth]; vibrato: [Hz, cents]; rotary: 0 slow..1 fast; cab: true (guitar loudspeaker) }
+  version      in a song with versions (see 4): the one this track belongs to, or several with spaces between them
+  inhale       true: every note is played backwards in its own place, swelling up to where it ends. A band that breathes in instead of out
+  forwards     true: in a song that is played backwards (see 4) this track is not
 
 --------------------------------------------------------------------------------------------------------------------------------
 6. SECTIONS
@@ -177,7 +188,9 @@ own sounds live between 1 and 8 kHz, so a wall of cymbals and sparkle tires. A s
 
     node src/audio/check.ts ID                      mistakes, warnings, loudness, balance, wrong-note candidates. A few seconds.
     node src/audio/check.ts ID --read B             every note of section B as text, bar by bar (all sections: --read)
+    node src/audio/check.ts ID --notes              tracks, ranges and semitone rubs only: at once, because nothing is rendered
     node src/audio/check.ts ID --wav C:/temp/x.wav  a file to listen to: intro, loop, start of the loop again
+    node src/audio/check.ts ID --version house      the same for another version of a song that has several
     node tools/shot.mjs "dev/audio.html?song=ID" out.png --size 1600x1500       the same report and a picture: piano roll, drum lanes
                                                     and spectrogram. &section=B zooms in, &solo=bass,comp shows only those, &final adds
                                                     the last-lap stem
@@ -222,6 +235,10 @@ own sounds live between 1 and 8 kHz, so a wall of cymbals and sparkle tires. A s
     steelDrum      C3..C6   ~ steel pan: sunny, round, a bloom after every hit.
     tubularBells   C4..G5   ~ long orchestral chimes for big moments.
     churchBell     C3..C5   ~ a cast bell with its sour minor third: towers, midnight.
+    rail           G2..D5     a hammer on a railway rail: a clank with a real note in it. Mines, forges, chain gangs.
+    ping           C4..C7   ~ a machine that goes ping: a pure tone, held for a moment, then let go into space.
+    cowBells       C4..C6   ~ a herd of tuned cowbells: iron, clanky, homely. Each clapper knocks twice.
+    saucepans      D3..D6   ~ a row of saucepans hung up by size and played with two wooden spoons.
   PADS
     glassPad       C3..C6     wet fingers on wine glasses: still, cold, beautiful.
     warmPad        C2..C6     soft analogue bed that fills the room without being noticed.
@@ -236,6 +253,7 @@ own sounds live between 1 and 8 kHz, so a wall of cymbals and sparkle tires. A s
     distGuitar     D2..E5     overdriven rock guitar: power chords (5ths) and riffs.
     ukulele        G3..A5     small, sunny, instantly innocent.
     banjo          D3..G5     plunky, bright, quick to stop. Chases and barnyards.
+    jawHarp        E2..E3     a steel tongue between the teeth: boing, on whatever single note it was forged on. Low drones, dry humour.
     mandolin       G3..C6     paired steel strings; {roll} gives the shimmering tremolo.
     harp           C2..G6   ~ concert harp: glissandi, dream sequences, gentle arpeggios.
     koto           G2..D6   ~ Japanese zither: sharp plectrum, singing decay. Scoop and fall suit it.
@@ -249,6 +267,7 @@ own sounds live between 1 and 8 kHz, so a wall of cymbals and sparkle tires. A s
     tinWhistle     D5..D7   1 Irish whistle: quick, bright, good with grace notes.
     recorder       C4..D7   1 school recorder, played well for once.
     ocarina        A4..F6   1 clay ocarina: round, hollow, a little magic.
+    boneFlute      G4..D6   1 five holes in the wing of a vulture: hollow, windy, never quite sure of the note.
     panFlute       G3..G6   1 breathy reeds with a soft pop at the start of each note.
     shakuhachi     D4..D6   1 bamboo flute: wind, silence, a note that arrives from below.
     ney            C4..C6   1 Egyptian reed flute: smoky, ancient, breath first and note second.
@@ -261,6 +280,7 @@ own sounds live between 1 and 8 kHz, so a wall of cymbals and sparkle tires. A s
     trombone       E2..A4   1 slides (>), falls and wobbles; noble or ridiculous as required.
     horn           A2..F5     French horn: heroic from a distance, soft pads up close.
     brass          C3..C6     three-piece section: stabs, swells, big-band punctuation.
+    bigBrass       C2..C4   1 trombones with a tuba an octave below: a building walking. Riffs in single notes.
   STRINGS
     strings        C2..C7     string section: sustained chords, sweeping lines.
     spiccato       C2..C6     short bouncing bows: urgency, chases, clockwork.
@@ -270,15 +290,27 @@ own sounds live between 1 and 8 kHz, so a wall of cymbals and sparkle tires. A s
   VOICES
     choir          C3..C6     mixed choir singing "aah": awe, cathedrals, victory.
     choirOoh       C3..C6     the same choir with round lips: "ooh". Soft wonder.
+    screamers      F4..C6     a small choir screaming politely: swoops up to the note, holds it properly, runs away downwards.
     meow           A3..C6     a cat singing "meow" on every note. Short notes say "mew", slurred ones slide. Use sparingly, or do
                                not.
     meowChoir      C3..C6     four cats per note, almost in tune: carols on the garden wall.
+    cuica          A3..A5   1 the drum that is rubbed until it sounds like a monkey. Short (^) = muted grunt, longer = "hoo", held =
+                               a laugh, loud (!) = squeaks; slides (>) welcome. It belongs to the drums: stem: 'drums'.
+    baritone       F2..B4   1 Lord Nosfuratu, an operatic baritone who is a cat: "mi-a-ooo" on long notes, "ma" on short ones, legato
+                               when slurred (_). Accents growl.
+    catsune        A3..A5   1 Catsune Myew, number 09, the singing nekomata: bright, tireless, a little robotic. Give her `words`:
+                               { notes: 'A4 B4 D5 -', words: 'ha shi re' }, one romaji syllable per note (bar lines are optional and
+                               then counted). nya kyo tsu ppo (stops the note before short), kan (ends in an n), n alone, nyao, mew,
+                               and - to stay on a vowel. Vowels land on the beat, consonants before it. She also sings in English:
+                               words: english('race you home'), with the words that english.ts has been taught. For a doubled take give a
+                               second track the same part, with human: 2 and a pan of its own.
   LEADS
     superSaw       C3..C6     seven saws in formation: neon, speed, hands in the air.
     sawLead        C3..C6   1 singing analogue lead with vibrato; glides well (>).
     squareLead     C3..C7   1 hollow, friendly synth lead: toys, puzzles, daydreams.
     softLead       C3..C7   1 almost a sine: smooth, liquid, hums the tune.
     theremin       C3..C6   1 spooky sliding wail: ghosts, flying saucers, 3 AM.
+    etherphone     C3..C6   1 the theremin again, played by somebody who can: sings like cello and soprano at once. Slide (>).
     fmPluck        C3..C7   ~ glassy digital pluck: arpeggios that twinkle and bounce.
     synthPluck     C2..C6     short filtered saw: the workhorse of electronic arpeggios.
     synthBrass     C2..C6     big analogue brass: heroic eighties sunsets.
@@ -288,10 +320,13 @@ own sounds live between 1 and 8 kHz, so a wall of cymbals and sparkle tires. A s
     chipThin       C3..C7     12.5% pulse: nasal, for arpeggios.
     chipTri        C2..C6     gritty four-bit triangle: chip basslines (C2..C4) and flutes (C5 up).
   EFFECTS
+    scratch        C3..C6   1 a paw on the record: every note is one push and pull. Short ones (^) say wik, eighths say wicka.
     riser          C4..C8     noise that climbs to the written note and stops dead: write one bar, land on the next.
     downer         C4..C8     the opposite: noise that starts at the written note and sinks away over its length.
     windHowl       C3..C6     wind singing the written note through a gap in the window.
     boom           C1..C3   ~ a huge soft sub drop that falls to the written note: the floor disappears.
+    drill          C5..C7   1 a dentist's drill down the corridor: spins up to the written note, runs down afterwards. In tune, alas.
+    thunder        C1..C4   ~ the note says how near (C1 behind the hills, C4 in the chimney), the length how long it rolls.
   KITS
     brush          jazz trio, brushes: swish, soft taps, dark ride, feathered kick. Play the swish under everything.
     funk           tight and dry: snappy snare, short kick, crisp hats, ghost notes welcome.
@@ -307,12 +342,24 @@ own sounds live between 1 and 8 kHz, so a wall of cymbals and sparkle tires. A s
     orchestra      concert percussion: kick = grand bass drum, toms = timpani-like, snare = field drum, crash = clashed cymbals,
                    roll.
     chip           console noise channel and triangle thumps from 1985.
+    porch          the old west from a rocking chair: kick = boot heel, snare = saddle slap, woodH woodL = hooves, hat = spur, clap = a tail
+                   that cracks like a whip, swish = the tail winding up (write it an eighth earlier), cow = anvil.
+    rain           weather that can keep time: hat = drop on the sill, ohat = in a puddle, phat = on an umbrella, toms = into buckets,
+                   cow = on a dustbin lid, shaker = gust, swish = a taxi through a puddle, crash = thunder.
+    logs           the first band in the world, in D flat: kick = hollow trunk, snare = stone on stone, tomL tomM tomH woodL woodH = slit logs
+                   on Db3 Ab3 Db4 F4 Ab4, hat ohat = shells, clap = thigh, crash = the cave objects.
+    colossus       fifty feet of kitten downtown: kick = a paw, snare = a parked car, hat = every window in the street, toms = water tanks,
+                   crash = a tower block, tipped off the edge.
+    clinic         a vet's office after hours: kick = the boiler, snare = steel door, hat = dripping tap, ohat = steam, rim = biro,
+                   clap = rubber glove, toms = pipes, bell = reception, cow = squeaky mouse, swish = something dragged along the floor,
+                   crash = a tray of instruments.
 ================================================================================================================================
 */
 import { SR, Noise, bendBuffer, db, fades, midiHz, peak } from './dsp.ts';
 import { SPACES, applyFx, echo, master, reverb, ride, type FxSpec, type SpaceName, type Spans } from './fx.ts';
 import { INSTRUMENTS, LEVEL, instrument, type Instrument, type InstrumentName } from './synth.ts';
 import { KITS, PIECES, STAGE, renderHit, type Kit, type KitName, type Piece } from './drums.ts';
+import { syllable } from './singer.ts';
 import { SCALE_NAMES, className, closest, degree, inKey, noteName, parseChord, parseKey, parseNote, pitchClass, voice, type Voicing } from './theory.ts';
 
 export type Stem = 'drums' | 'music' | 'lead' | 'final';
@@ -320,7 +367,7 @@ export const STEMS: Stem[] = ['drums', 'music', 'lead', 'final'];
 
 type Points = number | number[];
 interface Extras { vel?: number; vol?: Points; pan?: Points; cut?: Points }
-export interface NotePart extends Extras { notes: string | string[]; oct?: number; transpose?: number; gate?: number; poly?: boolean }
+export interface NotePart extends Extras { notes: string | string[]; oct?: number; transpose?: number; gate?: number; poly?: boolean; words?: string | string[] }
 export type DrumPart = Partial<Record<Piece, string | string[]>> & Extras & { poly?: boolean };
 export type Part = string | string[] | NotePart | DrumPart;
 
@@ -333,6 +380,8 @@ export interface TrackSpec {
   voicing?: Voicing; range?: string;
   arp?: { rate?: 4 | 8 | '8t' | 16 | '16t' | 32; mode?: 'up' | 'down' | 'updown' | 'random'; octaves?: number };
   fx?: FxSpec;
+  version?: string;
+  inhale?: boolean; forwards?: boolean;
 }
 export interface SectionSpec<T extends string = string> { bars: number; like?: string; play?: { [K in T]?: Part | null }; bpm?: number; meter?: string; swing?: number; transpose?: number }
 export interface SongSpec<T extends string = string> {
@@ -344,12 +393,13 @@ export interface SongSpec<T extends string = string> {
   sections: Record<string, SectionSpec<NoInfer<T>>>;
   intro?: string; form: string;
   loop?: boolean; // false for jingles that play once
+  versions?: string[]; rush?: number; backwards?: boolean;
 }
 export interface SongDef { id: string; title: string; build(): Score }
 
 // ------------------------------------------------------------------------------------------------- compiled songs
 
-export interface PlayedNote { t: number; dur: number; midi: number; vel: number; slur: boolean; from?: number; tech: string[]; gate: number; auto?: boolean }
+export interface PlayedNote { t: number; dur: number; midi: number; vel: number; slur: boolean; from?: number; tech: string[]; gate: number; auto?: boolean; word?: string }
 export interface PlayedHit { t: number; piece: Piece; vel: number }
 interface Automation { t0: number; t1: number; vol?: number[]; pan?: number[]; cut?: number[] }
 export interface CompiledTrack { name: string; spec: TrackSpec; stem: Stem; notes: PlayedNote[]; hits: PlayedHit[]; autos: Automation[] }
@@ -361,6 +411,8 @@ export interface Score {
   space: SpaceName | 'dry'; reverb: number; echo: { time: number; feedback: number; tone: number };
   key?: { tonic: number; steps: number[]; name: string };
   warnings: string[];
+  swing?: number; swingOn?: 8 | 16;
+  versions?: string[]; split?: Stem[]; rush?: number; backwards?: boolean; // split: see splitOf, once versionOf has been here
 }
 
 /** Declares a song. The work (and every check) happens in `build()`. */
@@ -534,6 +586,18 @@ function parsePattern(text: string | string[], beats: number, where: string, err
   return { bars: bars.length, events };
 }
 
+/** Deals the syllables of a singer's `words` out to the notes, one each. With bar lines in the words every bar is counted by itself. */
+function spell(text: string | string[], events: Ev[], total: number, beats: number, where: string, errors: string[]): Map<Ev, string> {
+  const bars = splitBars(text), out = new Map<Ev, string>();
+  if (bars.length > 1 && bars.length !== total) errors.push(`${where}: the words have ${bars.length} bars, but the notes have ${total}`);
+  bars.forEach((bar, b) => {
+    const list = bar.split(/\s+/).filter((w) => w && w !== '.'), notes = bars.length > 1 ? events.filter((e) => Math.floor(e.at / beats + 1e-6) === b) : events;
+    if (list.length !== notes.length) errors.push(`${where}, bar ${b + 1}: ${list.length} syllables for ${notes.length} notes: "${bar}"`);
+    list.forEach((w, i) => { if (w !== '-' && !syllable(w)) errors.push(`${where}, bar ${b + 1}: nobody can sing "${w}". Write romaji syllables such as ka shi tsu nya kyo n ppo kan, or - to stay on a vowel (en: is English, and SAYS in english.ts has to know the word)`); if (notes[i]) out.set(notes[i], w); });
+  });
+  return out;
+}
+
 /** One row of a drum part. */
 function parseRow(text: string | string[], beats: number, where: string, errors: string[]): { bars: number; hits: { at: number; len: number; vel: number; kind: string }[] } {
   const bars = splitBars(text), hits: { at: number; len: number; vel: number; kind: string }[] = [];
@@ -586,12 +650,49 @@ function swingTo(p: number, s: number, unit: number): number {
   return (k + (f < 0.5 ? f * 2 * s : s + (f - 0.5) * 2 * (1 - s))) * unit;
 }
 
-const TRACK_KEYS = ['inst', 'kit', 'stem', 'vol', 'pan', 'rev', 'echo', 'vel', 'gate', 'oct', 'transpose', 'swing', 'late', 'human', 'strum', 'pump', 'voicing', 'range', 'arp', 'fx'];
+const TRACK_KEYS = ['inst', 'kit', 'stem', 'vol', 'pan', 'rev', 'echo', 'vel', 'gate', 'oct', 'transpose', 'swing', 'late', 'human', 'strum', 'pump', 'voicing', 'range', 'arp', 'fx', 'version', 'inhale', 'forwards'];
 const FX_KEYS = ['body', 'hp', 'lp', 'low', 'mid', 'high', 'drive', 'cab', 'crush', 'wah', 'phaser', 'chorus', 'ensemble', 'vibrato', 'tremolo', 'rotary'];
 const EXTRA_KEYS = ['vel', 'vol', 'pan', 'cut', 'poly'];
-const SONG_KEYS = ['id', 'title', 'bpm', 'meter', 'swing', 'swingOn', 'key', 'space', 'reverb', 'echo', 'tracks', 'sections', 'intro', 'form', 'loop'];
+const SONG_KEYS = ['id', 'title', 'bpm', 'meter', 'swing', 'swingOn', 'key', 'space', 'reverb', 'echo', 'tracks', 'sections', 'intro', 'form', 'loop', 'versions', 'rush', 'backwards'];
 const SECTION_KEYS = ['bars', 'like', 'play', 'bpm', 'meter', 'swing', 'transpose'];
 const hash = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+
+const namesOf = (s: string | undefined): string[] => (s ?? '').trim().split(/[\s,]+/).filter(Boolean);
+
+/** Which stems of a song exist once for each version. */
+export const splitOf = (score: Score): Stem[] => score.split ?? STEMS.filter((s) => score.tracks.some((t) => t.stem === s && t.spec.version));
+/** One version of a song (the first, unless you name another): an ordinary score that only has the tracks playing in it. Songs without versions come back as they are. */
+export function versionOf(score: Score, name = score.versions?.[0]): Score {
+  const all = score.versions;
+  if (!all) return score;
+  if (!name || !all.includes(name)) throw new Error(`song "${score.id}" has no version "${name}". It has: ${all.join(' ')}`);
+  const split = splitOf(score); // a stem that is the same everywhere is only rendered with the first version
+  return { ...score, split, tracks: score.tracks.filter((t) => (t.spec.version ? namesOf(t.spec.version).includes(name) : name === all[0] || split.includes(t.stem))) };
+}
+
+/** What the band brings to a Backside instead of its daytime instruments, where the notes fit. */
+const EVENING: Partial<Record<InstrumentName, InstrumentName>> = {
+  trumpet: 'mutedTrumpet', piano: 'feltPiano', tackPiano: 'feltPiano', glockenspiel: 'musicBox', celesta: 'musicBox', toyPiano: 'musicBox', xylophone: 'marimba', ukulele: 'nylonGuitar', steelGuitar: 'nylonGuitar',
+  organ: 'pipeOrgan', gospelOrgan: 'organ', calliope: 'coldCalliope', flute: 'ney', violin: 'cello', squareLead: 'softLead', warmPad: 'airPad', choir: 'choirOoh', brass: 'horn', harpsichord: 'oud',
+};
+/** How late it has got: `tempo` as a share of the daytime's, semitones `down`, and the tracks that keep their instruments and their treble ('all': nobody closes the lid). */
+export interface Late { title?: string; tempo?: number; down?: number; awake?: string[] | 'all' }
+/** The same song when it has got late: slower, a minor third down, with the treble turned off and the lid closed. That is how a Backside sounds that has no song of its own; how to write one is in arrange.ts. */
+export function afterDark(day: SongDef, id: string, o: Late = {}): SongDef {
+  const title = o.title ?? `${day.title} (Backside)`, k = 1 / (o.tempo ?? 0.88), down = -(o.down ?? 3), open = o.awake === 'all', build = (): Score => {
+    const s = day.build(), tracks = s.tracks.map((t): CompiledTrack => {
+      const name = t.spec.inst, had = name && (INSTRUMENTS[name] as Instrument), low = had?.family === 'bass' ? parseNote(had.lo)! - 2 : 0, awake = o.awake === 'all' || !!o.awake?.includes(t.name); // what a bass cannot reach any more it plays an octave higher
+      const move = (m: number): number => (m + down < low ? m + down + 12 : m + down), notes = t.notes.map((n) => ({ ...n, t: n.t * k, dur: n.dur * k, midi: move(n.midi), ...(n.from !== undefined && { from: move(n.from) }) }));
+      const other = awake ? undefined : name && EVENING[name], I = other && (INSTRUMENTS[other] as Instrument), fits = I && (!I.mono || had!.mono) && notes.every((n) => n.midi >= parseNote(I.lo)! && n.midi <= parseNote(I.hi)!);
+      const fx: FxSpec = { ...t.spec.fx, high: (t.spec.fx?.high ?? 0) - (t.spec.kit ? 5 : 6), mid: (t.spec.fx?.mid ?? 0) - 1.5 };
+      return { ...t, spec: awake ? t.spec : { ...t.spec, ...(fits && { inst: other }), fx }, notes, hits: t.hits.map((h) => ({ ...h, t: h.t * k })), autos: t.autos.map((a) => ({ ...a, t0: a.t0 * k, t1: a.t1 * k })) };
+    });
+    const tonic = s.key && (s.key.tonic + down + 12) % 12;
+    return { ...s, id, title, bpm: s.bpm / k, introSec: s.introSec * k, loopSec: s.loopSec * k, bars: s.bars.map((b) => ({ ...b, t: b.t * k })), tracks, reverb: Math.min(2, s.reverb * (open ? 1 : 1.4)), echo: { ...s.echo, time: s.echo.time * k, tone: s.echo.tone * (open ? 1 : 0.7) },
+      ...(s.key && { key: { ...s.key, tonic: ((tonic! % 12) + 12) % 12, name: down === 0 ? s.key.name : `${s.key.name}, ${down === -3 ? 'a minor third down' : `${Math.abs(down)} semitones ${down < 0 ? 'down' : 'up'}`}` } }) };
+  };
+  return { id, title, build };
+}
 
 export function compile(spec: SongSpec): Score {
   const errors: string[] = [], warnings: string[] = [], name = `song "${spec.id}"`;
@@ -625,11 +726,18 @@ export function compile(spec: SongSpec): Score {
     if (t.range !== undefined) { const p = t.range.trim().split(/\s+/).map(parseNote); check(p.length === 2 && p.every((x) => x !== undefined) && p[1]! - p[0]! >= 11, `${where}: range should be two notes at least an octave apart, such as 'C3 C5'`); }
     check(t.voicing === undefined || ['close', 'open', 'rootless', 'shell', 'triad', 'power'].includes(t.voicing), `${where}: voicing "${t.voicing}" is unknown`);
     if (t.arp) { check(t.arp.rate === undefined || [4, 8, '8t', 16, '16t', 32].includes(t.arp.rate), `${where}: arp rate must be 4, 8, '8t', 16, '16t' or 32`); check(t.arp.mode === undefined || ['up', 'down', 'updown', 'random'].includes(t.arp.mode), `${where}: arp mode must be up, down, updown or random`); }
+    for (const v of namesOf(t.version)) check(!!spec.versions?.includes(v), `${where}: version "${v}" is not one of the song's versions: ${spec.versions?.join(' ') ?? 'it has none'}`);
     tracks.set(tn, { name: tn, spec: t, stem: t.stem ?? (t.kit !== undefined ? 'drums' : 'music'), notes: [], hits: [], autos: [] });
   }
 
+  range(spec.rush, 1, 1.5, 'rush');
+  for (const v of spec.versions ?? []) {
+    check(/^\w+$/.test(v) && v !== 'next', `version "${v}" should be one word, and not "next"`);
+    for (const s of ['drums', 'music', 'lead']) check([...tracks.values()].some((t) => t.stem === s && namesOf(t.spec.version).includes(v)), `version "${v}" has no track of its own in the stem "${s}"`);
+  }
+
   // which sections, in which order
-  const names = (s: string | undefined): string[] => (s ?? '').trim().split(/[\s,]+/).filter(Boolean);
+  const names = namesOf;
   const order = [...names(spec.intro).map((s) => ({ s, intro: true })), ...names(spec.form).map((s) => ({ s, intro: false }))];
   check(names(spec.form).length > 0, `form is empty: list the sections of the loop, e.g. form: 'A A B A'`);
   for (const s of new Set(order.map((o) => o.s))) check(s in spec.sections, `form or intro mentions section "${s}", which does not exist. Sections: ${Object.keys(spec.sections).join(' ')}`);
@@ -700,10 +808,10 @@ export function compile(spec: SongSpec): Score {
       const I = instrument(t.inst!);
       if (!I) continue;
       if (!('notes' in obj)) { errs.push(`${where} plays an instrument: give it notes, not drum rows`); continue; }
-      for (const k of Object.keys(obj)) if (!['notes', 'oct', 'transpose', 'gate', ...EXTRA_KEYS].includes(k)) errs.push(`${where}: unknown option "${k}"`);
+      for (const k of Object.keys(obj)) if (!['notes', 'words', 'oct', 'transpose', 'gate', ...EXTRA_KEYS].includes(k)) errs.push(`${where}: unknown option "${k}"`);
       const [lo, hi] = (t.range ?? 'C3 C5').trim().split(/\s+/).map((x) => parseNote(x) ?? 60);
       const chordOf = (sym: string): number[] => { const v = voice(parseChord(sym) as Exclude<ReturnType<typeof parseChord>, string>, t.voicing ?? 'close', lo, hi, lastVoicing.get(tn)); lastVoicing.set(tn, v); return v; };
-      const { bars: len, events } = parsePattern(obj.notes, barBeats, where, errs, chordOf), times = fill(len, where);
+      const { bars: len, events } = parsePattern(obj.notes, barBeats, where, errs, chordOf), times = fill(len, where), words = obj.words === undefined ? undefined : spell(obj.words, events, len, barBeats, where, errs);
       const move = 12 * ((t.oct ?? 0) + (obj.oct ?? 0)) + (t.transpose ?? 0) + (obj.transpose ?? 0) + (sec.transpose ?? 0);
       const gate = obj.gate ?? t.gate ?? I.gate ?? 0.92, nlo = parseNote(I.lo)!, nhi = parseNote(I.hi)!;
       const rnd = new Noise(hash(spec.id + tn + s));
@@ -753,7 +861,7 @@ export function compile(spec: SongSpec): Score {
           if (strum < 0 !== m.tech.includes('up')) sorted.reverse();
           for (let i = 0; i < sorted.length; i++) {
             const when = t0 + i * Math.min(Math.abs(strum), (dur * 0.4) / sorted.length), from = m.glide && prev ? prev.midi : undefined;
-            const q = add(sorted[i], when, m.tech.includes('mute') ? 0.05 : (t1 - when) * g, vel * (sorted.length > 1 && i < sorted.length - 1 ? 0.94 : 1), { slur: slurNext || from !== undefined, from, tech: m.tech.filter((x) => x !== 'gliss' && x !== 'mute' && x !== 'up') });
+            const q = add(sorted[i], when, m.tech.includes('mute') ? 0.05 : (t1 - when) * g, vel * (sorted.length > 1 && i < sorted.length - 1 ? 0.94 : 1), { slur: slurNext || from !== undefined, from, tech: m.tech.filter((x) => x !== 'gliss' && x !== 'mute' && x !== 'up'), ...(words && { word: words.get(e) }) });
             if (i === sorted.length - 1) prev = q;
           }
           slurNext = m.long;
@@ -777,6 +885,7 @@ export function compile(spec: SongSpec): Score {
   for (const t of tracks.values()) { t.notes.sort((a, b) => a.t - b.t || a.midi - b.midi); t.hits.sort((a, b) => a.t - b.t); }
   return {
     id: spec.id, title: spec.title, bpm: spec.bpm, introSec, loopSec, loop, bars, tracks: [...tracks.values()], key, warnings,
+    ...(spec.versions && { versions: spec.versions }), ...(spec.rush && { rush: spec.rush }), ...(spec.backwards && { backwards: true }), ...(spec.swing && { swing: spec.swing }), ...(spec.swingOn && { swingOn: spec.swingOn }),
     space: spec.space ?? 'room', reverb: spec.reverb ?? 1, echo: { time: ((spec.echo?.beats ?? 0.75) * 60) / spec.bpm, feedback: spec.echo?.feedback ?? 0.36, tone: spec.echo?.tone ?? 3200 },
   };
 }
@@ -791,6 +900,11 @@ export interface RenderedSong {
   /** Where the first bar of the loop is, and how long one pass takes: musical position = (time - bodyStart) mod loopSec. */
   bodyStart: number; loopSec: number;
   bpm: number;
+  /** For songs with versions: what they are called, and which stems exist once for each. */
+  versions?: string[]; split?: Stem[]; rush?: number;
+  root?: number; // of its key: 0 = C, 11 = B
+  /** For songs that change their tempo on the way: [seconds, beats] since the first bar of the loop, for every bar line from the intro to the end of the loop (see gridOf). */
+  grid?: [number, number][];
 }
 export interface RenderOptions {
   tempo?: number; // speed factor (the final lap plays at about 1.1)
@@ -822,6 +936,7 @@ export const stemsOf = (score: Score, o: RenderOptions = {}): Stem[] =>
  * ordinary music where both sides are identical.
  */
 export function* renderStem(score: Score, stem: Stem, o: RenderOptions = {}): Generator<number, Pair> {
+  if (score.backwards) return yield* backwards(score, stem, o);
   const k = 1 / (o.tempo ?? 1), up = o.transpose ?? 0, { I, L, T, N } = layout(score, k), end = (I + L) / SR, beat = (60 / score.bpm) * k;
   const space = score.space === 'dry' ? undefined : SPACES[score.space], clock = { start: I, length: score.loop ? L : 0 };
   const mine = share(score.tracks.filter((t) => t.stem === stem && (t.notes.length || t.hits.length) && (!o.only || o.only.includes(t.name))), o.part);
@@ -877,6 +992,19 @@ export function* renderStem(score: Score, stem: Stem, o: RenderOptions = {}): Ge
   return [ol, or];
 }
 
+/** The same record turned the other way: what is heard `x` after the first bar is what was to be heard `x` before it. Tracks that go `forwards` are laid on top. */
+function* backwards(score: Score, stem: Stem, o: RenderOptions): Generator<number, Pair> {
+  const { I, L, T, N } = layout(score, 1 / (o.tempo ?? 1)), some = (on: boolean): Score => ({ ...score, backwards: false, tracks: score.tracks.filter((t) => t.stem === stem && !!t.spec.forwards === on) });
+  const out = yield* renderStem(some(false), stem, o), ends = Math.min(I, SR);
+  for (const x of out) {
+    const loop = x.slice(I + T, N); // one pass, with everything that rings over from the one before
+    for (let i = 0; i < N; i++) x[i] = loop[(((I - i - T) % L) + L) % L];
+    for (let i = 0; i < ends; i++) x[i] *= (i / ends) ** 2; // somebody lets go of the record
+  }
+  const on = some(true); if (on.tracks.length) { const more = yield* renderStem(on, stem, o); mixIn(out[0], more[0], 0, N, 1); mixIn(out[1], more[1], 0, N, 1); }
+  return out;
+}
+
 /** Deals tracks out to `n` workers so that they finish at about the same time, and returns what falls to number `k`. */
 function share(tracks: CompiledTrack[], [k, n]: [number, number] = [0, 1]): CompiledTrack[] {
   const work = (t: CompiledTrack): number => 12 + t.hits.length * 0.05 + t.notes.reduce((s, x) => s + x.dur + 0.5, 0), hands = Array.from({ length: n }, () => ({ load: 0, tracks: [] as CompiledTrack[] }));
@@ -888,6 +1016,19 @@ function mixIn(out: Float32Array, x: Float32Array, a: number, b: number, g: numb
   if (g === 1) for (let i = a; i < b; i++) out[i] += x[i]; else for (let i = a; i < b; i++) out[i] += x[i] * g;
 }
 
+/**
+ * The bar lines of a song, if it changes its tempo (see `grid` of a RenderedSong). Somebody who nods along keeps to about the pace of the song: a bar in double time has half as
+ * many beats for them, and one in 6/8 two instead of three if that comes closer.
+ */
+export function gridOf(score: Score, k = 1): RenderedSong['grid'] {
+  if (score.backwards) return undefined; // none of those does
+  const { bars, introSec, loopSec, bpm } = score, end = introSec + loopSec, far = (n: number, sec: number): number => Math.abs(Math.log((n * 60) / sec / bpm));
+  const nods = bars.map((b, i) => { const sec = (bars[i + 1]?.t ?? end) - b.t; return [b.beats, b.beats / 2, (b.beats * 2) / 3].filter((n, j) => !j || Number.isInteger(n)).reduce((best, n) => (far(n, sec) < far(best, sec) - 1e-3 ? n : best)); });
+  let beat = -bars.reduce((sum, b, i) => sum + (b.t < introSec - 1e-6 ? nods[i] : 0), 0);
+  const out = bars.map((b, i): [number, number] => { const at = beat; beat += nods[i]; return [(b.t - introSec) * k, at]; }); out.push([loopSec * k, beat]);
+  return out.some(([t, b], i) => i > 0 && Math.abs(t - out[i - 1][0] - ((b - out[i - 1][1]) * 60 * k) / bpm) > 1e-3) ? out : undefined;
+}
+
 /** Brings rendered stems to their final loudness together. */
 export function finish(score: Score, stems: RenderedSong['stems'], o: RenderOptions = {}): RenderedSong {
   const { I, L, T, N } = layout(score, 1 / (o.tempo ?? 1)), main = STEMS.filter((s) => s !== 'final' && stems[s]).map((s) => stems[s]!);
@@ -895,7 +1036,8 @@ export function finish(score: Score, stems: RenderedSong['stems'], o: RenderOpti
     const seam = score.loop ? { a: I + T, b: N } : undefined, { gain } = master(main, -16, -1.8, seam);
     if (stems.final) ride(stems.final, main, Math.min(gain, db(-6) / Math.max(1e-6, ...stems.final.map(peak))), -0.6, seam);
   }
-  return { id: score.id, title: score.title, stems, loopStart: score.loop ? (I + T) / SR : 0, loopEnd: score.loop ? N / SR : 0, bodyStart: I / SR, loopSec: L / SR, bpm: score.bpm * (o.tempo ?? 1) };
+  const grid = gridOf(score, 1 / (o.tempo ?? 1)), more = { ...(grid && { grid }), ...(score.versions && { versions: score.versions, split: splitOf(score) }), ...(score.rush && { rush: score.rush }), ...(score.key && { root: score.key.tonic }) };
+  return { ...more, id: score.id, title: score.title, stems, loopStart: score.loop ? (I + T) / SR : 0, loopEnd: score.loop ? N / SR : 0, bodyStart: I / SR, loopSec: L / SR, bpm: score.bpm * (o.tempo ?? 1) };
 }
 
 /** Renders a whole song in small steps, yielding progress 0..1, for a thread that must not stall. */
@@ -952,7 +1094,7 @@ function drawHits(t: CompiledTrack, l: Float32Array, r: Float32Array, k: number,
     const at = place(x.t * k, (jit + (t.spec.late ?? 0)) / 1000, loopAt), p = Math.min(1, Math.max(-1, (STAGE[x.piece] ?? 0) * width + (t.spec.pan ?? 0))), g = (v * 12) / q;
     const gl = Math.cos(((p + 1) * Math.PI) / 4) * Math.SQRT2 * g, gr = Math.sin(((p + 1) * Math.PI) / 4) * Math.SQRT2 * g;
     // a closed or pedalled hi-hat chokes the open one
-    if (x.piece === 'hat' || x.piece === 'phat') { for (const y of open) if (y.end > at) { const f = 900; for (let i = at - y.from; i < y.buf.length; i++) { const d = Math.min(1, (i - (at - y.from)) / f), j = y.from + i; if (j < l.length) { l[j] -= y.buf[i] * y.g[0] * d; r[j] -= y.buf[i] * y.g[1] * d; } } } open.length = 0; }
+    if (x.piece === 'hat' || x.piece === 'phat') { for (const y of open) if (y.end > at) { const f = 900; for (let i = Math.max(0, at - y.from) /* the closed one may come a hair early */; i < y.buf.length; i++) { const d = Math.min(1, (i - (at - y.from)) / f), j = y.from + i; if (j < l.length) { l[j] -= y.buf[i] * y.g[0] * d; r[j] -= y.buf[i] * y.g[1] * d; } } } open.length = 0; }
     const e = Math.min(b.length, l.length - at);
     for (let i = 0; i < e; i++) { l[at + i] += b[i] * gl; r[at + i] += b[i] * gr; }
     if (x.piece === 'ohat') open.push({ end: at + b.length, from: at, buf: b, g: [gl, gr] });
@@ -968,6 +1110,7 @@ function place(t: number, offset: number, loopAt: number): number {
 }
 
 function* drawNotes(t: CompiledTrack, l: Float32Array, r: Float32Array, k: number, up: number, loopAt: number, id: string, mono: boolean, progress: () => number): Generator<number, Spans> {
+  if (instrument(t.spec.inst!)!.line) return yield* drawLine(t, l, r, k, up, loopAt, id, mono, progress);
   const name = t.spec.inst!, inst: Instrument = instrument(name)!, seed = hash(id + t.name), rnd = new Noise(seed), human = t.spec.human ?? 1, [hms, hv] = inst.human ?? [4, 0.05];
   const cache = new Map<string, Float32Array>(), spans: Spans = [], pre = db(LEVEL[name]?.[0] ?? 0), basePan = t.spec.pan ?? 0, spread = inst.spread ?? 0;
   const center = ((parseNote(inst.lo) ?? 48) + (parseNote(inst.hi) ?? 72)) / 2;
@@ -983,6 +1126,7 @@ function* drawNotes(t: CompiledTrack, l: Float32Array, r: Float32Array, k: numbe
     if (!b) {
       b = inst.render({ f: midiHz(midi), midi, dur: n.tech.includes('fall') ? dur + 0.12 : dur, vel: q / 14, slur: n.slur, seed: (seed % 9973) + midi * 7 + (i % 3) * 1009 + q });
       if (!plain) b = articulate(b, n, dur);
+      if (t.spec.inhale) { b = b.slice(0, Math.round((dur + 0.03) * SR)).reverse(); fades(b, 0.02, 0.012); }
       if (plain) cache.set(key, b);
       spent += b.length;
     }
@@ -1005,6 +1149,20 @@ function* drawNotes(t: CompiledTrack, l: Float32Array, r: Float32Array, k: numbe
     }
     spans.push([at, at + e]);
     if (spent > SR * 4) { spent = 0; yield progress(); }
+  }
+  return merge(spans, l.length);
+}
+
+/** A track that is sung: whole phrases instead of single notes. */
+function* drawLine(t: CompiledTrack, l: Float32Array, r: Float32Array, k: number, up: number, loopAt: number, id: string, mono: boolean, progress: () => number): Generator<number, Spans> {
+  const inst: Instrument = instrument(t.spec.inst!)!, spans: Spans = [], pre = db(LEVEL[t.spec.inst!]?.[0] ?? 0), late = (t.spec.late ?? 0) / 1000;
+  // what begins with the loop must not begin before it: there it would fall off the edge
+  const notes = t.notes.map((n) => ({ ...n, t: n.t * k + (Math.abs(n.t * k - loopAt / SR) < 0.001 ? 0 : late), dur: n.dur * k, midi: n.midi + up, from: n.from === undefined ? undefined : n.from + up }));
+  for (const { at, x } of inst.line!(notes, hash(id + t.name) % 99991, t.spec.human ?? 1)) {
+    const a = Math.round(at * SR), e = Math.min(x.length, l.length - a);
+    for (const side of mono ? [l] : [l, r]) for (let i = 0; i < e; i++) side[a + i] += x[i] * pre;
+    spans.push([a, a + e]);
+    yield progress();
   }
   return merge(spans, l.length);
 }

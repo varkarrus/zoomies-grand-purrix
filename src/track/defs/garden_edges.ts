@@ -61,7 +61,7 @@ function redDot(k: TrackKit): void {
 /** Roses that came over from next door, and stayed. */
 function roses(k: TrackKit): void {
   const over = (run: V3[], a: number, b: number, o: { hues: Hex[]; seed: number }): void => { const P = [0, 0.12, 0.35, 0.6, 0.85, 1].map((u, i): V3 => { const { at: p } = onFence(run, a + (b - a) * u, i ? -1.7 - 1.1 * Math.abs(Math.sin(i * 2)) : -9, 1.1); return p; }), { rot } = onFence(run, (a + b) / 2, 0); climber(k, P, [Math.sin(rot * RAD), 0.25, Math.cos(rot * RAD)], { size: 1.35, spread: 2.3, roses: Math.round((b - a) * 0.8), leaves: Math.round((b - a) * 2.4), ...o }); };
-  const pink: Hex[] = ['#ff8fba', '#ffc4da'], gold: Hex[] = ['#ffd76a', '#ffb35a', '#fff0df'], red: Hex[] = ['#f9637f', '#ff8fba']; over(FENCES.north3, 62, 80, { hues: gold, seed: 1 }); over(FENCES.north3, 126, 146, { hues: pink, seed: 2 }); over(FENCES.west, 42, 58, { hues: red, seed: 3 }); over(FENCES.west, 80, 92, { hues: gold, seed: 4 }); over(FENCES.north1, 14, 28, { hues: pink, seed: 5 }); over(FENCES.north3, 168, 184, { hues: red, seed: 6 });
+  const pink: Hex[] = ['#ff8fba', '#ffc4da'], gold: Hex[] = ['#ffd76a', '#ffb35a', '#fff0df'], red: Hex[] = ['#f9637f', '#ff8fba']; over(FENCES.north3, 76, 94, { hues: gold, seed: 1 }); over(FENCES.north3, 152, 172, { hues: pink, seed: 2 }); over(FENCES.west, 42, 58, { hues: red, seed: 3 }); over(FENCES.west, 80, 92, { hues: gold, seed: 4 }); over(FENCES.north1, 14, 28, { hues: pink, seed: 5 }); over(FENCES.north3, 168, 184, { hues: red, seed: 6 });
 }
 
 /** Beds in front of the fence where the road leaves room for them. */
@@ -70,7 +70,7 @@ function strips(k: TrackKit): void {
   const corner: [number, number][] = [[-191.6, 186], [-191.4, 197], [-184, 206.6], [-172, 222.4], [-160.6, 238]]; soil(corner, 1.7); bed(k, corner.slice(0, 3), ['daisy', 'cornflower', 'poppy', 'lupin'], y, { gap: 3.4, seed: 1, wide: 1.6 }); bed(k, corner.slice(2), ['daisy', 'cornflower', 'poppy'], y, { gap: 3, seed: 11, wide: 1.4, scale: 0.55 }); bed(k, [[-192, 150], [-192, 186]], ['hollyhock', 'lupin', 'hollyhock', 'daisy'], y, { gap: 4.4, seed: 2 });
   bed(k, [[-154, 248.8], [-147.4, 251.4]], ['hollyhock', 'foxglove', 'hollyhock'], y, { gap: 3, seed: 3 }); bed(k, [[-101, 246.9], [-62, 246.9]], ['foxglove', 'daisy', 'hollyhock', 'cornflower'], y, { gap: 5, seed: 4 });
   bed(k, [[164, 118], [164, 158]], ['hollyhock', 'daisy', 'lupin', 'hollyhock', 'cornflower'], y, { gap: 4.4, seed: 5 }); bed(k, [[164.2, 92], [163.8, 76]], ['lupin', 'hollyhock', 'daisy'], y, { gap: 4, seed: 6 }); bed(k, [[163.8, 54], [162.6, 47], [160.4, 40]], ['hollyhock', 'lupin', 'daisy', 'foxglove', 'poppy'], y, { gap: 3.8, seed: 7 });
-  bed(k, [[-190, -39], [-120, -40], [-40, -40]], ['hollyhock', 'lupin', 'hollyhock'], y, { gap: 11, scale: 1.7, seed: 8, wide: 3 }); bed(k, [[-190.6, -30], [-191, 24]], ['lupin', 'hollyhock', 'foxglove', 'daisy'], y, { gap: 6, scale: 1.25, seed: 9 }); bed(k, [[-191, 74], [-191.4, 112]], ['daisy', 'cornflower', 'lupin'], y, { gap: 6, seed: 10 });
+  bed(k, [[-190, -39], [-120, -40], [-40, -40]], ['hollyhock', 'lupin', 'hollyhock'], y, { gap: 11, scale: 1.7, seed: 8, wide: 3 }); bed(k, [[-190.6, -30], [-191, -2]], ['lupin', 'hollyhock', 'foxglove', 'daisy'], y, { gap: 6, scale: 1.25, seed: 9 }); bed(k, [[-191, 74], [-191.4, 112]], ['daisy', 'cornflower', 'lupin'], y, { gap: 6, seed: 10 });
 }
 
 // ----------------------------------------------------------------------------------------------- at the foot of the oak

@@ -18,7 +18,7 @@ import { BLUE, CREAM, GOLD, GREEN, INK, IRON, LEMON, MINT, PEACH, RED, ROSE, SKY
 
 export function life(k: TrackKit): void { paint(k); trims(k); dressLow(k); dressHigh(k); dressTop(k); dressNave(k); startLine(k); square(k); lowerTown(k); nonnaAtHome(k); terraceLife(k); roofLife(k); pitch(k); steam(k); mayor(k); race(k); }
 
-function paint(k: TrackKit): void {
+export function paint(k: TrackKit): void {
   k.mat('chequer', { tex: 'checker', color: '#fffaf0', color2: '#33285a', scale: 3.6 });
   k.mat('pasta', { color: '#ffd873', double: true, scale: 1, glsl: 'if (fract(uv.x * 2.6) < .38) discard; albedo *= .9 + .1 * sin(uv.x * 40.);' });
   // the match: nobody has ever seen a goal
@@ -37,14 +37,14 @@ function startLine(k: TrackKit): void {
   for (const [z, c] of [[-46.8, 'linenA'], [-22, 'linenA']] as const) sheet(k, [X, 14.7, z - 0.9], [X, 14.7, z + 0.9], 5, c === 'linenA' ? RED : BLUE, [0, 1], c);
 }
 /** Hangs from `at`, its letter toward the start grid and on its back. */
-function shirt(k: TrackKit, at: V3, tint: Hex, c: string, fg: Hex): void { k.group({ at, rot: 270 }, () => k.deco(() => {
+export function shirt(k: TrackKit, at: V3, tint: Hex, c: string, fg: Hex, rot = 270): void { k.group({ at, rot }, () => k.deco(() => {
   k.box(1.9, 2.9, 0.2, { ...flat(tint, [0, -3, 0]), round: 0.08 }); for (const q of [-1, 1]) { k.box(0.95, 1, 0.18, flat(tint, [q * 1.2, -1.32, 0], { rot: [0, 0, q * 32] })); k.box(0.2, 0.7, 0.36, flat([GREEN, YELLOW][q > 0 ? 1 : 0], [q * 0.8, -0.42, 0])); } k.box(0.8, 0.22, 0.24, flat(fg, [0, -0.3, 0]));
   for (const q of [0, 180]) k.group({ at: [0, 0, 0], rot: q }, () => k.sign({ at: [0, -1.75, 0.13], size: [1.7, 1.9], text: c, fg, font: 'display' }));
 })); }
 
 // --------------------------------------------------------------------------------------------------------------- square
 
-function square(k: TrackKit): void {
+export function square(k: TrackKit): void {
   // where the glide ends: a fish in the pavement
   k.group({ at: [AXIS, 0.07, -9], rot: 200 }, () => { const o: [number, number][] = []; for (let i = 0; i <= 20; i++) { const t = i / 20; o.push([-5.4 + t * 9, 2.4 * Math.sin(Math.PI * t) ** 0.8]); } o.push([5.8, 2.4], [4.9, 0], [5.8, -2.4]); for (let i = 20; i >= 0; i--) { const t = i / 20; o.push([-5.4 + t * 9, -2.4 * Math.sin(Math.PI * t) ** 0.8]); } k.cyl(7.2, 0.03, { mat: 'curb', at: [0, 0, 0], sides: 40 }); k.cyl(6.6, 0.08, { mat: 'paint', tint: '#8fc3dc', at: [0, 0, 0], sides: 40 }); k.extrude([...o].reverse(), 0.06, { ...flat('#2f74b8', [0, 0.1, 0], { rot: [-90, 0, 0] }), solid: false }); k.deco(() => { k.extrude([[3, 0.75], [6.1, 2.6], [5.2, 0], [6.1, -2.6], [3, -0.75]].reverse() as [number, number][], 0.06, flat('#2766a6', [0, 0.085, 0], { rot: [-90, 0, 0] })); k.cyl(0.62, 0.05, { ...flat(WHITE, [-3.5, 0.13, -0.5]), sides: 14 }); k.cyl(0.28, 0.05, { ...flat(INK, [-3.6, 0.17, -0.5]), sides: 10 }); for (const [x, r] of [[-1.7, 1.75], [-0.4, 1.75], [0.9, 1.4], [2, 0.95]]) k.torus(r, 0.1, { ...flat(x < -1 ? WHITE : '#8fc3dc', [x - r * 0.75, 0.13, 0]), seg: 12, sides: 3, arc: 100, rot: 40 }); for (const z of [-4, 3.9]) k.tube(Array.from({ length: 9 }, (_, i): V3 => [-3.6 + i * 0.9, 0.12, z + 0.32 * Math.sin(i * 1.6)]), 0.12, { ...flat(WHITE, [0, 0, 0]), sides: 4, step: 0.8 }); }); });
   // Caffe Miao: tables in the west corner, out of everybody's way in theory
@@ -61,7 +61,7 @@ function square(k: TrackKit): void {
   k.spectator([FOUNTAIN[0] - 17.6, 0.95, FOUNTAIN[1] - 6.8], 250, { pose: 'sit', coat: 1 }); k.spectator([FOUNTAIN[0] + 11, 0.95, FOUNTAIN[1] - 15.4], 150, { pose: 'loaf', coat: 9 });
 }
 
-function lowerTown(k: TrackKit): void {
+export function lowerTown(k: TrackKit): void {
   const [cx, cz] = CHURCH; S.bunting(k, [92, 25, 46], [92, 20, 19], { scale: 0.42, kind: 'fish', sag: 3 }); S.bunting(k, [71, 28, 46], [71, 23, 18.6], { scale: 0.42, sag: 3 });
   for (const x of [88.5, 78, 67.5, 57]) { const y = 8 + ((92 - x) * 12) / 42; N.flowerPot(k, [x, y + 0.1, 45.2], { scale: 0.42, plant: x % 2 ? 'poppy' : 'daisy' }); }
   N.olive(k, [80, 8, 19.8], { scale: 0.38, rot: 100 }); S.bench(k, [73, 8, 20.4], { scale: 0.36, rot: 0 }); k.spectator([73, 9.7, 20.4], 10, { pose: 'sleep' });
@@ -83,7 +83,7 @@ function lowerTown(k: TrackKit): void {
 
 // ---------------------------------------------------------------------------------------------------------------- Nonna
 
-function nonnaAtHome(k: TrackKit): void {
+export function nonnaAtHome(k: TrackKit, awake = false): void { // awake: she is out on the balcony
   const y = NONNA, s = 0.5;
   // her good wallpaper: forget-me-fish
   const paper = { mat: 'forgetme', solid: false, world: true } as const; for (const z of [114.68, 145.32]) k.box(52.6, 13.9, 0.08, { ...paper, at: [-55, y, z] }); for (const [x, w] of [[-81.32, 15], [-28.68, 17]]) { for (const q of [-1, 1]) k.box(0.08, 13.9, (30.6 - w) / 2 - 1, { ...paper, at: [x, y, 130 + q * (w / 2 + 1 + ((30.6 - w) / 2 - 1) / 2)] }); }
@@ -91,7 +91,7 @@ function nonnaAtHome(k: TrackKit): void {
   // the television, dressed for Sunday
   H.chest(k, [-52, y, 143], { rot: 180, scale: s, w: 17, h: 7, rows: 2 }); k.group({ at: [-52, y + 3.5, 143], rot: 180 }, () => { k.box(6.4, 4.9, 3, { mat: 'wood', at: [0, 0, 0], round: 0.35 }); k.box(5.5, 4.2, 0.3, flat('#33285a', [0, 0.35, 1.45], { solid: false })); k.quad([-2.5, 0.55, 1.62], [2.5, 0.55, 1.62], [2.5, 4.35, 1.62], [-2.5, 4.35, 1.62], { mat: 'football', solid: false }); k.cyl(2, 0.06, { ...flat(WHITE, [0, 4.9, 0], { scale: [1.3, 1, 0.8] }), sides: 16 }); for (const q of [-1, 1]) k.box(0.1, 3.4, 0.1, { mat: 'metal', tint: IRON, at: [q * 0.3, 5, 0], rot: [0, 0, q * -28], solid: false }); H.figurine(k, [0, 4.95, 0.2], { scale: 0.8, mood: 'calm', color: '#fffaf0' }); });
   k.light([-52, y + 6, 138], '#a8f0b4', { radius: 17, intensity: 0.9, flicker: 'candle' });
-  asleep(k, [-52, y, 119.4]);
+  if (!awake) asleep(k, [-52, y, 119.4]);
   // three generations of cats on the good sofa
   H.sofa(k, [-67, y, 118], { scale: 0.52, w: 24, color: '#c0586e' }); for (const [x, p, c] of [[-71, 'sleep', 0], [-67, 'loaf', 3], [-63.4, 'sit', 8]] as const) k.spectator([x, y + 2.45, 118.8], 12, { pose: p, coat: c }); H.floorLamp(k, [-59.4, y, 116.4], { scale: 0.52, light: false }); H.yarnBall(k, [-47.2, y, 121], { scale: 0.9, color: ROSE }); H.yarnBall(k, [-45.4, y, 119.6], { scale: 0.7, color: SKY });
   // kitchen end: pasta day is every day
@@ -126,7 +126,7 @@ function asleep(k: TrackKit, at: V3): void {
 
 // ------------------------------------------------------------------------------------------------------ terraces, roofs
 
-function terraceLife(k: TrackKit): void {
+export function terraceLife(k: TrackKit): void {
   for (const [z, c, m, y] of [[151, SKY, 'linenB', 49.4], [208, PEACH, 'linenC', 50.4]] as const) { for (const p of [[0.03, 0.3], [0.7, 0.97]] as const) sheet(k, [-152.4, y, z], [-131.6, y, z], p[0] < 0.5 ? 6.6 : 5.2, p[0] < 0.5 ? c : LEMON, [p[0], p[1]], m); for (const x of [-152.4, -131.6]) { k.cyl(0.3, y - 34.4, { mat: 'metal', tint: IRON, at: [x, 34.6, z], sides: 8, solid: false }); k.ball(0.5, { mat: 'metal', tint: GOLD, at: [x, y + 0.5, z], solid: false, seg: 8 }); } } // parted like curtains: behind them comes the leap
   S.waterTank(k, [-116, 34.4, 153], { scale: 0.42, text: 'WATER\n(YUCK)' }); S.waterTank(k, [-160, 35.6, 226], { scale: 0.4, rot: 40 }); S.satelliteDish(k, [-156, 34.4, 140], { scale: 0.44, rot: 130 }); S.satelliteDish(k, [-138, 35.6, 236], { scale: 0.44, rot: 160 });
   for (const [x, y, z, r] of [[-160, 34.4, 158, 240], [-160, 34.4, 164, 250], [-157, 35.6, 200, 280], [-120, 35.6, 196, 20]]) { N.deckChair(k, [x, y, z], { scale: 0.42, rot: r }); if (z !== 164) k.spectator([x, y + 1.7, z], r, { pose: 'sleep' }); } N.parasol(k, [-163, 34.4, 161], { scale: 0.4, colors: [YELLOW, WHITE] }); N.parasol(k, [-124, 35.6, 194], { scale: 0.36, colors: [RED, WHITE] });
@@ -137,7 +137,7 @@ function terraceLife(k: TrackKit): void {
   for (const [d, r] of [[92, 45], [112, 42], [126, 60]]) { const p = onRidge(d, 0, r); N.appleTree(k, [p[0], 38.6 + Math.max(0, d - 88) * 0.158 - 0.2, p[2]], { scale: 0.42, fruit: '#ffe04a' }); } // lemons
 }
 
-function roofLife(k: TrackKit): void {
+export function roofLife(k: TrackKit): void {
   const up = (d: number, y: number, off: number): V3 => { const p = onRidge(d, y - Math.abs(off) * 0.243 - 0.7, 100 + off); return p; };
   for (const [d, y, o] of [[90.5, 47.7, 9], [98, 48.2, -9], [117.5, 49.1, 9], [119, 49.3, -9], [134, 49.9, 9]]) { const p = up(d, y, o); k.deco(() => { S.chimneyPots(k, [p[0], p[1] - 2, p[2]], { scale: 0.36, rot: d + 90, h: 18 }); k.cyl(0.7, 1.9, { mat: 'stone', at: [p[0], p[1] - 3.9, p[2]], r2: 2.3, sides: 4, flat: true, rot: d + 45 }); }); } for (const [d, y, o] of [[100, 48.3, -6.8], [115, 48.9, -6.6], [132, 49.9, -6.8]]) S.tvAntenna(k, up(d, y, o), { scale: 0.36, rot: d + 90, solid: false }); // stacks sit on brackets against the walls: the roofs are for running, and so is what lies below
   for (const [d, y, o, p] of [[96, 48, 6.2, 'sit'], [121, 49.4, 6, 'loaf'], [141, 51, 6, 'wave']] as const) { const q = up(d, y, o); k.spectator([q[0], q[1] + 0.75, q[2]], d + 90, { pose: p }); }
@@ -146,7 +146,7 @@ function roofLife(k: TrackKit): void {
 }
 
 /** The square behind the tower: a football pitch, whatever the Mayor says. */
-function pitch(k: TrackKit): void {
+export function pitch(k: TrackKit): void {
   const y = 50.9; k.wall([46, 184], [46, 236], { mat: 'wall', h: 2, y, t: 1 }); k.wall([46, 184], [46, 236], { mat: 'curb', h: 0.4, y: y + 2, t: 1.6 });
   const chalk = { ...flat('#fffaf0', [0, 0, 0]), solid: false }; k.group({ at: [16, y + 0.03, 219] }, () => { for (const q of [-1, 1]) { k.box(46, 0.03, 0.4, { ...chalk, at: [0, 0, q * 12] }); k.box(0.4, 0.03, 24, { ...chalk, at: [q * 23, 0, 0] }); for (const z of [-3.6, 3.6]) k.box(0.4, 4, 0.4, { mat: 'wood', at: [q * 23.4, 0, z], solid: false }); k.box(0.3, 0.3, 7.6, { mat: 'wood', at: [q * 23.4, 4, 0], solid: false }); k.quad([q * 23.4, 0, -3.6], [q * 23.4, 0, 3.6], [q * 23.4, 4, 3.6], [q * 23.4, 4, -3.6], { mat: 'net', solid: false }); } k.box(0.4, 0.03, 24, chalk); k.torus(4, 0.2, { ...chalk, seg: 26, sides: 4, scale: [1, 0.1, 1] }); });
   for (const [x, z, r, p] of [[-4, 214, 80, 'sit'], [28, 213, 270, 'wave']] as const) k.spectator([x, y, z], r, { pose: p });
@@ -156,7 +156,7 @@ function pitch(k: TrackKit): void {
 }
 
 /** Kitchens at noon: warm air you can see. */
-function steam(k: TrackKit): void {
+export function steam(k: TrackKit): void {
   for (const [x, z, y0, y1, roof] of [[6, 116, 47, 63, 44.6], [20, 66, 37, 55, 34.6]]) { k.box(5, y0 - roof - 0.6, 5, { mat: 'wall', tint: CREAM, at: [x, roof, z] }); k.box(5.8, 0.6, 5.8, { mat: 'curb', at: [x, y0 - 0.6, z] }); for (const q of [-1.3, 1.3]) k.cyl(0.9, 1.5, { mat: 'tile', at: [x + q, y0, z], r2: 0.7, sides: 10 }); k.cyl(2, y1 - y0, { mat: 'steam', at: [x, y0 + 1, z], r2: 5.2, sides: 18, open: true, solid: false }); k.cyl(0.9, (y1 - y0) * 0.8, { mat: 'steam', at: [x, y0 + 1, z], r2: 2.8, sides: 14, open: true, solid: false, rot: 120 }); }
 }
 
@@ -168,15 +168,15 @@ function mayor(k: TrackKit): void {
 // ----------------------------------------------------------------------------------------------------------------- race
 
 /** A notice on a wall or, with `post`, on two legs. */
-function board(k: TrackKit, at: V3, rot: number, w: number, h: number, text: string, post = 0, solid = post > 0): void {
+export function board(k: TrackKit, at: V3, rot: number, w: number, h: number, text: string, post = 0, solid = post > 0): void {
   k.group({ at, rot }, () => { k.box(w + 0.5, h + 0.5, 0.3, { mat: 'wood', at: [0, -h / 2 - 0.25, -0.18], solid }); k.sign({ at: [0, 0, 0.02], size: [w, h], text, fg: INK, bg: '#fff6de', border: '#c0405a', font: 'serif' }); for (const q of post ? [-1, 1] : []) k.box(0.35, post + h, 0.35, { mat: 'wood', at: [q * (w / 2 - 0.3), -h / 2 - post, -0.4], solid }); });
 }
 /** What cats run into on purpose: it costs no speed and pays in kibble and applause. About half of every group stands where eight cats ran in the test races, for the
  *  leaders to send flying; the rest stands just beside that line, so that somebody in seventh place still finds a vase. */
-function underfoot(k: TrackKit): void {
+export function underfoot(k: TrackKit, back = false): void { // `back`: without the notice, which would stand in the flume
   for (const [n, c] of [['Rossa', RED], ['Verde', '#3f9a5a']] as const) k.knockKind(`boccia${n}`, { radius: 0.75, height: 1.5, sound: 'wood', build: () => { k.ball(0.75, { ...flat(c, [0, 0.75, 0]), seg: 9 }); } }); k.knockKind('pallino', { radius: 0.4, height: 0.8, sound: 'wood', build: () => { k.ball(0.4, { ...flat('#fffaf0', [0, 0.4, 0]), seg: 7 }); } });
   for (const [n, c] of [['Legno', '#e8b46a'], ['Rosa', ROSE], ['Blu', '#4f8fd6']] as const) k.knockKind(`molletta${n}`, { radius: 0.6, height: 2.6, sound: 'wood', build: () => { // a clothes peg that has just seen the cats
-    for (const q of [-1, 1]) { k.box(0.46, 2.6, 0.6, flat(c, [q * 0.29, 0, 0], { rot: [0, 0, q * 3] })); k.cyl(0.21, 0.06, { ...flat(WHITE, [q * 0.27, 2.02, 0.3], { rot: [90, 0, 0] }), sides: 7 }); k.cyl(0.1, 0.06, { ...flat(INK, [q * 0.24, 2.0, 0.34], { rot: [90, 0, 0] }), sides: 5 }); }
+    for (const q of [-1, 1]) { k.box(0.46, 2.6, 0.6, flat(c, [q * 0.29, 0, 0], { rot: [0, 0, q * 3], id: 0.3 })); k.cyl(0.21, 0.06, { ...flat(WHITE, [q * 0.27, 2.02, 0.3], { rot: [90, 0, 0] }), sides: 7 }); k.cyl(0.1, 0.06, { ...flat(INK, [q * 0.24, 2.0, 0.34], { rot: [90, 0, 0] }), sides: 5 }); }
     k.cyl(0.13, 0.06, { ...flat(INK, [0, 1.6, 0.3], { rot: [90, 0, 0], scale: [1, 1, 1.4] }), sides: 5 }); k.cyl(0.2, 0.8, { mat: 'metal', tint: '#a9b6c8', at: [0, 0.95, -0.4], rot: [90, 0, 0], sides: 5 });
   } });
   k.knockKind('arancia', { radius: 0.65, height: 1.25, sound: 'soft', build: () => { k.ball(0.65, { ...flat('#ff8f1f', [0, 0.62, 0]), seg: 9 }); k.box(0.6, 0.06, 0.3, flat('#4c9a3f', [0.22, 1.24, 0], { rot: [0, 30, 14] })); } });
@@ -187,7 +187,7 @@ function underfoot(k: TrackKit): void {
   for (const [n, look, x, y, z] of [['plant', 0, 79.9, 11.46, 36.6], ['pot', 0, 72.76, 13.5, 43], ['plant', 0, 64.14, 15.96, 33.2], ['pot', 0, 56.97, 18.01, 39.2]] as ['plant' | 'pot', number, number, number, number][]) knock(k, n, [x, y, z], { look, color: n === 'pot' ? '#dc7a4e' : '#2f979c', rot: 90, scale: 1.15 });
   // skittles, by the look of it
   for (const [i, [x, z]] of ([[-56.52, 38.71], [-59.34, 40.13], [-59.6, 37.55], [-61.97, 41.78], [-62.4, 39.21], [-62.83, 36.65]] as [number, number][]).entries()) k.knock(['mollettaRosa', 'mollettaLegno', 'mollettaBlu'][i % 3], [x, 20.57, z], { rot: 82, scale: 0.95 });
-  board(k, [-78, 25.1, 22], 70, 7.4, 3.3, 'NO BOWLING.\nThe Mayor', 2.7, false); // beside both roads, in neither
+  if (!back) board(k, [-78, 25.1, 22], 70, 7.4, 3.3, 'NO BOWLING.\nThe Mayor', 2.7, false); // beside both roads, in neither
   // somebody carried oranges up the lane and tripped
   k.group({ at: [-20.4, 28.1, 79.8], rot: [0, 24, 78] }, () => S.crate(k, [0, 0, 0], { scale: 0.34, fill: 'oranges', solid: false })); for (const [x, y, z] of [[-15.2, 27.4, 82.8], [-13.74, 27.46, 90.4], [-8, 27.72, 85.2], [-3.25, 27.94, 80.6], [4.4, 28.28, 85.4], [14.72, 28.75, 90.9]] as V3[]) k.knock('arancia', [x, y, z], { rot: x * 40 });
   k.sign({ at: [-47.2, NONNA + 0.2, 130], rot: [-90, 90, 0], size: [8.4, 2.3], text: 'THE GOOD VASES', fg: '#c0405a', bg: '#fff6e4', border: '#c0405a', font: 'hand' }); for (const [i, z] of [130.7, 125.9, 134.1, 129.6].entries()) knock(k, 'vase', [-53 - i * 6, NONNA + 0.12, z], { look: [0, 1, 0, 1][i], color: ['#2f979c', '#f2b138', '#e4688a', '#5e90dc'][i], rot: 90, scale: 1.15 });

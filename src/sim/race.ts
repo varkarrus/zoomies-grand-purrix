@@ -11,7 +11,8 @@ import type { BotView } from './ai.ts';
 import { Cat } from './cat.ts';
 import type { CatEnv } from './cat.ts';
 import { ItemSystem } from './items.ts';
-import { Tracker } from './route.ts';
+import { floatAt, floodFront } from './flood.ts';
+import { lapAt, lapEnd, Tracker } from './route.ts';
 import { Stuck } from './stuck.ts';
 import { DT, T } from './tuning.ts';
 import { makeHit, World } from './world.ts';
@@ -50,11 +51,12 @@ export class RaceSim implements CatEnv, BotView {
 
   constructor(track: TrackData, cfg: RaceConfig) {
     this.track = track; this.cfg = cfg; this.world = new World(track); this.rails = track.rails; this.zones = track.zones; this.killY = track.killY; this.rng = new Rng(cfg.seed); const n = cfg.cats.length;
+    this.ctx.pace = T.topSpeed[cfg.cc] / 32; if (track.chasers?.length) this.ctx.chase = Object.fromEntries(track.chasers.map((x) => [x.name, x.den]));
     this.world.step(this.time, DT, this.ctx); this.world.step(this.time, DT, this.ctx);
     const [lo, hi] = SKILL[cfg.cc]; const ranks = this.rng.shuffle(cfg.cats.map((_, i) => i));
     for (let i = 0; i < n; i++) {
       const cat = new Cat(i, catById(cfg.cats[i]), cfg.cc), g = track.grid[(cfg.grid?.[i] ?? i) % track.grid.length]; a.set(...g.pos); b.copy(a).addScaledVector(UP, 1.5); if (this.world.ray(b, DOWN, 6, h)) a.copy(h.p); cat.place(a, g.yaw);
-      const tr = new Tracker(track, a, this.ctx); this.cats.push(cat); this.trackers.push(tr); this.bots.push(cfg.players.includes(i) ? null : new Bot(cat, tr, lerp(lo, hi, n > 1 ? ranks.indexOf(i) / (n - 1) : 0.8), cfg.seed * 31 + i)); this.inputs.push(emptyInput());
+      const tr = new Tracker(track, a, this.ctx); tr.stroll = cfg.mode === 'chores'; this.cats.push(cat); this.trackers.push(tr); this.bots.push(cfg.players.includes(i) ? null : new Bot(cat, tr, lerp(lo, hi, n > 1 ? ranks.indexOf(i) / (n - 1) : 0.8), cfg.seed * 31 + i)); this.inputs.push(emptyInput());
     }
     this.items = new ItemSystem(this, n, cfg.seed);
     this.boxes = cfg.items === 'none' ? [] : track.itemBoxes.map((x) => ({ pos: new Vector3(...x.pos), home: new Vector3(...x.pos), mover: x.mover ?? -1, active: true, t: 0 })); this.kibbles = track.kibbles.map((x) => ({ pos: new Vector3(...x.pos), active: true, t: 0 }));
@@ -68,9 +70,9 @@ export class RaceSim implements CatEnv, BotView {
   emit(e: SimEvent): void { if (e.t === 'trigger' && this.ctx.finalT >= 0) (this.ctx.fired ??= {})[e.name] ??= this.time; this.events.push(e); }
   respawnPoint(cat: number, pos: Vector3, fwd: Vector3, up: Vector3): void { this.trackers[cat].respawn(pos, fwd, up); }
   held(cat: number): { item: import('../core/types.ts').ItemId | null; ready: boolean } { const s = this.items.held[cat]; return { item: s.item, ready: s.item !== null }; }
-  floor(p: Vector3, delay: number): 0 | 1 | 2 { return this.world.floorAt(p, this.time + delay, later(this.ctx, delay)); }
+  floor(p: Vector3, delay: number, up?: Vector3): 0 | 1 | 2 { return this.world.floorAt(p, this.time + delay, later(this.ctx, delay), up); }
   get entities() { return this.items.list; }
-  rescue(cat: number): void { this.cats[cat].fetchBack(this); }
+  rescue(cat: number): void { this.cats[cat].fetchBack(this, false, this.trackers[cat].cut > 0); }
   get over(): boolean { return this.finished.every(Boolean); }
   /** All humans are home. */
   get playersDone(): boolean { return this.cfg.players.every((i) => this.finished[i]); }
@@ -90,17 +92,37 @@ export class RaceSim implements CatEnv, BotView {
 
   /** Advances by one tick. `players[i]` = input of cat i, for human cats. */
   step(players: Record<number, CatInput>): void {
-    const dt = DT, was = this.time; this.time += dt; this.ticks++; const t = this.time; this.ctx.finalT = Number.isNaN(this.finalStart) ? -1 : t - this.finalStart; this.world.step(t, dt, this.ctx);
+    const dt = DT, was = this.time; this.time += dt; this.ticks++; const t = this.time; this.ctx.finalT = Number.isNaN(this.finalStart) ? -1 : t - this.finalStart; if (this.ctx.chase && t > 0) this.chase(dt); this.world.step(t, dt, this.ctx);
     for (const n of [3, 2, 1]) if (was < -n && t >= -n) this.emit({ t: 'countdown', n }); const go = was < 0 && t >= 0; if (go) this.emit({ t: 'go' });
     for (let i = 0; i < this.cats.length; i++) {
       const cat = this.cats[i]; if (cat.retired) { cat.idle(dt); continue; } const bot = this.bots[i], src = bot ? bot.step(dt, this) : players[i]; const inp = this.inputs[i]; if (src) Object.assign(inp, src);
       if (t < 0) { if (inp.throttle > 0.5) { if (Number.isNaN(this.pressedAt[i])) this.pressedAt[i] = t; } else this.pressedAt[i] = NaN; cat.clock = t; cat.idle(dt); continue; }
-      if (go) this.launch(i); cat.clock = t; cat.step(inp, dt, this); this.trackers[i].update(cat.pos, cat.state === 'ground' || cat.state === 'rail' || cat.state === 'wallrun', dt);
+      if (go) this.launch(i); cat.clock = t; cat.step(inp, dt, this); this.trackers[i].update(cat.pos, cat.state === 'ground' || cat.state === 'rail' || cat.state === 'wallrun', dt, cat.state === 'rail');
       if (cat.state === 'ground' && Math.abs(cat.spd) > 6 && cat.h.dot(this.trackers[i].sample.tan) * Math.sign(cat.spd) < -0.35) this.wrong[i] += dt; else this.wrong[i] = 0;
-      if (!bot) { if (cat.state === 'respawn') this.pocket[i] = null; else if (this.trackers[i].lost > 3 || (this.pocket[i] ??= new Stuck(this.cfg.mode)).step(cat, inp, this.trackers[i], this.world, dt)) this.rescue(i); }
+      if (!bot) { if (cat.state === 'respawn') this.pocket[i] = null; else if (this.trackers[i].lost > 3 || this.trackers[i].cut > 1.2 || (this.pocket[i] ??= new Stuck(this.cfg.mode)).step(cat, inp, this.trackers[i], this.world, dt)) this.rescue(i); }
     }
     if (t < 0) return;
-    this.items.step(dt); this.bumps(dt); this.pickups(dt); this.knockBodies(dt); this.score(dt); this.musical?.step(dt); if (this.ticks % 12 === 0) this.balance();
+    this.items.step(dt); this.bumps(dt); this.pickups(dt); this.knockBodies(dt); this.score(dt); this.musical?.step(dt); if (this.track.floods && this.ctx.finalT >= 0) this.floods(); if (this.ticks % 12 === 0) this.balance();
+  }
+
+  /** Big things that run after somebody, never faster than they can and never back. */
+  private chase(dt: number): void {
+    const go = this.order.filter((i) => !this.finished[i]); if (!go.length) return;
+    for (const x of this.track.chasers!) { if (x.when && !x.when(this.time, this.ctx)) continue; const at = this.ctx.chase![x.name], to = this.trackers[go[x.who === 'leader' ? 0 : go.length - 1]].dist + x.lead; this.ctx.chase![x.name] = Math.max(at, Math.min(to, at + x.speed * this.ctx.pace! * dt)); }
+  }
+
+  /** A wave has come down the road: nobody is fished out, everybody is set on whatever floats by. */
+  private floods(): void {
+    for (const f of this.track.floods!) {
+      const front = floodFront(f, this.ctx); if (front < 2) continue;
+      for (const cat of this.cats) {
+        if (cat.retired || cat.invul > 0 || !['ground', 'air', 'wallrun', 'rail', 'stun'].includes(cat.state)) continue;
+        let near = Infinity, i = 0; for (let k = 0; k < f.path.length; k += 3) { const x = f.path[k].distanceToSquared(cat.pos); if (x < near) { near = x; i = k; } } for (let k = Math.max(0, i - 2), n = Math.min(f.path.length - 1, i + 2); k <= n; k++) { const x = f.path[k].distanceToSquared(cat.pos); if (x < near) { near = x; i = k; } }
+        const q = f.path[i], s = i * f.spacing; if (s > front - 2 || s > f.length - 6 || cat.pos.y - q.y > f.depth * 0.7 || cat.pos.y - q.y < -4 || Math.hypot(cat.pos.x - q.x, cat.pos.z - q.z) > f.half + 1) continue;
+        let best = -1, bd = Infinity; f.floats.forEach((_, k) => { const x = floatAt(f, k, this.ctx); if (x < 0 || x > f.length - 10) return; const d = Math.abs(x - s) + (x < s ? 6 : 0); if (d < bd) { bd = d; best = k; } }); if (best < 0) continue;
+        cat.mount(f.floats[best], a.set(((cat.index % 3) - 1) * 1.1, f.seat, 0), (f.length - 5 - floatAt(f, best, this.ctx)) / (f.speed * this.ctx.pace!), this);
+      }
+    }
   }
 
   private launch(i: number): void {
@@ -129,14 +151,14 @@ export class RaceSim implements CatEnv, BotView {
 
   private pickups(dt: number): void {
     for (let i = 0; i < this.boxes.length; i++) { const x = this.boxes[i]; if (x.mover >= 0) { const m = this.world.movers[x.mover]; x.pos.copy(x.home).applyQuaternion(m.quat).add(m.pos); } if (!x.active) { x.t -= dt; if (x.t <= 0) x.active = true; continue; } for (let k = 0; k < this.cats.length; k++) { const cat = this.cats[k]; if (cat.state === 'respawn' || cat.retired) continue; a.copy(cat.pos).addScaledVector(cat.up, 0.7); if (a.distanceToSquared(x.pos) < 3.2) { x.active = false; x.t = 1.7; this.emit({ t: 'item-box', cat: k, box: i }); if (!this.finished[k]) this.items.roll(k); break; } } }
-    for (let i = 0; i < this.kibbles.length; i++) { const x = this.kibbles[i]; if (!x.active) { x.t -= dt; if (x.t <= 0) x.active = true; continue; } for (let k = 0; k < this.cats.length; k++) { const cat = this.cats[k]; if (cat.state === 'respawn' || cat.retired || cat.kibble >= 10) continue; a.copy(cat.pos).addScaledVector(cat.up, 0.7); if (a.distanceToSquared(x.pos) < 2.3) { x.active = false; x.t = 9; cat.kibble = Math.min(10, cat.kibble + 1); cat.style(0.012, this); this.emit({ t: 'kibble', cat: k, index: i, pos: x.pos.clone() }); break; } } }
+    for (let i = 0; i < this.kibbles.length; i++) { const x = this.kibbles[i]; if (!x.active) { x.t -= dt; if (x.t <= 0) x.active = true; continue; } for (let k = 0; k < this.cats.length; k++) { const cat = this.cats[k]; if (cat.state === 'respawn' || cat.retired) continue; a.copy(cat.pos).addScaledVector(cat.up, 0.7); if (a.distanceToSquared(x.pos) < 2.3) { x.active = false; x.t = T.kibbleBack; cat.eat(this); this.emit({ t: 'kibble', cat: k, index: i, pos: x.pos.clone() }); break; } } }
   }
 
   /** Mugs, vases, books: rest until bumped, then tumble, bounce, and eventually turn up again where they belong. */
   private knockBodies(dt: number): void {
     for (let i = 0; i < this.knocks.length; i++) {
       const k = this.knocks[i]; if (k.state === 'gone') { k.t -= dt; if (k.t <= 0 && this.cats.every((x) => x.pos.distanceToSquared(k.home) > 900)) { k.state = 'rest'; k.pos.copy(k.home); k.quat.copy(k.homeQ); } continue; }
-      if (k.state === 'rest' || k.t < 0.3) for (let j = 0; j < this.cats.length; j++) { const cat = this.cats[j]; a.copy(k.pos).sub(cat.pos); if (Math.abs(a.x) > 3 || Math.abs(a.z) > 3 || a.y > 1.5 || a.y < -k.h) continue; const l = Math.hypot(a.x, a.z); if (l > k.r + 0.75 || k.state === 'moving') continue; cat.worldVel(b); const v = b.length(); if (v < 3) continue; k.state = 'moving'; k.t = 0; c.set(a.x, 0, a.z).normalize(); k.vel.copy(b).multiplyScalar(0.62).addScaledVector(c, 3 + v * 0.12); k.vel.y = Math.max(k.vel.y, 0) + 6 + this.rng.range(0, 4); k.spin.set(b.z, this.rng.range(-6, 6), -b.x).multiplyScalar(0.35 / Math.max(0.4, k.r)); cat.stats.knocked++; cat.kibble = Math.min(10, cat.kibble + 1); cat.style(0.045, this); this.emit({ t: 'knock', cat: j, index: i, pos: k.pos.clone(), kind: k.kind }); break; }
+      if (k.state === 'rest' || k.t < 0.3) for (let j = 0; j < this.cats.length; j++) { const cat = this.cats[j]; a.copy(k.pos).sub(cat.pos); if (Math.abs(a.x) > 3 || Math.abs(a.z) > 3 || a.y > 1.5 || a.y < -k.h) continue; const l = Math.hypot(a.x, a.z); if (l > k.r + 0.75 || k.state === 'moving') continue; cat.worldVel(b); const v = b.length(); if (v < 3) continue; k.state = 'moving'; k.t = 0; c.set(a.x, 0, a.z).normalize(); k.vel.copy(b).multiplyScalar(0.62).addScaledVector(c, 3 + v * 0.12); k.vel.y = Math.max(k.vel.y, 0) + 6 + this.rng.range(0, 4); k.spin.set(b.z, this.rng.range(-6, 6), -b.x).multiplyScalar(0.35 / Math.max(0.4, k.r)); cat.stats.knocked++; cat.kibble = Math.min(T.kibbleMost, cat.kibble + 1); cat.style(0.045, this); this.emit({ t: 'knock', cat: j, index: i, pos: k.pos.clone(), kind: k.kind }); break; }
       if (k.state !== 'moving') continue; k.t += dt; k.vel.y -= 38 * dt; const v = k.vel.length(), rad = Math.min(k.r, k.h * 0.5); a.copy(k.pos); a.y += rad; if (v > 0.5) { b.copy(k.vel).divideScalar(v); if (this.world.ray(a, b, v * dt + rad, h)) { const vn = k.vel.dot(h.n); if (vn < 0) { k.vel.addScaledVector(h.n, -vn * 1.42); k.vel.multiplyScalar(0.78); d.crossVectors(h.n, k.vel).divideScalar(Math.max(0.3, rad)); k.spin.lerp(d, 0.55); if (h.surf.type === 'water' || h.surf.type === 'kill') { k.state = 'gone'; k.t = 6; continue; } } } }
       if (this.world.ray(a, DOWN, rad + 0.02, h)) { k.pos.y = h.p.y; k.vel.x *= 1 - damp(2.2, dt); k.vel.z *= 1 - damp(2.2, dt); if (k.vel.y < 0) k.vel.y = 0; k.spin.multiplyScalar(1 - damp(2.5, dt)); }
       k.pos.addScaledVector(k.vel, dt); const w = k.spin.length(); if (w > 0.05) k.quat.premultiply(q.setFromAxisAngle(d.copy(k.spin).divideScalar(w), w * dt)); if (k.t > 5 || k.pos.y < this.killY) { k.state = 'gone'; k.t = 6; }
@@ -144,9 +166,9 @@ export class RaceSim implements CatEnv, BotView {
   }
 
   private score(dt: number): void {
-    const L = this.trackers[0].L, n = this.cats.length, over: { i: number; lap: number; at: number }[] = [];
+    const n = this.cats.length, T0 = this.track, over: { i: number; lap: number; at: number }[] = [];
     // the moment itself, not the tick it fell into: two cats in one tick are still a photo finish
-    for (let i = 0; i < n; i++) { const dist = this.trackers[i].dist, lap = Math.floor(dist / L + 1e-6); if (lap > this.laps[i] && !this.finished[i]) over.push({ i, lap, at: this.time - clamp((dist - lap * L) / Math.max(4, this.cats[i].speed), 0, dt) }); }
+    for (let i = 0; i < n; i++) { const dist = this.trackers[i].dist, lap = lapAt(T0, dist); if (lap > this.laps[i] && !this.finished[i]) over.push({ i, lap, at: this.time - clamp((dist - lapEnd(T0, lap)) / Math.max(4, this.cats[i].speed), 0, dt) }); }
     if (over.length > 1) over.sort((x, y) => x.at - y.at);
     for (const { i, lap, at } of over) {
       this.laps[i] = lap; const time = at - this.lapStart[i]; this.lapStart[i] = at; this.lapTimes[i].push(time); this.emit({ t: 'lap', cat: i, lap, time });
@@ -161,13 +183,13 @@ export class RaceSim implements CatEnv, BotView {
   /** Mild rubber band: bots breathe a little around the humans, never beyond what a good player could do. */
   private balance(): void {
     let ref = -Infinity; for (const i of this.cfg.players) if (!this.finished[i]) ref = Math.max(ref, this.trackers[i].dist); if (ref === -Infinity) ref = this.trackers[this.order[0]].dist;
-    for (let i = 0; i < this.cats.length; i++) { const bot = this.bots[i]; if (!bot || this.finished[i]) continue; const gap = this.trackers[i].dist - ref; const [wait, chase] = BAND[this.cfg.cc], people = this.cfg.players.length > 0; this.cats[i].handicap = people ? lerp(0.86, 1, bot.skill) + clamp(-gap / 600, -wait, chase) : lerp(0.95, 1, bot.skill); }
+    for (let i = 0; i < this.cats.length; i++) { const bot = this.bots[i]; if (!bot || this.finished[i]) continue; const gap = this.trackers[i].dist - ref; const [wait, chase] = BAND[this.cfg.cc], people = this.cfg.players.length > 0; this.cats[i].handicap = people ? lerp(0.86, 1, bot.skill) + clamp(-gap / 600, -wait, chase) - T.kibbleSpeed * 0.3 * this.cats[i].kibble /* it makes them less fast than people: they never miss a piece */ : lerp(0.95, 1, bot.skill); }
   }
 
   // ------------------------------------------------------------------------------------------- reporting
 
   results(): RacerResult[] {
-    const L = this.trackers[0].L * this.cfg.laps; // cats still running are credited with the time they were on course for
+    const L = lapEnd(this.track, this.cfg.laps); // cats still running are credited with the time they were on course for
     return this.order.map((i, p) => { const f = this.finished[i], prog = Math.max(0.05, this.trackers[i].dist / L); return { cat: i, catId: this.cfg.cats[i], place: p + 1, time: f ? this.finishTime[i] : this.musical ? this.time : this.time / Math.min(0.9999 - p * 0.0001, prog), lapTimes: this.lapTimes[i], dnf: false, points: POINTS[p] ?? 0, stats: this.final[i] ?? this.cats[i].stats, ...(this.musical ? { boxed: this.cats[i].retired } : {}) }; });
   }
 

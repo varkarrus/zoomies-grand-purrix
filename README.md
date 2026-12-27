@@ -4,6 +4,8 @@
 
 **A kart racer where nobody drives a kart. You are the kart, and you are a cat.**
 
+New in 1.3, *There and Cat Again*: sixteen new tracks, four new cats, and every track has another side.
+
 ### [▶ Play it in your browser][play] · [⬇ Download for Windows][windows] · [🎬 Watch the trailer][trailer]
 
 [![The trailer. Click to watch it with sound](docs/pictures/trailer.webp)][trailer]
@@ -15,19 +17,23 @@
 Accelerate, drift, boost and throw things at your friends, and also: leap onto the worktop, run along the wall, kick off it,
 climb the curtains, trot along the washing line, glide off the roof spread-eagled, and knock every mug in the house onto the floor.
 
-| ![Cats and laundry above a sunny street](docs/pictures/washday.jpg) | ![A neon alley in the rain](docs/pictures/alley.jpg) | ![An escalator leading into the mouth of a tiled cat](docs/pictures/subway.jpg) |
+| ![A street in cartoon colours with a singer on the big screen](docs/pictures/homeroom.jpg) | ![Rooftops in the rain, all grey except for one red neon sign](docs/pictures/noir.jpg) | ![A small planet, and above it a larger one with an eye](docs/pictures/mewton.jpg) |
 |:---:|:---:|:---:|
+| **Homeroom Stretch**<br>The bell goes at 8:30. It is 8:29. | **Raining Cats**<br>It was raining. It was always raining. | **Planet Mewton**<br>What goes up must come down. Which way is down? |
+| ![Cats and laundry above a sunny street](docs/pictures/washday.jpg) | ![A neon alley in the rain](docs/pictures/alley.jpg) | ![An escalator leading into the mouth of a tiled cat](docs/pictures/subway.jpg) |
 | **Washday Heights**<br>Everything is a tightrope if you believe. | **Nine-Volt Alley**<br>Neon, rain, steam and noodles. | **Mind the Cat**<br>Stand clear of the closing doors. |
-| ![The jaws of a giant shark over the road](docs/pictures/aquarium.jpg) | ![A bedroom at night full of eyes](docs/pictures/threeam.jpg) | ![A world of cardboard and crayon](docs/pictures/cardboard.jpg) |
-| **Midnight Aquarium**<br>Closed for the night. The fish are not reassured. | **3:00 AM**<br>You heard something. We all heard something. | **Cardboard Kingdom**<br>Some assembly required. No refunds. |
+| ![A pier that ends in a giant bubble wand](docs/pictures/catlantis.jpg) | ![A manor at night with the face of a cat](docs/pictures/manors.jpg) | ![A slide of raspberry sauce between ice lollies](docs/pictures/ice.jpg) |
+| **Catlantis**<br>Cats hate water. Bubbles are a loophole. | **Bad Manors**<br>The Lord will see you now. | **Purrmafrost**<br>Best served cold. |
+| ![A cat in a slice of toast running over a bridge, and the cars reach up to its toes](docs/pictures/kaiju.jpg) | ![A bedroom at night full of eyes](docs/pictures/threeam.jpg) | ![A world of cardboard and crayon](docs/pictures/cardboard.jpg) |
+| **Fifty-Foot Kittens**<br>Nobody calls them tiny now. | **3:00 AM**<br>You heard something. We all heard something. | **Cardboard Kingdom**<br>Some assembly required. No refunds. |
 
 ## Playing
 
 | Where | How |
 |---|---|
 | Any browser | [Play it here][play], nothing to install. Chrome and Edge start faster than Firefox |
-| Windows 10 or 11 | [Download the zip][windows] (160 MB), extract all of it, start `ZOOMIES.exe`. Smoothest, starts quickest, works offline, and keeps itself up to date. Windows may warn you about an unknown publisher, because this is a homemade game without a paid signature: "More info", then "Run anyway" |
-| Anything else, offline | [Download `zoomies.html`][onefile] (6 MB) and open it in a browser: the whole game is that one file |
+| Windows 10 or 11 | [Download the zip][windows] (162 MB), extract all of it, start `ZOOMIES.exe`. Smoothest, starts quickest, works offline, and keeps itself up to date. Windows may warn you about an unknown publisher, because this is a homemade game without a paid signature: "More info", then "Run anyway" |
+| Anything else, offline | [Download `zoomies.html`][onefile] (10 MB) and open it in a browser: the whole game is that one file |
 
 Everything is saved on your computer (in the browser, or with the desktop app). F11 is full screen.
 
@@ -50,7 +56,7 @@ Start with **Kitten School** if you like: one short lap, one move at a time. If 
 
 ## What is in it
 
-- Four cups with four tracks each, 50 / 100 / 150 cc and more to unlock, eight cats a race, sixteen cats to play
+- Eight cups with four tracks each, and every track has a Backside: the same place at another hour, by another way. Press C (gamepad: Y) where you choose a cup, and the whole shelf turns over. 50 / 100 / 150 cc and more to unlock, eight cats a race, twenty cats to play (one of them says she is a cat)
 - Grand Prix, quick races, time trials with ghosts, medals and a cat to chase who arrives exactly when the next medal is due, While You Were Out (three minutes, a list and nobody at home), and split screen for up to four
 - Adoption papers: a form in nine pages for the cat that is asleep on your keyboard right now. Coat, eyes, ears, chonk, voice, talents, a paw print on the dotted line, and it races with the others. Up to four of them
 - Musical boxes, for quick races: every so often a cardboard box comes down on whoever is last. The box is lovely. They are out
@@ -74,7 +80,7 @@ node tools/build.mjs --desktop --zip      and, on Windows, the zip to give away
 
 `docs/ARCHITECTURE.md` explains how it is put together and lists the test tools, `docs/TRACK_GUIDE.md` how to build a track, and `docs/DESIGN.md` what it is all for.
 
-The trailer is filmed in the game by the game: `node tools/film.mjs tools/trailer.mjs dist/trailer.mp4` shoots it again (it needs ffmpeg and about half an hour).
+The trailers are filmed in the game by the game: `node tools/film.mjs tools/trailer2.mjs dist/trailer.mp4` shoots the newer one again (it needs ffmpeg and about half an hour), `tools/trailer.mjs` is the storyboard of the first.
 
 Every push to `main` puts the current game online (`.github/workflows/publish.yml`). A new version number in `package.json` also makes a new release with the downloads, and every downloaded game fetches it from there by itself.
 

@@ -8,7 +8,7 @@ import { loudness } from './fx.ts';
 import { CAT_LOOPS, STEP_TAKES, footstepSound, purrLoop } from './purr.ts';
 import { mix, readScore, songReport } from './report.ts';
 import { TRACK_COLORS, drawRoll, drawSheet, drawSpectrogram, drawTimeAxis, drawWave, type Panel, type SpectroOpts } from './scope.ts';
-import { renderSong, type Score } from './sequencer.ts';
+import { renderSong, versionOf, type Score } from './sequencer.ts';
 import { SFX_NAMES, renderSfx, takesOf, type SfxName } from './sfx.ts';
 import { loadSong } from './songs/index.ts';
 import { INSTRUMENTS, renderNote } from './synth.ts';
@@ -96,16 +96,17 @@ export interface SongView {
   lines?: number; // rows of the piano roll (default: about 14 bars in each)
   solo?: Names; // 'bass,drums': only these tracks, still at their level in the mix... which makes the numbers of the report meaningless
   final?: boolean; // with the stem of the last lap
+  version?: string; // of a song that has several
   height?: number;
 }
-export async function build(id: string): Promise<Score> {
+export async function build(id: string, version?: string): Promise<Score> {
   const def = await loadSong(id).catch((e: Error) => { throw /dynamically imported/.test(e.message) ? new Error(`songs/${id}.ts cannot be read: "node src/audio/check.ts ${id}" shows the line`) : e; });
   if (!def) throw new Error(`There is no song "${id}": looked for src/audio/songs/${id}.ts`);
-  return def.build();
+  return versionOf(def.build(), version);
 }
 /** Renders a song, draws its piano roll with the spectrogram underneath, and returns the report. */
 export async function song(id: string, o: SongView = {}): Promise<string> {
-  const score = await build(id), only = o.solo ? words(o.solo) : undefined;
+  const score = await build(id, o.version), only = o.solo ? words(o.solo) : undefined;
   if (only) for (const n of only) if (!score.tracks.some((t) => t.name === n)) throw new Error(`"${id}" has no track "${n}". It has: ${score.tracks.map((t) => t.name).join(' ')}`);
   const t0 = performance.now(), done = renderSong(score, only ? { only } : {}), ms = performance.now() - t0;
   drawSong(score, mix(done, o.final ? ['drums', 'music', 'lead', 'final'] : undefined), o, only);

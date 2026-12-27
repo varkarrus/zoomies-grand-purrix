@@ -15,7 +15,7 @@ type P2 = [number, number];
  * The impossible triangle. Three beams at right angles whose ends lie one behind the other for whoever looks from `eye`; bits of the near end are
  * painted like the far beam that seems to come out of it. Drawn for an eye that is infinitely far away, then bent so that it works from `eye`.
  */
-function tribar(k: TrackKit, eye: V3, at: V3, L: number, t: number): void {
+export function tribar(k: TrackKit, eye: V3, at: V3, L: number, t: number): void {
   const E = new Vector3(...eye), O = new Vector3(...at), W = E.clone().sub(O), D = W.length(); W.normalize(); const U = new Vector3(0, 1, 0).cross(W).normalize(), V = W.clone().cross(U), a = Math.sqrt(2 / 3), b = Math.sqrt(1 / 3);
   const axis = (deg: number) => { const r = (deg * Math.PI) / 180; return U.clone().multiplyScalar(a * Math.cos(r)).addScaledVector(V, a * Math.sin(r)).addScaledVector(W, b); }, X = axis(0), Y = axis(120), Z = axis(240);
   const put = (x: number, y: number, z: number): V3 => { // in the picture, then along the line of sight
@@ -49,7 +49,7 @@ function hangingLake(k: TrackKit): void {
 }
 
 /** Planets of the size that suits a cat: one house, or one lamp and somebody who sleeps under it. They turn, slowly, each about an axis of its own. */
-function planets(k: TrackKit): void {
+export function planets(k: TrackKit): void {
   const list: { c: V3; r: number; mat: Pastel; kind: 0 | 1 | 2; tilt: number }[] = [
     { c: [131, 34, -176], r: 6.4, mat: 'lilac', kind: 0, tilt: 0.5 }, { c: [118, 6, -222], r: 5, mat: 'peach', kind: 1, tilt: -0.6 }, { c: [122, 47, -118], r: 4.4, mat: 'mint', kind: 2, tilt: 0.9 }, { c: [66, 58, -226], r: 6, mat: 'sand', kind: 0, tilt: -0.4 },
     { c: [104, 2, -108], r: 4.2, mat: 'skyb', kind: 1, tilt: 1.2 }, { c: [27, 52, -243], r: 4.6, mat: 'rose', kind: 2, tilt: 0.3 }, { c: [-150, 12, -118], r: 5.4, mat: 'sand', kind: 1, tilt: 0.7 }, { c: [-146, 22, 26], r: 6, mat: 'rose', kind: 0, tilt: -0.7 },

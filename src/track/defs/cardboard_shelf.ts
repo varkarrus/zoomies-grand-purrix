@@ -13,29 +13,30 @@ export const SHELF = { y: 44, z: -150 };
 /** Runway: along the shelf, round the corner, and out over the edge on lolly sticks. */
 export const RUNWAY: Pt[] = [{ p: [-104, 44, -150], w: 9 }, { p: [-28, 44, -150], w: 9 }, ...arc(-28, -122, 28, 90, 0, 44, 44, 9, 7).slice(1), { p: [0, 44, -105], w: 9 }];
 
-export function shelf(k: TrackKit): void {
+/** `back` = on recycling day everybody comes the other way: no advice to jump, and no more flights. */
+export function shelf(k: TrackKit, back = false): void {
   const y = SHELF.y; k.box(176, 2.4, 29, { mat: 'wood', at: [-20, y - 3, -152.5] }); k.deco(() => { for (const x of [-96, -30, 50]) k.extrude([[0, 0], [24, 0], [24, -2.6], [4, -22], [0, -22]], 3, { mat: 'wood', at: [x, y - 3, -167], rot: -90 }); });
   const r = k.road(RUNWAY, { mat: 'road', side: 'flute', thick: 0.6, curb: 'tape', curbH: 0.06, curbW: 0.9 }); penned(k, r.frames, '#c2453c', 1.5); k.box(20.4, 0.6, 13, { mat: 'road', at: [0, y - 0.7, -111.6] });
   // markings: threshold stripes, a dashed middle, and a last piece of advice
-  const line = (p: V3, w: number, l: number, rot: number): void => tape(k, [p[0], p[1] + 0.05, p[2]], w, l, rot, WHITE); for (let i = -3; i <= 3; i++) { line([-97, y, -150 + i * 2.2], 1.1, 8, 90); line([i * 2.2, y, -109], 1.1, 6, 0); } for (let s = 22; s < r.length - 14; s += 8.5) { const f = r.at(s); line([f.pos.x, f.pos.y, f.pos.z], 0.6, 4, Math.atan2(f.tan.x, f.tan.z) / RAD); }
-  k.sign({ at: [-87, y + 0.1, -150], rot: [-90, -90, 0], size: [12, 8], text: '09', font: 'hand', fg: INK }); k.sign({ at: [0, y + 0.14, -122.6], rot: [-90, 180, 0], size: [14, 6], text: 'JUMP', font: 'hand', fg: RED });
+  const line = (p: V3, w: number, l: number, rot: number): void => tape(k, [p[0], p[1] + 0.01, p[2]], w, l, rot, WHITE); for (let i = -3; i <= 3; i++) { line([-97, y, -150 + i * 2.2], 1.1, 8, 90); line([i * 2.2, y, -109], 1.1, 6, 0); } for (let s = 22; s < r.length - 14; s += 8.5) { const f = r.at(s); line([f.pos.x, f.pos.y, f.pos.z], 0.6, 4, Math.atan2(f.tan.x, f.tan.z) / RAD); }
+  if (!back) k.sign({ at: [-87, y + 0.1, -150], rot: [-90, -90, 0], size: [12, 8], text: '09', font: 'hand', fg: INK }); if (!back) k.sign({ at: [0, y + 0.14, -122.6], rot: [-90, 180, 0], size: [14, 6], text: 'JUMP', font: 'hand', fg: RED });
   k.deco(() => { // lolly-stick scaffold under the overhang, fairy lights along both sides
     for (const [x, z] of [[-9, -107], [9, -107], [-9, -121], [9, -121], [-14, -131]] as const) { strut(k, [x, y - 22, -138.4], [x, y - 0.7, z], 1.3, 0.6); strut(k, [x, y - 6, -138.4], [x, y - 1.2, z], 1.1, 0.5); } for (const z of [-107, -121]) k.box(21, 1.2, 0.7, { mat: 'stick', at: [0, y - 1.9, z] });
     const C = ['#ff7a6a', '#ffd45a', '#7fd0ff', '#9be27a']; r.frames.forEach((f, i) => { if (i % 4 === 0) for (const s of [-1, 1]) { const w = s * 9.9; if (Math.hypot(f.pos.x + f.right.x * w + 38.5, f.pos.z + f.right.z * w + 139.5) > 5.5) /* not where the marble run begins */ k.ball(0.42, { mat: 'lamp', tint: C[(i / 4 + (s > 0 ? 2 : 0)) % 4], at: [f.pos.x + f.right.x * w, y + 0.5, f.pos.z + f.right.z * w], seg: 6 }); } }); for (const s of [-1, 1]) k.add(G.tube(r.frames.filter((_, i) => i % 2 === 0).map((f): V3 => [f.pos.x + f.right.x * s * 9.9, y + 0.12, f.pos.z + f.right.z * s * 9.9]), 0.09, { sides: 4, step: 3 }), paint('#3f7a4c', [0, 0, 0]));
   });
-  airport(k, y);
+  airport(k, y, back);
 }
 
 /** Terminal, tower, wind sock: whatever was in the kitchen bin that week. */
-function airport(k: TrackKit, y: number): void {
+function airport(k: TrackKit, y: number, back: boolean): void {
   k.prop('dart', () => dart(k)); const park = (x: number, z: number, rot: number, tint: string, s = 1): void => { k.place('dart', { at: [x, y + 0.7 * s, z], rot, tint, scale: s, solid: false }); };
   for (const [x, rot, c] of [[-90, 30, '#ffe08a'], [-72, 24, '#bfe0f7'], [-54, 33, '#ffc7d6']] as [number, number, string][]) park(x, -163.4, rot, c, 0.72);
   // a gate to run through, with the sleeping passenger behind it
-  for (const z of [-160.6, -139.2]) { k.cyl(1.7, 13, { mat: 'card', at: [-58, y - 0.6, z], sides: 14 }); k.torus(1.8, 0.3, paint(RED, [-58, y + 11.6, z], { seg: 14, sides: 5, solid: false })); } k.box(0.5, 4.6, 23.6, { mat: 'paper', at: [-58, y + 9.4, -149.9], solid: false }); k.sign({ at: [-58.3, y + 11.7, -149.9], rot: -90, size: [22, 4.2], text: 'KAT AIRWAYS', font: 'hand', fg: WHITE, bg: NAVY, border: CREAM }); k.sign({ at: [-57.7, y + 11.7, -149.9], rot: 90, size: [22, 4.2], text: 'WELCUM TO THE SHELF', font: 'hand', fg: INK });
+  for (const z of [-160.6, -139.2]) { k.cyl(1.7, 13, { mat: 'card', at: [-58, y - 0.6, z], sides: 14 }); k.torus(1.8, 0.3, paint(RED, [-58, y + 11.6, z], { seg: 14, sides: 5, solid: false })); } k.box(0.5, 4.6, 23.6, { mat: 'paper', at: [-58, y + 9.4, -149.9], solid: false }); k.sign({ at: [-58.3, y + 11.7, -149.9], rot: -90, size: [22, 4.2], text: 'KAT AIRWAYS', font: 'hand', fg: WHITE, bg: NAVY, border: CREAM }); k.sign({ at: [-57.7, y + 11.7, -149.9], rot: 90, size: [22, 4.2], text: back ? 'KAT AIRWAYS (shut)' : 'WELCUM TO THE SHELF', font: 'hand', fg: INK });
   // control tower: three tins and a jam jar
   k.group({ at: [-38, y - 0.6, -163] }, () => { k.cyl(3, 6, { mat: 'tin', sides: 18 }); k.cyl(3.05, 3.4, paint(RED, [0, 1.3, 0], { sides: 18, solid: false })); k.sign({ at: [0, 3, 3.1], size: [4.8, 2.2], text: 'TOONA', font: 'hand', fg: WHITE }); k.cyl(2.7, 5.4, { mat: 'tin', at: [0, 6, 0], sides: 18, solid: false }); k.cyl(2.75, 3, paint(BLUE, [0, 7.2, 0], { sides: 18, solid: false })); k.cyl(2.5, 3.8, paint('#cfeaf5', [0, 11.4, 0], { sides: 14, solid: false })); k.cyl(2.8, 0.9, paint(YELLOW, [0, 15.2, 0], { sides: 14, solid: false })); k.cyl(0.12, 4, { mat: 'stick', at: [0, 16, 0], sides: 4, solid: false }); k.ball(0.7, { mat: 'lamp', tint: '#ff7a6a', at: [0, 20.2, 0], seg: 7, solid: false }); });
   // departures, luggage, somebody who stamps passports, and what everybody brings home
-  k.sign({ at: [-72.4, y + 11.8, -166.4], size: [20, 9.2], text: 'DEPARCHERS\nHOME     now\nMOON     shut\nFLOR     1 way only', font: 'hand', fg: '#ffe27a', bg: '#2b2f45', border: CREAM });
+  k.sign({ at: [-72.4, y + 11.8, -166.4], size: [20, 9.2], text: back ? 'DEPARCHERS\nHOME     packt\nMOON     packt\nBIN      now' : 'DEPARCHERS\nHOME     now\nMOON     shut\nFLOR     1 way only', font: 'hand', fg: '#ffe27a', bg: '#2b2f45', border: CREAM });
   k.deco(() => {
     for (const [x, z, w, h, d, c, r, up] of [[-46.4, -161.6, 5, 3.4, 1.8, RED, 14, 0], [-45.6, -162, 4.4, 3, 1.6, '#3f8f8a', -8, 3.4], [-49.8, -162.4, 3, 4.4, 1.7, ORANGE, 30, 0], [-26.8, -140.6, 4.6, 3, 1.8, BLUE, 200, 0]] as [number, number, number, number, number, string, number, number][]) k.group({ at: [x, y - 0.6 + up, z], rot: r }, () => { k.box(w, h, d, paint(c, [0, 0, 0], { round: 0.25 })); for (const s of [-1, 1]) k.box(0.4, h + 0.05, d + 0.06, paint(CREAM, [s * w * 0.28, 0, 0])); k.torus(0.6, 0.14, paint(INK, [0, h, 0], { rot: [90, 0, 0], seg: 10, sides: 4 })); k.box(1, 0.7, 0.1, paint(YELLOW, [w * 0.05, h * 0.4, d / 2 + 0.03], { rot: [0, 0, 12] })); });
     k.group({ at: [-27.6, y - 0.6, -163.2] }, () => { k.box(6.4, 1.2, 3.6, paint(RED, [0, 0, 0])); k.box(5.8, 1.4, 3, { mat: 'wood', at: [0, 1.2, 0] }); k.lathe([[0.9, 0], [0.7, 1.6], [1.5, 3], [1.7, 4], [1.1, 5], [0, 5.2]], { mat: 'match', at: [0, 2.6, 0], sides: 14 }); });

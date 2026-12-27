@@ -1,0 +1,46 @@
+// SECOND BREAKFAST, part 2: the light and the paints. Half past eight, the sun has just come over the garden wall and everything looks buttered. Indoors it is lamps and honey, in the cellar only gold gives light.
+import type { DeepPartial, StyleSpec, V3 } from '../../core/types.ts';
+import type { TrackKit } from '../kit.ts';
+
+const SUN: V3 = [-0.34, 0.72, 0.6];
+/** Where along the lap one is indoors, and where in the cellar. */
+export const INDOORS = [93, 568] as const, BELOW = [984, 1292] as const;
+
+export const STYLE: DeepPartial<StyleSpec> = {
+  sky: { top: '#3f9ce8', mid: '#bfe6f4', bottom: '#fff0c4', clouds: { color: '#fffaf0', shadow: '#f6c69a', amount: 0.36, speed: 0.5 }, disc: { dir: SUN, size: 0.06, color: '#fff8dc', glow: 0.7, kind: 'sun' } },
+  fog: { color: '#e6f0d8', near: 190, far: 1200, max: 0.5 },
+  sun: { dir: SUN, color: '#fff0c4', intensity: 1.04, shadow: '#3f5fb8', shadowStrength: 0.56 },
+  ambient: { sky: '#d8ecff', ground: '#c8c48a', intensity: 0.5 },
+  shade: { rim: 0.55, rimColor: '#fff0c0' }, grade: { temperature: 0.03, saturation: 1.06, contrast: 1.05 }, ambientFx: [{ kind: 'pollen', amount: 0.35, color: '#fff8d8', look: '' }, { kind: 'dust', amount: 0.5, color: '#ffe2a0', look: 'inn' }, { kind: 'dust', amount: 0.5, color: '#ffd76a', look: 'cellar' }], wind: { dir: [-1, 0, 0.3], strength: 0.5 },
+  looks: {
+    inn: { fog: { color: '#a8604a', near: 90, far: 520, max: 0.3 }, sun: { intensity: 0.42, shadow: '#5a3f88', shadowStrength: 0.4 }, ambient: { sky: '#fff0dc', ground: '#b88a80', intensity: 0.66 }, shade: { rim: 0.35, rimColor: '#ffd890' }, grade: { temperature: 0.0, saturation: 1.12, contrast: 1.1, vignette: 0.26 }, bloom: { strength: 0.35 } },
+    cellar: { fog: { color: '#173048', near: 40, far: 260, max: 0.8 }, sun: { intensity: 0.12, shadow: '#1a2050', shadowStrength: 0.7 }, ambient: { sky: '#6f9fc0', ground: '#4a6a80', intensity: 0.5 }, shade: { rim: 0.7, rimColor: '#ffd66a' }, grade: { temperature: -0.04, saturation: 1.12, contrast: 1.1, vignette: 0.34 }, bloom: { strength: 0.7 } },
+    // the last lap: the same morning, a good deal more of it
+    late: { sky: { top: '#2f7fd8', mid: '#ffc46a', bottom: '#ffd98a', clouds: { color: '#fff2d8', shadow: '#f09a6a', amount: 0.42 } }, fog: { color: '#ffd48a' }, sun: { color: '#ffdfa8', intensity: 1.02, shadow: '#5a4ab8' }, grade: { saturation: 1.04, contrast: 1.07 } },
+  },
+  wear: (c) => (c.s > INDOORS[0] && c.s < INDOORS[1] ? 'inn' : c.s > BELOW[0] && c.s < BELOW[1] ? 'cellar' : c.finalT >= 0 ? 'late' : ''), fade: 0.7,
+};
+
+/** `back`: for those who come the other way: the paws on the runner point where one is going. */
+export function paints(k: TrackKit, back = false): void {
+  k.mat('flat', { color: '#ffffff' }); k.mat('gloss', { color: '#ffffff', spec: 0.6 }); k.mat('glow', { color: '#ffffff', shade: 'glow', emissive: 0.9 }); k.mat('thin', { color: '#ffffff', double: true, foot: 'cloth' });
+  // out of doors: a garden path of pale gravel, and turf that somebody has mown up to the chimney and down again
+  k.mat('path', { tex: 'dirt', color: '#ecd09a', color2: '#d2a96a', scale: 12, glsl: 'float x = uv.x*12., s = uv.y*12.; albedo *= 1. + .08*smoothstep(4., 0., abs(x)); float e = smoothstep(7.2, 8.9, abs(x) + 1.7*(noise(vec2(x, s)*.6) - .5)); albedo = mix(albedo, vec3(.30, .50, .14)*(.8 + .4*noise(vec2(x, s)*1.8)), .92*e);' });
+  k.mat('mown', { tex: 'grass', color: '#a9c264', color2: '#94b255', color3: '#fff6d0', scale: 13, foot: 'grass', glsl: 'float x = uv.x*13., s = uv.y*13.; albedo *= mix(.92, 1.09, step(.5, fract(s/11.))); for(int j = -1; j < 2; j += 2) { float o = float(j); vec2 q = vec2(x - 1.95*o, mod(s + 1.35*o, 5.4) - 2.7); float d = length(q) + .05*cos(atan(q.y, q.x)*16.), h = smoothstep(.17, .11, length(fract(q*1.05 + .5) - .5))*step(d, 1.5); albedo = mix(albedo, albedo*.55, smoothstep(2.35, 2.05, length(q - vec2(.12, -.16)))); albedo = mix(albedo, mix(vec3(.90, .60, .25), vec3(.60, .29, .08), max(smoothstep(1.55, 2., d), h*.8)), smoothstep(2.06, 1.98, d)); } float e = smoothstep(7., 8.9, abs(x) + 1.5*(noise(vec2(x, s)*.5) - .5)); albedo = mix(albedo, vec3(.27, .52, .13)*(.8 + .4*noise(vec2(x, s)*1.6)), .9*e);' });
+  k.mat('track', { tex: 'dirt', color: '#e8bd7c', color2: '#c4924e', scale: 11, glsl: 'float x = uv.x*11., s = uv.y*11.; for(int j = -1; j < 2; j += 2) albedo = mix(albedo, albedo*.8, smoothstep(.75, .35, abs(x - 1.5*float(j) - .3*sin(s*.1)))); float e = smoothstep(3.6, 4.9, abs(x) + 1.5*(noise(vec2(x, s)*.6) - .5)); albedo = mix(albedo, vec3(.30, .50, .14)*(.8 + .4*noise(vec2(x, s)*1.8)), .92*e);' });
+  k.mat('turf', { tex: 'grass', color: '#76ad4c', color2: '#5c9640', color3: '#fff2b8', scale: 15, surf: 'rough', glsl: 'float up = smoothstep(.22, .5, n.y); vec2 p = wpos.xz; albedo *= mix(vec3(.84, .96, .92), vec3(1.16, 1.07, .84), smoothstep(.3, .72, noise(p*.03)*.65 + noise(p*.11)*.35)); albedo = mix(vec3(.23, .44, .13)*(.8 + .4*noise(vec2(p.x + p.y, wpos.y*2.)*.4)), albedo, up);' });
+  k.mat('pond', { color: '#6fc4d8', spec: 0.6, foot: 'water', glsl: 'float r = noise(wpos.xz*.55 + vec2(time*.35, 0.))*.6 + noise(wpos.xz*1.3 - vec2(0., time*.4))*.4; albedo = mix(albedo*.86, vec3(.93, 1., .97), smoothstep(.68, .74, r));' });
+  k.mat('soil', { tex: 'dirt', color: '#a8774a', color2: '#7f5836', scale: 9, foot: 'dirt' }); k.mat('hedge', { tex: 'hedge', color: '#4f9a42', color2: '#28663a', color3: '#fff0d8', scale: 6, foot: 'leaves' });
+  k.mat('leaf', { tex: 'leaves', color: '#ffffff', color2: '#b9d3a4', color3: '#f4ffd8', scale: 3.4, ink: 0.6, sway: 0.02 }); k.mat('far', { color: '#ffffff', ink: 0.4, glsl: 'albedo *= .93 + .14*smoothstep(.45, .55, noise(wpos.xz*.018) + .2*sin(wpos.y*.32));' });
+  k.mat('stone', { tex: 'stoneblocks', color: '#efdcb8', color2: '#b39470', color3: '#a9c07a', scale: 9 }); k.mat('brick', { tex: 'brick', color: '#d9774a', color2: '#f2c79a', color3: '#e8915a', scale: 6 });
+  // indoors
+  k.mat('plaster', { tex: 'plaster', color: '#ffe7b4', color3: '#f3cf8f', scale: 14, foot: 'stone' }); k.mat('boards', { tex: 'planks', color: '#d99a5a', color2: '#9a6238', scale: 12 }); k.mat('oak', { tex: 'planks', color: '#a9683a', color2: '#74421f', scale: 9 }); k.mat('panel', { tex: 'panelling', color: '#b8743e', color2: '#7d4823', scale: 9 });
+  k.mat('runner', { color: '#d8372f', foot: 'carpet', glsl: `float x = abs(uv.x), s = ${back ? '-' : ''}uv.y; vec3 red = vec3(.70, .07, .05), gold = vec3(.96, .66, .16), cream = vec3(1., .86, .58); vec2 q = vec2(uv.x, mod(s, 7.) - 3.5); float d = min(length(q*vec2(1., .8)) - 1.5, 1e3); for(int j = -1; j < 2; j++) d = min(d, length(q - vec2(float(j)*1.25, 2.1 - .5*abs(float(j)))) - .55); albedo = mix(red*(.9 + .2*noise(uv*3.)), gold, smoothstep(.08, -.08, d)*.85); albedo = mix(albedo, gold, step(5.4, x)); albedo = mix(albedo, red*.8, step(5.9, x)*step(x, 6.3)); albedo = mix(albedo, cream, step(6.8, x)*step(.35, fract(s*1.3)));` });
+  k.mat('tiles', { tex: 'checker', color: '#f7dfae', color2: '#d9834e', color3: '#b06a40', scale: 16, foot: 'tile' }); k.mat('shelf', { tex: 'planks', color: '#e8b878', color2: '#b07c48', scale: 11 }); k.mat('sack', { tex: 'sisal', color: '#e2c08a', color2: '#b98f58', surf: 'scratch', scale: 5 });
+  k.mat('flour', { tex: 'planks', color: '#fff0d8', color2: '#d9b48a', scale: 12, surf: 'soft' }); k.mat('jelly', { color: '#ff4f7a', spec: 0.8, foot: 'cloth', glsl: 'emissive += albedo*.35; albedo *= .9 + .2*smoothstep(.2, 2.4, fract(wpos.y*.4)*2.);' });
+  k.mat('amber', { color: '#ffb224', spec: 0.6, foot: 'tile', glsl: 'albedo = mix(albedo, vec3(.93, .48, .06), .55*smoothstep(1., .1, abs(n.y) + .35)); emissive += albedo*vec3(.10, .09, .02);' });
+  k.mat('copper', { color: '#e88a52', spec: 0.9, foot: 'metal', glsl: 'emissive += albedo*.12;' }); k.mat('steam', { color: '#ffffff', ink: 0.3, foot: 'cloth', glsl: 'emissive += vec3(.30, .29, .28); albedo *= .9 + .1*smoothstep(-.4, .5, n.y);' }); k.mat('straw', { tex: 'planks', color: '#e8bd62', color2: '#b98a3a', scale: 3, foot: 'grass' }); k.mat('napkin', { tex: 'gingham', color: '#e2412f', color2: '#fff6e4', scale: 6, double: true, foot: 'cloth' });
+  k.mat('iron', { color: '#4a4452', spec: 0.4, foot: 'metal' }); k.mat('dough', { color: '#ffeec6', foot: 'cloth', spec: 0.15, glsl: 'albedo *= .93 + .1*noise(wpos.xz*.35); albedo = mix(albedo, vec3(.93, .72, .45), .35*smoothstep(.55, .9, noise(wpos.xz*.22 + 4.)));' });
+  // below stairs
+  k.mat('flags', { tex: 'cobble', color: '#e9d8a8', color2: '#8f7a5a', scale: 9, foot: 'stone', glsl: 'emissive += albedo*vec3(.20, .16, .08);' }); k.mat('cave', { color: '#a49cc6', foot: 'stone', glsl: 'float q = noise(wpos.xz*.13 + wpos.y*.17), w = noise(vec2(wpos.x + wpos.z, wpos.y*1.7)*.35); albedo *= .62 + .5*smoothstep(.35, .4, q) + .22*smoothstep(.55, .6, w); albedo = mix(albedo, vec3(1., .78, .3), .55*step(.93, noise(wpos.xz*1.9 + wpos.y*vec2(2.3, -2.3)))); emissive += vec3(.5, .34, .06)*step(.93, noise(wpos.xz*1.9 + wpos.y*vec2(2.3, -2.3)));' }); k.mat('heap', { tex: 'scales', color: '#ffc531', color2: '#b86a14', color3: '#fff2a8', spec: 0.7, scale: 0.8, /* it is laid on balls of radius 1 that are stretched afterwards */ foot: 'metal', glsl: 'emissive += albedo*vec3(.26, .19, .05);' }); k.mat('gold', { color: '#ffc531', spec: 0.9, foot: 'metal', glsl: 'emissive += albedo*vec3(.34, .24, .05);' });
+}

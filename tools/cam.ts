@@ -8,9 +8,10 @@ import type { CC, RaceConfig, TrackData } from '../src/core/types.ts';
 import { ChaseCam } from '../src/game/camera.ts';
 import { RaceSim } from '../src/sim/race.ts';
 import { makeHit } from '../src/sim/world.ts';
+import { defFile } from '../src/track/infos.ts';
 
 const args = process.argv.slice(2), id = args[0] ?? 'kitchen', opt = (n: string, d: number): number => { const i = args.indexOf(`--${n}`); return i >= 0 ? Number(args[i + 1]) : d; };
-const track = ((await import(`../src/track/defs/${id}.ts`)) as { track: { build(): TrackData } }).track.build(), DEG = 180 / Math.PI;
+const track = ((await import(`../src/track/defs/${defFile(id)}.ts`)) as { track: { build(): TrackData } }).track.build(), DEG = 180 / Math.PI;
 type Inside = { pull: number; thin: number; fwd: THREE.Vector3 }; type Look = (R: RaceSim, cam: ChaseCam, turn: number, moved: number) => void;
 
 /** One lap with the camera behind the cat, at 60 frames a second and without its shake. */
@@ -19,8 +20,8 @@ function lap(force: number, look: Look, until = 80): void {
   const R = new RaceSim(track, config), bot = R.bots[0]!; (bot as unknown as { skill: number }).skill = opt('skill', 0.9); bot.force = force;
   const cam = new ChaseCam(), c = R.cats[0], q = new THREE.Quaternion(), p = new THREE.Vector3(); cam.shakeScale = 0;
   for (let i = 0; i < 60 * 80 && !R.finished[0] && R.time < until; i++) {
-    for (let k = 0; k < 2; k++) { R.step([]); R.events.length = 0; }
-    cam.update(1 / 60, c, c.pos, R.world, track.zones, 16 / 9); const C = cam.camera; if (i > 0) look(R, cam, q.angleTo(C.quaternion) * DEG * 60, p.distanceTo(C.position)); q.copy(C.quaternion); p.copy(C.position);
+    let cut = false; for (let k = 0; k < 2; k++) { R.step([]); for (const e of R.events) if (e.t === 'portal') { cam.shift(e.from, e.to, e.turn); cut = true; } R.events.length = 0; } // through a portal the camera goes along, as in session.ts: no jerk, the same view somewhere else
+    cam.update(1 / 60, c, c.pos, R.world, track.zones, 16 / 9); const C = cam.camera; if (i > 0 && !cut) look(R, cam, q.angleTo(C.quaternion) * DEG * 60, p.distanceTo(C.position)); q.copy(C.quaternion); p.copy(C.position);
   }
 }
 

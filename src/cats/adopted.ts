@@ -97,7 +97,7 @@ export const COATS = {
 export type CoatId = keyof typeof COATS;
 export const COAT_IDS = Object.keys(COATS) as CoatId[];
 export const coatKind = (id: CoatId): CoatKind => COATS[id];
-export const coatOf = (l: CatLook): CoatId => (l.coat.pattern === 'bicolor' && l.coat.third ? 'chimera' : l.coat.pattern);
+export const coatOf = (l: CatLook): CoatId => (l.coat.pattern === 'bicolor' && l.coat.third ? 'chimera' : l.coat.pattern as CoatId); // the coats of the four from the expansion are not for adoption
 /** The colour people would name first. */
 export const furOf = (l: CatLook): Hex => l.coat[l.coat.pattern === 'calico' || l.coat.pattern === 'tortie' || l.coat.pattern === 'points' ? 'second' : 'base'] ?? l.coat.base;
 
@@ -119,7 +119,7 @@ export const spareCoats = (cast: readonly CatDef[]): CatDef[] => COAT_IDS.filter
 
 type Quirk = NonNullable<CatLook['quirks']>[number];
 /** Small things that make it that one cat. A scar is not a quirk in the data, but nobody has to know. */
-export const MARKS: readonly (readonly [Exclude<Quirk, 'paper'> | 'scar', string])[] = [
+export const MARKS: readonly (readonly [Exclude<Quirk, 'paper' | 'upright' | 'fins'> | 'scar', string])[] = [
   ['sock', 'One white paw'], ['locket', 'A spot on the chest'], ['tip', 'A white tail tip'], ['tornear', 'A tear in one ear'], ['scar', 'A scar with a story'], ['kink', 'A kink in the tail'],
   ['lashes', 'Eyelashes'], ['liner', 'Eyeliner'], ['smile', 'Always smiling'], ['cowlick', 'A tuft that will not lie down'], ['lynx', 'Pointy ear tips'], ['googly', 'Googly eyes'],
 ];
@@ -260,7 +260,7 @@ export function surprise(seed: number, id: string): CatDef {
   const eye = named(IRISES, kind === 'points' ? r.pick(['Blue', 'Blue', 'Ice']) : r.pick(s.eyes)), pink = kind === 'calico' || kind === 'bicolor' || kind === 'tuxedo' || light(fur) > 0.8;
   const nose = kind === 'points' ? (light(fur) < 0.5 ? fur : '#f28c8c') : dim && kind === 'solid' ? r.pick(['#4a3d63', '#2b2226']) : pink ? r.pick(['#f28c8c', '#f5a9b8']) : warm(fur) ? r.pick(['#f28c8c', '#c96f5a', '#c96f5a']) : r.pick(['#c96f5a', '#5d6980', '#f28c8c']);
   let look = recoat({ ...shape, coat: { pattern: 'solid', base: fur, second: fur }, eyes: { left: eye }, nose }, kind, fur); const quirks = s.quirks ?? {};
-  for (const [q, p] of Object.entries(quirks) as [Exclude<Quirk, 'paper'>, number][]) if (r.chance(p) && (!PATCHES.includes(q as Patch) || patchOf(look, q as Patch) === WHITE)) look = mark(look, q, true);
+  for (const [q, p] of Object.entries(quirks) as [Exclude<Quirk, 'paper' | 'upright' | 'fins'>, number][]) if (r.chance(p) && (!PATCHES.includes(q as Patch) || patchOf(look, q as Patch) === WHITE)) look = mark(look, q, true);
   if (r.chance(light(look.coat.base) > 0.85 && kind !== 'points' ? 0.2 : 0.03) && kind !== 'cardboard') look.eyes.right = look.eyes.left === '#3fa9f5' ? '#ffd23f' : '#3fa9f5'; // white cats, mostly
   if (r.chance(0.35)) { const v = r.pick([-0.4, -0.24, 0.18, 0.2, 0.36]); if (v < 0) look.eyes.sleepy = -v; else look.eyes.angry = v; }
   if ((kind === 'tabby' || kind === 'spotted') && r.chance(0.3)) look.coat = { ...look.coat, belly: WHITE, socks: WHITE }; // white boots
@@ -302,7 +302,7 @@ function reviveCat(raw: unknown): CatDef | null {
   const id: CoatId = k.pattern === 'bicolor' && typeof k.third === 'string' ? 'chimera' : COAT_IDS.find((c) => c !== 'chimera' && COATS[c].pattern === k.pattern) ?? 'tabby', base = colour(k.base, usual.coat.base), made = coatKind(id).from(base);
   const shape = Object.fromEntries((Object.keys(DIALS) as Dial[]).filter((d): d is Shape => d !== 'temper' && !isVoice(d)).map((d) => [d, between(l[d], DIALS[d].at[0], DIALS[d].at[4], usual[d])])) as Record<Shape, number>;
   const painted: Coat = { pattern: COATS[id].pattern, base, second: colour(k.second, made.second) }; for (const r of ['third', 'belly', 'socks'] as const) { const c = colour(k[r], made[r] ?? ''); if (c && (r !== 'third' || id !== 'bicolor')) painted[r] = c; }
-  const sleepy = between(e.sleepy, 0, 0.45, 0), angry = between(e.angry, 0, 0.4, 0), quirks = Array.isArray(l.quirks) ? MARKS.map(([m]) => m).filter((m): m is Exclude<Quirk, 'paper'> => m !== 'scar' && (l.quirks as unknown[]).includes(m)) : [];
+  const sleepy = between(e.sleepy, 0, 0.45, 0), angry = between(e.angry, 0, 0.4, 0), quirks = Array.isArray(l.quirks) ? MARKS.map(([m]) => m).filter((m): m is Exclude<Quirk, 'paper' | 'upright' | 'fins'> => m !== 'scar' && (l.quirks as unknown[]).includes(m)) : [];
   const look: CatLook = { ...shape, coat: painted, eyes: { left: colour(e.left, usual.eyes.left), ...(e.right !== undefined && HEX.test(String(e.right)) ? { right: colour(e.right, '') } : {}), ...(sleepy ? { sleepy } : {}), ...(angry ? { angry } : {}) }, nose: colour(l.nose, usual.nose), quirks: id === 'cardboard' ? ['paper', ...quirks] : quirks, ...(l.scar === true ? { scar: true } : {}) };
   const s = isObj(raw.stats) ? raw.stats : {};
   return {

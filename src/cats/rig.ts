@@ -21,6 +21,7 @@
 //   * Accessories may append more bones after these (scarf tails...): see `Dangle` in visual.ts.
 import * as THREE from 'three';
 import type { CatLook, V3 } from '../core/types.ts';
+import { asPerson } from './bipedbones.ts';
 
 export const TAIL_BONES = 8;
 
@@ -107,7 +108,8 @@ export function anatomyOf(look: CatLook): Anatomy {
     j[`footB${s}`] = [side * stanceB, hock, -0.485];
     j[`toesB${s}`] = [side * stanceB, ballY, -0.395];
   }
-  return { look, sizeK: look.size, trunkY, width, girth, stanceF, stanceB, limb, paw, head, headK, jaw, neckBase, tailRoot, tailLen, joints: j };
+  const a: Anatomy = { look, sizeK: look.size, trunkY, width, girth, stanceF, stanceB, limb, paw, head, headK, jaw, neckBase, tailRoot, tailLen, joints: j };
+  return look.quirks?.includes('biped') || look.quirks?.includes('upright') ? asPerson(a) : a;
 }
 
 export interface CatRig {

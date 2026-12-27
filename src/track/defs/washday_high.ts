@@ -10,7 +10,7 @@ export const NONNA = 41;
 
 // --------------------------------------------------------------------------------------------------------- washing lane
 
-export function lane(k: TrackKit): RouteNode[] {
+export function lane(k: TrackKit, back = false): RouteNode[] { // `back`: the pads point the other way
   street(k, [{ p: [-54, 26, 86], w: 8 }, { p: [-20, 27.2, 86], w: 8 }, { p: [16, 28.8, 86], w: 8 }, { p: [43.4, 29.84, 86], w: 8 }], { thick: 14 });
   // south side: low, so that one looks out over the first roofs to the sea; their walls are smooth, nobody climbs up here from below
   house(k, [-40, GAP[0]], [46, 77.2], [6, 32], { tint: OCHRE, foot: 8.5, roof: 'x', rise: 3.6, over: 0.6, surf: 'slick' }); house(k, [GAP[1], 49], [46, 77.2], [6, 33], { tint: PEACH, foot: 9.5, mat: 'facadeB', roof: 'x', rise: 3.6, over: 0.6, surf: 'slick' });
@@ -19,7 +19,7 @@ export function lane(k: TrackKit): RouteNode[] {
   house(k, [GAP[1], 44], [95.4, 121], [10, 44], { tint: ROSE, foot: 11, roof: 'x', rise: 4.5, over: 0.4, surf: 'slick' }); // smooth above the carpets, here and on the dovecote: whoever climbs them comes down again
   // over the axis one long roof slopes toward the steps
   const w = GAP[1] - GAP[0], cx = (GAP[0] + GAP[1]) / 2; house(k, GAP, [95.4, 121], [10, 36.4], { tint: CREAM, foot: 4, roof: 'none', surf: 'slick' }); k.wedge(w, 5.6, 26, { h0: 1.2, mat: 'wall', top: 'tileRun', at: [cx, 36.4, 108.2] });
-  for (const z of [111, 101]) k.boostPad([AXIS, 37.6 + (z - 95.2) * 0.169, z], [9.6, 180, 0], { w: 7, l: 7 }); k.boostPad([1, 28.19, 91], [-2.5, 80, 0], { w: 4.6, l: 7 }); // the last one is for those who mean to run along the carpets
+  for (const z of [111, 101]) k.boostPad([AXIS, 37.6 + (z - 95.2) * 0.169, z], back ? [-9.6, 0, 0] : [9.6, 180, 0], { w: 7, l: 7 }); if (!back) k.boostPad([1, 28.19, 91], [-2.5, 80, 0], { w: 4.6, l: 7 }); // the last one is for those who mean to run along the carpets
   k.box(5, 2.2, 1.2, { mat: 'wall', at: [GAP[0] + 2.5, 27.2, 77.6] }); k.box(5, 2.2, 1.2, { mat: 'wall', at: [GAP[1] - 2.5, 27.9, 77.6] });
   // the wash: high enough to run under with the camera, low enough to look out from under
   const dyes = [SKY, ROSE, WHITE, LEMON, MINT, PEACH]; [[-39.4, -49], [-33, -22], [-19.4, -19.5], [5.4, 18], [39, 25], [39, 52]].forEach(([a, b], i) => { const y = [39.4, 40.1, 40.7, 40.7, 42.2, 43][i]; sheet(k, [a, y, 76.9], [b, y, 95.2], 6 + (i % 3), dyes[i], i % 2 ? [0.08, 0.5] : [0.5, 0.92]); });

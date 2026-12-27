@@ -61,7 +61,7 @@ export class FxSystem {
   private batches: ParticleBatch[] = []; private turn = 0; private material = particleMaterial(this.camVel, this.ps.records);
   private nodes: EmitterNode[] = []; private cams: THREE.Camera[] = [];
   private motion = new Map<THREE.Camera, { last: THREE.Vector3; vel: THREE.Vector3 }>();
-  private flashes: FlashLight[] = []; private lights: FrameLight[] = []; private lightN = 0; private twos = 0; private time = 0; private power = 1;
+  private flashes: FlashLight[] = []; private lights: FrameLight[] = []; private lightN = 0; private twos = 0; /** The animated look holds the drawings of everything in the air, not only of the bursts. */ private hold = 0; private time = 0; private power = 1;
   private hook: THREE.Scene['onBeforeRender'];
 
   constructor(gfx: GfxRenderer) {
@@ -75,7 +75,7 @@ export class FxSystem {
   }
 
   setStyle(style: StyleSpec): void {
-    setInk(style); this.twos = style.onTwos ?? 0; this.ambient.set(style);
+    setInk(style); this.twos = style.onTwos ?? 0; this.hold = style.cel ? this.twos : 0; this.ambient.set(style);
     // A flash that paints a dark alley would bleach a sunny kitchen: its strength follows the darkness of the track.
     const bright = style.sun.intensity + style.ambient.intensity * 0.8; this.power = Math.min(0.8, Math.max(0.25, 1.05 - bright * 0.66));
   }
@@ -241,6 +241,6 @@ export class FxSystem {
   private prepare(cam: THREE.Camera): void {
     for (let i = 0; i < this.batches.length; i++) this.batches[i].mesh.visible = false;
     this.ps.send(); const batch = this.batches[this.turn]; this.turn = (this.turn + 1) % this.batches.length; batch.fill(this.ps, cam, this.twos);
-    this.camVel.value.copy(this.motion.get(cam)?.vel ?? _none); this.ambient.prepare(this.time);
+    this.camVel.value.copy(this.motion.get(cam)?.vel ?? _none); this.ambient.prepare(this.hold ? Math.floor(this.time * this.hold) / this.hold : this.time);
   }
 }

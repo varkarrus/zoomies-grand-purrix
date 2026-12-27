@@ -6,13 +6,13 @@
 // chorus: whenever the doors go ding-dong, the Zoomies motif gets on.
 import { rep, song } from '../sequencer.ts';
 
-const hook = [
+export const hook = [
   'E5!{scoop}:4. D5:8 A4!:4 r:4', 'r:8 A4:16 C5:16 D5:8 C5:16 D5:16 r:8 C5:8 A4:4',
   'E5!{scoop}:4. D5:8 G5!:4 r:8 E5:8', 'r:8 G5:16 F5:16 Eb5:8 C5:8 B4:8. D5:16 r:4',
   'E5!{scoop}:4. D5:8 A4!:4 r:4', 'r:8 A4:16 C5:16 E5:8 D5:16 C5:16 r:8 D5:8 F#5:4',
   'G5!:8. E5:16 r:8 C5:8 A5!{scoop}:4. G5:8', 'r:8 G5:16 E5:16 D5:8 B4:8 G#4!:4 r:4',
 ];
-const chorus = [
+export const chorus = [
   'A4:8 C5:8 D5!:4 A4:8 C5:8 F5!:4', 'E5:8 D5:8 C5!:4 A4{vib}:4. r:8', 'A4:8 C5:8 D5!:4 A4:8 C5:8 F5!:4', 'E5:8 D5:8 C5!:4 A4:4 C5:4',
   'D5:8 F5:8 G5!:4 D5:8 F5:8 Bb5!!:4', 'A5:8 G5:8 F5!:4 D5{vib}:4. r:8', 'D5:8 F5:8 A5!:4 G#5:8 F5:8 E5!:4', 'A4!:8 r:8 r:2.',
 ];

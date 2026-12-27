@@ -5,7 +5,7 @@ import type { CC, CupId, RaceMode, RacerResult, TrackInfo } from '../core/types.
 import { PLAYER_COLORS } from './catselect.ts';
 import { BOXED, PLACED, PODIUM, SCHOOL, SOFA, STAMPS, STANDINGS, TRIAL } from './copy.ts';
 import { clock, el, ordinal, pic, thousands } from './dom.ts';
-import { cupEmblem, CUP_LOOK, itemIcon, medal, MEDALS, METAL, ON_THE_DOT, pawPrint, RACING_CUPS, sign, stars, trophy } from './icons.ts';
+import { cupEmblem, CUP_LOOK, cupName, itemIcon, medal, MEDALS, METAL, ON_THE_DOT, pawPrint, RACING_CUPS, sign, stars, trophy } from './icons.ts';
 import { big, button, fit, footer, hint, Screen, snug, tape } from './kit.ts';
 import { plate } from './plate.ts';
 import { catHead, type Mood } from './portrait.ts';
@@ -154,7 +154,7 @@ export class Results extends Screen {
 // ------------------------------------------------------------------------------------------------- standings
 
 export interface StandingsData {
-  cup: CupId; cc: CC;
+  cup: CupId; back?: boolean; cc: CC;
   race: number; races: number; // the race just finished
   rows: { cat: number; catId: string; points: number; gained: number; was?: number }[]; // `points` already include `gained`; `was` = the row after the race before
   players: number[];
@@ -177,7 +177,7 @@ export class Standings extends Screen {
     const now = [...d.rows].sort((a, b) => b.points - a.points), before = [...d.rows].sort((a, b) => b.points - b.gained - (a.points - a.gained)), last = d.race >= d.races, final = d.races - d.race === 1;
     this.nav = actions(ui, true, [last ? 'To the podium' : final ? 'Last race' : 'Next race', () => ui.host.next()]);
     // Walking out on a cup is possible, but not by accident.
-    const where = `${CUP_LOOK[d.cup].name} at ${d.cc}cc.`, label = el('span.d', null, 'Leave the cup');
+    const where = `${cupName(d.cup, d.back)} at ${d.cc}cc.`, label = el('span.d', null, 'Leave the cup');
     this.leave = button('btn.quiet', { sound: null, ok: () => {
       if (this.sure) { ui.host.sfx('uiBack'); ui.goingTo = 'main'; ui.host.quit(); return; }
       this.sure = true; label.textContent = 'Really leave?'; ui.host.sfx('uiToggle'); this.foot.say('Your points will be divided among the others. Loudly.');
@@ -192,7 +192,7 @@ export class Standings extends Screen {
         me && d.players.length > 1 ? plate(el('span.ptag.d', null, `P${p + 1}`), { seed: p + 3, ink: 0, r: 0.4, cut: 0.08, drop: null }) : null, was !== i ? pic(sign(was > i ? 'up' : 'down'), `arrow ${was > i ? 'rise' : 'fall'}`) : null, el('span.gain.d', null, `+${r.gained}`), this.count.add(el('span.pt.d.o.num'), r.points, 0.7, (v) => String(Math.round(v)), r.points - r.gained)),
       { seed: 250 + i, cut: 0.2, r: 0.9, ink: me ? 0.28 : 0.22 });
     });
-    this.el.append(el('div.veil2'), el('div.rs-head.al', { style: `--hc:${CUP_LOOK[d.cup].main}` }, big(CUP_LOOK[d.cup].name), el('p', null, `After race ${d.race} of ${d.races}. ${STANDINGS[last ? 3 : d.races - d.race === 1 ? 2 : d.race * 2 >= d.races ? 1 : 0]}`)),
+    this.el.append(el('div.veil2'), el('div.rs-head.al', { style: `--hc:${CUP_LOOK[d.cup].main}` }, big(cupName(d.cup, d.back)), el('p', null, `After race ${d.race} of ${d.races}. ${STANDINGS[last ? 3 : d.races - d.race === 1 ? 2 : d.race * 2 >= d.races ? 1 : 0]}`)),
       el(`div.rs-list${d.players.length > 1 ? '.many' : ''}`, null, ...this.rows), this.nav);
     if (d.next) this.el.append(plate(el('div.nextup.card.ar', { style: '--i:12' }, el('div.thumb', null, picture(d.next, false, ui.host.thumbs?.[d.next.id])),
       el('div', { style: 'position:absolute;left:-1rem;top:-1rem;rotate:-5deg' }, tape(final ? 'And finally' : 'Next up', 38)), plate(el('div.nm', null, el('span.d', null, d.next.name)), { seed: 39, ink: 0, cut: 0.16, r: 0.5, drop: null })), { seed: 40, ink: 0, cut: 0.2, r: 0.9 }));
@@ -223,7 +223,7 @@ export class Standings extends Screen {
 // ---------------------------------------------------------------------------------------------------- podium
 
 export interface PodiumData {
-  cup: CupId; cc: CC;
+  cup: CupId; back?: boolean; cc: CC;
   rows: { cat: number; catId: string; points: number }[]; // final order
   players: number[];
   outcome?: CupOutcome; // from SaveStore.finishCup
@@ -233,12 +233,12 @@ export class Podium extends Screen {
   private nav: HTMLElement;
   constructor(ui: UI, d: PodiumData) {
     super(ui, 'podium');
-    const at = Math.max(0, d.rows.findIndex((r) => d.players.includes(r.cat))), row = d.rows[at], name = catById(row.catId).name, cup = CUP_LOOK[d.cup];
-    const [head, line] = PODIUM[Math.min(7, at)].map((s) => s.replace(/\{n\}/g, name).replace(/\{c\}/g, cup.name));
+    const at = Math.max(0, d.rows.findIndex((r) => d.players.includes(r.cat))), row = d.rows[at], name = catById(row.catId).name, cup = cupName(d.cup, d.back);
+    const [head, line] = PODIUM[Math.min(7, at)].map((s) => s.replace(/\{n\}/g, name).replace(/\{c\}/g, cup));
     const won = at < 3 ? MEDALS[at] : null, sofa = d.rows.flatMap((r, i) => (d.players.includes(r.cat) ? [`${catById(r.catId).name} ${ordinal(i + 1)}`] : []));
     const away = (to: 'main' | 'tracks') => (): void => { ui.goingTo = to; ui.host.quit(); };
     // With a trophy in the bag the next cup along falls open; without one, this cup is still waiting.
-    const onward = (): void => { if (won) ui.save.last.cup = RACING_CUPS[(RACING_CUPS.indexOf(d.cup as 'saucer') + 1) % RACING_CUPS.length]; away('tracks')(); };
+    const onward = (): void => { if (won) { const all = RACING_CUPS.filter((c) => ui.tracks.some((t) => t.cup === c && !!t.back === !!d.back)); ui.save.last.cup = all[(all.indexOf(d.cup as 'saucer') + 1) % all.length]; } away('tracks')(); };
     this.nav = actions(ui, true, ['Take a bow', away('main')], ['Another cup', onward]);
     if (won) {
       const bits = ['#ff4565', '#ffd23f', '#38b6ff', '#41cf69', '#ff7eb6', '#fff6e4'];
@@ -247,7 +247,7 @@ export class Podium extends Screen {
     const best = d.outcome?.improved && won ? tape('Personal best', 42) : null, title = snug(head); if (head.length > 26) title.classList.add('long');
     this.el.append(el('div.words', null, el('div.al', null, title), plate(el('p.a', { style: '--i:7' }, line), { seed: 43, cut: 0.3, r: 1 })),
       el('div.prize', null, pic(won ? trophy(won, d.cup) : itemIcon('kibble')), won ? el('span', { html: stars(d.outcome?.stars ?? 0) }) : tape('Consolation kibble', 44), best ? el('div.best', null, best) : null),
-      this.nav, footer(ui, `${cup.name} at ${d.cc}cc. ${sofa.length > 1 ? `${sofa.join(', ')}. All on one sofa.` : `${name} finishes with ${row.points} points in ${ordinal(at + 1)} place.`}`, hint(ui, 'ok', 'Choose')).root);
+      this.nav, footer(ui, `${cup} at ${d.cc}cc. ${sofa.length > 1 ? `${sofa.join(', ')}. All on one sofa.` : `${name} finishes with ${row.points} points in ${ordinal(at + 1)} place.`}`, hint(ui, 'ok', 'Choose')).root);
   }
   first(): HTMLElement { return this.nav.firstElementChild as HTMLElement; }
   shown(): void { this.ui.host.music('podium'); }

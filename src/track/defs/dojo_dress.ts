@@ -128,7 +128,7 @@ export function dango(k: TrackKit, at: V3, rot: number, s = 1): void {
 /** Watching blossom is a serious business, and it is done lying down. */
 export function picnic(k: TrackKit, x: number, z: number, rot: number, coats: [number, number, number]): void {
   k.group({ at: [x, 0, z], rot }, () => {
-    k.box(11, 0.16, 8, { mat: 'lacquer', ...FREE }); for (const s of [-1, 1]) k.box(11, 0.18, 0.5, { mat: 'gold', at: [0, 0, s * 3.5], ...FREE }); k.box(4.4, 0.9, 1.9, { mat: 'black', at: [0, 0.16, 0], round: 0.1, ...FREE }); dango(k, [-0.9, 1.1, 0], 10); k.lathe([[0.5, 0], [0.72, 0.35], [0.6, 0.8], [0.2, 0.95], [0, 1.1]], { mat: 'tileDark', at: [1.4, 1.06, 0], sides: 10, ...FREE });
+    k.box(11, 0.16, 8, { mat: 'lacquer', ...FREE }); for (const s of [-1, 1]) k.box(11.1, 0.18, 0.5, { mat: 'gold', at: [0, 0, s * 3.5], ...FREE }); k.box(4.4, 0.9, 1.9, { mat: 'black', at: [0, 0.16, 0], round: 0.1, ...FREE }); dango(k, [-0.9, 1.1, 0], 10); k.lathe([[0.5, 0], [0.72, 0.35], [0.6, 0.8], [0.2, 0.95], [0, 1.1]], { mat: 'tileDark', at: [1.4, 1.06, 0], sides: 10, ...FREE });
     kasa(k, [4.6, 8.4, 2.6], [0, 0, 9], 0.86); k.spectator([-3.6, 0.16, 0.6], rot + 60, { coat: coats[0], pose: 'sit' }); k.spectator([3.2, 0.16, -0.6], rot - 70, { coat: coats[1], pose: 'wave' }); k.spectator([0.4, 0.16, 2.8], rot + 170, { coat: coats[2], pose: 'sleep' });
   });
 }
@@ -203,17 +203,18 @@ function carps(k: TrackKit, name: string, at: V3, h: number, yaw: number, list: 
 const SIDE = new Vector3(0, 0, 1), tmp = new Quaternion();
 
 /** Up here somebody is always looking at the moon. */
-function terrace(k: TrackKit): void {
+function terrace(k: TrackKit, back: boolean): void {
   const at = (a: number, r: number, y = 0): V3 => polar(-138, 33, r, a, 31 - ((a - 178) / 84) * 1.6 + y);
   for (let i = 0; i < 4; i++) { const a = 195.5 + i * 19, b = at(a, 42.4), t = at(a, 39.6, 6.6); k.cyl(0.36, 7.4, { mat: 'timber', at: [b[0], b[1] - 0.1, b[2]], sides: 7, ...FREE }); k.tube([[b[0], b[1] + 6.6, b[2]], at(a, 41, 7.5), t], 0.22, { mat: 'timber', sides: 5, step: 1.4, ...FREE }); lantern(k, t, 1.35, true); }
   [[191, 3, 'sit'], [200.4, 7, 'wave'], [205.6, 1, 'sit'], [219.5, 10, 'sleep'], [229, 4, 'sit'], [238.6, 6, 'loaf']].forEach(([a, coat, pose]) => { const p = at(a as number, 41, 1.2); k.place('taru', { at: p, rot: a as number, ...FREE }); k.spectator([p[0], p[1] + 4.2, p[2]], -90 - (a as number) + (pose === 'sit' ? 0 : 14), { coat: coat as number, pose: pose as 'sit' }); }); { const p = at(203, 41, 1.2); k.place('taru', { at: p, ...FREE }); dango(k, [p[0], p[1] + 4.2, p[2]], 40, 0.9); }
   for (const a of [205, 243]) k.light(at(a, 36, 5), '#ffa66a', { intensity: 1.1, radius: 22 });
   // the way round: arrows let into the boards
-  inlay(k, LONG_ROOF.slice(0, 13), {});
+  inlay(k, LONG_ROOF.slice(0, 13), { edge: !back }); // the other way round, one of the edges has a gap: dojo_back_road draws both
 }
 
-export function dress(k: TrackKit): void {
-  galleries(k); town(k); court(k); brow(k); fireworks(k); tail(k); terrace(k); inlay(k, MOON_ROAD.slice(0, -1)); inlay(k, [{ p: [-29, 28, 7.4], w: 5 }, { p: [34, 28, 7.4], w: 5 }], { edge: false, y: 0.09 });
-  inlay(k, CORRIDOR.map((p) => ({ p, w: 7 })), { edge: false, y: 0.06 }); inlay(k, [[-3, 4, 125], [0, 4, 141], ...RING.slice(1)].map((p) => ({ p: [p[0], 4.16, p[2]] as V3, w: 7 })), { edge: false, y: 0.06 });
+/** `back`: the hatch in the corridor stands open, and nobody has left paw prints on the air. */
+export function dress(k: TrackKit, back = false): void {
+  galleries(k); town(k); court(k); brow(k); fireworks(k); tail(k); terrace(k, back); inlay(k, MOON_ROAD.slice(0, -1)); inlay(k, [{ p: [-29, 28, 7.4], w: 5 }, { p: [34, 28, 7.4], w: 5 }], { edge: false, y: 0.09 });
+  for (const line of back ? [[CORRIDOR[0], [-67, 4, 186] as V3], [[-84.5, 4, 186] as V3, ...CORRIDOR.slice(2)]] : [CORRIDOR]) inlay(k, line.map((p) => ({ p, w: 7 })), { edge: false, y: 0.06 }); inlay(k, [[-3, 4, 125], [0, 4, 141], ...RING.slice(1)].map((p) => ({ p: [p[0], 4.16, p[2]] as V3, w: 7 })), { edge: false, y: 0.06 });
   carps(k, 'carpA', [-187.5, 8, 24], 48, 2.5, [['#27345f', '#e8dcc0'], [`#c9402f`, '#f2dfb8'], ['#3f74ad', '#e6ecf0']]); carps(k, 'carpB', [88, 14, 27.6], 40, -0.35, [['#27345f', '#e8dcc0'], ['#c9402f', '#f2dfb8'], ['#d99a2b', '#fff2d0']]);
 }
