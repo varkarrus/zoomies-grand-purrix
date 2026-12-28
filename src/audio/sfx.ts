@@ -3,7 +3,7 @@
 //
 // House rules: a clear attack, a sense of humour, nothing shrill. Sounds you hear every second are short and quiet, sounds that matter
 // are bright and round. Melodic effects stick to fourths, fifths and octaves, so they fit whatever key the music is in.
-import { SR, Noise, ad, curve, db, fades, filt, peak, pts, scale, sin1, trimTail, xpts, type Ctl, type Mode } from './dsp.ts';
+import { SR, Noise, ad, curve, db, fades, filt, midiHz, peak, pts, scale, sin1, trimTail, xpts, type Ctl, type Mode } from './dsp.ts';
 import { Loop, Sound, hits, metal } from './sound.ts';
 import { renderNote, type InstrumentName } from './synth.ts';
 import { renderHit, type KitName, type Piece } from './drums.ts';
@@ -20,7 +20,7 @@ export const SFX_NAMES = [
   'clockTick', 'songbird', 'houseKey', 'doorLock', 'mugSlide', 'mugBreak', 'lastNote',
   'portal', 'geyser', 'bubbleIn', 'bubblePop', 'crossingBell', 'schoolBell', 'whipCrack', 'trainWhistle', 'vinylScratch', 'needleDrop', 'giantStep', 'topple', 'dinosaur', 'robovac', 'stamp', 'jar',
   'organSting', 'coffinLid', 'ghost', 'monsterYawn', 'iceCrack', 'sonar', 'catapult', 'cannon', 'siren', 'goose', 'flyby', 'saucer', 'flood', 'carHorn', 'scream',
-  'boxJingle', 'boxJingleOn', 'sunMotor', 'sunClunk', 'boxShake', 'politeKnock', 'boxFlaps', 'boxCreak', 'boxBurst', 'tapeCorner', 'sheSays', 'handSlap', 'squeakToy', 'slipperOn', 'giveUp', 'sheRises', 'sticker',
+  'boxJingle', 'boxJingleOn', 'sunMotor', 'sunClunk', 'boxShake', 'politeKnock', 'boxFlaps', 'boxCreak', 'boxBurst', 'tapeCorner', 'sheSays', 'handSlap', 'squeakToy', 'slipperOn', 'giveUp', 'sheRises', 'sticker', 'boxBell', 'boxGlow', 'cardPop', 'paperTear',
 ] as const;
 export type SfxName = (typeof SFX_NAMES)[number];
 /** From this one on, the sounds belong to single tracks, or to a box: nobody misses them in a menu, so they are rendered last. */
@@ -554,6 +554,8 @@ const SFX: Record<SfxName, Def> = {
   boxShake: { level: -9, push: 4, make: () => { const s = new Sound(0.42, 1221); [0, 0.055, 0.11, 0.16, 0.215, 0.27].forEach((t, i) => { thump(s, t, 172 * v(s, 0.12), 0.6 - 0.06 * i, 0.05); s.air(t, 0.05, { a: ad(0.001, 0.03, 0.4), bp: 1250 * v(s, 0.2), q: 0.9 }); }); crumple(s, 0, 0.33, 15, 1300, 4200, 0.3); return s.out(); } },
   // Two knuckles, on the inside. It is only polite.
   politeKnock: { level: -6, push: 4, takes: 2, make: (k) => { const s = new Sound(0.3, k + 1231), p = [1, 1.05][k]; s.ring(0, [[262 * p, 0.9, 0.045], [416 * p, 0.5, 0.035], [905 * p, 0.26, 0.018]]); thump(s, 0, 168 * p, 0.6, 0.05); s.air(0, 0.02, { a: ad(0.0006, 0.01, 0.35), bp: 1900 }); return s.out(); } },
+  // Painted paper, and somebody in a hurry (dojo_paper.ts): a rush of air, a dull push, and then fibre after fibre, faster and higher.
+  paperTear: { level: -9, push: 4, takes: 2, make: (k) => { const s = new Sound(0.62, 1301 + k); whoosh(s, 0, 0.2, 600, 2400, 0.4, { top: 0.35, back: 800 }); thump(s, 0.004, 165 * v(s, 0.1), 0.5, 0.05); for (let i = 0; i < 46; i++) { const u = i / 46; s.air(0.01 + 0.27 * u ** 0.85, 0.014, { a: ad(0.0004, 0.006, 0.62 - 0.3 * u), bp: (1300 + 2100 * u) * v(s, 0.28), q: 1.1 }); } crumple(s, 0.24, 0.3, 12, 1500, 4600, 0.26, 0.007); return s.out(); } },
   boxFlaps: { level: -11, push: 3, make: () => { const s = new Sound(0.6, 1241); whoosh(s, 0, 0.24, 420, 1500, 0.5, { top: 0.4, back: 700 }); crumple(s, 0, 0.3, 14, 1100, 3600, 0.4, 0.007); for (const t of [0.13, 0.19, 0.3]) { thump(s, t, 205 * v(s, 0.1), 0.45, 0.045); s.air(t, 0.05, { a: ad(0.001, 0.03, 0.35), bp: 1500, q: 0.8 }); } return s.out(); } },
   // Cardboard that has been folded once too often: it sticks and slips.
   boxCreak: { level: -12, push: 5, takes: 3, make: (k) => {
@@ -589,13 +591,17 @@ const SFX: Record<SfxName, Def> = {
     s.tone(0, 2.55, { f: (t) => 293.66 * 2 ** up(t), a: (t) => 0.16 * a(t), wave: 'hollow', lp: 3000, am: (t) => 1 + 0.25 * sin1(5.6 * t) }); for (let i = 0; i < 44; i++) { const x = i / 44, t = 2.4 * x; s.tone(t, 0.2, { f: 73.4 * (1 + 0.5 * Math.exp(0)), a: ad(0.004, 0.13, 0.05 + 0.17 * x * x) }); } return s.out();
   } },
   sticker: { level: -7, push: 4, make: () => { const s = new Sound(0.4, 1341); crumple(s, 0, 0.06, 5, 2400, 5200, 0.25); thump(s, 0.05, 150, 0.85, 0.06); s.air(0.05, 0.07, { a: ad(0.001, 0.035, 0.6), bp: 1300, q: 0.8 }); s.air(0.14, 0.14, { a: curve([0, 0], [0.05, 0.18], [0.13, 0]), bp: 2600, q: 0.9 }); return s.out(); } },
+  // Three more boxes, and what is in them (game/arrival.ts): a bell that means you, light that would like to be let out, and something flat that has decided not to be.
+  boxBell: { level: -13, push: 3, make: () => { const s = new Sound(1, 1361); chime(s, 0, 2093, 0.8, 0.7); chime(s, 0.004, 3136, 0.3, 0.4); return s.out(); } },
+  boxGlow: { level: -11, make: () => { const s = new Sound(3, 1371), a = curve([0, 0], [0.7, 0.8], [1.5, 1], [2.9, 0]); for (const [m, g] of [[62, 0.34], [69, 0.3], [74, 0.24], [78, 0.18], [81, 0.12]] as const) s.tone(0, 2.95, { f: (t) => midiHz(m) * (1 + 0.003 * sin1(4.6 * t + 0.13 * m)), a: (t) => g * a(t), wave: 'tri', lp: xpts([0, 700], [1.5, 4200], [2.9, 1500]) }); sparkle(s, 0.25, 2.1, 30, 1800, 6400, 0.07); return s.out(); } },
+  cardPop: { level: -6, push: 4, takes: 2, make: (k) => { const s = new Sound(0.45, k + 1381), p = v(s, 0.06); crumple(s, 0, 0.05, 6, 1500, 3800, 0.3); s.tone(0.03, 0.16, { f: xpts([0, 170 * p], [0.05, 420 * p], [0.15, 300 * p]), a: ad(0.002, 0.13, 0.75), wave: 'tri', lp: 1800 }); s.air(0.03, 0.12, { a: ad(0.001, 0.06, 0.6), bp: 1200 * p, q: 0.9 }); s.air(0.1, 0.2, { a: ad(0.004, 0.14, 0.14), bp: 2400, q: 0.8 }); return s.out(); } },
 };
 
 export const takesOf = (name: SfxName): number => SFX[name].takes ?? 1;
 /** Peak level in dBFS: how much a sound matters. */
 export const levelOf = (name: SfxName): number => SFX[name].level;
 const TUNED = new Set<SfxName>(['count', 'go', 'superjump', 'tier1', 'tier2', 'tier3', 'pad', 'purrfect', 'trick', 'trickLand', 'respawn', 'boxPop', 'itemRoll', 'itemGet', 'feather', 'tuna', 'cone', 'roomba', 'kibble', 'zoomiesReady', 'zoomies', 'overtake',
-  'overtaken', 'lap', 'finalLap', 'finish', 'uiSelect', 'uiBack', 'uiStart', 'unlock', 'toaster', 'bell', 'gong', 'songbird', 'lastNote', 'portal', 'schoolBell', 'organSting', 'crossingBell', 'trainWhistle', 'boxJingle', 'boxJingleOn', 'sheSays', 'sheRises']);
+  'overtaken', 'lap', 'finalLap', 'finish', 'uiSelect', 'uiBack', 'uiStart', 'unlock', 'toaster', 'bell', 'gong', 'songbird', 'lastNote', 'portal', 'schoolBell', 'organSting', 'crossingBell', 'trainWhistle', 'boxJingle', 'boxJingleOn', 'sheSays', 'sheRises', 'boxBell', 'boxGlow']);
 /** Whether a sound plays notes, and so must not be detuned for variety. */
 export const inTune = (name: SfxName): boolean => TUNED.has(name);
 

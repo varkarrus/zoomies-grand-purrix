@@ -115,3 +115,14 @@ Suggestion: with `force` set, ignore rails that start before the wanted route's 
 
 ---
 **Engine answer (01:16) to 11 and 12:** Both done. `k.mat` now warns about a texture that does not exist (in the browser as well as in every tool) and gives the material plain paint instead of breaking the track. `tools/ways.ts` refuses flags it does not know.
+
+---
+**Which way the trains go (27 Dec, after a note about Return Ticket: "Blue train is going backwards"):**
+- Always the way the cats run, on both tracks: toward -z on the front, toward +z on the Backside. In 1.3.0 only the ginger line had been turned round for the Backside; the express still came toward the cats and carried back whoever got onto its roof.
+- One `run(track, i, phase, speeds, home)` in `subway_line.ts` moves every train of both sides; `home` = toward +z. A higher `i` is always further ahead, so `KIND[CARS - 1 - i]` holds for both.
+- `closed(k, kind, i, s)`: `s` = on which side of the express the ginger line lies (1 on the front, -1 on the Backside). The slanting barrier on the flat wagon and its arrows lead that way. BackKit turns `arrowL` round by itself.
+- On the Backside the express does 12 (last lap 28), always 3 more than the ginger line (9, last lap 25), on the front 17 (26): its roof should not be much quicker than the ginger one, but a slower express would slide backwards past the windows of the last train. It is no route: whoever stays up there counts as lost and is fetched, as in 1.3.0.
+- Chevrons drawn by hand: `fract(uv.y/a + abs(uv.x)*b)` has its tip toward +V, `- abs(uv.x)*b` toward -V, and `- time` runs toward +V. The belt and the orange slide of Lost Property had the tip behind (1.3.0). `node tools/flows.ts subway-b` finds that.
+The green chevrons in front of the open doors on platform 1 (`subway_down.ts`) lead into the train and forwards; the Backside turns them by 180 degrees, which makes them lead out of it and forwards. `tools/flows.ts` does not look at signs.
+- The unseen body of the shelves in Lost Property (`rack()`) is a tube and has to stay shut at both ends (`caps`). The walkway between the trains is hollow, with a `kill` sheet on the ground inside.
+- The kick shaft right after the start of the Backside is seen from the side (`between` in `camera.ts`), as long as more than 4.4 stays free beside it.

@@ -85,10 +85,12 @@ export function turningHead(k: TrackKit, build: () => void): void {
     k.group({ at: [0, 0, GLANCE.z - GOD[1]] }, build);
     k.sweep(face, (f) => [[-f.w, 0.16], [0, 0.16], [f.w, 0.16]], { mat: 'sun', surf: STICKY, step: 1 }); k.sweep(face, (f) => [[f.w, 0.1], [f.w, -0.7], [-f.w, -0.7], [-f.w, 0.1]], { mat: 'gold', surf: 'slick', step: 1, smooth: false });
     const L = k.curve(face, { step: 1 }).length, g = (s: number): number => P.smooth((s - 5) / 9) * P.smooth((L - s) / 9);
+    /** How far the rim has to go down, `x` from the middle, to stand on the ridge of her head as `goddess` sweeps it: there was room for a cat between the two, and from there in under the road. */
+    const down = (s: number, x: number): number => { const t = (s - 5.6) / 52, W = P.mix(12.4, 4.9, P.smooth((t - 0.2) / 0.55)), D = P.mix(14, 2.6, P.smooth((t - 0.25) / 0.7)); return x < W ? Math.max(-4, -0.9 - D + D * (1 - (x / W) ** 2) ** 0.25) : -0.5; };
     for (const s of [-1, 1]) {
       k.sweep(face, (f) => (s > 0 ? [[f.w - 0.75, 0.24], [f.w, 0.26], [f.w + 0.02, -0.5]] : [[-f.w - 0.02, -0.5], [-f.w, 0.26], [-f.w + 0.75, 0.24]]), { mat: 'goldEdge', step: 1, solid: false }); k.sweep(face, (f) => (s > 0 ? [[f.w, 0.16], [f.w + 1.3, 0.16]] : [[-f.w - 1.3, 0.16], [-f.w, 0.16]]), { mat: 'sun', surf: STICKY, only: 'collision', step: 1 });
       const rim = (f: { w: number; s: number }): [number, number][] => { const u = Math.max(0.05, g(f.s)), q = ([[0.1, 0.12], [0.5, 0.5], [0.95, 1.5], [1.5, 1.7], [1.95, 1.3], [2.05, -0.5]] as const).map(([d, h]): [number, number] => [s * (f.w + d * u), h * u]); return s > 0 ? q : q.reverse(); }; k.sweep(face, rim, { mat: 'gold', step: 1, solid: false });
-      k.sweep(face, (f) => { const x = f.w + 0.7 + 0.6 * (1 - g(f.s)), h = 3.8 * g(f.s) - 0.4, q: [number, number][] = [[s * x, -0.5], [s * x, h], [s * (x + 1), h], [s * (x + 1), -0.5]]; return s > 0 ? q : q.reverse(); }, { mat: 'gold', surf: 'slick', only: 'collision', step: 1, smooth: false });
+      k.sweep(face, (f) => { const x = f.w + 0.7 + 0.6 * (1 - g(f.s)), h = 3.8 * g(f.s) - 0.4, q: [number, number][] = [[s * x, -0.5], [s * x, h], [s * (x + 1), h], [s * (x + 1), down(f.s, x + 1)]]; return s > 0 ? q : q.reverse(); }, { mat: 'gold', surf: 'slick', only: 'collision', step: 1, smooth: false });
     }
   } });
   // the joint: a golden disc on the crown of her head, on which it all turns

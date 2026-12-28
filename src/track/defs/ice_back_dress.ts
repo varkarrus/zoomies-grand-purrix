@@ -1,6 +1,7 @@
 // BRAIN FREEZE: what stands about, by night. The front's own things turned round, and what has happened here since.
 import { Quaternion, Vector3 } from 'three';
 import type { V3 } from '../../core/types.ts';
+import { gliding } from '../geo.ts';
 import type { TrackKit } from '../kit.ts';
 import * as B from './ice_back_plan.ts';
 import { block, escape, lantern, meowmoth, museum, SHAPE } from './ice_cave.ts';
@@ -102,12 +103,13 @@ function aboard(k: TrackKit): void {
 // ------------------------------------------------------------------------------------------------------ outside
 
 function outside(k: TrackKit): void {
-  trees(k); wood(k, true); bend(k, true); offing(k); bunting(k); toppings(k, [340, 38]); spoon(k);
+  const bare: [number, number][] = [[172.5, 9.1], [164.8, 7.6], [158.1, 6.5], [185, -19.1], [156.8, 12.7], [130.2, -33.4]]; // off the wave one arrives fast, and is carried into the first four. The next stands where the tins are, and the last one grew out of the wafers
+  trees(k); wood(k, true, P.RUNNY, (x, z) => bare.every(([a, b]) => Math.hypot(x - a, z - b) > 1) && (x < 286 || Math.hypot(x - B.WAVE.x, z - B.WAVE.z) > B.WAVE.r + 27)); bend(k, true); offing(k); bunting(k); toppings(k, [340, 38]); spoon(k);
   const wall = STEPS[0]; lanterns(k, [...P.WOOD].reverse(), { from: 14, to: 74, every: 15, out: 2.8 }); lanterns(k, [...P.TERRACE].reverse(), { from: 8, to: 150, every: 19, out: 3 }); lanterns(k, P.BEND, { from: 12, to: 84, every: 14, out: 3.4, keep: (x, z) => Math.hypot(x - P.TURN.x, z - P.TURN.z) < 37 });
   k.sign({ at: [wall.x + 1.4, 5 + 6.6, wall.z - 15.4], rot: 62, size: [10, 5.4], text: 'WAFERS\nPLEASE TAKE THREE', fg: C.ink, bg: C.cream, border: C.rasp, font: 'hand' }); k.box(0.6, 7, 0.6, flat(C.stick, [wall.x + 1.2, 3.4, wall.z - 15.6]));
   k.sign({ at: [STEPS[1].x - 3, STEPS[1].y + 5, -40.4], rot: 68, size: [7.6, 4.2], text: 'CHERRY', icon: 'arrowU', fg: C.white, bg: C.cherry, border: C.cream }); k.box(0.5, 4, 0.5, flat(C.stick, [STEPS[1].x - 3.2, STEPS[1].y, -40.6]));
   // Gerald, and what he has had today
-  const [gx, , gz] = B.GERALD, d = at(gx + 9, gz + 15); k.group({ at: d }, () => { for (let i = 0; i < 6; i++) k.cyl(1.5, 1.7, { ...flat([C.rasp, C.mint, C.mango][i % 3], [(i < 3 ? i - 1 : i < 5 ? i - 3.5 : 0) * 3.3, i < 3 ? 0 : i < 5 ? 1.75 : 3.5, 0]), r2: 1.7, sides: 14 }); }); k.sign({ at: [d[0] - 6.8, d[1] + 5, d[2] - 1], rot: 104, size: [7.4, 4.2], text: 'GERALD\nON A DIET\n(TOMORROW)', fg: C.ink, bg: C.cream, border: C.rust, font: 'hand' }); k.box(0.5, 5, 0.5, flat(C.stick, [d[0] - 7, d[1] - 1, d[2] - 1]));
+  const [gx, , gz] = B.GERALD, d = at(gx + 8, gz + 24.4), e = at(gx + 2, gz + 17); /* up on the bank, not behind the kerb: whoever is carried out of the bend runs along there */ k.group({ at: [d[0], d[1] - 0.9, d[2]] }, () => { for (let i = 0; i < 6; i++) k.cyl(1.5, 1.7, { ...flat([C.rasp, C.mint, C.mango][i % 3], [(i < 3 ? i - 1 : i < 5 ? i - 3.5 : 0) * 3.3, i < 3 ? 0 : i < 5 ? 1.75 : 3.5, 0]), r2: 1.7, sides: 14 }); }); k.sign({ at: [e[0] + 0.2, e[1] + 5, e[2]], rot: 104, size: [7.4, 4.2], text: 'GERALD\nON A DIET\n(TOMORROW)', fg: C.ink, bg: C.cream, border: C.rust, font: 'hand' }); k.box(0.5, 5, 0.5, flat(C.stick, [e[0], e[1] - 1, e[2]]));
   for (const p of [[104, 26, -16], [86, 34, -18], [122, 15, -10], [57, 57, -34]] as V3[]) k.light(p, '#ffcf8a', { radius: 26, intensity: 1.1 }); k.light([279, 10, -18], '#ffd9a0', { radius: 26, intensity: 1.3 }); k.light([292, 26, 40], '#ff9fb0', { radius: 26, intensity: 1.2 });
 }
 
@@ -121,14 +123,17 @@ function finale(k: TrackKit): void {
     for (let i = 0; i < 9; i++) { const a = i * 0.7, [x, y, z] = P.sub(140 + Math.cos(a) * 3.4, Math.sin(a) * 3.4, 0.2); k.ball(1 + (i % 3) * 0.35, { mat: 'drift', at: [x, y, z], scale: [1, 0.7, 1], seg: 8 }); } // and foam where it comes down
   } });
   // what has been frozen under the ice for forty years goes up with it: the night watch, with rubber rings
-  const path = k.curve(B.SPOUT.map((p) => ({ p }))); for (let i = 0; i < 4; i++) k.mover(`swimmer${i}`, { solid: false, motion: (t, p, q, c) => { const u = (((t / 2.8 + i / 4) % 1) + 1) % 1, f = path.at(4 + u * (path.length - 12)), a = t * 2.2 + i * 1.6; p.copy(f.pos).addScaledVector(f.right, Math.sin(a) * 6.4); p.y += 1.6 + Math.cos(a) * 2; if (c.finalT < 1) p.y = -400; q.setFromAxisAngle(UP, a); }, build: () => { penguin(k, { scarf: [C.lemon, C.teal, C.rasp, C.mango][i] }); k.torus(1.35, 0.42, { ...shine([C.rasp, C.mango, C.teal, C.lemon][i], [0, 1.2, 0]), seg: 16, sides: 7 }); } });
+  const path = k.curve(B.SPOUT.map((p) => ({ p }))), glide = gliding(path.frames); for (let i = 0; i < 4; i++) k.mover(`swimmer${i}`, { solid: false, motion: (t, p, q, c) => { const u = (((t / 2.8 + i / 4) % 1) + 1) % 1, f = glide(4 + u * (path.length - 12)), a = t * 2.2 + i * 1.6; p.copy(f.pos).addScaledVector(f.right, Math.sin(a) * 6.4); p.y += 1.6 + Math.cos(a) * 2; if (c.finalT < 1) p.y = -400; q.setFromAxisAngle(UP, a); }, build: () => { penguin(k, { scarf: [C.lemon, C.teal, C.rasp, C.mango][i] }); k.torus(1.35, 0.42, { ...shine([C.rasp, C.mango, C.teal, C.lemon][i], [0, 1.2, 0]), seg: 16, sides: 7 }); } });
   // the water runs on through the boat, uphill, because nobody has told it
   const S = B.STREAM; k.mover('stream', { motion: (_t, p, q, c) => { const u = c.finalT < 0 ? 0 : Math.min(1, c.finalT / 1.2); p.set(0, u > 0 ? -7 * (1 - u) : -400, 0); q.identity(); }, build: () => k.group({ at: SUB.at, rot: [SUB.pitch, SUB.yaw, 0] }, () => k.sweep(Array.from({ length: 41 }, (_, i) => { const f = S.from + ((S.to - S.from) * i) / 40; return { p: [S.side, B.streamUp(f), f] as V3 }; }), [[-S.half, -0.3], [-S.half + 0.5, 0], [0, 0], [S.half - 0.5, 0], [S.half, -0.3]], { mat: 'stream', step: 2 })) });
-  // she rises: what lay on her nose for forty years comes down past the mouth
-  const FALL = 1.5; for (let i = 0; i < 3; i++) k.mover(`calving${i}`, { solid: false, motion: (t, p, q, c) => { const u = (((t / FALL + i / 3) % 1) + 1) % 1; p.set(SUB.at[0] + 7, c.finalT < 0.5 ? -400 : Y.nose + 23 - 27 * u * u, Z); q.identity(); }, build: () => { for (let j = 0; j < 5; j++) { const z = ((i * 5 + j * 7) % 15) - 7; k.ball(0.5 + ((i + j * 2) % 4) * 0.28, { mat: j % 2 ? 'crystal' : 'drift', at: [(j % 3) * 1.6, ((j * 5) % 7) * 1.1, z * 1.15], scale: [1, 0.8, 1.1], seg: 7 }); } } });
+  // and out of the mouth again, up to the wave: whoever is thrown rides on top of it
+  k.mover('jet', { solid: false, motion: (t, p, q, c) => { const u = c.finalT < 0 ? 0 : Math.min(1, c.finalT); p.set(0, u > 0 ? -30 * (1 - u) + 0.35 * Math.sin(t * 6) : -400, 0); q.identity(); }, build: () => {
+    const up: V3[] = [[270, 17, Z], [274.6, 26, Z], [280.4, 35.4, Z], [286, 42.6, Z], [290.6, 45.4, Z]]; k.tube(up, (u) => 5.6 - 2.2 * u, { mat: 'steam', sides: 16, step: 3 }); k.tube(up, (u) => 3.5 - 1.3 * u, { mat: 'spring', sides: 12, step: 2.4 });
+    for (let i = 0; i < 11; i++) { const a = i * 0.571, r = 4 + (i % 3) * 0.9; k.ball(1.1 + (i % 4) * 0.35, { mat: 'drift', at: [272 + Math.sin(a) * r, Y.nose + 0.1, Z + Math.cos(a) * r], scale: [1, 0.6, 1], seg: 8 }); } for (let i = 0; i < 9; i++) { const a = i * 0.7; k.ball(0.8 + (i % 3) * 0.35, { mat: 'drift', at: [288.6 + (i % 3) * 0.8, 44.2 + Math.cos(a) * 1.4, Z + Math.sin(a) * 5.4], seg: 8 }); }
+  } });
   k.mover('all hands', { solid: false, motion: (_t, p, q, c) => { p.set(0, c.finalT < 0 ? -400 : 0, 0); q.identity(); }, build: () => {
     const [x, y, z] = P.sub(40, 0, 11.6); k.sign({ at: [x, y, z], rot: [SUB.pitch, SUB.yaw, 0], size: [9.6, 3.8], text: 'ICE IS OFF.\nEVERYBODY OUT', fg: C.navy, bg: C.mango, border: C.navy });
     // the crew leaves the way it has always wanted to
-    for (const [i, [px, py, pz]] of ([[300, 48, 52], [318, 53, 34], [306, 50, 12], [270, 52, 58], [328, 47, -6]] as V3[]).entries()) k.group({ at: [px, py, pz], rot: i * 70 }, () => { penguin(k, { scarf: [C.rasp, C.teal, C.lemon][i % 3] }); k.cyl(0.09, 4.4, { ...flat(C.stick, [1.2, 1.6, 0.3]), sides: 5 }); k.cyl(2.6, 1.2, { mat: 'awning', at: [1.2, 5.3, 0.3], r2: 0.1, sides: 9, open: true, flat: true }); });
+    for (const [i, [px, py, pz]] of ([[262, 58, 62], [318, 62, 8], [303, 55, -8], [292, 72, 22], [322, 74, -12]] as V3[]).entries()) k.group({ at: [px, py, pz], rot: i * 70 }, () => { penguin(k, { scarf: [C.rasp, C.teal, C.lemon][i % 3] }); k.cyl(0.09, 4.4, { ...flat(C.stick, [1.2, 1.6, 0.3]), sides: 5 }); k.cyl(2.6, 1.2, { mat: 'awning', at: [1.2, 5.3, 0.3], r2: 0.1, sides: 9, open: true, flat: true }); });
   } });
 }

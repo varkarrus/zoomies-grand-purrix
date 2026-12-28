@@ -95,3 +95,11 @@ the same `at` and `rot`. It may be worth a search through the other tracks: noth
 
 ---
 **Engine answer (22:40) to 6:** The kit now warns in the console ("k.sign inside k.prop('shop') does not travel with it") instead of throwing, so that no track of somebody else's stops loading. I built all 17 tracks: nobody has such a sign, light, cat or box any more.
+
+---
+
+- **Backside, `mouse`:** the unseen glass above the padded rail (`scaffold_back_ways.ts`, 7 high) also stops the camera. For 0.3 s after the start of the ride it hangs close behind the cat. Lower glass would cure that, but a jump is 4.3 high and the floor behind it is far down; a hole for the camera is one for cats.
+
+## The pipe has two skins and nothing between them (after 1.3.0)
+
+- The rim of the concrete pipe is only drawn. Whoever came a little wide (3.6 off the middle) ran in between the inner and the outer skin and sat there for three and a half seconds, seeing nothing. On the front the paws' floor goes on past the rim (`under` in `scaffold_yard.ts`); the Backside comes in at the other end, and there a lip of concrete leads up to the rim now. Whoever makes a pipe elsewhere: 0.8 of wall is enough for a cat to fit in.

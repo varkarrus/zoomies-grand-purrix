@@ -3,7 +3,7 @@
 ## Odd on purpose
 
 - **The main road of the map is the drain, which opens with the last lap.** Gutter Lane stands in for it before that (`when: 'early', instead: true`), as the harbour does on the front.
-- **Lap two runs along the same line as lap one, six units lower.** The `lane` route keeps the height of the rafts; the jumps in it are leaps from raft to raft first and hops over the puddles afterwards.
+- **Lap two runs along the same line as lap one, six units lower.** The `lane` route keeps the height of the rafts and says so with `ebb: 6` (without it the big paw fetched every cat from the drained lane at 50 cc, three times in a row); the jumps in it are leaps from raft to raft first and hops over the puddles afterwards.
 - **The water falls with the distance of the leader, not with a clock** (`tide`, a chaser that kills nobody). So it is always down when he is in the lane for the second time, at every speed, and never jumps. Rafts come apart
   in the middle while it falls, and set down whoever stands on them.
 - **Two rafts do not come apart** (`keel`): the hoarding and the pier stand on stilts. One can only be set down again on ground that does not move.
@@ -27,3 +27,5 @@
 - What the front's builders got for this track (`back`, `lift`, `reel`, `showing`, `subs`, `film`, `beat`, `dry`, `down`, `wire`, `rail`) is left out there, and then they build what they always built.
 - The square in front of the drain's end leaves out the end of the lane (`kerb` in `outlet`), and the yard behind the kitchen has a slope on its edge (`yard` with `back`): both were kerbs across the road.
 - The fourth lid of the drain lies just behind a pad of the spiral. Lids are flat because one runs over them.
+
+- **The claw mat under the boards** (`umbrella` in `noir_back_climb.ts`, way `kitchen`): the boards stick out over 9 of its 15 units, so whoever climbed left of the arrow ended under them. Now they stop 2.1 short of the wall (`SLOT`), with slats across the gap that nobody bumps into and an unseen one-way floor on top: from below one squeezes through, from above one runs over it.

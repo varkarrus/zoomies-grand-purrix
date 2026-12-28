@@ -44,6 +44,9 @@ export class TrackSelect extends Screen {
   /** Which side of the shelf is showing. */
   private over = false;
   private turning = false;
+  /** A grand prix over the Backsides takes gold on the front first, at this speed or a faster one. */
+  private shut(cup = this.cup, cc = this.ui.save.last.cc): boolean { return this.byCup && !this.ui.save.cupOpen(cup, cc, this.over); }
+  private price(): string { const { cc } = this.ui.save.last, all = this.ui.save.ccs(), at = cc === all[0] ? '' : ` at ${cc}cc${cc === all[all.length - 1] ? '' : ' or faster'}`; return `Needs gold in the ${cupName(this.cup)}${at}.`; }
   /** The last step of the arrow keys: whoever walks into the next book from the left comes out at its left page. */
   private way: 'left' | 'right' = 'right';
   private strip = el('div.strip', { 'data-wrap': 'both' });
@@ -74,7 +77,7 @@ export class TrackSelect extends Screen {
     if (ui.flow === 'chores') { this.slip = new Slip(); this.el.classList.add('outing'); this.el.append(el('div.ts-slip.ar', { style: '--i:5' }, this.slip.el)); }
     this.build();
   }
-  private get start(): string { return this.ui.flow === 'chores' ? 'Go' : 'Race'; }
+  private get start(): string { return this.ui.flow === 'chores' ? 'Go' : this.shut() ? 'Locked' : 'Race'; }
 
   // ------------------------------------------------------------------------------------------------- building
 
@@ -115,7 +118,7 @@ export class TrackSelect extends Screen {
     const lie = this.racks.indexOf(this.cup), spin = (from: string, to: string, easing: string): Promise<unknown> => Promise.all(this.cups.map((c, i) => c.animate([{ transform: `perspective(120rem) rotateY(${from})` }, { transform: `perspective(120rem) rotateY(${to})` }], { duration: 130, delay: Math.abs(i - lie) * 14, easing, fill: 'both' }).finished));
     void spin('0deg', '90deg', 'ease-in').then(() => { if (this.wall.isConnected) swap(); return spin('-90deg', '0deg', 'cubic-bezier(.2, 1.4, .4, 1)'); }).then(() => { for (const c of this.cups) for (const a of c.getAnimations()) a.cancel(); }).catch(() => undefined).finally(() => { this.turning = false; });
   }
-  private sideLine(): string { return this.over ? 'The Backsides. The same places at another hour, and the other way round.' : 'The fronts. Everything as you left it, only upright.'; }
+  private sideLine(): string { return this.shut() ? this.price() : this.over ? 'The Backsides. The same places at another hour, and the other way round.' : 'The fronts. Everything as you left it, only upright.'; }
 
   private buildCups(): void {
     const { ui } = this, mode = ui.flow === 'gp' ? 'Grand Prix' : 'Split Screen';
@@ -155,7 +158,7 @@ export class TrackSelect extends Screen {
     this.wall.style.setProperty('--k', String(Math.max(1, this.racks.length - 1)));
     this.wall.replaceChildren(...this.racks.map((cup, i) => {
       const look = this.look(cup), { shelf, cards } = inside(cup, i), emblem = (): HTMLElement => pic(cupEmblem(cup), this.over ? 'pic over' : 'pic');
-      const book = plate(el('div.book', null, emblem(), el(`span.spine.d.o${look.name.length > 11 && !this.over ? '.long' : ''}`, null, CUP_LOOK[cup].name.replace(' Cup', ''))), { seed: 140 + i, cut: 0.4, r: 1.3, ink: 0.36, tone: 13 });
+      const book = plate(el('div.book', null, emblem(), el(`span.spine.d.o${CUP_LOOK[cup].name.length > 10 ? '.long' : ''}`, null, CUP_LOOK[cup].name.replace(' Cup', ''))), { seed: 140 + i, cut: 0.4, r: 1.3, ink: 0.36, tone: 13 });
       const page = plate(el('div.page', null,
         el('div.ph', null, emblem(), el('div.pt', null, big(look.name, look.name.length > 15 ? '.longest' : look.name.length > 11 ? '.long' : ''), el('div', null, tape(look.motto, 24 + i))), shelf),
         el('div.posters', { 'data-n': cards.length }, ...cards)), { seed: 150 + i, cut: 0.5, r: 1.5, ink: 0.36, tone: 16 });
@@ -210,7 +213,7 @@ export class TrackSelect extends Screen {
 
     if (this.twoSided) make('side', ['y'], 'Side', () => (this.over ? 'Backside' : 'Front'), () => undefined, () => this.sideLine());
     if (ui.flow === 'split') make('format', [], 'What are|we doing?', () => (this.byCup ? 'Whole cup' : 'One track'), () => { ui.splitCup = this.byCup = !this.byCup; if (!this.any(this.over)) last.back = this.over = false; this.track = this.inCup(this.cup).find((t) => t.id === this.track.id) ?? this.inCup(this.cup)[0] ?? this.offers(this.over)[0]; queueMicrotask(() => { this.build(); ui.nav.focus(this.choices.format.root); }); }, () => (this.byCup ? 'Four races. Friendships may not survive the third.' : 'One race. Then, traditionally, one more.'));
-    make('cc', ['l', 'r'], 'Speed', () => `${last.cc}cc`, (d) => { last.cc = cycle(ui.save.ccs(), last.cc, d); queueMicrotask(() => this.refreshWins()); }, () => CC_LINE[last.cc] + (ui.save.isUnlocked('cc200') ? '' : ' (Four gold trophies at 150cc unlock something worse.)'));
+    make('cc', ['l', 'r'], 'Speed', () => `${last.cc}cc`, (d) => { last.cc = cycle(ui.save.ccs(), last.cc, d); queueMicrotask(() => this.refreshWins()); }, () => (this.shut() ? this.price() : CC_LINE[last.cc]) + (this.shut() || ui.save.isUnlocked('cc200') ? '' : ' (Four gold trophies at 150cc unlock something worse.)'));
     const free = !this.byCup && ui.flow !== 'timetrial', boxes = free && last.rules === 'boxes';
     if (free) make('rules', [], 'Rules', () => (last.rules === 'boxes' ? 'Musical boxes' : 'Classic'), () => { last.rules = last.rules === 'boxes' ? 'laps' : 'boxes'; queueMicrotask(() => { this.buildStrip(); ui.nav.focus(this.choices.rules.root); }); }, () => (last.rules === 'boxes' ? 'Now and then, whoever is last gets a box. A lovely box. They are out.' : 'Whoever is home first gets the bowl. It has always been like that.'));
     if (free && !boxes) make('laps', [], 'Laps', () => String(this.track.laps ?? last.laps), (d) => { if (!this.track.laps) last.laps = cycle([1, 2, 3, 4, 5], last.laps, d); }, () => (this.track.laps ? `${this.track.laps} laps, always. Every one of them is another age.` : last.laps === 1 ? 'One lap. Blink and it is dinner time.' : last.laps === 3 ? 'Three laps, as nature intended.' : `${last.laps} laps.${last.laps > 3 ? ' Pace yourself. (Do not.)' : ''}`));
@@ -222,13 +225,14 @@ export class TrackSelect extends Screen {
 
   /** Trophies and medals depend on the engine class. */
   private refreshWins(): void {
-    const { save, flow } = this.ui, { cc: now } = save.last;
+    const { save, flow, nav } = this.ui, { cc: now } = save.last; if (this.byCup && !this.strip.contains(nav.focused)) rename(this.okHint, this.start);
     this.shelves.forEach((s, i) => s.replaceChildren(...save.ccs().map((cc) => {
-      const r = save.cup(this.racks[i], cc, this.over);
-      return el(`div.prize${cc === now ? '.now' : ''}`, null, cc === now ? el('span.st', { html: stars(r?.stars ?? 0) }) : null, pic(trophy(r?.trophy ?? null)), el('small', null, `${cc}cc`));
+      const r = save.cup(this.racks[i], cc, this.over), shut = this.shut(this.racks[i], cc);
+      return el(`div.prize${cc === now ? '.now' : ''}`, null, cc === now && !shut ? el('span.st', { html: stars(r?.stars ?? 0) }) : null, pic(shut ? sign('lock') : trophy(r?.trophy ?? null)), el('small', null, `${cc}cc`));
     })));
     this.cups.forEach((c, i) => {
-      for (const w of c.querySelectorAll('.book > .won, .ph > .won')) w.remove();
+      for (const w of c.querySelectorAll('.book > .won, .ph > .won, .page > .bolt')) w.remove();
+      const shut = this.shut(this.racks[i]); c.classList.toggle('shut', shut); if (shut) { c.querySelector('.book')?.append(pic(sign('lock'), 'pic won')); c.querySelector('.page')?.append(pic(sign('lock'), 'bolt')); return; }
       const won = flow === 'chores' ? null : save.cup(this.racks[i], now, this.over)?.trophy; if (!won) return; // trophies are for racing
       c.querySelector('.book')?.append(pic(trophy(won), 'pic won')); if (!this.byCup) c.querySelector('.ph')?.append(pic(trophy(won), 'pic won'));
     });
@@ -248,7 +252,7 @@ export class TrackSelect extends Screen {
     this.bg.setAttribute('style', `--bg:${look.deep};--bg2:${look.main}55;--bg3:${look.main}66`);
     const fact = (label: string, body: HTMLElement, i: number): HTMLElement => plate(el('div.fact', { style: `--r:${[1.6, -1.2, 1, -0.9][i]}deg` }, el('small', null, label), body), { seed: 180 + i, cut: 0.22, r: 0.8 });
     if (this.byCup) {
-      const r = ui.save.cup(this.cup, last.cc, this.over);
+      const r = ui.save.cup(this.cup, last.cc, this.over); if (this.shut()) { if (!quiet) this.foot.say(this.price()); return; }
       if (!quiet) this.foot.say(r ? `Best so far: ${r.points} points at ${last.cc}cc. The cat expects more.` : `${RACES[this.inCup(this.cup).length] ?? 'Races'}, eight cats, ${['one of them you', 'two of them yours', 'three of them yours', 'four of them yours'][ui.players.length - 1] ?? 'one of them you'}.`);
     } else {
       if (this.slip) { this.describeSlip(this.slip, fact); return; }
@@ -296,7 +300,7 @@ export class TrackSelect extends Screen {
   private tooSoon(): boolean { const b = this.stood, p = this.ui.nav.pointer; this.stood = null; return !!b && !!p && performance.now() - b.t < 2500 && p[0] >= b.at.left && p[0] <= b.at.right && p[1] >= b.at.top && p[1] <= b.at.bottom; }
 
   private race(): void {
-    const { ui } = this, { last } = ui.save, trial = ui.flow === 'timetrial', out = ui.flow === 'chores';
+    const { ui } = this, { last } = ui.save, trial = ui.flow === 'timetrial', out = ui.flow === 'chores'; if (this.shut()) { ui.deny(this.cups[this.racks.indexOf(this.cup)]); this.foot.say(this.price()); return; }
     last.cup = this.cup;
     if (!this.byCup) last.trackId = this.track.id;
     ui.save.touch();

@@ -14,7 +14,7 @@ export function yard(k: TrackKit, B: Plan, S: Plan, heap?: (x: number, z: number
   k.quad([-152, -0.8, -82.5], [76, -0.8, -82.5], [76, -0.8, -112], [-152, -0.8, -112], { mat: 'cement' }); k.quad([-152, -0.8, -8], [-20, -0.8, -8], [-20, -0.8, -82.5], [-152, -0.8, -82.5], { mat: 'cement' }); k.quad([113, -5.5, -30], [152, -5.5, -30], [152, -5.5, -82.5], [113, -5.5, -82.5], { mat: 'puddle' });
   deck(k, B, 33, b.line, { mat: 'lane', side: 'plankEnd', curb: 'kerb', thick: 0.3, curbH: 0.22, open: [[-1, 33, 48], [-1, b.h4e - 12, b.line]] });
   fence(k, B, 47, b.h4 - 40, -1, 4.2, 0.9, 'barrier'); fence(k, B, b.h4 - 4, b.h4e + 4, 1, 4.2, 1.6, 'barrier'); fence(k, B, 58, b.h4 - 4, 1, 4.2, 1.6, 'barrier'); k.box(7, 5, 1.4, { mat: 'hoarding', at: [109, -0.2, -29.6], rot: 12 });
-  hill(k, heap); sheet(k); pipe(k, S); deck(k, S, S.at.out - 3, S.at.turn + 44, { mat: 'planks', side: 'plankEnd', thick: 0.3 });
+  hill(k, heap); sheet(k); pipe(k, S, !!heap); deck(k, S, S.at.out - 3, S.at.turn + 44, { mat: 'planks', side: 'plankEnd', thick: 0.3 });
 }
 
 /** SAND, says the sign. */
@@ -35,12 +35,13 @@ export function firstGap(k: TrackKit, U: Plan): void {
 }
 
 /** Concrete pipe across the excavation: hit it straight off the hill and you save the whole hairpin. */
-function pipe(k: TrackKit, S: Plan): void {
+function pipe(k: TrackKit, S: Plan, back: boolean): void {
   const F = S.frames(0, S.at.out - 1.5, 2), R = 6, N = 22, ring = (r: number, dir: 1 | -1): [number, number][] => Array.from({ length: N + 1 }, (_, i) => { const t = Math.PI + dir * (i / N) * Math.PI * 2; return [Math.cos(t) * r, Math.sin(t) * r + R]; });
   k.add(G.sweep(F, ring(R, 1), { smooth: true }), { mat: 'concrete' }); k.add(G.sweep(F, ring(R + 0.8, -1), { smooth: true }), { mat: 'concrete', surf: 'slick' }); for (const f of [F[0], F[F.length - 1]]) k.add(G.sweep([f, { ...f, pos: f.pos.clone().addScaledVector(f.tan, 0.01) }], (): [number, number][] => ring(R + 0.4, 1)), { mat: 'concrete', solid: false });
   // it lies in a concrete saddle. For the paws the inside goes on a little past the rim: whoever clips it slides in, not past the fence into the pit
   const under = (q: number, r: number, x0: number, x1: number): [number, number][] => [...Array.from({ length: 9 }, (_, i): [number, number] => { const x = x0 + ((x1 - x0) * i) / 8; return [q * x, R - Math.sqrt(r * r - x * x)]; }), [q * x1, -0.4], [q * x0, -0.4]];
   for (const q of [1, -1]) { k.extrude(under(q, R + 0.8, 3, 6.1), 2, { mat: 'concrete', at: S.p(-0.8, 0), rot: S.deg(0), solid: false }); k.extrude(under(q, R, 0.6, 5.75), 2, { mat: '', only: 'collision', surf: 'slick', at: S.p(-0.8, 0), rot: S.deg(0) }); }
+  if (back) { const e = S.at.out, A = S.frames(e - 1.52, e + 3.6, 1.1); for (const q of [1, -1]) k.add(G.sweep(A, (f) => { const t = Math.min(1, (e + 3.6 - f.s) / 5.1), P = under(q, R, 1.2, 5.9).map(([x, y]): [number, number] => [x, y < 0 ? y : y * t - 0.06 * (1 - t)]); return q > 0 ? P : P.reverse(); }, { caps: true }), { mat: 'concrete' }); } // the Backside comes in at this end: whoever clips the rim runs up a lip of concrete and slides in, not in between the pipe's two skins
   for (let s = 0; s <= S.at.out - 1.5; s += 12.4) { const p = S.p(s, 0, R); k.torus(R + 0.65, 0.55, { mat: 'orange', at: p, rot: [90, S.deg(s), 0], sides: 6, seg: 26, solid: false }); }
 }
 

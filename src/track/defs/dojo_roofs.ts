@@ -92,6 +92,12 @@ export function face(k: TrackKit): void {
  
   k.sweep(Array.from({ length: 25 }, (_, i) => { const p = P(0)(1 - i / 24, 0); return { p }; }), [[-0.35, 0.35], [0.35, 0.35], [0.35, -1.1], [-0.35, -1.1], [-0.35, 0.35]], { mat: 'lacquer', smooth: false, caps: true, step: 1.4 }); for (const x of [-16.4, 16.4]) k.cyl(0.7, 11.6, { mat: 'lacquer', at: [x, 0, -8.6], sides: 10 });
   k.ball(3.6, { mat: 'nose', at: [0, 13.2, -5.2], squash: 0.5, seg: 18 });
+  { // it sits in a dip: whoever comes along the eaves runs up its flank as well. The flank ends where it meets the tiles, or it would come out through the palate
+    const f = G.shape(), under = G.shape(), y = (r: number): number => 14.1 - (r - 3.1) * 0.95, rim = (a: number): number => { let r = 5.1; while (r > 3.3 && y(r) < 11.45 + hump(r * Math.sin(a)) + (4.3 - r * Math.cos(a)) / 4.8) r -= 0.05; return r; };
+    const at = (a: number, r: number): V3 => [r * Math.sin(a), y(r), -5.2 - r * Math.cos(a)], turn = Math.PI * 2;
+    sheet(f, 18, 1, (u, v) => at(u * turn, mix(rim(u * turn), 3.1, v)), (u, v) => [u * 24, v * 3], true); k.add(f, { mat: 'nose' });
+    sheet(under, 4, 1, (u, v) => { const a = (u - 0.5) * turn / 4.5, p = at(a, rim(a)); return [p[0], mix(p[1], 11.7 + hump(p[0]), v), mix(p[2], -9.6, v)]; }, (u, v) => [u * 4, v]); k.add(under, { mat: 'nose', solid: false });
+  }
   // ears: hollow right up to the tip and lined with pink, with the road running through them from side to side. Open so high that a leap with a feather goes in as well
   for (const s of [-1, 1]) k.group({ scale: [s, 1, 1] }, () => {
     const A: V3 = [EAR_X, 27.5, -0.35], B: V3 = [EAR_X, 27.5, 15.6], C: V3 = [13, 38.6, -0.35], D: V3 = [13, 38.6, 15.6], E: V3 = [34, 55, 7.6], f = G.shape(); tri(f, A, C, E); tri(f, D, B, E); tri(f, C, D, E); k.add(f, { mat: 'face', surf: 'slick' }); const skin = G.shape(); tri(skin, A, E, C); tri(skin, D, E, B); tri(skin, C, E, D); k.add(skin, { mat: 'pink', solid: false });

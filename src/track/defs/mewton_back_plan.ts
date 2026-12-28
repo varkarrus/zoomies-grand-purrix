@@ -58,12 +58,14 @@ export const LIFTS: { at: P.Spot; w: number; path: P.Spot['at'][]; time: number 
   { at: WAY.home.at(at(WAY.home, 325), 5), w: 7.2, path: [P.on(322.4, -10.6, 9).at, P.on(319.6, -10.2, 15).at, P.on(316.6, -9.8, 15).at, P.on(314, -9.5, 11).at], time: 0.72 },
   { at: WAY.park.at(at(WAY.park, 228.5), 4.6), w: 6.2, path: [P.on(227, -20.6, 9).at, P.on(225, -20, 18).at, P.on(223, -19.3, 19).at, P.on(220.6, -18.8, 15.6).at], time: 0.8 },
 ];
-/** The other end of the moon: from the ramp behind the tree to its eastern side, along the belly, and down again before the line. */
+/** The other end of the moon: from the ramp behind the tree to its eastern side, over the top, and down again before the line. */
 export const RAMP = west([[126.4, 36.6, 0.7, 6.4], [121.4, 38.9, 1.2, 6], [116.6, 40.2, 2.6, 5.8], [113, 40.6, 4.6, 5.8]]);
-export const TO_MOON: P.Spot['at'][] = [P.on(110.4, 40, 10.4).at, P.on(104.6, 36.4, 26).at, P.on(99, 29.4, 46).at, P.on(93, 20, 66).at, P.on(86.4, 10, 69).at, P.on(82, 4.8, 61.5).at, P.on(79, 2.3, 51).at];
-export const FROM_MOON: P.Spot['at'][] = [P.on(60.6, 1.7, 57.4).at, P.on(56, 1.4, 61).at, P.on(49, 1, 58).at, P.on(42, 1, 42).at, P.on(35.8, 3.2, 20).at, P.on(31.4, 5.6, 5.4).at];
-/** A place under the moon, looking the way one runs here; `a` counts as on the front, so it goes down from 180. */
+/** A place on the moon, looking the way one runs here; `a` counts as on the front, so it goes down from 180. */
 export const onMoon = (a: number, side = 0, lift = 0, turn = 0): P.Spot => P.onMoon(a, side, lift, 180 + turn);
+export const MOON_ON = 150, MOON_OFF = 28, BACK = P.on(30, 5.8, 3.4, 180 + 40);
+const START = RAMP.at(RAMP.length, 0, 0.6), OFF = onMoon(MOON_OFF, 0, 0.6);
+export const TO_MOON: P.Spot['at'][] = P.swoop(START, onMoon(MOON_ON, 0, 0.6), 52, 0, [0.5, 0.36]), FROM_MOON: P.Spot['at'][] = P.swoop(OFF, BACK, 0, 18);
+export const FLIGHTS: typeof P.FLIGHTS = [[[START.at, ...TO_MOON], START.up, onMoon(MOON_ON).up], [[OFF.at, ...FROM_MOON], OFF.up, BACK.up]];
 
 /** On the last lap they hover in a row from the rim right to the line, landing lights on. */
 export const RUNWAY: { lon: number; lat: number; h: number; r: number }[] = [[86.8, 23.8, 5.2], [76.2, 21.4, 5.6], [66.5, 18.8, 6.2], [56.8, 15.7, 6.8], [47, 12.1, 7.5], [37.2, 8.2, 8.2]].map(([lon, lat, h], i) => ({ lon, lat, h, r: i ? 10.4 : 12 }));

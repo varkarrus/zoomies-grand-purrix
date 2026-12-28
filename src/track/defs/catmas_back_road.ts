@@ -2,7 +2,7 @@
 import type { V3 } from '../../core/types.ts';
 import * as G from '../geo.ts';
 import type { TrackKit } from '../kit.ts';
-import { BLANKET, HEARTH, LANE, SCARF, SHELF, SKIS, SOFA, TABLE, TRACKS } from './catmas_plan.ts';
+import { BLANKET, CHUTE, HEARTH, LANE, SCARF, SHELF, SKIS, SOFA, TABLE, TRACKS } from './catmas_plan.ts';
 import { bulb, cane, hem, paint, strip } from './catmas_look.ts';
 import { carton } from './catmas_back_look.ts';
 import { back, BIG_BOX, DOCK, PORCH, pt, type Pt } from './catmas_back_plan.ts';
@@ -28,6 +28,8 @@ export function between(k: TrackKit): void {
   carton(k, [-62.9, TABLE.y, 26.4], [6, 11, 14.6], { wrap: 3, bow: false });
   k.wedge(18.4, 7.1, 10, { mat: 'kraft', at: [153, 0, 31.4], h0: 4.7 }); // the lid behind the leap rests on a full box, not on an open one
   carton(k, [134.6, 0, 63.4], [17, 15, 13], { wrap: 2, bow: false }); // or the inside of the slide ends in a hole
+  hem(k, [...CHUTE.slice(0, -1), pt(131, 0.05, 94.9, 9.4), pt(126, 0.05, 95, 12)], 1, 'cuff', ([, , z]) => z > 61.6); // uphill people cut this corner, and ran off its low end in under the road; it begins well beside the lane, so that nobody meets its end
+  for (const [x, z, w, d] of [[160, 66, 12, 5.5], [159, 81.5, 8, 5], [150.7, 78.7, 2, 1.2]]) k.blocker(w, 0.1, d, { at: [x, 0.1, z], surf: 'kill' }); // under the slide, between the boxes that carry it: from there nobody finds back by himself
   k.box(9, 9, 12, { mat: 'kraft', at: [-123, SOFA.y, -84], surf: 'slick' });
 }
 /** A plank of cardboard on edge between two points: closes what nobody should fall into. */

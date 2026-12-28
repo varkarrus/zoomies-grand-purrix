@@ -3,6 +3,8 @@ import type { V3 } from '../../core/types.ts';
 import * as G from '../geo.ts';
 import type { Frame } from '../geo.ts';
 import type { Road, TrackKit } from '../kit.ts';
+import { footing, round } from './tube_ends.ts';
+import type { Footing } from './tube_ends.ts';
 import { arc, BLUE, BROWN, CREAM, ease, GREEN, inRoll, INK, mix, NAVY, ORANGE, paint, patch, penned, PINK, type Pt, PURPLE, RAD, RED, sat, sticker, strut, tape, TEAL, tree, wayUp, WHITE, YELLOW } from './cardboard_set.ts';
 
 // ------------------------------------------------------------------------------------------------------ Main Street
@@ -138,23 +140,23 @@ export function slit(R: number, k: number, half: number, n = 29): [number, numbe
 const outside = (P: [number, number][], t = 0.45): [number, number][] => P.map((p, i): [number, number] => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [p[0] + (dy / l) * t, p[1] - (dx / l) * t]; }).reverse();
 
 /** One roll along `pts` (its floor). `shut(s)` says how closed it is along the way, `grip` where paws stick to the walls. */
-export function roll(k: TrackKit, pts: Pt[], shut: (s: number, L: number) => number, grip: (s: number, L: number) => boolean, mat = 'tube'): Road {
+export function roll(k: TrackKit, pts: Pt[], shut: (s: number, L: number) => number, grip: (s: number, L: number) => boolean, mat = 'tube', foot?: (L: number) => Footing): Road {
   const F = G.curve(pts, { step: 1.5 }), L = F[F.length - 1].s, P = (f: Frame) => slit(TUBE.r, shut(f.s, L), f.w);
-  let i = 0; while (i < F.length - 1) { const g = grip((F[i].s + F[i + 1].s) / 2, L); let j = i + 1; while (j < F.length - 1 && grip((F[j].s + F[j + 1].s) / 2, L) === g) j++; k.add(G.sweep(F.slice(i, j + 1), P, { smooth: true }), { mat, surf: g ? 'sticky' : 'road', id: 0.31 }); i = j; }
-  k.add(G.sweep(F, (f) => outside(P(f)), { smooth: true }), { mat: 'roll', id: 0.52 });
+  let i = 0; while (i < F.length - 1) { const g = grip((F[i].s + F[i + 1].s) / 2, L); let j = i + 1; while (j < F.length - 1 && grip((F[j].s + F[j + 1].s) / 2, L) === g) j++; k.add(G.sweep(F.slice(i, j + 1), P, { smooth: true }), { mat, surf: g ? 'sticky' : 'slick', id: 0.31 }); i = j; }
+  k.add(G.sweep(F, (f) => outside(P(f)), { smooth: true }), { mat: 'roll', id: 0.52 }); if (foot) footing(k, round(F, TUBE.r), foot(L));
   return k.curve(pts);
 }
 
 /** `back` = without the cup (somebody has stepped on it, see cardboard_back_road.ts), and with everything there is to read turned round. */
 export function tubes(k: TrackKit, back = false): { a: Road; b: Road } {
   const { r, z, a0, a1, cup0, cup1, bend: [cx, cz, cr], out, y1, y2 } = TUBE;
-  const a = roll(k, [{ p: [a0, 0, z], w: 8 }, { p: [-44, 0, z], w: 8 }, { p: [-66, 2.2, z], w: 8 }, { p: [-84, y1 - 0.4, z], w: 8 }, { p: [a1, y1, z], w: 8 }], (s) => ease(s / 17), (s) => s > 9);
+  const a = roll(k, [{ p: [a0, 0, z], w: 8 }, { p: [-44, 0, z], w: 8 }, { p: [-66, 2.2, z], w: 8 }, { p: [-84, y1 - 0.4, z], w: 8 }, { p: [a1, y1, z], w: 8 }], (s) => ease(s / 17), (s, L) => (back ? s > 34 : s > 9 && L - s > 32), 'tube', (L) => (back ? { from: 34, to: 3 } : { from: L - 32, to: L }));
   // a paper cup without a bottom catches whoever crosses the gap, at any height
   const mouth = 14, axis = y1 + r, prof = (R: number): [number, number][] => Array.from({ length: 30 }, (_, i) => { const t = ((i / 29) * 2 - 1) * Math.PI; return [Math.sin(t) * R, -Math.cos(t) * R]; }); const Rat = (f: Frame) => mix(mouth, r, sat(f.s / (cup0 - cup1)));
   const line: Pt[] = [{ p: [cup0, axis, z] }, { p: [(cup0 + cup1) / 2, axis, z] }, { p: [cup1, axis, z] }];
   if (!back) { k.sweep(line, (f) => prof(Rat(f)), { mat: 'cup', surf: 'sticky' }); k.sweep(line, (f) => prof(Rat(f) + 0.4).reverse(), { mat: 'cup', surf: 'slick' }); // its bead has been trodden flat where the way behind the houses comes in
   k.add(G.tube(Array.from({ length: 48 }, (_, i): V3 => { const t = (i / 48) * Math.PI * 2; return [cup0, axis - Math.cos(t) * (mouth + 0.2), z + Math.sin(t) * (mouth + 0.2)]; }), (u) => mix(0.09, 0.55, sat((Math.abs((u > 0.5 ? u - 1 : u) * 360 + 27) - 32) / 8)), { sides: 8, closed: true, step: 1.8 }), paint(WHITE, [0, 0, 0], { solid: false })); }
-  const b = roll(k, [...arc(cup1, z + 30, 30, -90, -55, y1, 5.6, 8, 4), ...arc(cx, cz, cr, -55, -180, 6.2, y2, 8, 9), { p: [cx - cr, y2, out], w: 8 }], (s, L) => ease((L - s - 1) / 14), (s, L) => L - s > 30, 'sea');
+  const b = roll(k, [...arc(cup1, z + 30, 30, -90, -55, y1, 5.6, 8, 4), ...arc(cx, cz, cr, -55, -180, 6.2, y2, 8, 9), { p: [cx - cr, y2, out], w: 8 }], (s, L) => ease((L - s - 1) / 14), (s, L) => (back ? s > 50 : L - s > 50), 'sea', (L) => (back ? { from: 50, to: 1 } : { from: L - 50, to: L - 2 }));
   // stars and hearts cut out of the walls: daylight comes through
   const star = Array.from({ length: 10 }, (_, i): [number, number] => { const t = (i / 10) * Math.PI * 2, q = i & 1 ? 0.62 : 1.45; return [Math.sin(t) * q, Math.cos(t) * q]; });
   k.deco(() => { for (const [R, from, to] of [[a, 20, a.length - 4], [b, 4, b.length - 26]] as [Road, number, number][]) for (let s = from, i = 0; s < to; s += 6.5, i++) { const f = R.at(s), q = inRoll(f, r, [118, -142, 86, -96, 152, -118][i % 6], 0.06); k.group(q, () => { k.extrude(star, 0.05, { mat: 'lamp', rot: [-90, i * 25, 0], tint: i % 3 ? '#fff3c4' : '#ffd9e6' }); k.cyl(1.05, 9, { mat: 'beam', r2: 2.7, sides: 12, open: true, at: [0, 0.05, 0], rot: [((i * 5) % 3) * 9 - 9, 0, 0] }); }); } });

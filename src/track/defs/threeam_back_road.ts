@@ -1,13 +1,14 @@
-// 2:59 AM, what is new to drive on: the way down the pipe and up the jet, the mountain in the bowl, the kick, the second hand, the springboard, the table from its far end, and the milk.
+// 2:59 AM, what is new to drive on: the way down the pipe and up the jet, the mountain in the bowl, the blanket, the kick, the second hand, the springboard, the table from its far end, and the milk.
 import { Vector3 } from 'three';
 import type { V3 } from '../../core/types.ts';
 import type { Road } from '../kit.ts';
+import { onBed } from './threeam_bed.ts';
 import { table } from './kitchen.ts';
 import { FALLEN } from './threeam_fridge.ts';
 import { branch } from './threeam_hall.ts';
-import { toaster } from './threeam_gravity.ts';
+import { barrel, toaster } from './threeam_gravity.ts';
 import { runner } from './threeam_look.ts';
-import { BELL, DIAL, TOAST, ease, mix, outPts, twistPts } from './threeam_plan.ts';
+import { BELL, DIAL, ease, mix, outPts, twistPts } from './threeam_plan.ts';
 import { lifted } from './threeam_start.ts';
 import { M, type NightKit } from './threeam_back_look.ts';
 import * as B from './threeam_back_plan.ts';
@@ -20,7 +21,7 @@ const lie = (o: P2[]): P2[] => { const q = o.map(([a, b]): P2 => [a, -b]); let s
 export function paints(k: NightKit): void {
   k.mat('water59', { color: '#ffffff', shade: 'holo', alpha: 0.62, scale: 1, double: true, glsl: 'float live = 1. - uWear.x, h = uv.y - time*34.*live, s = noise(vec2(uv.x*.42, h*.07)), r = noise(vec2(uv.x*1.1 + 7., h*.16)); vec3 c = mix(vec3(.05,.42,.48), vec3(.72,1.,.94), smoothstep(.4, .75, s)); c = mix(c, vec3(1.,.97,.88), smoothstep(.60, .80, r)); albedo = c; alpha *= .10 + .75*smoothstep(.46, .72, s) + .4*smoothstep(.62, .8, r);' });
   k.mat('milk', { color: '#e9e2d2', shade: 'glow', emissive: 0.02, spec: 0.8, scale: 1, foot: 'water', glsl: 'float top = smoothstep(.86, .95, n.y), nn = noise(wpos.xz*.21 + 3.); albedo *= mix(vec3(.42,.60,.62), vec3(.80,.80,.76), smoothstep(-.35, .7, n.y))*mix(.90, 1., smoothstep(.35, .55, nn)); vec2 q = vec2(wpos.x*.965 + wpos.z*.263, wpos.x*.263 - wpos.z*.965); float cx = wpos.x + wpos.z*.273 - 86.3, a = abs(cx), v = (q.y + a*.55)/5.2, w = fwidth(v) + .01, ar = abs(fract(v) - .5); albedo = mix(albedo, vec3(.80,.07,.03), uWear.x*top*smoothstep(.13 + w, .13 - w, ar)*smoothstep(3.3, 3.1, a)*.85);' });
-  k.mat('hand59', { color: M.led, shade: 'glow', emissive: 0.12, scale: 1, foot: 'metal', glsl: 'float v = fract(uv.y/3.4 + time*2.6*(1. - uWear.x) + abs(uv.x)*.30), w = fwidth(uv.y)/3.4 + .01, ar = smoothstep(.0, w, v)*smoothstep(.42 + w, .42, v)*step(abs(uv.x), 1.9); albedo = mix(vTint*vec3(.42,.30,.30), vec3(1.,.86,.62), ar*.9); emissive = albedo*(.10 + .34*ar);' });
+  k.mat('hand59', { color: M.led, shade: 'glow', emissive: 0.12, scale: 1, foot: 'metal', glsl: 'float v = fract(uv.y/3.4 - time*2.6*(1. - uWear.x) + abs(uv.x)*.30), w = fwidth(uv.y)/3.4 + .01, ar = smoothstep(.0, w, v)*smoothstep(.42 + w, .42, v)*step(abs(uv.x), 1.9); albedo = mix(vTint*vec3(.42,.30,.30), vec3(1.,.86,.62), ar*.9); emissive = albedo*(.10 + .34*ar);' });
   k.mat('gong59', { tex: 'dots', color: '#ff4a32', color2: '#fff2c9', scale: 2.4, spec: 0.2 });
   k.mat('post59', { tex: 'sisal', color: '#e0b878', color2: '#9a6a34', surf: 'scratch' });
 }
@@ -69,26 +70,46 @@ export function skirting(k: NightKit): void {
 export function bolster(k: NightKit): void {
   const [x, y] = [-127.9, 25.6]; k.tube([[x, y, -26], [x, y, -25], [x, y, 7], [x, y, 8]], (u) => (u < 0.01 || u > 0.99 ? 1.2 : 3), { mat: 'pillow', sides: 14, step: 1, straight: true, surf: { type: 'bounce', power: 31, foot: 'cloth' } }); k.deco(() => { for (const z of [-26, 8]) k.ball(1.25, { mat: 'glowGold', at: [x, y, z], seg: 12 }); });
 }
+/** It is a road all the same: a rug has come along on it (`side` lays it). The sides hang down, on the bed as far as the mattress; round the outside lies a bolster, and on that the pillows say where it goes. */
+export function blanket(k: NightKit): void {
+  const C = k.curve(B.BLANKET, { step: 1.5 }), F = C.frames, L = C.length, on = (f: (typeof F)[number], x: number, y: number): V3 => [f.pos.x + f.right.x * x + f.up.x * y, f.pos.y + f.right.y * x + f.up.y * y, f.pos.z + f.right.z * x + f.up.z * y];
+  const EDGE = onBed(0)[0], out = 1.3, hem = (f: (typeof F)[number], q: 1 | -1): P2[] => { // outwards from the rug's edge: a hand's breadth of quilt, and then down
+    const a = f.w - 0.3, b = f.w + out, slope = q > 0 ? 1.2 : 0.5, [px, py] = on(f, q * b, -0.15); let d = 1; for (let i = 0; i < 4; i++) { const w = q * (b + slope * d), z = f.pos.z + f.right.z * w; d = Math.max(0.3, py - onBed(EDGE - Math.min(EDGE, f.pos.x + f.right.x * w), Math.max(-15.9, Math.min(15.9, z - onBed(0)[2])), -0.3)[1]); }
+    const free = ease((px - EDGE + 1) / 3), wave = 0.35 * Math.sin(f.s * 0.9); return [[a, -0.12], [b, -0.15], [b + mix(slope * d, 0.35, free) * 0.5, -0.15 - mix(d, 2.8 + wave, free) * 0.5], [b + mix(slope * d, 0.6 + wave * 0.6, free), -0.15 - mix(d, 2.8 + wave, free)]];
+  };
+  for (const q of [-1, 1] as const) k.sweep(B.BLANKET, (f) => { const r = hem(f, q).map(([x, y]): P2 => [q * x, y]); return q > 0 ? r : r.reverse(); }, { mat: 'quilt', smooth: true, step: 1.5, surf: { type: 'road', foot: 'cloth' }, id: 0.43 });
+  // a bolster along the outside and a thin one along the inside of the bend, both until the rug has turned over so far that nobody drifts off it any more, and what one hits there
+  const E = k.curve([...B.BLANKET, ...B.islandPts(-64, -48)], { step: 1.5 }).frames; for (const [q, s0, r, h] of [[-1, 9, 1.5, 4.6], [1, 19, 1.2, 2.9]] as const) {
+    const G = E.filter((f) => f.s > s0), n = G.length - 1, at = (f: (typeof G)[number]): V3 => on(f, q * (f.w + r - 0.15), r - 0.35); k.tube(G.map(at), (u) => r * Math.min(1, 0.5 + 8 * Math.min(u, 1 - u)), { mat: 'pillow', sides: 12, solid: false });
+    k.sweep(G.map((f) => ({ p: on(f, q * (f.w + 0.15), 0), up: [f.up.x, f.up.y, f.up.z] as V3 })), [[-0.3, -1], [-0.3, h - 0.8], [0, h], [0.3, h - 0.8], [0.3, -1]] /* no ledge on top: nobody shall pull himself up on it and roll off on the other side */, { mat: '', only: 'collision', surf: 'slick', step: 2 }); k.deco(() => { for (const u of [0, 1]) k.ball(r * 0.4, { mat: 'glowGold', at: at(G[u * n]), seg: 10 }); });
+  }
+  k.box(14, 1, 18, { mat: '', only: 'collision', surf: 'kill', at: [-63.5, 18, 8] }); // between the bed and the island there is only a hole, and nobody shall walk about at the bottom of it
+  const sign = (s: number, w: number, h: number, o: { icon?: 'arrowR'; text?: string }): V3 => { const f = C.at(s), eye = C.at(s - 24), p = on(f, -f.w - 1.7, 2.3 + h / 2), yaw = Math.atan2(eye.pos.x - p[0], eye.pos.z - p[2]) / RAD; k.group({ at: p, rot: yaw }, () => { k.deco(() => k.box(w, h, 1.5, { mat: 'pillow', at: [0, -h / 2, -0.8], round: 0.7 })); k.sign({ at: [0, 0, 0.02], size: o.text ? [w - 1, h - 0.8] : [h - 0.9, h - 0.9], fg: '#c2140e', font: 'display', ...o }); }); return on(f, -f.w - 2.8, 4.4); };
+  const P = [sign(12, 8.6, 4.8, { text: 'NO CATS\nON THE BED' }), ...[0.42, 0.55, 0.68, 0.81, 0.94].map((u) => sign(L * u, 5.4, 4.8, { icon: 'arrowR' }))]; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], f = C.at(mix(12, L * 0.42, i === 1 ? 0.5 : 0)), m: V3 = i === 1 ? on(f, -f.w - 2.8, 3.9) : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.5, (a[2] + b[2]) / 2]; k.tube([a, m, b], 0.22, { mat: 'glowGold', sides: 6, solid: false }); }
+  k.zone('trigger', [-74, 33, -9], [6, 9, 15], { name: 'sfx:toaster' }); k.light([-62, 47, 8], '#ffd9a0', { intensity: 0.8, radius: 34 });
+}
 /** Somebody is tired of cats on the island and has hung up a net. It leaves the road alone, but nobody glides straight there from the summit of the bowl any more. */
 export function net(k: NightKit): void {
   const x = -87, z0 = 9.6, z1 = 74, y0 = 6, n = 34, top = (u: number): number => mix(37, 46, ease(u * 3)) - 2.2 * Math.abs(Math.sin(u * Math.PI * 3)), at = (u: number, y: number): V3 => [x + 0.5 * Math.sin(u * 44), y, mix(z0, z1, u)];
   k.mat('net59', { color: '#d8fff4', shade: 'glass', alpha: 0.5, emissive: 0.12, double: true, scale: 1, glsl: 'vec2 q = vec2(wpos.x + wpos.z, wpos.y)/1.5, g = abs(fract(q) - .5), w = fwidth(q) + .001; float far = smoothstep(.5, .16, max(w.x, w.y)), t = max(smoothstep(.45 - w.x, .45 + w.x, g.x), smoothstep(.45 - w.y, .45 + w.y, g.y)); alpha *= mix(.24, .10 + .75*t, far);' });
-  k.box(0.4, 40, z1 - z0, { mat: '', only: 'collision', surf: 'slick', at: [x, y0, (z0 + z1) / 2] }); k.box(22, 27, 0.4, { mat: '', only: 'collision', surf: 'slick', at: [x + 11, y0, z0] }); // and round the corner, below the flight of those who have been kicked
+  k.box(0.4, 40, z1 - z0, { mat: '', only: 'collision', surf: 'slick', at: [x, y0, (z0 + z1) / 2] }); k.box(19, 27, 0.4, { mat: '', only: 'collision', surf: 'slick', at: [x + 9.5, y0, z0] }); // and round the corner, as far as the blanket
   k.deco(() => {
     for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n; k.quad(at(a, y0), at(b, y0), at(b, top(b)), at(a, top(a)), { mat: 'net59' }); }
-    k.quad([x, y0, z0], [x + 22, y0, z0], [x + 22, y0 + 26.4, z0], [x, y0 + 27, z0], { mat: 'net59' }); k.tube([[x, y0 + 27, z0], [x + 11, y0 + 25.8, z0], [x + 22, y0 + 26.4, z0]], 0.3, { mat: 'glowGold', sides: 6 });
+    k.quad([x, y0, z0], [x + 20, y0, z0], [x + 20, y0 + 25.6, z0], [x, y0 + 27, z0], { mat: 'net59' }); k.tube([[x, y0 + 27, z0], [x + 10, y0 + 25.4, z0], [x + 22.2, y0 + 26, z0]], 0.3, { mat: 'glowGold', sides: 6 });
     k.tube(Array.from({ length: n + 1 }, (_, i) => at(i / n, top(i / n))), 0.3, { mat: 'glowGold', sides: 6 }); for (const u of [0, 1 / 3, 2 / 3, 1]) { const h = top(u) + 1.4; k.cyl(0.55, h - y0 + 2, { mat: 'timber', at: [x, y0 - 2, mix(z0, z1, u)], sides: 10 }); k.ball(1.1, { mat: 'glowGold', at: [x, h + 0.6, mix(z0, z1, u)], seg: 12 }); }
   });
 }
 /** One foot after the other, for no reason. */
 export const kick = (t: number, f: number): number => { const x = (((t * 0.9 + f * 0.5) % 1) + 1) % 1; return x < 0.12 ? -0.85 * ease(x / 0.12) : x < 0.5 ? -0.85 * (1 - ease((x - 0.12) / 0.38)) : 0; };
 export function flights(k: NightKit): void {
-  k.zone('cannon', B.KICK.at, B.KICK.size, { path: B.KICK.path, power: B.KICK.time }); k.zone('cannon', B.KICK2.at, B.KICK2.size, { path: B.KICK2.path, power: B.KICK2.time }); k.zone('trigger', [-88, 32, -9], [8, 22, 34], { name: 'sfx:catapult' });
-  const [x, y, z] = TOAST.at; k.zone('cannon', [x, y + 3, z], [TOAST.w, 7.4, 9], { path: B.POP.path, power: B.POP.time }); k.zone('trigger', [x, y + 5, z], [TOAST.w, 14, 12], { name: 'sfx:toaster' });
+  for (const q of [B.KICK, B.KICK2]) { k.zone('cannon', q.at, q.size, { path: q.path, power: q.time }); k.zone('trigger', [q.at[0] - 3, q.at[1], q.at[2]], q.size, { name: 'sfx:catapult' }); }
+  // over the right shoulder on the way up, and once more on the way down, both evenly: they have to stand before the big pull between them
+  barrel(k, [B.KICK2.from, ...B.KICK2.path], 1, -1, 0.75, [9, 9]); barrel(k, [B.OFF, ...B.DOWN], -1, -1, 0.55, [44, 12]);
   // where falling goes up: from the open air to a line on the worktop overhead
   k.zone('gravity', [-68, 47, (B.LETGO + 11) / 2], [44, 24, B.LETGO - 11], { dir: [0, -1, 0] }); k.zone('cannon', [-61, 46, B.LETGO + 1], [44, 22, 6], { path: B.DOWN, power: 1.6 }); // as low as the zone itself: whoever glides along under the worktop comes down in the same place
 }
-export const toast = (k: NightKit): void => { const was = k.drop; k.drop = (kind) => kind === 'cannon'; toaster(k); k.drop = was; };
+/** Behind the bend and loaded, but only to look at: nobody can say that the bend came as a surprise. */
+export const toast = (k: NightKit): void => { const was = k.drop; k.drop = (kind) => kind === 'cannon'; toaster(k, [-50.4, 42.4, -22.4], -40, true); k.drop = was; };
 
 // ------------------------------------------------------------------------------------------------- the clock
 export function hands(k: NightKit): void {

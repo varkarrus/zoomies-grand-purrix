@@ -22,7 +22,7 @@ const VINYL = `{ ${LIVE} float r = length(uv), a = atan(uv.y, uv.x)/6.2831853 + 
   float edge = smoothstep(.34 + z, .34, abs(abs(r - 52.) - 8.)); albedo = mix(albedo, hi, edge); emissive += hi*edge*(.7 + .7*B); }`;
 /** A floor of lamps: arrows run ahead of whoever runs on it. */
 const RUNWAY = `{ ${LIVE} vec2 t = uv/1.5, id = floor(t), f = abs(fract(t) - .5); float w = fwidth(t.x) + fwidth(t.y); float cell = smoothstep(.47, .47 - w - .02, max(f.x, f.y));
-  float x = (id.x + .5)*1.5, u = (id.y*1.5 - abs(x)*.9)/21. - time*1.5, go = fract(u), h = hash21(id + floor(time*2.)*7.); float arrow = smoothstep(.5, .95, go);
+  float x = (id.x + .5)*1.5, u = (id.y*1.5 + abs(x)*.9)/21. - time*1.5, go = fract(u), h = hash21(id + floor(time*2.)*7.); float arrow = smoothstep(.5, .95, go);
   vec3 lit = mix(vec3(1.,.24,.66), vec3(.10,.86,.95), step(.5, fract(floor(u)*.5))); vec3 c = mix(vec3(.17,.13,.42), lit, arrow); c = mix(c, vec3(1.,.8,.25), step(.975, h)*.8);
   albedo = mix(vec3(.05,.03,.14), c*.7, cell); emissive += c*cell*(.05 + arrow*(.44 + .34*B) + .10*B); }`;
 /** The columns of an equaliser: stacked lamps, the upper ones jump. */
@@ -61,9 +61,10 @@ export const STYLE: DeepPartial<StyleSpec> = {
   ambientFx: [{ kind: 'dust', amount: 0.5, color: '#b9a5ff' }, { kind: 'confetti', amount: 0.7, look: 'drop' }, { kind: 'confetti', amount: 0.7, look: 'dropbeat' }],
 };
 
-export function paints(k: TrackKit): void {
+/** `back`: the bridge over the crowd and both arms are built the way the front runs over them, so their lights have to turn round. */
+export function paints(k: TrackKit, back = false): void {
   const W = '#ffffff';
-  k.mat('desk', { color: '#6f63b4', scale: 1, glsl: DESK }); k.mat('panel', { color: '#9288cf' }); k.mat('vinyl', { color: '#2a2150', scale: 1, glsl: VINYL }); k.mat('platter', { color: '#ff8a2b', scale: 1, glsl: PLATTER }); k.mat('metal', { color: '#c3c8ee', spec: 0.9 }); k.mat('arm', { color: '#b4badf', scale: 1, spec: 0.6, glsl: ARM });
+  k.mat('desk', { color: '#6f63b4', scale: 1, glsl: DESK }); k.mat('panel', { color: '#9288cf' }); k.mat('vinyl', { color: '#2a2150', scale: 1, glsl: VINYL }); k.mat('platter', { color: '#ff8a2b', scale: 1, glsl: PLATTER }); k.mat('metal', { color: '#c3c8ee', spec: 0.9 }); k.mat('arm', { color: '#b4badf', scale: 1, spec: 0.6, glsl: back ? ARM.replace('- time', '+ time') : ARM }); if (back) k.mat('runway back', { color: W, scale: 1, glsl: RUNWAY.replace('uv/1.5', 'vec2(uv.x, -uv.y)/1.5') });
   k.mat('paint', { color: W }); k.mat('gloss', { color: W, spec: 0.55 }); k.mat('lamp', { color: W, shade: 'glow', emissive: 0.8 }); k.mat('led', { color: W, scale: 1, surf: 'scratch', glsl: LED }); k.mat('glass', { color: '#9fd8ff', shade: 'glass', alpha: 0.14, surf: 'slick' });
   k.mat('sisal', { tex: 'sisal', color: '#f0b95a', color2: '#b07a34', surf: 'scratch' }); k.mat('carpet', { tex: 'carpet', color: '#8a7cf0', surf: 'scratch' }); k.mat('runway', { color: W, scale: 1, glsl: RUNWAY }); k.mat('fur', { color: W }); k.mat('cushion', { tex: 'leather', color: W, scale: 9 });
   k.mat('circuit', { tex: 'circuit', color: '#0f4a44', color2: '#4dffd2', color3: '#ffd23f' }); k.mat('screen', { color: W, shade: 'glow', emissive: 1, scale: 1, ink: 0, glsl: SCREEN }); k.mat('ball', { color: W, scale: 1, spec: 0.8, glsl: BALL }); k.mat('woofer', { color: W, scale: 1, glsl: WOOFER });

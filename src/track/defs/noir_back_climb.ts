@@ -25,13 +25,16 @@ export function letterStairs(k: TrackKit): void {
   const at = (x: number, z: number): [number, number] => { const a = yaw * RAD; return [mid[0] + x * Math.cos(a) + z * Math.sin(a), mid[2] - x * Math.sin(a) + z * Math.cos(a)]; }; for (const q of [-1, 1]) barrier(k, at(q * wide, -6.5), at(q * wide, half), NEXT.y - 0.5, NEXT.y + 7, 0.4);
 }
 
+const SLOT = 2.1;
 /** The umbrella: 13 across, taut as a drum, on the roof beside the shop that sold it. */
 export function umbrella(k: TrackKit): void {
   const { x, y, z, r } = DOME; k.cyl(r, 0.5, { mat: 'paint', tint: '#0d1730', at: [x, y - 0.1, z], sides: 24, surf: { type: 'bounce', power: 44, foot: 'cloth' } });
   k.deco(() => { k.lathe([[r + 0.2, 0.36], [r * 0.8, 0.74], [r * 0.5, 1.08], [r * 0.2, 1.28], [0, 1.34]], { mat: 'brolly', at: [x, y, z], sides: 36 }); k.cone(0.22, 1, gloss(SILVER, [x, y + 1.3, z], { sides: 7 })); });
   k.sign({ at: [NEXT.x0 + 1, y + 6.6, NEXT.z - 11.4], rot: 62, size: [15, 2.6], text: 'UMBRELLAS: ALL MUST GO', font: 'serif', fg: PALE, bg: INK, border: STEEL }); k.sign({ at: [NEXT.x0 + 1, y + 4.4, NEXT.z - 11.4], rot: 62, size: [9, 1.5], text: '(up)', font: 'hand', fg: INK, bg: PALE }); k.deco(() => { for (const q of [-6, 6]) k.box(0.4, 7.4, 0.4, matte(SOOT, [NEXT.x0 + 1 + Math.cos(62 * Math.PI / 180) * q - 0.3, y, NEXT.z - 11.4 - Math.sin(62 * Math.PI / 180) * q])); });
   // the boards on the other side
-  const T = TONGUE, cx = (T.x0 + T.x1) / 2, cz = (T.z0 + T.z1) / 2; k.box(T.x1 - T.x0 + 1, 0.8, T.z1 - T.z0, { mat: 'planks', tint: WHITE, at: [cx - 0.5, T.y - 0.79, cz] }); k.deco(() => { for (const s of [-1, 1]) k.box(0.6, 9.6, 0.6, matte(SOOT, [T.x0 + 0.5, T.y - 7.4, cz + s * 4], { rot: [0, 0, -45] })); for (let i = 0; i < 5; i++) k.box(0.9, 0.07, 2, matte(i % 2 ? INK : TAXI, [T.x1 - 0.5, T.y + 0.01, T.z0 + 1 + i * 2])); });
+  const T = TONGUE, cx = (T.x0 + T.x1) / 2, cz = (T.z0 + T.z1) / 2; k.box(T.x1 - T.x0 - SLOT, 0.8, T.z1 - T.z0, { mat: 'planks', tint: WHITE, at: [cx + SLOT / 2, T.y - 0.79, cz] });
+  k.quad([T.x0 - 0.9, T.y, T.z1], [T.x0 + SLOT + 0.1, T.y, T.z1], [T.x0 + SLOT + 0.1, T.y, T.z0], [T.x0 - 0.9, T.y, T.z0], { mat: '', only: 'collision', surf: { type: 'road', oneWay: true } }); // they stop a cat's breadth short of the wall, with slats across the gap: whoever claws his way up the mat below squeezes through between them
+  k.deco(() => { for (let z = T.z0 + 0.4; z < T.z1; z += 1.3) k.box(SLOT + 0.3, 0.24, 0.3, { mat: 'planks', tint: WHITE, at: [T.x0 + SLOT / 2 + 0.05, T.y - 0.25, z] }); for (const s of [-1, 1]) k.box(0.6, 9.6, 0.6, matte(SOOT, [T.x0 + 0.5, T.y - 7.4, cz + s * 4], { rot: [0, 0, -45] })); for (let i = 0; i < 5; i++) k.box(0.9, 0.07, 2, matte(i % 2 ? INK : TAXI, [T.x1 - 0.5, T.y + 0.01, T.z0 + 1 + i * 2])); });
   // for whoever falls short: up a mat, as if nothing had happened
   k.box(0.5, 22, 15, { mat: 'sisal', at: [LEAP[0] + 0.2, LEAP[1] - 22.6, LEAP[2]], surf: 'scratch' });
   // beside the carpet stands a wall: whoever runs past it would have run off the roof

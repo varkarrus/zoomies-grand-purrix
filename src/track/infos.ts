@@ -64,7 +64,7 @@ type FrontId = keyof typeof FRONTS;
 export type TrackId = FrontId | `${Exclude<FrontId, 'school'>}-b`;
 
 /** Name and tagline of every Backside. The rest comes from the front: the same colours in the evening, and one paw harder, because what went down now goes up. */
-const BACKS: Record<Exclude<FrontId, 'school'>, [name: string, tagline: string, other?: Partial<Pick<TrackInfo, 'ambience' | 'difficulty' | 'colors'>>]> = {
+const BACKS: Record<Exclude<FrontId, 'school'>, [name: string, tagline: string, other?: Partial<Pick<TrackInfo, 'ambience' | 'difficulty' | 'colors' | 'rev'>>]> = {
   kitchen: ['Leftovers', 'After dinner, before the washing-up.'],
   garden: ['Walkies', 'The dog is awake. He has a schedule.'],
   washday: ['Tumble Dry', 'There is a storm coming. It is bringing the laundry.'],
@@ -79,14 +79,14 @@ const BACKS: Record<Exclude<FrontId, 'school'>, [name: string, tagline: string, 
   catmas: ['Boxing Day', 'At last, the real present.', { colors: ['#e8c48a', '#1f7a4a', '#d63a3a'] }],
   cardboard: ['Reduce, Reuse, Reverse', 'It is all being collected on Thursday.'],
   purrspective: ['Vanishing Point', 'Starts on the ceiling. Ends on principle.'],
-  threeam: ['2:59 AM', 'It has not happened yet.'],
+  threeam: ['2:59 AM', 'It has not happened yet.', { rev: 1 }],
   yarnbow: ['Unravelled', 'Somebody has found the loose end.'],
 
-  second: ['Midnight Snack', 'On tiptoe. The cheese is listening.'],
+  second: ['Midnight Snack', 'On tiptoe. The cheese is listening.', { rev: 1 }],
   burrow: ['Ant Misbehavin\u2019', 'Down is whichever wall you are standing on.'],
   homeroom: ['Last Bell', 'School is out. All of it, at once.'],
   cloud: ['Silver Lining', 'She has gone back to sleep. Mind the snoring.'],
-  catlantis: ['Catlantis Rising', 'It has been down there long enough.'],
+  catlantis: ['Catlantis Rising', 'It has been down there long enough.', { rev: 1 }],
   west: ['The Tail End', 'It begins with \u201cthey lived happily ever after\u201d.'],
   barley: ['Mist Opportunity', 'The scarecrow has not moved. We think.'],
   ice: ['Brain Freeze', 'Too much, too fast, no regrets.'],

@@ -1,8 +1,8 @@
 // Who is racing? Alone: everybody's portrait on the right, the chosen cat large on the left (drawn by the game behind the page).
 // Together: everybody joins with their own device and moves their own cursor across the class photo.
 // Adopted cats (adopt.ts) come after them, and the free places in the house after those.
-import { ROSTER } from '../cats/roster.ts';
 import { HOUSEFUL } from '../cats/adopted.ts';
+import { LINEUP } from '../core/save.ts';
 import type { CatDef, CatStats } from '../core/types.ts';
 import { Adoption, candidate, PENCIL, twoLines, vacancy } from './adopt.ts';
 import { el, pic, replay } from './dom.ts';
@@ -16,7 +16,7 @@ import { TrackSelect } from './trackselect.ts';
 import type { InputDevice, Player, UI, Viewport } from './ui.ts';
 
 export const PLAYER_COLORS = ['#ff4565', '#38b6ff', '#ffd23f', '#41cf69'] as const;
-const TILES = ['#ffd58a', '#9adcf8', '#ffb0cb', '#b4ecae', '#cdbcff'], CAST = ROSTER.length;
+const TILES = ['#ffd58a', '#9adcf8', '#ffb0cb', '#b4ecae', '#cdbcff'], CAST = LINEUP.length;
 /** Five in a row when somebody plays alone (--across in ui.css); the class photo has two rows. */
 const ACROSS = 5, HALF = Math.ceil(CAST / 2);
 const STATS: [keyof CatStats, string, string][] = [['speed', 'Speed', '#ff4565'], ['accel', 'Zip', '#ff9a2b'], ['handling', 'Corners', '#38b6ff'], ['leap', 'Leap', '#41cf69'], ['weight', 'Chonk', '#b07cff']];
@@ -63,9 +63,9 @@ export class CatSelect extends Screen {
   }
 
   private tile(c: CatDef, i: number): HTMLElement {
-    const open = this.ui.save.catUnlocked(c.id), k = i - CAST;
+    const { save } = this.ui, open = save.catUnlocked(c.id), k = i - CAST, shy = LINEUP.findIndex((x) => !save.catUnlocked(x.id)); // from there on they have to be won
     const t = plate(el(`div.cs-tile.a${open ? '' : '.locked'}${k < 0 ? '' : '.own'}`, { style: `--t:${TILES[(i + (i >> 2) * 2) % 5]};--i:${(i % ACROSS) + Math.floor(i / ACROSS)}` }, el('div.face', { html: catHead(c, { bust: true, close: true, dark: !open }) }), open ? null : pic(sign('lock'), 'lock'),
-      k === 0 ? el('div.cs-yours', null, tape('Yours', 12)) : null, k < 0 || this.multi ? null : pic(PENCIL, 'cs-pen')), { seed: 60 + i, cut: 0.26, r: 0.9, ink: 0.28, tone: 5 });
+      k === 0 ? el('div.cs-yours', null, tape('Yours', 12)) : i === shy && !this.multi ? el('div.cs-yours', null, tape('To be won', 14)) : null, k < 0 || this.multi ? null : pic(PENCIL, 'cs-pen')), { seed: 60 + i, cut: 0.26, r: 0.9, ink: 0.28, tone: 5 });
     if (this.multi) { t.dataset.i = String(i); if (k >= 0) t.style.gridArea = `${(k & 1) + 1} / ${(k >> 1) + HALF + 1}`; }
     else focusable(t, { ok: () => this.pick(i), focus: () => this.look(i), sound: null });
     return t;
@@ -73,7 +73,7 @@ export class CatSelect extends Screen {
 
   /** The class photo, and whoever lives here besides. Says whether anybody has come, gone or changed since the last time. */
   private settle(): boolean {
-    const { save } = this.ui, own = save.data.cats, now = [...ROSTER, ...own];
+    const { save } = this.ui, own = save.data.cats, now = [...LINEUP, ...own];
     if (now.length === this.cats.length && now.every((c, i) => c === this.cats[i])) return false;
     const from = this.cats.length ? CAST : 0; for (const t of this.tiles.splice(from)) t.remove(); this.vacant?.remove(); this.vacant = null; this.cats = now;
     for (let i = from; i < now.length; i++) this.tiles.push(this.tile(now[i], i));

@@ -3,7 +3,7 @@ import type { V3 } from '../../core/types.ts';
 import * as G from '../geo.ts';
 import type { TrackKit } from '../kit.ts';
 import { flat, HONEY, PANTRY, RAD, SACKS, shell } from './second_plan.ts';
-import { CREAM, INK, lamp, onWall, ribs, shelves, spaced, wheel } from './second_parts.ts';
+import { CREAM, gliding, INK, lamp, onWall, ribs, shelves, spaced, wheel } from './second_parts.ts';
 
 const GOODS = [['jam', 1.25], ['marmalade', 1.25], ['pickles', 1.25], ['plums', 1.25], ['crock', 1.1], ['pie', 1.05], ['ham', 1.05], ['loaf', 1.25], ['cheese', 0.95], ['cake', 1.05], ['bottle', 0.95], ['eggs', 1.05], ['tin', 0.9]] as const;
 
@@ -27,9 +27,9 @@ export function pantry(k: TrackKit, o: { back?: { door: readonly [number, number
   for (const s of [-1, 1]) k.box(8, 11, 1.4, { mat: 'plaster', at: [-110 + s * 15, top - 2, SACKS.z - 0.1], surf: 'slick' }); k.box(25, 8, 1.4, { mat: 'plaster', at: [-108.5, 34.4, SACKS.z - 0.1], surf: 'slick' }); // the wall over the sacks, as far as the opening to the honey shelf
 
   // cheeses, on the loose
-  const down = [...PANTRY].reverse().map((p) => ({ p })), F = G.curve(down, { step: 0.5 }), end = F[F.length - 1].s - HOLE, r = 2.3, rind = ['#d8412f', '#ffb52e', '#7a9f4a'];
+  const down = [...PANTRY].reverse().map((p) => ({ p })), F = G.curve(down, { step: 0.5 }), at = gliding(F), end = F[F.length - 1].s - HOLE, r = 2.3, rind = ['#d8412f', '#ffb52e', '#7a9f4a'];
   LANES.forEach(([lane, late], i) => k.mover(`cheese${i}`, { motion: (t, p, q) => {
-    const u = ((((t / ROUND + late) % 1) + 1) % 1) * ROUND * SPEED - 6, f = F[Math.min(F.length - 1, Math.max(0, Math.round(u / 0.5)))], drop = u < 0 || u > end + 9 ? -30 : u > end ? -0.09 * (u - end) ** 2 : 0; p.set(f.pos.x + f.right.x * lane, f.pos.y + r + drop, f.pos.z + f.right.z * lane); const yaw = Math.atan2(f.tan.x, f.tan.z) / 2, roll = u / r / 2, [sy, cy, sr, cr] = [Math.sin(yaw), Math.cos(yaw), Math.sin(roll), Math.cos(roll)]; q.set(cy * sr, sy * cr, -sy * sr, cy * cr);
+    const u = ((((t / ROUND + late) % 1) + 1) % 1) * ROUND * SPEED - 6, f = at(u), drop = u < 0 || u > end + 9 ? -30 : u > end ? -0.09 * (u - end) ** 2 : 0; p.set(f.pos.x + f.right.x * lane, f.pos.y + r + drop, f.pos.z + f.right.z * lane); const yaw = Math.atan2(f.tan.x, f.tan.z) / 2, roll = u / r / 2, [sy, cy, sr, cr] = [Math.sin(yaw), Math.cos(yaw), Math.sin(roll), Math.cos(roll)]; q.set(cy * sr, sy * cr, -sy * sr, cy * cr);
   }, solid: false, hazard: { kind: 'spin', radius: 1.9 }, avoid: 2.6, build: () => wheel(k, [0, 0, 0], r, { rind: rind[i] as '#ffffff', w: 2.4 }) }));
 
   for (const lane of [-1, 1]) { const f = road.at(HOLE), at: V3 = [f.pos.x + f.right.x * 6.2 * lane, f.pos.y + 0.07, f.pos.z + f.right.z * 6.2 * lane]; k.deco(() => { k.cyl(2.9, 0.05, { ...flat('#3a2230', at), sides: 22 }); k.torus(2.95, 0.22, { mat: 'gloss', tint: '#ffc84a', at, seg: 24, sides: 5 }); }); }

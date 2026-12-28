@@ -4,7 +4,7 @@ import { ease } from '../feats.ts';
 import type { TrackKit } from '../kit.ts';
 import { BARGE, FLIGHT, POWER } from './homeroom_back_plan.ts';
 import { STEPS_X, TERRACES } from './homeroom_hill.ts';
-import { arc, flat, INK, RED, TEAL, WHITE, Y, YELLOW } from './homeroom_plan.ts';
+import { arc, flat, INK, net, RED, TEAL, WHITE, Y, YELLOW } from './homeroom_plan.ts';
 import { JETTY, WIRE } from './homeroom_river.ts';
 import { SUSHI } from './homeroom_shops.ts';
 import { WALL, WALL_H, wallTop } from './homeroom_ways.ts';
@@ -21,6 +21,7 @@ function power(k: TrackKit): void {
 /** Straight through the hole, past the one with the toast, and the Fan Club does the rest. */
 function drop(k: TrackKit): void {
   k.zone('cannon', [-52.5, F2 + 8, -116], [17, 16, 14], { path: [[-46, F2 + 3, -121], [-38, F2 + 2.4, -127], [-28, F2 + 0.4, -130]], power: 1.3 });
+  k.zone('cannon', [-55, F2 + 2.2, -106.5], [37, 4.4, 33], { path: [[-50, F2 + 5, -118], [-40, F2 + 3, -127], [-28, F2 + 0.4, -130]], power: 1.3 }); // and for whoever comes down beside the slide: from the floor in there one saw no way out
   k.alt('drop', { from: 'hole', to: 'corridor', weight: 0.25, skill: 0.3 }, [{ p: [-20, R + U, -110], w: 4 }, { p: [-33.4, R + U, -113.6], w: 4, air: true }, { p: [-51, 52, -115.4], w: 5, air: true }, { p: [-38, F2 + 2.4, -127], w: 4, air: true }, { p: [-28, F2, -130], w: 5 }]);
 }
 
@@ -34,10 +35,10 @@ function banister(k: TrackKit): void {
 /** Out over the hedge and down the garden steps: they were too steep this morning, and they still are. */
 function hedge(k: TrackKit): void {
   const z = -109.6; k.box(12.9, 3.2, 1.8, { mat: 'hedge', at: [STEPS_X, H, z], surf: 'road' }); k.sign({ at: [STEPS_X, H + 5.4, z + 0.4], size: [9, 3], text: 'NOT AN EXIT', fg: WHITE, bg: RED, border: WHITE }); k.deco(() => { for (const q of [-1, 1]) k.cyl(0.22, 5, flat(INK, [STEPS_X + q * 3.6, H, z], { sides: 6 })); });
-  k.blocker(0.8, 11, 14, { at: [STEPS_X - 7, H, -113], surf: 'slick' }); // whoever leaps too far still comes down on the steps
+  k.box(0.8, 7, 14, { mat: 'hedge', at: [STEPS_X - 7, H, -113], surf: 'slick' }); // whoever leaps too far still comes down on the steps
   const t = TERRACES, step = (i: number): RouteNode[] => [{ p: [STEPS_X, t[i][1], t[i][0] + 1.4], w: 4.4, air: true }, { p: [STEPS_X, i ? t[i - 1][1] : 5.6, i ? t[i][0] - 9 : -171], w: 4.4 }];
   // whoever comes down too fast ends in something soft instead of the river
-  k.box(20, 4.4, 2.2, { mat: 'hedge', at: [STEPS_X, 4, -188.4], rot: 2, surf: 'slick' }); k.blocker(20, 8, 2.2, { at: [STEPS_X, 8.4, -188.4], rot: 2, surf: 'slick' });
+  k.box(20, 5.8, 2.2, { mat: 'hedge', at: [STEPS_X, 2.6, -188.4], rot: 2, surf: 'slick' }); k.blocker(19, 4.6, 1.2, { at: [STEPS_X, 3, -188.4], rot: 2, surf: 'kill' }); net(k, [[STEPS_X - 9.8, 8.2, -188.06], [STEPS_X + 9.8, 8.2, -188.74]], 5);
   k.alt('hedge', { from: 'door', to: 'foot', weight: 0.35, skill: 0.4 }, [{ p: [-86, H, -98], w: 5 }, { p: [-96, H, -101.6], w: 4.4, slow: 0.85, jump: 'hold' }, { p: [STEPS_X, H, -116], w: 4.4 }, ...step(3), ...step(2), ...step(1), ...step(0)]);
 }
 
@@ -51,7 +52,7 @@ function wire(k: TrackKit): void {
 function jetty(k: TrackKit): void {
   const p = [...JETTY.points].reverse(); k.alt('jetty', { from: 'foot', to: 'bend', weight: 0.25, skill: 0, when: 'early' /* later there is a barge in front of it */ }, [{ p: [-82, 3.9, -185], w: 4.4 }, { p: [-72, 0.1, -195.4], w: 3.4 }, ...p.map((q) => ({ p: [q[0], JETTY.y, q[2]] as V3, w: 3.4 })), { p: [36, 3.06, -182], w: 5 }]); k.road([[-89, 4.3, -185], [-84, 2.8, -187.4], [-78, 0.5, -192], [-71, -0.1, -196.6], [-62, JETTY.y + 0.05, -200.8]].map((q) => ({ p: q as V3, w: 5 })), { mat: 'wood', tint: '#e8b884', thick: 0.5 }); k.boostPad([-10, JETTY.y + 0.05, -205.1], 90, { w: 5.6, l: 6 });
   // one comes down at an angle, and fast: a plank on its edge for those who have not turned yet
-  for (const [x, z, l, r] of [[-51.9, -208.6, 15, 14.3], [-34, -210.7, 21.4, 1.6]] as const) { k.box(l, 1.7, 0.5, { mat: 'wood', tint: '#e8b884', at: [x, JETTY.y, z], rot: r, surf: 'slick' }); k.blocker(l, 5, 0.5, { at: [x, JETTY.y + 1.7, z], rot: r, surf: 'slick' }); }
+  for (const [x, z, l, r] of [[-51.9, -208.6, 15, 14.3], [-34, -210.7, 21.4, 1.6]] as const) { k.box(l, 3.4, 0.5, { mat: 'wood', tint: '#e8b884', at: [x, JETTY.y, z], rot: r, surf: 'slick' }); }
 }
 
 /** The folding screen at the end of the belt: every fold turns a little further, so that one slides along it instead of running into it. */
@@ -60,7 +61,7 @@ function sushi(k: TrackKit): void {
   const { x, belt: [a, b], top } = SUSHI; 
   // whoever comes off the belt too fast is shown out by a folding screen
   SCREEN.slice(1).forEach(([x1, z1], i) => { const [x0, z0] = SCREEN[i], dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, rot = (-Math.atan2(dz, dx) * 180) / Math.PI, words = [, 'PAY HERE', 'COME BACK\nHUNGRY'][i];
-    k.box(l + 0.2, 6, 0.5, { mat: 'gloss', tint: i % 2 ? '#ffd98a' : '#ff9d7a', at: [mx, 0.1, mz], rot, surf: 'slick' }); k.blocker(l + 0.2, 9, 0.5, { at: [mx, 0.1, mz], rot, surf: 'slick' });
+    k.box(l + 0.2, 6, 0.5, { mat: 'gloss', tint: i % 2 ? '#ffd98a' : '#ff9d7a', at: [mx, 0.1, mz], rot, surf: 'slick' });
     if (words) k.sign({ at: [mx + (0.3 * dz) / l, 3.7, mz - (0.3 * dx) / l], rot: rot + 180, size: [5.6, 2.8], text: words, fg: WHITE, bg: i === 1 ? RED : TEAL, border: WHITE }); });
   k.alt('sushi', { from: 'rails', to: 'shops', weight: 0.3, skill: 0.2 }, [{ p: [82.4, U, -106], w: 4 }, { p: [78.4, U, -99], w: 3.6 }, { p: [73.6, 0.12, -92.4], w: 3 }, { p: [69.2, 0.14, -86], w: 3 }, { p: [66.6, 0.14, b - 2], w: 3 }, { p: [65.7, top, b + 5], w: 2.6 }, { p: [66.8, top, a - 14], w: 2.6, slow: 0.78 }, { p: [68.6, top, a - 6], w: 2, slow: 0.72 }, { p: [71, 0.8, -55.6], w: 2, slow: 0.8 }, { p: [73.4, 0.14, -50.6], w: 2.6 }, { p: [79, U, -42], w: 4 }]);
 }
@@ -68,7 +69,7 @@ function sushi(k: TrackKit): void {
 function garden(k: TrackKit): void {
   wallTop(k); const h = WALL_H; k.wedge(6, h, 11.4, { mat: 'hazard', at: [58.3, 0, 12.7], rot: -45, surf: 'ramp' });
   // and a hedge beside it that bends with the road: whoever runs wide slides along it, past the foot of the ramp, and is not caught behind it
-  for (const [x, z, w, d, r, h2] of [[61.6, 16, 3, 11, -45, 2.7], [77.9, 7.2, 7.4, 1.4, 48, 3], [73.4, 10.7, 6.4, 1.4, 25, 3], [68, 11.8, 6.6, 1.4, -2, 3], [96.6, -14, 15.4, 1.4, 51, 2.6] /* this one keeps people out from behind the parked cars */] as const) { k.box(w, h2, d, { mat: 'hedge', at: [x, 0, z], rot: r, surf: 'slick' }); k.blocker(w, 9, d, { at: [x, 3, z], rot: r, surf: 'slick' }); } k.sign({ at: [72.6, 4.6, 11.4], rot: 165, size: [6, 2.6], icon: 'arrowR', fg: WHITE, bg: RED, border: WHITE }); const top = [...WALL].reverse();
+  for (const [x, z, w, d, r, h2] of [[61.6, 16, 3, 11, -45, 5], [77.9, 7.2, 7.4, 1.4, 48, 5], [73.4, 10.7, 6.4, 1.4, 25, 5], [68, 11.8, 6.6, 1.4, -2, 5], [96.6, -14, 15.4, 1.4, 51, 4.6] /* this one keeps people out from behind the parked cars */] as const) { k.box(w, h2, d, { mat: 'hedge', at: [x, 0, z], rot: r, surf: 'slick' }); } k.sign({ at: [72.6, 4.6, 11.4], rot: 165, size: [6, 2.6], icon: 'arrowR', fg: WHITE, bg: RED, border: WHITE }); const top = [...WALL].reverse();
   k.alt('walls', { from: 'shops', to: 'home', weight: 0.35, skill: 0.35 }, [{ p: [79, U, -9], w: 6 }, { p: [69, U, 1.6], w: 4 }, { p: [61.6, 0.2, 8.4], w: 2.2 }, { p: [54.4, h, 16.4], w: 1.8, air: true }, ...rail(top.slice(1, -1).map(([x, z]): V3 => [x, h + 0.4, z])), { p: [top[top.length - 1][0], h + 0.4, top[top.length - 1][1]], w: 2, air: true }, { p: [3.4, U, 76], w: 5 }]);
 }
 

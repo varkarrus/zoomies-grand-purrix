@@ -24,8 +24,13 @@ export function frames(k: TrackKit): void {
   });
 }
 
-/** What one kicks off: a mirror on springs, framed in lights, with paw prints where the others have been and an arrow the way it goes. */
-export function trampolineGlass(k: TrackKit, w: { at: V3; rot: number }, turn: number, word: string): void {
+/** What one kicks off: a mirror on springs, framed in lights, with paw prints where the others have been and an arrow the way it goes. `beside` = how far its frame reaches on to the walls at its two ends
+ *  (-x, +x). There must be no gap anywhere and no way over the top: whoever got behind the glass was behind the whole hall. */
+export function trampolineGlass(k: TrackKit, w: { at: V3; rot: number }, turn: number, word: string, beside: [number, number] = [0, 0]): void {
+  k.group({ at: w.at, rot: w.rot }, () => {
+    const top = HALL.h + 6, x0 = -8 - beside[0], x1 = 8 + beside[1], m = (x0 + x1) / 2; k.blocker(x1 - x0, top - 10, 1.4, { at: [m, 10, -0.7] }); k.box(x1 - x0, HALL.h - 10, 0.5, P('gloss', PLUM, { at: [m, 10, -0.36], solid: false })); k.box(x1 - x0 + 0.4, 0.8, 1.4, P('gloss', GOLD, { at: [m, HALL.h, -0.5], solid: false }));
+    beside.forEach((b, i) => { if (!b) return; const x = (i ? 1 : -1) * (8 + b / 2); k.blocker(b, 10, 1.4, { at: [x, 0, -0.7] }); k.box(b, 10, 0.5, P('gloss', PLUM, { at: [x, 0, -0.36], solid: false })); });
+  });
   k.group({ at: w.at, rot: w.rot }, () => k.sign({ at: [0, 13, 0.3], size: [13, 2.2], text: word, font: 'display', fg: INK, bg: GOLD, shape: 'round' }));
   k.group({ at: w.at, rot: w.rot }, () => k.deco(() => {
     for (const q of [-1, 1]) { k.box(1.1, 11.6, 2, P('gloss', '#ff5da0', { at: [q * 8.5, 0, -0.6] })); for (let i = 0; i < 6; i++) k.ball(0.42, P('glow', i % 2 ? '#fff0a8' : '#ff9fd0', { at: [q * 8.5, 1.2 + i * 2, 0.5], seg: 7 })); } k.box(18.4, 1.3, 2, P('gloss', '#ff5da0', { at: [0, 10.4, -0.6] })); for (let i = 0; i < 9; i++) k.ball(0.42, P('glow', i % 2 ? '#ff9fd0' : '#fff0a8', { at: [-8 + i * 2, 11, 0.5], seg: 7 }));
@@ -46,7 +51,7 @@ export function room(k: TrackKit, x0: number, x1: number, z0: number, z1: number
 }
 /** A real mirror in a real frame. */
 export function living(k: TrackKit, at: V3, rot: number, w: number, stretch: V3, lead: number, name: string): void {
-  const h = 11; F.mirror(k, { at, rot, w, h, stretch, lead }); k.group({ at, rot }, () => k.deco(() => { for (const q of [-1, 1]) k.box(0.55, h + 1, 1.2, P('gloss', GOLD, { at: [q * (w / 2 + 0.25), 0, 0] })); k.box(w + 1, HALL.h - h, 1.26, P('gloss', GOLD, { at: [0, h, 0] })); for (let i = 0; i <= Math.round(w / 2); i++) k.ball(0.32, P('glow', '#ffe9a0', { at: [-w / 2 + i * 2, h + 0.9, 0.7], seg: 6 })); }));
+  const h = 11; F.mirror(k, { at, rot, w, h, stretch, lead }); k.group({ at, rot }, () => { k.blocker(w + 2.4, HALL.h + 6, 0.5, { at: [0, 0, -0.8] }); }); /* as high as its neighbours, and across the chink between two frames */ k.group({ at, rot }, () => k.deco(() => { for (const q of [-1, 1]) k.box(0.55, h + 1, 1.2, P('gloss', GOLD, { at: [q * (w / 2 + 0.25), 0, 0] })); k.box(w + 1, HALL.h - h, 1.26, P('gloss', GOLD, { at: [0, h, 0] })); for (let i = 0; i <= Math.round(w / 2); i++) k.ball(0.32, P('glow', '#ffe9a0', { at: [-w / 2 + i * 2, h + 0.9, 0.7], seg: 6 })); }));
   const q = rot * RAD; k.sign({ at: [at[0] + Math.sin(q) * 0.8, h + 0.95, at[2] + Math.cos(q) * 0.8], rot, size: [Math.min(w - 2, 9), 1.3], text: name, font: 'display', fg: INK });
 }
 
@@ -57,17 +62,21 @@ export function hallOfMirrors(k: TrackKit, kicks: { first: ReturnType<typeof F.k
   mirrors(k, [ax + 8, 104], [ax + 8, 130], { from: 1 }); room(k, ax + 8.6, ax + 26, 130, 147, 'W'); living(k, [ax + 8, 0, 138.4], -90, 15, [1, 1, 1], 9, 'YOU, BUT FASTER'); mirrors(k, [ax + 8, 147], [ax + 8, az - 8], { from: 3 });
   trampolineGlass(k, kicks.first.wall, 1, 'RUN AT IT. LEAP!');
   // across to the second one
-  mirrors(k, [ax + 8, az - 8], [bx - 6, az - 8], { from: 1 }); mirrors(k, [bx - 9, az + 9], [ax + 21, az + 9], { from: 2 }); trampolineGlass(k, kicks.second.wall, -1, 'AND AGAIN!');
+  mirrors(k, [ax + 8, az - 8], [bx - 6, az - 8], { from: 1 }); mirrors(k, [bx - 9, az + 9], [ax + 21, az + 9], { from: 2 }); trampolineGlass(k, kicks.second.wall, -1, 'AND AGAIN!', [3.4, 0]);
   // round behind the first one: a corridor for those who had been thinking of something else. Somebody has dropped a whole bucket of popcorn in it.
   mirrors(k, [ax + 21, az + 9], [ax + 21, 195], { from: 1 }); mirrors(k, [ax + 21, 195], [bx - 8, 198], { from: 3 }); mirrors(k, [bx - 9, 198], [bx - 9, az + 9], { from: 0 });
-  mirrors(k, [ax - 3, 212], [ax - 5.6, az + 5.6], { from: 2 }); mirrors(k, [bx - 9, 215], [ax - 3, 212], { from: 1 });
+  mirrors(k, [ax - 3, 212], [ax - 4.4, 190], { from: 2 }); mirrors(k, [ax - 4.4, 190], [ax + 4.9, az + 6.2], { from: 1 }); mirrors(k, [bx - 9, 215], [ax - 3, 212], { from: 1 });
   k.road([{ p: [ax + 3, 0.05, az + 12], w: 4.6 }, { p: [ax + 7, 0.05, 194], w: 5.4 }, { p: [ax + 18, 0.05, 203.5], w: 5.4 }, { p: [bx - 11, 0.05, 206.5], w: 5.4 }], { mat: 'popcorn', thick: 0, step: 2 });
   // and out: a bay for those who miss the second, and the door
-  mirrors(k, [bx + 6, az - 8], [bx + 21, az - 2], { from: 0 }); mirrors(k, [bx + 21, az - 2], [bx + 23, 190], { from: 2 }); mirrors(k, [bx + 23, 190], [bx + 9, 206], { from: 1 }); mirrors(k, [bx + 9, 206], [bx + 9, z1], { from: 3 }); mirrors(k, [bx - 9, z1], [bx - 9, 215]);
+  mirrors(k, [bx + 6, az + 4.9], [bx + 21.6, az + 7.6], { from: 0 }); mirrors(k, [bx + 21.6, az + 7.6], [bx + 23, 190], { from: 2 }); mirrors(k, [bx + 23, 190], [bx + 9, 206], { from: 1 }); mirrors(k, [bx + 9, 206], [bx + 9, z1], { from: 3 }); mirrors(k, [bx - 9, z1], [bx - 9, 215]);
   beam(k, [[HAT2[0], 122], [ax, az - 0.6], [bx - 0.6, az], [bx, 212]]);
+  nets(k, [[-175, -159.1, 104, 217], [-159.1, -152.5, 169.5, 182], [-159.1, -155.9, 182, 213.8], [-159.1, -135, 213.8, 217], [-135, -113.5, 215.2, 217], [-140, -73, 104, 158], [-102, -82, 158, 165], [-93, -82, 165, 172], [-77, -73, 158, 206], [-90, -73, 207, 217]]);
   shell(k); k.sign({ at: [ax - 7.1, 10.4, az - 10], rot: 60, size: [6, 1.7], text: 'IN?', font: 'display', fg: INK, bg: WHITE, shape: 'arrow' });
   k.light([ax, 9, 140], '#ff9fe0', { radius: 26, intensity: 0.9 }); k.light([ax + 26, 9, az], '#9fd0ff', { radius: 28, intensity: 0.9 }); k.light([bx, 9, 196], '#ffd9a0', { radius: 24, intensity: 0.8 });
 }
+
+/** The paw waits wherever nobody should ever be: in the dark behind the mirrors ([x0, x1, z0, z1]). */
+export function nets(k: TrackKit, list: readonly (readonly [number, number, number, number])[]): void { for (const [x0, x1, z0, z1] of list) k.blocker(x1 - x0, 1, z1 - z0, { at: [(x0 + x1) / 2, -0.9, (z0 + z1) / 2], surf: 'kill' }); }
 
 /** The mouth one leaves by, from its right corner over the top to the left one, and a head with that mouth in it: the jaws stand on both sides of the road. */
 const arch = (s: number): XZ[] => ([[9, 0], [9, 4.5], [7, 7.6], [4, 8.8], [0, 9.2], [-4, 8.8], [-7, 7.6], [-9, 4.5], [-9, 0]] as XZ[]).map(([a, b]): XZ => [a * s, b * s]);

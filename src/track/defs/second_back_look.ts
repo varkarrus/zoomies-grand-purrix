@@ -5,7 +5,7 @@ import { paints } from './second_look.ts';
 
 const MOON: V3 = [0.66, 0.44, -0.61];
 /** Where along the lap one is below stairs, and where indoors. */
-export const BELOW = [122, 474] as const, INDOORS = [836, 1366] as const;
+export const BELOW = [122, 474] as const, INDOORS = [948, 1478] as const;
 
 export const STYLE: DeepPartial<StyleSpec> = {
   sky: { top: '#141d5c', mid: '#5470b8', bottom: '#8f9fd6', stars: { amount: 0.85, twinkle: 0.7 }, clouds: { color: '#8396d0', shadow: '#33407f', amount: 0.24, speed: 0.25 }, disc: { dir: MOON, size: 0.13, color: '#fff6d2', glow: 0.9, kind: 'moon' } },
@@ -27,5 +27,7 @@ export const STYLE: DeepPartial<StyleSpec> = {
 export function backPaints(k: TrackKit): void {
   paints(k, true);
   // crates: planks that have been nailed on in a hurry. And the edge of a terrace, which has to be seen by moonlight
-  k.mat('crate', { tex: 'planks', color: '#e0a868', color2: '#a06a3c', scale: 8, foot: 'wood', glsl: 'emissive += albedo*vec3(.10, .07, .03);' }); k.mat('pale', { tex: 'stoneblocks', color: '#fff6dc', color2: '#c8b894', scale: 7, foot: 'stone', glsl: 'emissive += albedo*vec3(.16, .17, .2);' });
+  k.mat('crate', { tex: 'planks', color: '#e0a868', color2: '#a06a3c', scale: 8, foot: 'wood', glsl: 'emissive += albedo*vec3(.10, .07, .03);' }); // the gangway round the chimney: boards laid across, lighter down the middle, paws in whitewash to follow
+  k.mat('deck', { tex: 'planks', color: '#f0bd80', color2: '#a8713f', scale: 9, foot: 'wood', glsl: 'float x = uv.x*9., s = uv.y*9., b = floor(s/1.7), e = abs(fract(s/1.7) - .5)*1.7; albedo = mix(vec3(.80, .50, .25), vec3(.93, .64, .36), fract(sin(b*41.3)*917.))*(.94 + .1*noise(vec2(x*.5, s*3.))); albedo *= mix(1., .45, smoothstep(.79, .84, e)); vec2 q = vec2(x - (mod(floor(s/13.), 2.) - .5)*1.8, mod(s, 13.) - 6.5); float d = length(q*vec2(1., .82)) - 1.25; for(int j = -1; j < 2; j++) d = min(d, length(q - vec2(float(j)*1.1, 2. - .5*abs(float(j)))) - .5); albedo = mix(albedo, vec3(1., .93, .76), .8*smoothstep(.07, -.07, d)); emissive += albedo*vec3(.13, .10, .06);' });
+  k.mat('pale', { tex: 'stoneblocks', color: '#fff6dc', color2: '#c8b894', scale: 7, foot: 'stone', glsl: 'emissive += albedo*vec3(.16, .17, .2);' });
 }

@@ -11,6 +11,14 @@ const MAX_SKIP = 0.14;
 const GIFT = 38;
 /** How far beside the road one still passes a finish line, whatever else is near; and how far outside round everybody, if no other road is nearer. */
 const BESIDE = 5, OUTSIDE = 60;
+/** Whoever would lose more than this on a side way because there is no floor along it comes back on the road beside it. */
+const FAR = 60;
+/** Two ways side by side do not measure the same place alike. Whoever got over a gap on one and falls past the other should not have to leap again for a few units; the paw takes far longer than these are worth. */
+const SLACK = 15;
+/** Where a way has sunk (AltOptions.ebb), its bed is by this much wider to each side than what floated on it. */
+export const BED = 8;
+/** By how much this road has sunk under somebody who is `h` above its line (see AltOptions.ebb). */
+export const sunk = (r: RouteData, h: number): number => (r.ebb && h < 0 ? Math.min(-h, r.ebb) : 0);
 
 const wrapTo = (x: number, L: number): number => { x = mod(x + L / 2, L) - L / 2; return x; };
 
@@ -39,7 +47,7 @@ export class Tracker {
   stroll = false;
   /** The way that took the place of the road while this cat was on it, or on a side road of it. For this one the old road counts until it has left it. */
   late = 0; /** Nothing stood in for the road here a tick ago. */ private free = true;
-  private safeR = 0; private safeI = 0; private tick = 0;
+  private safeR = 0; private safeI = 0; private tick = 0; /** The last bit of its road that was under this cat, also while flying. */ private overR = 0; private overI = 0; /** Where the paw would put it (see `aim`). */ private spotR = 0; private spotI = 0;
   /** Where on the lap somebody last had the road under them, and how far they have come since then without it. */
   private on = 0; private way = 0; /** Units of the lap for each unit of a route: a side way half as long as the main road counts double. */ private rate: number[]; private was = new Vector3();
   /** The places where a lap ends, on the main road and on alternatives that cross the line there, and which of them this cat has gone through forwards a moment ago (-1: none, or backwards since). */
@@ -67,11 +75,28 @@ export class Tracker {
     return t < 0 || (this.want !== k && t < (this.routes[k].settle ?? 0) - 0.5); // the last lap begins with the leader; nobody else should be caught by a way that is still unfolding
   }
 
+  /** How much further on sample `i` of way `k` is than the place where the big paw would put this cat (ask `aim` first), once it has run the `ran` units to get there; -Infinity if it could not go on from there (a storey of a later bend, a way that is not there yet). */
+  worth(k: number, i: number, ran: number): number {
+    if (this.shut(k) || (k === 0 && this.instead(i))) return -Infinity; const s = this.mainS(k, i), jump = wrapTo(s - this.s, this.L), way = this.way; this.way += ran; const fair = this.stroll || jump <= 0 || (jump < this.skip + ran && this.fair(s, k)); this.way = way;
+    return fair ? wrapTo(s - this.mainS(this.spotR, this.spotI), this.L) : -Infinity;
+  }
+
+  /** Does `n` point back to where one came from, for every way that passes here? `out`: which way the course goes on. Side ways that turn round at a wall, and shafts one kicks one's way up, lead towards `n`. And whoever has dropped off his road by more than ten sees another one, or none. */
+  against(pos: Vector3, up: Vector3, n: Vector3, out: Vector3, most = -0.3): boolean {
+    if (this.stroll) return false; let best = Infinity;
+    for (let k = 0; k < this.routes.length; k++) {
+      if (this.shut(k)) continue; const r = this.routes[k], S = r.samples; let i = this.i, d = 0; if (k === this.route) { if (this.off > r.samples[i].halfWidth + 10) continue; } else { d = 100; i = -1; for (let j = 0; j < S.length; j += 2) { const x = S[j].pos.distanceToSquared(pos); if (x < d) { d = x; i = j; } } if (i < 0) continue; }
+      const at = (m: number): RouteSample => S[r.closed ? (i + Math.round(m / r.spacing)) % S.length : Math.min(S.length - 1, i + Math.round(m / r.spacing))];
+      for (const m of [0, 8, 14, 22]) { t.copy(at(m).pos).sub(S[i].pos); t.addScaledVector(up, -t.dot(up)); if (t.lengthSq() < 4) t.copy(at(m).tan).addScaledVector(up, -at(m).tan.dot(up)); if (t.lengthSq() < 0.04) continue; t.normalize(); if (t.dot(n) > most) return false; if (d <= best) { best = d; out.copy(t); } }
+    }
+    return best < Infinity;
+  }
+
   get data(): RouteData { return this.routes[this.route]; }
   get sample(): RouteSample { return this.data.samples[this.i]; }
 
   /** Finds the nearest spot on any route, ignoring history. Does not touch the lap count. */
-  reset(pos: Vector3): void { let b = Infinity; this.routes.forEach((r, k) => { if (!this.shut(k)) r.samples.forEach((q, i) => { if (k === 0 && this.instead(i)) return; const d = q.pos.distanceToSquared(pos); if (d < b - 1e-6) { b = d; this.route = k; this.i = i; } }); }); this.s = this.mainS(this.route, this.i); this.safeR = this.route; this.safeI = this.i; this.settle(pos); }
+  reset(pos: Vector3): void { let b = Infinity; this.routes.forEach((r, k) => { if (!this.shut(k)) r.samples.forEach((q, i) => { if (k === 0 && this.instead(i)) return; const d = q.pos.distanceToSquared(pos); if (d < b - 1e-6) { b = d; this.route = k; this.i = i; } }); }); this.s = this.mainS(this.route, this.i); this.safeR = this.overR = this.route; this.safeI = this.overI = this.i; this.settle(pos); }
 
   /** Starts where another one is (something thrown by a cat). */
   like(o: Tracker, pos: Vector3): this { this.route = o.route; this.i = o.i; this.s = o.s; this.dist = o.dist; this.settle(pos); this.late = o.late; return this; }
@@ -136,27 +161,53 @@ export class Tracker {
     }
     const s = this.mainS(this.route, bi), jump = wrapTo(s - this.s, this.L), end = this.ending(s); if (!this.stroll && jump > 0 && (!this.fair(s, r0) || (end >= 0 && end !== this.through && (jump > 6 || Math.abs(t.copy(pos).sub(S[bi].pos).dot(u.crossVectors(S[bi].tan, S[bi].up))) > S[bi].halfWidth + BESIDE)))) { this.route = r0; bi = this.i; r = this.data; S = r.samples; best = S[bi].pos.distanceTo(pos); } // cutting out a bend, or past the line and not across it
     this.i = bi; this.off = best; this.advance(this.mainS(this.route, bi)); const q = S[bi]; t.copy(pos).sub(q.pos); this.side = t.dot(u.crossVectors(q.tan, q.up));
-    if (grounded && best < q.halfWidth + 3) { this.lost = 0; if (q.safe) { this.safeR = this.route; this.safeI = bi; } } else if (best > q.halfWidth + (grounded ? 9 : 45)) this.lost += dt; if (best < q.halfWidth + 3) { this.on = this.s; this.way = 0; this.cut = 0; }
+    const low = -t.dot(q.up), ebb = this.data.ebb ?? 0, bed = grounded && ebb > 0 && low > 0.5 && low < ebb + 2.2 ? BED : 0, near = best < q.halfWidth + 3 || (bed > 0 && best ** 2 - low ** 2 < (q.halfWidth + bed + 2) ** 2); // down there the whole street is the road, not only what lies under the line
+    if (near && (grounded || (Math.abs(this.side) < q.halfWidth && t.dot(q.up) > -0.3))) { this.overR = this.route; this.overI = bi; }
+    if (grounded && near) { this.lost = 0; if (q.safe) { this.safeR = this.route; this.safeI = bi; } } else if (best > q.halfWidth + bed + (grounded ? 9 : 45)) this.lost += dt; if (near) { this.on = this.s; this.way = 0; this.cut = 0; }
     this.free = !standIn(this.routes, this.s, this.ctx);
   }
 
   private fails = 0; private failAt = NaN;
 
+  /** Is there a floor here that moves (a turntable, a raft), and will it still be there when somebody has been set down on it? RaceSim knows. */
+  firm: ((q: RouteSample) => boolean) | null = null; /** It is such a place. */ private afloat = false; private had = 0;
+  /** The nearest safe place at or before sample `i` of way `k`, and never further on than the cat has had its road under it (`had`), give or take `SLACK`. Returns how far back that is, or Infinity from `most` on. With `most` moving floors count, too. */
+  private behind(k: number, i: number, most = Infinity): number {
+    if (k !== 0 && this.shut(k)) { const m = this.routes[0]; i = Math.floor(this.mainS(k, i) / m.spacing) % m.samples.length; k = 0; } // that way is gone
+    if (k === 0) { const x = this.instead(i); if (x) { k = x; i = along(this.routes[x], i * this.routes[0].spacing, this.L); } }
+    this.afloat = false; let far = 0;
+    for (let guard = 0; guard < 4000; guard++) { const q = this.routes[k].samples[i]; far = wrapTo(this.had - this.mainS(k, i), this.L); if (far >= most) return Infinity; if (q.safe ? far > -SLACK : far > -1e-6 && most < Infinity && this.clear(k, i) && this.firm!(q)) { this.afloat = !q.safe; break; } [k, i] = this.before(k, i); }
+    this.spotR = k; this.spotI = i; return far;
+  }
+  /** Room for a run-up from here before the next leap or wall. */
+  private clear(k: number, i: number): boolean { const r = this.routes[k], S = r.samples; if (S[i].flags & 31) return false; for (let n = 1; n <= 14; n++) if (S[r.closed ? (i + n) % S.length : Math.min(S.length - 1, i + n)].flags & (RF.AIR | RF.CLIMB | RF.WALL_L | RF.WALL_R)) return false; return true; }
+  /** One sample back, on the ways that are open now. */
+  private before(k: number, i: number): [number, number] {
+    const r = this.routes[k]; if (--i < 0) { if (r.closed) i = r.samples.length - 1; else { const m = this.routes[0]; k = 0; i = Math.round(r.from / m.spacing) % m.samples.length; } }
+    if (k === 0) { const x = this.instead(i); if (x) { k = x; i = this.routes[x].samples.length - 2; } } return [k, i];
+  }
+  /** Looks for the place where the paw should set this cat down: the last safe one it has been at or flown over. Where that is far back it may be a floor that moves, or, if there is none along its side way (jellyfish, washing lines), the road beside it. */
+  aim(): void {
+    this.had = this.mainS(this.overR, this.overI); if (wrapTo(this.had - this.s, this.L) > 0) this.had = this.s;
+    let far = Infinity, k = 0, i = 0, afloat = false; const take = (x: number, less = 0): void => { if (x < far - less) { far = x; k = this.spotR; i = this.spotI; afloat = this.afloat; } };
+    take(this.behind(this.safeR, this.safeI)); take(this.behind(this.overR, this.overI)); const M = this.routes[0], here = Math.floor(this.had / M.spacing) % M.samples.length;
+    if (far > FAR && this.firm) take(this.behind(this.overR, this.overI, far)); if (far > FAR) take(this.behind(0, here), FAR / 2);
+    this.spotR = k; this.spotI = i; this.afloat = afloat;
+  }
+
   /** A good place to come back to: a little before the last safe spot. Whoever fails the same bit three times is carried across it. Moves the tracker there. */
   respawn(pos: Vector3, fwd: Vector3, up: Vector3): void {
-    if (this.safeR !== 0 && this.shut(this.safeR)) { const m = this.routes[0]; this.safeI = Math.floor(this.mainS(this.safeR, this.safeI) / m.spacing) % m.samples.length; this.safeR = 0; } // that way is gone
-    if (this.safeR === 0) { const x = this.instead(this.safeI); if (x) { this.safeR = x; this.safeI = along(this.routes[x], this.safeI * this.routes[0].spacing, this.L); } }
-    let k = this.safeR, i = this.safeI, r = this.routes[k]; let back = Math.round(7 / r.spacing); const at = this.mainS(k, i); this.fails = Math.abs(wrapTo(at - this.failAt, this.L)) < 45 ? this.fails + 1 : 0; this.failAt = at;
+    this.aim(); let k = this.spotR, i = this.spotI, r = this.routes[k]; let back = Math.round(7 / r.spacing); const at = this.mainS(k, i); this.fails = Math.abs(wrapTo(at - this.failAt, this.L)) < 45 ? this.fails + 1 : 0; this.failAt = at;
     if (this.fails >= 2) { // third time lucky: over the stretch that keeps going wrong. It must begin near the place of the accident
       let K = k, I = i, q = this.routes[K], gap = !q.samples[I].safe; const reach = Math.round(80 / q.spacing); this.fails = 0;
       for (let n = 0; n < (gap ? 600 : reach); n++) {
         I++; if (I >= q.samples.length) { if (q.closed) I = 0; else { const m = this.routes[0]; I = Math.round(q.to / m.spacing) % m.samples.length; K = 0; q = m; } } if (K === 0) { const x = this.instead(I); if (x) { K = x; I = 1; q = this.routes[x]; } }
-        if (!q.samples[I].safe) gap = true; else if (gap) { k = K; i = I; r = q; back = 0; break; }
+        if (!q.samples[I].safe) gap = true; else if (gap) { k = K; i = I; r = q; back = 0; this.afloat = false; break; }
       }
     }
-    let K0 = -1, I0 = 0; // a few steps back for a run-up, but never back over a gap or a wall that has been mastered already
-    for (let guard = 0; guard < 4000; guard++) { const s = r.samples[i]; if (s.safe) { if (back <= 0) break; K0 = k; I0 = i; } else if (K0 >= 0 && s.flags & (RF.AIR | RF.CLIMB | RF.WALL_L | RF.WALL_R | RF.RAIL)) { k = K0; i = I0; r = this.routes[k]; break; } back--; i--; if (i < 0) { if (r.closed) i = r.samples.length - 1; else { const from = r.from; k = 0; r = this.routes[0]; i = Math.round(from / r.spacing) % r.samples.length; } } if (k === 0) { const x = this.instead(i); if (x) { k = x; r = this.routes[x]; i = r.samples.length - 2; } } }
-    const q = r.samples[i]; pos.copy(q.pos); up.copy(q.up); fwd.copy(q.tan).addScaledVector(up, -q.tan.dot(up)).normalize(); this.put(k, i); this.safeR = k; this.safeI = i;
+    let K0 = -1, I0 = 0; // a few steps back for a run-up, but never far, nor over a gap or a wall that has been mastered already
+    for (let guard = 0; guard < 4000 && !this.afloat; guard++) { const s = r.samples[i]; if (s.safe) { if (back <= 0) break; K0 = k; I0 = i; } else if (K0 >= 0 && (s.flags & (RF.AIR | RF.CLIMB | RF.WALL_L | RF.WALL_R | RF.RAIL) || back * r.spacing < -20)) { k = K0; i = I0; r = this.routes[k]; break; } back--; [k, i] = this.before(k, i); r = this.routes[k]; }
+    const q = r.samples[i]; pos.copy(q.pos); up.copy(q.up); fwd.copy(q.tan).addScaledVector(up, -q.tan.dot(up)).normalize(); this.put(k, i); this.safeR = this.overR = k; this.safeI = this.overI = i;
   }
 }
 const t = new Vector3(), u = new Vector3();

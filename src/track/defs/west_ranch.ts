@@ -1,7 +1,7 @@
 // ONCE UPON A TAIL, part 13: chapters six to eight. The ogre's yard on top of his rock, the ogre in it (taller every time), the lion he turns into, his roofs, and the mouse hole.
 import { Euler } from 'three';
 import type { Hex, MotionContext, V3 } from '../../core/types.ts';
-import { clamp01, mod } from '../../core/math.ts';
+import { clamp, lerp, mod } from '../../core/math.ts';
 import * as F from '../feats.ts';
 import { curve } from '../geo.ts';
 import type { TrackKit } from '../kit.ts';
@@ -114,7 +114,10 @@ function burrow(k: TrackKit, back: boolean): void {
   k.deco(() => { for (let s = 6; s < path.length - 14; s += 11) { const f = path.frames[Math.min(path.frames.length - 1, Math.round(s))], q = n++ % 2 ? 1 : -1, yaw = Math.atan2(-f.right.x * q, -f.right.z * q) / RAD, at: V3 = [f.pos.x + f.right.x * q * 5.1, f.pos.y + 3.2, f.pos.z + f.right.z * q * 5.1]; k.group({ at, rot: yaw }, () => { k.box(3, 2.4, 0.3, flat(GOLD, [0, 0, 0])); k.box(2.4, 1.8, 0.3, flat(CREAM, [0, 0.3, 0.1])); k.extrude([[-0.8, 0.5], [0.9, 0.5], [0.9, 1.1], [-0.8, 1.7]], 0.3, flat('#ffcf3a', [0, 0, 0.25])); }); k.ball(0.4, { mat: 'glow', tint: '#ffd98a', at: [f.pos.x, f.pos.y + 6.4, f.pos.z], seg: 7 }); } });
   for (const i of [5, 7]) k.light([HOLE[i][0], HOLE[i][1] + 5, HOLE[i][2]], '#ffc46a', { intensity: 1.3, radius: 26 });
   // and he runs ahead, all the way, over and over
-  const run = path.frames, e = new Euler(); k.mover('mouse', { solid: false, motion: (t, p, q, c) => { const x = mod(t * 26, path.length + 20), f = run[Math.max(0, Math.min(run.length - 1, Math.round(back ? path.length - x : x)))]; p.set(f.pos.x, c.finalT < 0 || x > path.length ? -70 : f.pos.y + Math.abs(Math.sin(t * 16)) * 0.3, f.pos.z); q.setFromEuler(back ? e.set(-Math.asin(clamp01(-f.tan.y)), Math.atan2(-f.tan.x, -f.tan.z), 0, 'YXZ') : e.set(Math.asin(clamp01(-f.tan.y)), Math.atan2(f.tan.x, f.tan.z), 0, 'YXZ')); }, build: () => mouse(k) });
+  const run = path.frames, last = run.length - 1, e = new Euler(), q1 = back ? -1 : 1; k.mover('mouse', { solid: false, motion: (t, p, q, c) => {
+    const x = mod(t * 26, path.length + 20), u = Math.min(1, x / path.length) * last, at = back ? last - u : u, i = Math.min(last - 1, Math.floor(at)), w = at - i, A = run[i], B = run[i + 1]; p.lerpVectors(A.pos, B.pos, w); p.y = c.finalT < 0 || x > path.length ? -70 : p.y + Math.abs(Math.sin(t * 16)) * 0.3;
+    const tx = lerp(A.tan.x, B.tan.x, w) * q1, ty = lerp(A.tan.y, B.tan.y, w) * q1, tz = lerp(A.tan.z, B.tan.z, w) * q1; q.setFromEuler(e.set(-Math.asin(clamp(ty, -1, 1)), Math.atan2(tx, tz), 0, 'YXZ'));
+  }, build: () => mouse(k) });
 }
 /** An ogre, small. He has kept the hat and the boots. */
 export function mouse(k: TrackKit): void { k.deco(() => { k.ball(0.8, { ...flat(SKIN2, [0, 0.8, 0], { seg: 9 }), scale: [0.8, 0.8, 1.25] }); k.ball(0.5, flat(SKIN, [0, 1.2, 1], { seg: 8 })); for (const q of [-1, 1]) { k.ball(0.36, { ...flat('#ff9fb0', [q * 0.4, 1.75, 0.8], { seg: 7 }), scale: [1, 1, 0.4] }); k.ball(0.09, flat(INK, [q * 0.2, 1.36, 1.44], { seg: 5 })); k.box(0.3, 0.45, 0.5, flat(PURPLE, [q * 0.36, 0, 0.5])); k.box(0.3, 0.45, 0.5, flat(PURPLE, [q * 0.36, 0, -0.5])); } k.ball(0.12, flat(INK, [0, 1.15, 1.52], { seg: 5 })); k.tube([[0, 0.8, -0.9], [0, 0.9, -1.8], [0.2, 1.5, -2.4]], 0.08, { ...flat('#ff9fb0', [0, 0, 0]), sides: 4 }); k.group({ at: [0, 1.7, 0.9], scale: 0.24 }, () => hat(k, RUST)); }); }

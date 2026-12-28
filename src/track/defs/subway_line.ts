@@ -1,7 +1,7 @@
 // MIND THE CAT, part 2: the railway. One S-shaped double line, and the two endless cat-trains chasing their own tails on it.
 //
 // Everything beside the rails is placed with line(u, off, y): u = distance along track A (u = -z on the first straight), off = sideways, + = right = towards
-// track B. Trains run toward -z. A carriage's own space: +z forward, +x = the platform side (left when looking forward), y = 0 the floor, ROOF its roof.
+// track B. Trains run toward -z, on the Backside toward +z: always the way the cats run. A carriage's own space: +z forward, +x = the platform side (left when looking forward), y = 0 the floor, ROOF its roof.
 import type { Quaternion, Vector3 } from 'three';
 import type { Hex, MotionContext, V3 } from '../../core/types.ts';
 import type { TrackKit } from '../kit.ts';
@@ -45,11 +45,11 @@ export const SPEED = { A: [12, 18], B: [17, 26] } as const;
 const twoPi = Math.PI * 2;
 /** u of a place s units along track B itself: shorter than track A in the first bend, longer in the second, so that its carriages keep their distance. */
 const onB = (s: number): number => { const m = U1 + (R0 - TB) * TH; return s < U1 || s > U2 ? s : s < m ? U1 + ((s - U1) * R0) / (R0 - TB) : U1 + ARC + ((s - m) * R0) / (R0 + TB); };
-/** Carriage i of a line at time t. In the last lap the timetable goes out of the window: both lines run faster, without a jump. */
-const run = (track: 'A' | 'B', i: number, phase: number) => (t: number, p: Vector3, q: Quaternion, c: MotionContext): void => {
-  const [v0, v1] = SPEED[track], ft = Math.max(0, c.finalT), extra = (v1 - v0) * (ft < 3 ? (ft * ft) / 6 : ft - 1.5); // eases in over three seconds
-  let u = (v0 * t + extra + i * PITCH + phase) % RING; if (u < 0) u += RING; u += RING0;
-  const a = track === 'A' ? line(u + 12) : line(onB(u + 12), TB), b = track === 'A' ? line(u - 12) : line(onB(u - 12), TB); p.set((a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2); q.set(0, Math.sin(Math.atan2(a[0] - b[0], a[2] - b[2]) / 2), 0, Math.cos(Math.atan2(a[0] - b[0], a[2] - b[2]) / 2));
+/** Carriage i of a line at time t. In the last lap the timetable goes out of the window: both lines run faster, without a jump. `home`: the other way down the line, toward +z. */
+export const run = (track: 'A' | 'B', i: number, phase: number, [v0, v1]: readonly [number, number] = SPEED[track], home = false) => (t: number, p: Vector3, q: Quaternion, c: MotionContext): void => {
+  const ft = Math.max(0, c.finalT), extra = (v1 - v0) * (ft < 3 ? (ft * ft) / 6 : ft - 1.5), nose = home ? -12 : 12; // eases in over three seconds
+  let u = (v0 * t + extra + i * PITCH + phase) % RING; if (u < 0) u += RING; u = home ? RING0 + RING - u : u + RING0;
+  const a = track === 'A' ? line(u + nose) : line(onB(u + nose), TB), b = track === 'A' ? line(u - nose) : line(onB(u - nose), TB); p.set((a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2); q.set(0, Math.sin(Math.atan2(a[0] - b[0], a[2] - b[2]) / 2), 0, Math.cos(Math.atan2(a[0] - b[0], a[2] - b[2]) / 2));
 };
 
 export interface Livery { body: Hex; dark: Hex; stripe: Hex; roof: Hex; run: Hex; eye: Hex }
@@ -60,8 +60,8 @@ export const LIVERY: Record<'A' | 'B', Livery> = {
 /** Order of the carriages, front to back: H = head, c = carriage, T = flat wagon with the tail. */
 export const KIND = 'HcccccccTHccccccT';
 
-export function trains(k: TrackKit, lines: readonly ('A' | 'B')[] = ['A', 'B']): void {
-  for (const track of lines) for (let i = 0; i < CARS; i++) {
+export function trains(k: TrackKit): void {
+  for (const track of ['A', 'B'] as const) for (let i = 0; i < CARS; i++) {
     const kind = KIND[CARS - 1 - i]; // higher i = further ahead
     k.mover(`train${track}${i}`, { motion: run(track, i, track === 'A' ? 6 : 21), build: () => (track === 'A' ? open(k, kind, i) : closed(k, kind, i)) });
   }
@@ -103,10 +103,10 @@ function open(k: TrackKit, kind: string, i: number): void {
   if (kind === 'H') face(k, L); if (i % 2 === 0) k.light([0, 6, 0], '#ffdf9e', { intensity: 0.9, radius: 24 });
 }
 
-/** Line B, the express: nobody gets in, but nobody checks the roof. */
-function closed(k: TrackKit, kind: string, i: number): void {
-  const L = LIVERY.B; chassis(k, L, kind === 'T'); if (kind === 'T') { // whoever drops onto the wagon is shown the way off, to the left: the next carriage has no door
-    tail(k, L); k.box(24.6, 4, 0.5, { mat: 'hazard', at: [0, 0, 5], rot: [0, -63.4, 0], solid: false }); k.blocker(24.6, 7.7, 0.6, { at: [0, 0, 5], rot: [0, -63.4, 0], surf: 'slick' }); k.group({ at: [-0.3, 2, 4.8], rot: [0, 116.6, 0] }, () => { for (const x of [-7.5, 0, 7.5]) k.sign({ at: [x, 0, 0.3], size: [4.4, 3], icon: 'arrowL', fg: '#fff8e6', bg: '#28305e' }); }); return;
+/** Line B, the express: nobody gets in, but nobody checks the roof. `s` = the side where line A is: 1 = left, -1 = right (on the way home; the kit of the Backside turns the arrows round by itself). */
+export function closed(k: TrackKit, kind: string, i: number, s: 1 | -1 = 1): void {
+  const L = LIVERY.B; chassis(k, L, kind === 'T'); if (kind === 'T') { // whoever drops onto the wagon is shown the way off, towards line A: the next carriage has no door
+    tail(k, L); k.box(24.6, 4, 0.5, { mat: 'hazard', at: [0, 0, 5], rot: [0, -63.4 * s, 0], solid: false }); k.blocker(24.6, 7.7, 0.6, { at: [0, 0, 5], rot: [0, -63.4 * s, 0], surf: 'slick' }); k.group({ at: [-0.3 * s, 2, 4.8], rot: [0, 180 - 63.4 * s, 0] }, () => { for (const x of [-7.5, 0, 7.5]) k.sign({ at: [x, 0, 0.3], size: [4.4, 3], icon: 'arrowL', fg: '#fff8e6', bg: '#28305e' }); }); return;
   }
   roof(k, L);
   k.box(11, 7.6, LEN - 0.6, { mat: 'paint', tint: L.body, at: [0, 0, 0], solid: false }); k.blocker(11, 8.6, LEN - 0.6, { at: [0, -1, 0], surf: 'slick' }); k.blocker(11, 8.9, 2.4, { at: [0, -1, Z + 0.45], surf: 'slick' }); // one block, floor and all, so that nobody pops up inside from below; and no gap to slip into between two carriages
@@ -114,7 +114,7 @@ function closed(k: TrackKit, kind: string, i: number): void {
     for (const x of [-5.56, 5.56]) { for (const z of [-8.95, 0, 8.95]) { k.box(0.1, 5.9, 2.1, { mat: 'paint', tint: '#8fabe2', at: [x, 0.3, z] }); k.box(0.16, 5.9, 0.12, { mat: 'paint', tint: L.dark, at: [x, 0.3, z] }); for (const d of [-0.5, 0.5]) k.box(0.18, 2.2, 0.6, { mat: 'glow', tint: '#ffe08a', at: [x, 3.4, z + d] }); }
       k.box(0.12, 0.55, LEN - 0.6, { mat: 'paint', tint: '#f2c230', at: [x, 1.5, 0] }); for (let j = 0; j < 4; j++) { const z = -13.4 + j * 8.93; k.box(0.14, 3, 6.4, { mat: 'glow', tint: '#ffe08a', at: [x, 3, z] }); for (let n = 0; n < 2; n++) if ((i * 5 + j * 3 + n * 2) % 4 !== 1) { const q = z - 1.4 + n * 2.7; k.box(0.06, 1.26, 1.7, { mat: 'paint', tint: L.dark, at: [x + Math.sign(x) * 0.08, 3.04, q] }); k.ball(0.55, { mat: 'paint', tint: L.dark, at: [x, 4.75, q], scale: [0.4, 1, 1], seg: 8 }); } } }
   });
-  if (i % 2) k.sign({ at: [5.6, 6.95, 0], rot: 90, size: [20, 1.05], text: i % 4 === 1 ? 'RUSSIAN BLUE LINE' : 'FAST TO MOST PLACES', font: 'display', fg: '#fff8e6' });
+  if (i % 2) k.sign({ at: [5.6 * s, 6.95, 0], rot: 90 * s, size: [20, 1.05], text: i % 4 === 1 ? 'RUSSIAN BLUE LINE' : 'FAST TO MOST PLACES', font: 'display', fg: '#fff8e6' });
   if (kind === 'H') face(k, L);
 }
 

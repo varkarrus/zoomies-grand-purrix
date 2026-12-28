@@ -21,6 +21,8 @@
 - Pudding, rope toy and the museum's sill (`JELLY`, `TOY`, `SILL`) stand as close as they do because at 200 cc people went round the toy. The mat under the sill is for those whom the pudding has not thrown high enough.
 - The outer side of the springboard and of the gangway has a slippery wall. Both bends are too narrow for 200 cc without one.
 - The dog's tennis balls keep to one side of the road here (`fetch`, `lane`), because they come from in front.
-- `behind()` in `burrow_back_road.ts` is only earth to look at: on the front nobody runs towards the moles' gallery, and there one saw out under the lawn.
+- `behind()` in `burrow_back_road.ts` is only earth to look at: on the front nobody runs towards the moles' gallery, and there one saw out under the lawn. Below it `ledge` (`burrow_bones.ts`, both sides) is solid: the museum's hall is cut open wider than the gallery is, in whole squares of 6, and whoever dropped off the tail there was behind the earth.
 - The looks change at the distances in `WHERE`, which are measured. Whoever makes the lap longer has to measure them again.
 - What the front's builders got for this track (`back`, `way`, `road`, `eyes`, `skin`, `rim`, `bottom`, `ends`, `lane`, `gate`) is left out there, and then they build what they always built.
+- The awning at the end of the ants' tube: see burrow.md. Here it begins at NURSERY 99 and lies on the road from 57 on; the hamper is carried along its edge, the belt is shorter for it (22 to 57), and `cot` still stands behind it.
+- The far side of the dive turns into a ceiling over the last 60 units, and ends 28 above the causeway with lava on both sides. Since the round after 1.3.0 nobody comes out of it up there: over the last 100 units `footing` (`tube_ends.ts`) turns down to where the floor is, and the skin is slick so that nobody runs along the wall instead. There is no arrow on that side below 126, and there should be none: it would shoot people past the turn.

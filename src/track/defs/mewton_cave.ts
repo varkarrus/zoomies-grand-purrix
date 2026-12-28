@@ -4,7 +4,7 @@ import { clamp, smooth } from '../../core/math.ts';
 import type { TrackKit } from '../kit.ts';
 import * as P from './mewton_plan.ts';
 import { GATE, noise, PATHS, skin } from './mewton_land.ts';
-import { LILAC } from './mewton_look.ts';
+import { MINT } from './mewton_look.ts';
 import { CORE_S, lip, pave, TUBE_L, tubeGravity, tubeWall } from './mewton_road.ts';
 
 const { R } = P, ROAD = PATHS.cavern.frames;
@@ -42,7 +42,7 @@ export function shell(k: TrackKit): void {
   k.add(skin({ ...span, h: (u, lon, lat) => at(u, lon, lat).roof, cut: top, inside: true }), { mat: 'caveroof', id: 0.31, surf: 'slick' });
 }
 export function road(k: TrackKit): void {
-  const F = PATHS.cavern.frames; pave(k, F.filter((f) => f.s < PATHS.cavern.length), { mat: 'ledge', kerb: 'crystal', tint: LILAC, side: 'tuberock', deep: 2.4 });
+  const F = PATHS.cavern.frames; pave(k, F.filter((f) => f.s < PATHS.cavern.length), { mat: 'ledge', kerb: 'crystal', tint: MINT, side: 'tuberock', deep: 2.4 });
   lip(k, 'ledge', 'tuberock'); tubeWall(k, 0, CORE_S - P.TUBE.half, 'tuberock', { sticky: true }); tubeWall(k, CORE_S - P.TUBE.half, CORE_S + P.TUBE.half, 'corewall', { sides: 48 }); tubeWall(k, CORE_S + P.TUBE.half, TUBE_L, 'tubetech'); tubeWall(k, CORE_S + P.TUBE.half, TUBE_L, 'tubetech', { out: 0.7 }); tubeGravity(k);
   // whoever should ever get through the wall is fetched back at once
   tubeWall(k, 6, TUBE_L - 16, '', { out: 7, sides: 16, surf: 'kill' });

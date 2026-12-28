@@ -2,13 +2,14 @@
 import { Quaternion, Vector3 } from 'three';
 import { clamp, damp, lerp, mod } from '../core/math.ts';
 import { Rng } from '../core/rng.ts';
+import { RF } from '../core/types.ts';
 import type { Entity, EntityKind, ItemId, RouteData, StunKind, ZoneData } from '../core/types.ts';
 import type { Cat } from './cat.ts';
 import type { RaceSim } from './race.ts';
 import { along, Guide, standIn, Tracker } from './route.ts';
 import { T } from './tuning.ts';
 import { makeHit } from './world.ts';
-import { enters, through, turnOf } from './zones.ts';
+import { enters, inZone, through, turnOf } from './zones.ts';
 
 /** Chances by position in the field, from first (0) to last (1). Interpolated between the columns. */
 const ODDS: Record<ItemId, [number, number, number, number, number]> = {
@@ -38,10 +39,10 @@ interface Mind { tracker?: Tracker; guide?: Guide; bounces: number; stage: numbe
 const a = new Vector3(), b = new Vector3(), c = new Vector3(), up = new Vector3(), h = makeHit(), qt = new Quaternion();
 
 export class ItemSystem {
-  readonly held: Held[]; readonly list: Entity[] = []; private minds = new Map<number, Mind>(); private race: RaceSim; private rng: Rng; private id = 1; private last: Partial<Record<ItemId, number>> = {}; private portals: ZoneData[];
-  readonly rides: { t: number; dist: number; lane: number }[]; // roomba autopilots, t > 0 while riding
+  readonly held: Held[]; readonly list: Entity[] = []; private minds = new Map<number, Mind>(); private race: RaceSim; private rng: Rng; private id = 1; private last: Partial<Record<ItemId, number>> = {}; private portals: ZoneData[]; private cannons: ZoneData[];
+  readonly rides: { t: number; dist: number; lane: number; /** Falling this fast. */ fall: number; /** Overtime: seconds it has been looking for a good place to let go. */ late: number }[]; // roomba autopilots, t > 0 while riding
 
-  constructor(race: RaceSim, n: number, seed: number) { this.race = race; this.portals = race.zones.filter((z) => z.kind === 'portal'); this.rng = new Rng(seed ^ 0x51ab); this.held = Array.from({ length: n }, () => ({ item: null, count: 0, rolling: 0, next: 'kibble', hurry: false, edge: true })); this.rides = Array.from({ length: n }, () => ({ t: 0, dist: 0, lane: 0 })); }
+  constructor(race: RaceSim, n: number, seed: number) { this.race = race; this.portals = race.zones.filter((z) => z.kind === 'portal'); this.cannons = race.zones.filter((z) => z.kind === 'cannon'); this.rng = new Rng(seed ^ 0x51ab); this.held = Array.from({ length: n }, () => ({ item: null, count: 0, rolling: 0, next: 'kibble', hurry: false, edge: true })); this.rides = Array.from({ length: n }, () => ({ t: 0, dist: 0, lane: 0, fall: 0, late: 0 })); }
 
   /** A cat ran through an item box. */
   roll(cat: number): void {
@@ -93,7 +94,7 @@ export class ItemSystem {
       case 'tuna': cat.tunaT = T.tunaTime; cat.invul = 0; cat.coneT = 0; cat.boost('item', 1.35, 0.8, 2, R); break;
       case 'cone': for (let k = 0; k < R.cats.length; k++) if (R.trackers[k].dist > R.trackers[i].dist && !R.finished[k] && R.cats[k].tunaT <= 0 && R.cats[k].state !== 'ride') { const o = R.cats[k]; if (o.boxed) { o.boxed = false; R.emit({ t: 'block', cat: k }); } else { o.coneT = 5.2 + 1.3 * (1 - (R.place[k] - 1) / R.cats.length); o.boostT = 0; R.emit({ t: 'hit', cat: k, kind: 'bonk', by: 'cone', from: i }); } } break;
       case 'reddot': { const e = this.spawn('reddot', i, b.copy(cat.pos).addScaledVector(fwd, 3), c.set(0, 0, 0), 22); e.target = R.order.find((k) => !R.finished[k]) ?? R.order[0]; this.minds.get(e.id)!.tracker = this.follow(i); break; }
-      case 'roomba': { const r = this.rides[i]; r.t = 6.5; r.dist = 0; r.lane = R.trackers[i].side; cat.coneT = 0; cat.rideOn(true); break; }
+      case 'roomba': { const r = this.rides[i]; r.t = 6.5; r.dist = r.fall = r.late = 0; r.lane = R.trackers[i].side; cat.coneT = 0; cat.rideOn(true); break; }
     }
   }
 
@@ -101,17 +102,30 @@ export class ItemSystem {
 
   /** The robot vacuum knows the way, ignores everyone, and does not care for walls or gaps. */
   private ride(i: number, dt: number): void {
-    const R = this.race, r = this.rides[i], cat = R.cats[i], tr = R.trackers[i]; if (cat.state !== 'ride') { r.t = 0; return; } r.t -= dt; const rt = tr.data, v = cat.par.top * 1.5; r.lane *= 1 - damp(0.8, dt);
+    const R = this.race, r = this.rides[i], cat = R.cats[i], tr = R.trackers[i]; if (cat.state !== 'ride') { r.t = 0; return; }
+    if (cat.shot) { r.dist = 0; this.squash(i); return; } // flying costs it no battery, and where it comes down it looks for the road again
+    // into the cannon together: driving along the way of the flight took twice as long as the flight. Side ways that end in the air in front of a cannon count on the leap, and a vent that puffs now and then has to take a vacuum cleaner whenever it comes, if this way leads through it
+    const fro = tr.sample, air = (fro.flags & RF.AIR) !== 0; for (const z of this.cannons) { if (z.level && cat.pos.y > z.level(R.time, R.ctx)) continue; const open = !z.when || z.when(R.time, R.ctx); if (open && inZone(z, cat.pos)) { cat.fire(z, R, true); return; } if (!air || !(open || (tr.route > 0 && b.fromArray(z.path![0]).distanceToSquared(cat.pos) < 400 /* a falling tree catches people everywhere, but only while it falls */))) continue;
+      for (let e = 0; e <= 7; e += 3.5) if ((inZone(z, a.copy(cat.pos).addScaledVector(fro.tan, e)) || (e > 0 && inZone(z, a.copy(cat.pos).addScaledVector(cat.h, e).addScaledVector(cat.up, e * 0.5)))) && this.leads(z, tr)) { cat.fire(z, R, true); return; } }
+    const down = air && fro.up.y > 0.5 ? Math.min(1, -fro.tan.y) : 0; r.fall = down > 0.3 ? Math.min(T.terminal, r.fall + T.gravity * dt) : 0; // it falls as fast as a cat does
+    r.t -= dt; const rt = tr.data, v = Math.max(cat.par.top * 1.5, cat.par.top * Math.sqrt(1 - down * down) + r.fall * down); r.lane *= 1 - damp(0.8, dt);
     if (r.dist === 0) { r.dist = tr.i * rt.spacing; this.rideRoute[i] = tr.route; } let k = this.rideRoute[i], q = tr.routes[k]; r.dist += v * dt; if (!q.closed && r.dist >= q.length) { r.dist = q.to + r.dist - q.length; k = this.rideRoute[i] = 0; q = tr.routes[0]; } if (q.closed) { r.dist = mod(r.dist, q.length); const x = standIn(tr.routes, r.dist, R.ctx); if (x && !(x === tr.late && this.onward(q, tr.routes[x], r.dist))) { k = this.rideRoute[i] = x; const w = tr.routes[x]; r.dist = Math.max(1, along(w, r.dist, q.length)) * w.spacing; q = w; } }
     const x = r.dist / q.spacing, j = Math.floor(x) % q.samples.length, n = q.closed ? (j + 1) % q.samples.length : Math.min(q.samples.length - 1, j + 1), f = x - Math.floor(x); let s0 = q.samples[j], s1 = q.samples[n], over = false;
     if (q.gates) for (const g of q.gates) { const s2 = q.samples[g], s3 = q.samples[(g + 1) % q.samples.length]; if (j >= g && j <= g + 12 && s2.pos.distanceTo(s3.pos) > q.spacing * 3 && cat.pos.distanceToSquared(s2.pos) < cat.pos.distanceToSquared(s3.pos)) { s0 = s1 = s2; a.copy(s2.pos).addScaledVector(s2.tan, r.dist - g * q.spacing); over = true; } } // the machine is through already, the cat behind it goes for the portal
     if (!over) a.copy(s0.pos).lerp(s1.pos, f); up.copy(s0.up).lerp(s1.up, f).normalize(); b.crossVectors(s0.tan, up); a.addScaledVector(b, clamp(r.lane, -s0.halfWidth + 1, s0.halfWidth - 1)); cat.pos.lerp(a, damp(12, dt)); if (cat.up.dot(up) < -0.98) cat.up.addScaledVector(b, 0.25); /* from the floor to a ceiling at once: over one shoulder, or it stays the wrong way up for good */ cat.up.lerp(up, damp(10, dt)).normalize(); c.copy(s0.tan).lerp(s1.tan, f); c.addScaledVector(cat.up, -c.dot(cat.up)); if (c.lengthSq() > 0.05) cat.h.lerp(c.normalize(), damp(10, dt)).addScaledVector(cat.up, -cat.h.dot(cat.up)).normalize(); cat.spd = v; cat.nrm.copy(cat.up); cat.vel.copy(cat.h).multiplyScalar(v); for (const z of this.portals) if (enters(z, cat.pos, cat.vel)) { cat.teleport(z, R); break; }
-    for (const o of R.cats) if (o !== cat && o.pos.distanceToSquared(cat.pos) < 6) o.hurt('squash', 'roomba', i, R);
+    this.squash(i);
     // it lets go on plain road only. The cat trails behind the machine: what its body is still passing counts too, and there must be a floor
-    const m = q.samples.length; let special = 0; for (let e = -Math.ceil(v / 12 / q.spacing) - 2; e <= 5; e++) special |= q.samples[q.closed ? mod(j + e, m) : clamp(j + e, 0, m - 1)].flags & 31;
-    if (r.t <= 0 && !special && cat.up.dot(up) > 0.9 && R.world.ray(a.copy(cat.pos).addScaledVector(cat.up, 1), b.copy(cat.up).negate(), 3, h)) { r.t = 0; cat.pos.addScaledVector(cat.up, 0.3); cat.gravUp.copy(cat.up); cat.rideOn(false); cat.invul = 1; cat.boost('item', 1.2, 0.6, 1, R); }
+    // and not in a bend, if there is an end to it soon: a cat that is suddenly on its own paws, half as fast again as it can turn, goes straight on
+    const m = q.samples.length; let special = 0, bend = 0; for (let e = 0; e * q.spacing < 18; e++) bend = Math.max(bend, Math.abs(q.samples[q.closed ? mod(j + e, m) : Math.min(j + e, m - 1)].curv)); if (r.t <= 0) r.late += dt; for (let e = -Math.ceil(v / 12 / q.spacing) - 2; e <= 5; e++) special |= q.samples[q.closed ? mod(j + e, m) : clamp(j + e, 0, m - 1)].flags & 31;
+    if (r.t <= 0 && !special && (bend < 0.03 || r.late > 1.6) && cat.up.dot(up) > 0.9 && R.world.ray(a.copy(cat.pos).addScaledVector(cat.up, 1), b.copy(cat.up).negate(), 3, h)) { r.t = 0; cat.pos.addScaledVector(cat.up, 0.3); cat.gravUp.copy(cat.up); cat.rideOn(false); cat.invul = 1; cat.boost('item', 1.2, 0.6, 1, R); }
     else if (r.t <= 0) r.t = 1e-3;
   }
+  /** Does this cannon shoot along the way one is on? */
+  private leads(z: ZoneData, tr: Tracker): boolean {
+    const p = z.path![z.path!.length - 1]; b.set(p[0], p[1], p[2]); const near = (r: RouteData, i: number): boolean => { for (let n = 0, m = r.samples.length; n * r.spacing < 260 && (r.closed || i + n < m); n += 2) if (r.samples[(i + n) % m].pos.distanceToSquared(b) < 196) return true; return false; };
+    const main = tr.routes[0]; return near(tr.data, tr.i) || (tr.route > 0 && near(main, Math.floor(mod(tr.data.to, tr.L) / main.spacing) % main.samples.length));
+  }
+  private squash(i: number): void { const R = this.race, cat = R.cats[i]; for (const o of R.cats) if (o !== cat && o.pos.distanceToSquared(cat.pos) < 6) o.hurt('squash', 'roomba', i, R); }
   private rideRoute: number[] = [];
   /** Another way has taken the place of the road under a machine: it finishes the old one, unless the new one is close by or there is no floor left. */
   private onward(main: RouteData, way: RouteData, s: number): boolean { const R = this.race, o = main.samples[Math.floor(s / main.spacing) % main.samples.length]; return o.pos.distanceToSquared(way.samples[along(way, s, main.length)].pos) > 100 && ((o.flags & 31) !== 0 || R.world.floorAt(o.pos, R.time, R.ctx, o.up) > 0); }

@@ -32,9 +32,8 @@
 // Files: plan (where everything is), road, land, look, train, river, ways, book (the teller, pop-ups, pages), props, town (book, street, station), canyon, fields, ranch, story (what is told between the scenes), far, life, end.
 import type { TrackDef } from '../../core/types.ts';
 import { INFO } from '../infos.ts';
-import { TrackKit } from '../kit.ts';
 import { teller } from './west_book.ts';
-import { rocks, sand } from './west_land.ts';
+import { ONWARD, rocks, sand, Trails, wilds } from './west_land.ts';
 import { life } from './west_life.ts';
 import { paints, STYLE } from './west_look.ts';
 import { START, U, WALL, Y } from './west_plan.ts';
@@ -53,12 +52,12 @@ import { ways } from './west_ways.ts';
 export const track: TrackDef = {
   info: INFO.west,
   build() {
-    const k = new TrackKit(INFO.west, STYLE); paints(k); teller(k);
+    const k = new Trails(INFO.west, STYLE); paints(k); teller(k);
     sand(k); rocks(k); const r = roads(k); train(k); river(k); rails(k); town(k); canyon(k); fields(k); ranch(k); story(k);
     // wider than the way up, so that its ends are inside the rock and leave no crack to slip through
     k.box(WALL.deep, Y.yard + 0.05, WALL.half * 2 + 3, { mat: 'hay', at: [WALL.x + WALL.deep / 2, 0, WALL.z] });
     k.start([START.line, U, START.z], -90, { width: 11 });
-    k.main(mainRoute(r)); ways(k); life(k); end(k); far(k); k.killBelow(-24);
+    k.main(mainRoute(r)); ways(k); life(k); end(k); far(k); wilds(k, [], ONWARD); k.killBelow(-24);
     return k.finish();
   },
 };

@@ -4,7 +4,7 @@ import type { V3 } from '../../core/types.ts';
 import type { TrackKit } from '../kit.ts';
 import { BATH, BROW, EYE, FLIGHT, GANGWAY, JELLY, LIFT, LOAN, PLANK, ROPE, SILL, SPOUT, SPRINGBOARD, SPRING, TOY, WALL } from './burrow_back_plan.ts';
 import { CARTS, ISLE, LAVA, NET, CAVERN, TUBE } from './burrow_plan.ts';
-import { cart } from './burrow_mine.ts';
+import { cart, trainrail } from './burrow_mine.ts';
 import { bed, ground, hall } from './burrow_rock.ts';
 import { boost } from './garden.ts';
 import { notice } from './garden_things.ts';
@@ -36,7 +36,7 @@ export function rope(k: TrackKit): void {
 /** What there is behind the museum's gallery, for those who run towards it: more earth. */
 export function behind(k: TrackKit): void {
   const earth = (x: number, z0: number, z1: number, y0: number): void => { k.box(1.6, -2.6 - y0, z1 - z0, { mat: 'earth', at: [x, y0, (z0 + z1) / 2], world: true, solid: false }); };
-  earth(-56, 129, 178, -20); earth(-81, 62, 132, -15); for (const [z0, z1] of [[104, 122.4], [129.6, 146]]) k.box(22, 1, z1 - z0, { mat: 'earth', at: [-39.2, -22.6, (z0 + z1) / 2], world: true, solid: false }); k.box(30, 1, 22, { mat: 'earth', at: [-65, -22.7, 141], world: true, solid: false }); k.box(66, 1.4, 118, { mat: 'earth', at: [-48, -4, 119], world: true, solid: false });
+  earth(-56, 129, 178, -20); earth(-81, 62, 132, -15); k.box(30, 1, 22, { mat: 'earth', at: [-65, -22.7, 141], world: true, solid: false }); k.box(66, 1.4, 118, { mat: 'earth', at: [-48, -4, 119], world: true, solid: false });
 }
 /** Pudding: whoever lands on it goes up to the museum, and whoever has not been thrown far enough has a mat to climb. */
 export function jelly(k: TrackKit): void {
@@ -72,7 +72,7 @@ export function step(k: TrackKit): void {
 }
 /** The ore train as on the front, but the other way, and on every third cart somebody has spilt some. */
 export function train(k: TrackKit): void {
-  const { x0, y, z, n, gap, speed, l, w } = CARTS, L = n * gap; k.box(120, 2.9, 0.6, { mat: 'beamwood', at: [11, y - 0.4, z - w / 2 - 1], surf: 'slick' }); k.deco(() => { for (let x = -46; x < 70; x += 14) k.box(1, 9, 1, { mat: 'beamwood', at: [x, y - 6, z - w / 2 - 1.6] }); }); // nobody leaves on the side of the rock
+  const { x0, y, z, n, gap, speed, l, w } = CARTS, L = n * gap; trainrail(k);
   for (let i = 0; i < n; i++) k.mover(`cart ${i}`, { motion: (t, p, q) => { p.set(x0 - mod(i * gap - speed * t, L), y, z); q.identity(); }, build: () => { cart(k, l, w, i); if (i % 3 === 0) boost(k, [[-4, 0.1, 0], [0, 0.1, 0], [4, 0.1, 0]].map((p) => ({ p: p as V3 })), 2.2); } });
 }
 /** The hole, once the loan has expired. */

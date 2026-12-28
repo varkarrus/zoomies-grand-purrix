@@ -1,7 +1,10 @@
 // Needle Drop, the other ways: over the crowd, over the headphones, along the meter wall, up the second arm, and on the last lap up the laser.
 import * as F from '../feats.ts';
+import * as G from '../geo.ts';
+import type { V3 } from '../../core/types.ts';
 import type { Road, TrackKit } from '../kit.ts';
 import { ARM_TWO, CANS, EQ, GAP, LASER, MIXER, ONE, PADS, PAWS, TWO, node } from './needle_plan.ts';
+import { HOT } from './needle_gear.ts';
 import { skirt } from './needle_road.ts';
 
 /** A boost pad that lies on a road, `s` units from where it begins. */
@@ -17,6 +20,11 @@ export function cans(k: TrackKit): void {
   const R = k.road(CANS.map((p, i) => ({ p, w: [8.4, 7.8, 7.1][i] ?? (i < 6 ? 6.4 : 5) })), { mat: 'cushion', tint: '#8fd4ff', side: 'gloss', thick: 1.4 });
   k.alt('cans', { from: 'west', to: 'pads', weight: 0.4, skill: 0.3 }, [node([-157, ONE.y, -16], 5), node([-158.4, ONE.y, -34], 5), ...R.nodes(12).slice(0, -1).map((q) => ({ ...q, w: 4 })), node([-20, MIXER.y, -66], 6)]);
   for (const s of [28, 60, 92, 124]) push(k, R, s, 5);
+  // padded on both sides: on the bend over the crate half of those who came late or wide dropped off, on to a desk with no way back. The inside is open as long as one may still join from the record
+  const pad = (q: 1 | -1, s0: number, s1: number): void => { const p: V3[] = []; for (let s = s0; s <= s1; s += 6) { const f = R.at(s), v = f.pos.clone().addScaledVector(f.right, q * (f.w + 0.9)).addScaledVector(f.up, s === s0 || s + 6 > s1 ? -0.7 : 0.8); p.push([v.x, v.y, v.z]); } k.tube(p, 1, { mat: 'cushion', tint: HOT, sides: 8, step: 3, surf: 'slick' }); }, out = R.at(6).right.x > 0 ? -1 : 1;
+  pad(out, 10, R.length - 5); pad(-out as 1 | -1, 30, R.length - 20);
+  // the second ear cup reaches up into the band: a thicker cushion there, or one gets in between the two and stands inside the band
+  k.add(G.sweep(R.frames.filter((f) => f.s > 140 && f.s < 158), (f) => [[f.w - 0.12, -1.3], [f.w - 0.12, -4.8], [0.12 - f.w, -4.8], [0.12 - f.w, -1.3]], { caps: true }), { mat: 'cushion', tint: HOT, surf: 'slick' });
   skirt(k, R, 6, 60, { mat: 'cushion', tint: '#6fb2ea', side: R.at(6).right.x > 0 ? 1 : -1 }); // on the side of the record: whoever misses the ramp is led past the ear cup and does not end up behind it
 }
 /** The meter wall beside the open mixer. */

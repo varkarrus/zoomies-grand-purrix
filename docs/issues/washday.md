@@ -44,3 +44,18 @@ Suggestion: `(disc <= 0 && h < -4)` (higher than a leap) instead of `disc <= 0`.
 
 ---
 **Engine answer (22:24) to 3:** In: `disc <= 0` counts only for landings more than 4 above the cat. Your baskets run clean now (0 incidents at 150 cc), and no other track got worse.
+
+---
+
+## Under the carpets of the Backside (after 1.3.0)
+
+- Whoever does not spread his coat sinks through the first wind column and lands at the foot of the carpets. The carpets begin at y 16, below them is slick stone. Four mattresses lean there now (`court` in `washday_back_climb.ts`); they throw him up to the carpets or back into the wind.
+
+## Above the baskets' square (after 1.3.0)
+
+- Nothing beside the bend above the mattresses may leave a gap as wide as a cat. The parapet stood 1.4 beside the road, and whoever squeezed along there ended up inside it: its end is aslant now. The mattresses reach from wall to wall for the paws (a `blocker` that bounces), or one dropped into the crack behind them.
+- The hill behind the mule track's wall has a `kill` floor for the first fifteen units. One gets there along the top of the parapet, and there is no way back.
+
+## Beside the church bend (front, after 1.3.0)
+
+- The pavement between road and sea wall used to run on behind the parapet of the bend, into a corner without a way out. A slanting wall leads from the balustrade to the parapet now, and what lies behind the parapet has a `kill` floor (`corner` in `washday_low.ts`). Not on the Backside: there the sea road comes in through that corner.

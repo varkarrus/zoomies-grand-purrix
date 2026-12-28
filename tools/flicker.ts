@@ -9,6 +9,7 @@
 //
 // Harmless, and left out: things drawn one after the other without writing depth (glass on glass), the same paint in the same place, backs of one-sided faces, blades of grass, and paint of k.sign
 // without a board, which is pulled towards the camera (polygonOffset). Boost pads that have sunk half into a slope are not flicker, but nobody else looks for them, so they are listed here.
+// Light that jumps on something that moves is none of this: how to measure that is at the end of docs/issues/garden.md.
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import * as THREE from 'three';

@@ -1,6 +1,6 @@
 // Planet Mewton, part 3: what one runs on. The road over the plain and through the park, the lip of the hole, the tube through the middle of the world.
 import { Vector3 } from 'three';
-import type { RouteNode, V3 } from '../../core/types.ts';
+import type { RouteNode, SurfSpec, SurfType, V3 } from '../../core/types.ts';
 import * as G from '../geo.ts';
 import type { TrackKit } from '../kit.ts';
 import * as P from './mewton_plan.ts';
@@ -12,9 +12,9 @@ const { arr, RAD, TUBE } = P;
 export const cut = (p: P.Path, a = 0, b = p.length): G.Frame[] => p.frames.filter((f) => f.s >= a - 0.8 && f.s <= b + 0.8);
 
 /** A strip of road with a sloping kerb on both sides. `deep` = how far its sides go down. */
-export function pave(k: TrackKit, F: G.Frame[], o: { mat: string; kerb?: string; tint?: string; side?: string; deep?: number; kerbH?: number; sticky?: boolean; ends?: boolean | 'last' }): void {
+export function pave(k: TrackKit, F: G.Frame[], o: { mat: string; kerb?: string; tint?: string; side?: string; deep?: number; kerbH?: number; sticky?: boolean; thin?: boolean /* can be come up through */; ends?: boolean | 'last' }): void {
   const deep = o.deep ?? 1.6, h = o.kerbH ?? 0.24, side = o.side ?? o.mat;
-  k.add(G.sweep(F, (f) => [[-f.w, 0], [0, 0.0], [f.w, 0]], { smooth: true }), { mat: o.mat, id: 0.62, surf: o.sticky ? { type: 'sticky' } : undefined });
+  k.add(G.sweep(F, (f) => [[-f.w, 0], [0, 0.0], [f.w, 0]], { smooth: true }), { mat: o.mat, id: 0.62, surf: o.sticky ? { type: 'sticky' } : o.thin ? { type: 'road', oneWay: true, foot: 'tile' } : undefined });
   for (const q of [-1, 1]) {
     const flip = (r: [number, number][]): [number, number][] => (q > 0 ? r : r.map(([x, y]): [number, number] => [-x, y]).reverse());
     if (o.kerb) k.add(G.sweep(F, (f) => flip([[f.w - 0.02, -0.02], [f.w + 0.3, h], [f.w + 0.95, h], [f.w + 1.15, -0.06]])), { mat: o.kerb, tint: o.tint, id: 0.8 });
@@ -37,10 +37,12 @@ export function inTube(s: number, deg = 0, lift = 0, turn = 0): P.Spot {
   const slope = (wide(s + 1) - wide(s - 1)) / 2, t = f.tan.clone().addScaledVector(u, -slope).normalize(), n = u.clone().addScaledVector(f.tan, slope).normalize(); return P.spot(p, t, n, turn);
 }
 export function tubeNodes(from: number, to: number, every = 9, deg: (s: number) => number = () => 0, w = 6): RouteNode[] { const n = Math.round((to - from) / every); return Array.from({ length: n + 1 }, (_, i) => { const s = from + ((to - from) * i) / n, q = inTube(s, deg(s)); return { p: q.at, up: q.up, w: Math.abs(s - CORE_S) < 32 ? Math.max(w, 15) : w }; }); }
-/** Rings of the tube's wall between two distances, seen from inside; `out` = its outside, that much thicker. */
-export function tubeWall(k: TrackKit, a: number, b: number, mat: string, o: { sides?: number; out?: number; sticky?: boolean; surf?: 'kill'; arcs?: [number, number][] } = {}): void {
+/** Whoever leaps right over the hole comes down the far wall, and on the way up the wall turns until he is back on the road: where he is on the way, in degrees round the tube. */
+export const LATE = TUBE_L - 26, roundabout = (s: number): number => 180 * (1 - P.smooth((s - CORE_S - 34) / (LATE - CORE_S - 42)));
+/** Rings of the tube's wall between two distances, seen from inside; `out` = its outside, that much thicker; `surf` = only for paws, `look` = only for the eye. */
+export function tubeWall(k: TrackKit, a: number, b: number, mat: string, o: { sides?: number; out?: number; sticky?: boolean; surf?: SurfType | SurfSpec; look?: boolean; arcs?: [number, number][] } = {}): void {
   const n = o.sides ?? 36, F = LINE.filter((f) => f.s >= a - 0.8 && f.s <= b + 0.8), at = (r: number, x: number): [number, number] => [-Math.sin(x) * r, Math.cos(x) * r];
-  for (const [p, q] of o.arcs ?? [[90, 450]] /* the seam lies where no road runs */) { const m = Math.max(1, Math.round(((q - p) / 360) * n)), out = o.out; k.add(G.sweep(F, (f) => Array.from({ length: m + 1 }, (_, i) => at(wide(f.s) + (out ?? 0), (out === undefined ? p + ((q - p) * i) / m : q - ((q - p) * i) / m) * RAD)), { smooth: true }), { mat, id: 0.27, surf: o.surf ?? (o.sticky ? { type: 'sticky' } : undefined), solid: out === undefined || !!o.surf, only: o.surf ? 'collision' : undefined }); }
+  for (const [p, q] of o.arcs ?? [[90, 450]] /* the seam lies where no road runs */) { const m = Math.max(1, Math.round(((q - p) / 360) * n)), out = o.out; k.add(G.sweep(F, (f) => Array.from({ length: m + 1 }, (_, i) => at(wide(f.s) + (out ?? 0), (out === undefined ? p + ((q - p) * i) / m : q - ((q - p) * i) / m) * RAD)), { smooth: true }), { mat, id: 0.27, surf: o.surf ?? (o.sticky ? { type: 'sticky' } : undefined), solid: !o.look && (out === undefined || !!o.surf), only: o.surf ? 'collision' : undefined }); }
 }
 /** Everything in the tube falls towards its wall. One box for the straight part, small ones for the bend. */
 export function tubeGravity(k: TrackKit): void {
@@ -59,7 +61,7 @@ export function lip(k: TrackKit, mat: string, wall: string): void {
   const at = (b: number, a: number): Vector3 => { const [q, y] = a < 0 ? [edge(b, 0)[0] + 2.4, Math.min(0, edge(b, 0)[1]) - 1.6] : edge(b, Math.min(1, a)); return P.IN.clone().multiplyScalar(TUBE.floor + y).addScaledVector(P.WEST, q * Math.cos(b)).addScaledVector(side, q * Math.sin(b)).addScaledVector(P.IN, a === 0 ? -0.2 : 0); }; // its first ring lies under the end of the road
   for (const s of [near, cliff, top]) for (let j = -1; j <= m; j++) for (let i = 0; i <= n; i++) { const a = j / m, b = (i / n) * 2 * Math.PI - Math.PI, p = at(b, a), q = Math.max(0, Math.min(0.98, a)); u.copy(at(b + 0.02, q)).sub(at(b, q)); v.copy(at(b, q + 0.02)).sub(at(b, q)); u.cross(v).normalize().negate(); G.vert(s, p.x, p.y, p.z, u.x, u.y, u.z, b * TUBE.r, a * TUBE.lip); }
   for (let j = 0; j <= m; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1, far = Math.abs((i + 0.5) / n - 0.5) > 0.19; (j === 0 || (far && j <= m / 2) ? top : far ? cliff : near).i.push(a, a + 1, b + 1, a, b + 1, b); }
-  k.add(near, { mat, surf: 'sticky', id: 0.27 }); k.add(cliff, { mat: wall, surf: 'sticky', id: 0.27 }); k.add(top, { mat: wall, surf: 'slick', id: 0.27 });
+  k.add(near, { mat, surf: 'sticky', id: 0.27, uvRot: P.SIDE.back ? 180 : 0 /* the paws go where the cats go */ }); k.add(cliff, { mat: wall, surf: 'sticky', id: 0.27 }); k.add(top, { mat: wall, surf: 'slick', id: 0.27 });
 }
 /** The way over the lip: from the floor of the cave onto the wall of the tube. */
 export function lipNodes(): RouteNode[] { return [0, 0.25, 0.5, 0.75].map((x) => { const a = x * (Math.PI / 2), p = P.IN.clone().multiplyScalar(TUBE.floor - TUBE.lip + TUBE.lip * Math.cos(a)).addScaledVector(P.WEST, TUBE.r + TUBE.lip - TUBE.lip * Math.sin(a)), u = P.IN.clone().multiplyScalar(Math.cos(a)).addScaledVector(P.WEST, -Math.sin(a)); return { p: arr(p), up: arr(u), w: 12 }; }); }

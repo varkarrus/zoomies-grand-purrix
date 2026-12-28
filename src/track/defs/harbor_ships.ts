@@ -28,8 +28,8 @@ function bulwark(k: TrackKit, L: Lines, from: number, to: number, side: -1 | 1, 
 
 export const TRAWLER = { x: 105, z0: 52, z1: 138.5, deck: 6, roof: 15 } as const;
 
-/** 86 units of herring trawler. `boats` = with the plank and the board that lead to them. Local x = world x - 105, so port (+x) is the town side and starboard (-x) looks over the basin. */
-export function trawler(k: TrackKit, o: { boats?: boolean } = {}): void {
+/** 86 units of herring trawler. `boats` = with the plank and the board that lead to them. `keel` = how far down her bottom goes, for days without water: without it one walks in underneath and is inside her. Local x = world x - 105, so port (+x) is the town side and starboard (-x) looks over the basin. */
+export function trawler(k: TrackKit, o: { boats?: boolean; keel?: number } = {}): void {
   const L: Lines = {
     z0: 52, z1: 138.5, low: W - 1, rim: through([[52, 2.5], [110, 2.5], [124, 1.5], [138.5, 0.7]]), hb: through([[52, 12.6], [60, 13.7], [70, 14], [100, 14], [109, 13.4], [118, 11.4], [126, 8.4], [133, 4.7], [138.5, 0.3]]),
     hw: through([[52, 10], [60, 11.6], [70, 12.6], [100, 12.2], [109, 9.8], [118, 6.6], [126, 3.7], [133, 1.3], [138.5, 0.1]]), deck: through([[52, 6], [104, 6], [112, 6.4], [122, 7.2], [138.5, 8.7]]),
@@ -38,6 +38,7 @@ export function trawler(k: TrackKit, o: { boats?: boolean } = {}): void {
     const d = L.deck; band(k, L, () => W - 1, () => W + 1.1, C.red); band(k, L, () => W + 1.1, () => W + 1.8, C.white, { off: 0.04 }); band(k, L, () => W + 1.8, (z) => d(z) - 1, C.teal); band(k, L, (z) => d(z) - 1, (z) => d(z) - 0.1, C.white, { off: 0.12 });
     deckOf(k, L, 'deck'); k.add(skin((u, v) => { const x = (1 - u * 2) * half(L, 52, lerp(W - 1, 6, v)), y = lerp(W - 1, Math.abs(x) < 7.6 ? 5.5 : 6, v); return [x, y, 52]; }, 12, 3), { mat: 'paint', tint: C.teal, only: 'visual' }); // looks lower in the middle, where the gangplank comes in
     k.add(skin((u, v) => { const y = lerp(W - 1, 6, v); return [(1 - u * 2) * half(L, 52, y), y, 52]; }, 6, 3), { mat: 'paint', only: 'collision' });
+    if (o.keel !== undefined) { const y = o.keel, up = W + 1.1; for (const q of LR) k.add(skin((u, v) => { const z = lerp(L.z0, L.z1, u); return [q * Math.max(0.02, half(L, z, up) + 0.02), lerp(y, up, v), z]; }, 25, 2, q > 0), { mat: 'paint', tint: C.red }); /* plumb: under a side that leans out a cat steps up into the ship */ k.add(skin((u, v) => [(1 - u * 2) * half(L, 52, up), lerp(y, W - 0.95, v), 52], 6, 2), { mat: 'paint', tint: C.red }); k.cyl(0.5, W + 1.1 - y, flat(C.red, [0, y, 138.2], { sides: 10 })); k.cyl(0.5, 7.4 - W, flat(C.teal, [0, W + 1.1, 138.2], { sides: 10 })); }
     bulwark(k, L, 52, 138.3, 1, C.pine); bulwark(k, L, 74.4, 106, -1, C.pine); bulwark(k, L, 122.4, 138.3, -1, C.pine); // two gaps to starboard: in from the smack, out to the boats
     for (const q of LR) k.box(q > 0 ? 4.6 : 1.9, 2.5, 0.7, flat(C.pine, [q > 0 ? 10.2 : -8.85, 6, 52.3])); // stern, open in the middle, and at the corner where cats fly in from the barge
     const boats = o.boats ?? true; deckhouse(k, boats); gallows(k); bow(k, boats); for (const q of LR) k.sweep(Array.from({ length: 24 }, (_, i) => { const z = q < 0 ? lerp(52, 138, i / 23) : lerp(138, 52, i / 23); return { p: [q * half(L, z, W), W + 0.08, z] as V3 }; }), [[0, 0], [2.2, 0]], { mat: 'foam', solid: false, step: 5 });

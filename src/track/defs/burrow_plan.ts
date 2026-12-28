@@ -94,6 +94,8 @@ export const ISLE = lane([[-75, -116.6, 6, 11], [-74, -116.9, 28, 13], [-62, -11
 export const VEIN = { from: 32, to: 120, right: 9.8, h: 15 };
 /** The ants' conveyor belts lie in the right-hand lane. */
 export const BELTS: { on: Lane; from: number; to: number }[] = [{ on: NURSERY, from: 22, to: 84 }, { on: PANTRY, from: 26, to: 68 }];
+/** Where the awning comes down (for the front in the pantry, for the Backside in the nursery) there is no room for one: there it begins further on. */
+export const LATE_BELT = { front: { on: PANTRY, from: 60, to: 74 }, back: { on: NURSERY, from: 22, to: 57 } };
 
 /** Value noise in space, 0 to 1. */
 export function grain(x: number, y: number, z: number): number {

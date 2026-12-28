@@ -21,7 +21,7 @@ export function life(k: TrackKit): void {
   const [fx, fy, fz] = LANE.at('fish'), ax = LANE.at('arch')[0]; stream(k, LANE.part('fish', 'arch'), 4.7, 2); k.zone('current', [(fx + ax) / 2 - 6, fy + 1, fz + 4.7], [fx - ax + 12, 5, 4.4], { dir: [-9, 0, 0], when: heavy });
   const [lx, ly, lz] = FLIGHT.at('landing'), rx = FLIGHT.at('roofs')[0]; stream(k, FLIGHT.part('landing', 'roofs'), 3.6, 1.8); k.zone('current', [(lx + rx) / 2, ly + 6, lz - 3.6], [rx - lx, 16, 3.8], { dir: [-6, 0, 0], when: heavy });
   // on the last lap the alley empties itself into the harbour, down the middle of the road
-  stream(k, HARD.part('sandbags', 'top'), 0, 2.6); k.zone('current', [HARD.at('top')[0], 4, 58], [5, 6, 40], { dir: [0, 0, 6], when: (_t, c) => c.finalT >= 0 });
+  stream(k, [...HARD.part('sandbags', 'top')].reverse(), 0, 2.6); k.zone('current', [HARD.at('top')[0], 4, 58], [5, 6, 40], { dir: [0, 0, 6], when: (_t, c) => c.finalT >= 0 });
   // the edge of the roof: a little further back and lower, so that the whole town is in the picture
   k.zone('camera', [-70, 46, NEXT.z], [50, 40, 26], { cam: { dist: 1.2, fov: 1.08, pitch: 5 } });
   k.flyover({ from: [104, 27, -122], to: [158, 17, -122], lookFrom: [176, 6, -122], lookTo: [214, 9, -92], dur: 3 }, { from: [250, 40, 150], to: [150, 26, 160], lookFrom: [200, 0, 90], lookTo: [60, -4, 110], dur: 3 }, { from: [-90, 70, -170], to: [-50, 48, -160], lookFrom: [0, 20, -120], lookTo: [40, 12, -122], dur: 3 });

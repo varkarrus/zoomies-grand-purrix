@@ -1,6 +1,7 @@
 // SECOND BREAKFAST, part 3: things there are several of. Round windows and round doors, beams bent like ribs, lamps, wheels of cheese, tins of golden sardines, and a way to hang all that on the wall of a passage.
 import type { Hex, V3 } from '../../core/types.ts';
 import { type Frame, sweep } from '../geo.ts';
+export { gliding } from '../geo.ts';
 import type { Road, TrackKit } from '../kit.ts';
 import { flat, RAD } from './second_plan.ts';
 

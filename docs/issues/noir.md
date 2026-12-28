@@ -33,3 +33,6 @@
   in front of the big sign ALL ROOFS.
 - The canary sits 2.56 times his scale above Sam's feet (`sam` in noir_sam.ts). With another hat that changes.
 - **It does not rain in the club** because the view wears the look `club` there (`INDOORS` in noir_look.ts, units along the lap). Whoever moves the club or runs the lap backwards needs other numbers.
+- On the last lap the stream from the sandbags runs into the harbour, like its current (`stream(..., reverse())` in `noir_life.ts`): one runs against it.
+- **Three things share the water behind the rafts**: the furniture that fetches cats (z 144, 2.6 to each side), the S.S. ALIBI (from z 155.8, x 33 to 107) and the tug, which fits between them with half a unit to spare. A new
+  point for its `path` in `noir_night.ts` has to keep both clear, the corners of the boat included; up to 1.3.0 it sailed through the ship.

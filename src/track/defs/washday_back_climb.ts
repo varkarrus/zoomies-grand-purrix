@@ -23,6 +23,8 @@ export function court(k: TrackKit): void {
   k.stairs({ mat: 'step', at: [MID, 0, 0], w: W, rise: 8, run: 17, steps: 12 }); block(k, GAP, [17, 31], [0, 8], { top: 'cobble' });
   k.wedge(W, LIP.y, LIP.z - 31, { h0: 8, mat: 'stone', top: 'wood', at: [MID, 0, (31 + LIP.z) / 2] });
   block(k, GAP, [31, 78], [-50, -0.05]); block(k, GAP, [LIP.z, 77.4], [-0.05, PIT], { top: 'cobble' }); mattress(k, [GAP[0], GAP[1]], [LIP.z + 0.3, 77], PIT, 40);
+  // more of them lean against the wall. Who does not spread his coat sinks through the wind, and used to end nose first on the stones under the carpets
+  { const n = 4, w = W / n; for (let i = 0; i < n; i++) k.group({ at: [GAP[0] + w * (i + 0.5), 13.2, 74], rot: [-44 + (i % 2), 0, 0] }, () => k.box(w - 0.25, 0.9, 7.8, { mat: ['bedB', 'bedA', 'bedC'][i % 3], at: [0, -0.9, 0], round: 0.4, surf: { type: 'bounce', power: 46, foot: 'cloth' } })); }
   k.box(W + 1, TARPS[0][0][1] - 8.02, 0.6, { mat: 'stone', at: [MID, 8, 77.6], surf: 'slick' }); k.box(W, 19.2, 0.5, { mat: 'kilimA', at: [MID, 16, 77.1] }); // every carpet in town hangs here out of the rain; it leads to the tarpaulin and nowhere else
   // the bridge: whoever comes along the first roofs crosses here, and nobody falls into somebody else's first corner
   k.sweep(line([-15.4, 22.45, 38], [1.4, 22.95, 38], 7.4), [[-7.4, -1.6], [-7.4, 0], [7.4, 0], [7.4, -1.6], [-7.4, -1.6]], { mat: 'wood', caps: true, smooth: false });

@@ -5,9 +5,12 @@ import * as F from '../feats.ts';
 import type { Pipe } from '../feats.ts';
 import * as H from '../props/home.ts';
 import type { TrackKit } from '../kit.ts';
+import { footing } from './tube_ends.ts';
+import type { Footing } from './tube_ends.ts';
 import { AMBER, BLOOD_ORANGE, BOTTLE, DARK, gloss, INK, lamp, matte, metal, RED, STEEL_, vec, WHITE, YELLOW } from './vet_look.ts';
 import { band, plate, scrawl, shell, studs, tubes } from './vet_parts.ts';
 import { CAGES, CELLAR, CHUTE, DOWN, HATCH, HOLE, SHAFT, STACK, WARD } from './vet_plan.ts';
+import type { Lane } from './vet_plan.ts';
 
 const Z = new Vector3(0, 0, 1);
 /** Through the middle of the washing: the machine that has been left open. */
@@ -33,19 +36,21 @@ export function ward(k: TrackKit, o: { ceil?: string | null; trap?: boolean } = 
 
 /** A cage: bars, a blanket, somebody in it. Its front looks at +z. */
 function cage(k: TrackKit, i: number): void { k.place('cage', { at: [0, 0, 0], solid: false, tint: [1, 0.92, 1.05][i % 3] }); }
-export function cages(k: TrackKit): void {
+/** `back` = one comes out of the mouth: the cushions beside it would only stand in the way. */
+/** `up`: another mattress, for those who come from below (the Backside); then there are no cushions beside the mouth either. */
+export function cages(k: TrackKit, up: Lane | null = null): void {
   k.prop('cage', () => k.deco(() => { k.box(11.6, 10.6, 0.3, matte('#3a4450', [0, 0, -2.9])); k.box(12, 0.9, 3.2, { ...metal('#d4dee0', [0, -0.1, -1.4]) }); k.box(12, 0.9, 3.2, { ...metal('#d4dee0', [0, 9.9, -1.4]) }); for (const s of [-1, 1]) k.box(0.9, 10, 3.2, metal('#d4dee0', [s * 5.5, 0.4, -1.45])); for (let j = 0; j < 9; j++) k.cyl(0.17, 9.4, { ...metal('#eef4f4', [-4.4 + j * 1.1, 0.7, 0]), sides: 5 }); k.box(9.6, 0.3, 0.3, metal('#eef4f4', [0, 6.4, 0.1])); k.box(8.6, 0.8, 2, { mat: 'wool', tint: '#c88aa0', at: [0, 0.8, -1.4], round: 0.3 }); k.box(3.2, 2, 0.3, matte('#fbf6e2', [3, 7.2, 0.35])); }), { shadow: false });
   const cx = STACK.pts[0].p[0]; k.box(18.4, CAGES - 1, 40, { mat: 'gloss', tint: '#56646e', at: [cx, 0, 44], surf: 'slick' }); k.box(25.3, 1.1, 41.4, { mat: 'shelf', at: [cx, CAGES - 1.2, 44] }); k.blocker(25, CAGES - 1.2, 41, { at: [cx, -0.1, 44] });
   for (const s of [-1, 1]) for (let j = 0; j < 2; j++) for (let i = 0; i < 3; i++) { const at: V3 = [cx + s * 12.3, 0.1 + j * 10.5, 31 + i * 13]; k.group({ at, rot: s * 90 }, () => { cage(k, i + j); k.spectator([(i - 1) * 0.8, 1.5, -1.5], 0, { pose: (['loaf', 'sit', 'sleep', 'wave'] as const)[(i * 2 + j + (s > 0 ? 1 : 0)) % 4] }); }); }
   for (let i = 0; i < 2; i++) k.group({ at: [cx - 6.2 + i * 12.4, 11, 23.4], rot: 180 }, () => { cage(k, i); k.spectator([0, 1.5, -1.5], 0, { pose: i ? 'sit' : 'loaf' }); });
   // from the cages down to the hatch: somebody's mattress
-  k.road(STACK.pts.map((q) => ({ p: q.p, w: q.w })), { mat: 'mattress', thick: 0.14, step: 2 }); k.box(20, HATCH - 0.6, 13, { mat: 'gloss', tint: '#56646e', at: [cx, -0.1, 71.2], surf: 'slick' }); k.group({ at: [cx, HATCH - 0.4, 64.6] }, () => k.wedge(17, CAGES - HATCH, 19.6, { mat: 'gloss', tint: '#8f9fb0', at: [0, -0.55, 9.4], rot: 180, surf: 'slick' }));
+  k.road((up ?? STACK).pts.map((q) => ({ p: q.p, w: q.w })), { mat: 'mattress', thick: 0.14, step: 2 }); k.box(20, HATCH - 0.6, 13, { mat: 'gloss', tint: '#56646e', at: [cx, -0.1, 71.2], surf: 'slick' }); k.group({ at: [cx, HATCH - 0.4, 64.6] }, () => k.wedge(17, CAGES - HATCH + (up ? 0.75 : 0), 19.6, { mat: 'gloss', tint: '#8f9fb0', at: [0, -0.55, 9.4], rot: 180, h0: up ? 0.5 : 0, surf: 'slick' }));
   k.box(29, 1.1, 10.8, { mat: 'shelf', at: [cx, HATCH - 1.15, 82.8] }); k.box(28, HATCH - 1.2, 10.4, { mat: 'gloss', tint: '#56646e', at: [cx, -0.1, 82.8], surf: 'slick' });
   k.box(27.9, HATCH - 1.25, 13, { mat: 'gloss', tint: '#56646e', at: [cx, -0.1, 71.1], surf: 'slick' });
   // it is wider at the end, and whoever has ended up on the floor finds a post on either side
   for (const s of [-1, 1]) { k.box(8, HATCH - 1.1, 6.4, { mat: 'gloss', tint: '#56646e', at: [cx + s * 18.4, -0.1, 84.9], surf: 'slick' }); k.box(8.4, 1.1, 7, { mat: 'shelf', at: [cx + s * 18.75, HATCH - 1.15, 84.6] }); k.box(8, HATCH - 0.4, 0.7, { mat: 'sisal', at: [cx + s * 18.4, -0.1, 81.4] }); }
   // and nobody who comes from the beds runs into the wall beside the mouth: a cushion on either side leads in
-  for (const s of [-1, 1]) k.extrude([[s * 8.9, -88.1], [s * 23, -83.2], [s * 23, -88.1]], 11, { mat: 'gloss', tint: '#d4e6ea', at: [cx, HATCH + 5.4, 0], rot: [-90, 0, 0], surf: 'slick' });
+  if (!up) for (const s of [-1, 1]) k.extrude([[s * 8.9, -88.1], [s * 23, -83.2], [s * 23, -88.1]], 11, { mat: 'gloss', tint: '#d4e6ea', at: [cx, HATCH + 5.4, 0], rot: [-90, 0, 0], surf: 'slick' });
   // the beds: a frame, a mattress, and a sign that has never helped
   for (const [i, { at: [bx, by, bz], yaw }] of BEDS.entries()) k.group({ at: [bx, 0, bz], rot: yaw }, () => { const w = i === 2 ? 18 : 14.4; k.box(w, 3.4, 15.6, { mat: 'mattress', at: [0, by - 3.4, 0], round: 1, surf: { type: 'bounce', power: 41, foot: 'cloth' } }); k.box(w + 0.6, 0.8, 16, { ...metal(STEEL_, [0, 1.2, 0]), surf: 'slick' }); for (const s of [-1, 1]) for (const f of [-1, 1]) k.cyl(0.5, 1.4, { ...metal(STEEL_, [s * 6.4, -0.1, f * 7]), sides: 8 }); if (!i) k.wedge(13.6, by - 0.7, 8, { mat: 'mattress', at: [0, -0.14, -11.6], h0: 0.1, surf: 'road' }); });
   plate(k, 'NO JUMPING\nON THE BEDS', [WARD.x1 - 0.15, 16, 60], -90, [18, 7], { fg: RED }); plate(k, 'PATIENTS', [cx, 37.2, WARD.z0 + 0.15], 0, [16, 3.2], { fg: WHITE, bg: BOTTLE }); plate(k, 'LAUNDRY\n(and cats)', [cx, 40, WARD.z1 - 0.15], 180, [16, 6], { fg: WHITE, bg: BOTTLE });
@@ -57,10 +62,10 @@ export function hospitalBed(k: TrackKit, at: V3, rot: number, blanket: Hex): voi
 }
 
 /** Down with the washing. One can run all the way round in there; the sheets that hang from the walls cannot. */
-export function chute(k: TrackKit, along: V3[] = CHUTE): Pipe {
-  const P = F.pipe(k, { along, r: 10, mat: 'chute', sides: 26, box: [[93.4, CELLAR - 1, 89], [140, 40, 158]], power: 1 });
+export function chute(k: TrackKit, along: V3[] = CHUTE, foot?: Footing): Pipe {
+  const P = F.pipe(k, { along, r: 10, mat: 'chute', sides: 26, surf: foot && { type: 'slick', foot: 'metal' }, box: [[93.4, CELLAR - 1, 89], [140, 40, 158]], power: 1 }); if (foot) footing(k, P, foot); const wide = foot ? 0.6 : 0; // where one comes out, no rim to stumble over
   k.torus(10.4, 1.1, { mat: 'gloss', tint: YELLOW, at: [along[0][0], along[0][1], 87.9], rot: [90, 0, 0], seg: 32, sides: 8, solid: false });
-  k.extrude([[-15, HATCH - 1], [15, HATCH - 1], [15, WARD.h], [-15, WARD.h]], 0.8, { mat: 'tiled', tint: '#dfe6ee', at: [along[0][0], 0, 88], surf: 'slick', holes: [Array.from({ length: 24 }, (_, i): [number, number] => { const a = (-i / 24) * Math.PI * 2; return [Math.sin(a) * 9.9, Math.max(HATCH + 0.02, along[0][1] + Math.cos(a) * 9.85)]; })] });
+  k.extrude([[-15, HATCH - 1], [15, HATCH - 1], [15, WARD.h], [-15, WARD.h]], 0.8, { mat: 'tiled', tint: '#dfe6ee', at: [along[0][0], 0, 88], surf: 'slick', holes: [Array.from({ length: 24 }, (_, i): [number, number] => { const a = (-i / 24) * Math.PI * 2; return [Math.sin(a) * (9.9 + wide), Math.max(HATCH + 0.02, along[0][1] + Math.cos(a) * (9.85 + wide))]; })] });
   // somebody's socks
   const things: [number, number, Hex, number][] = [[26, 120, '#ff7f96', 2.2], [31, -100, '#6fd0e8', 2.4], [40, 160, '#ffd23f', 2.1], [46, 70, '#f4f0e4', 2.6], [52, -150, '#9a7ae0', 2.2], [60, 110, '#7ad6a0', 2.4], [66, -80, '#ff9a4a', 2.2]];
   for (const [s, deg, c, r] of things) { const q = P.at(s, deg); k.group({ at: q.at, rot: q.rot }, () => { k.ball(1, { mat: 'wool', tint: c, scale: [r, r * 0.55, r * 1.4], seg: 12, solid: false }); k.ball(1, { mat: 'wool', tint: c, scale: [r * 0.6, r * 0.5, r * 0.8], at: [r * 0.7, r * 0.4, r * 1.1], seg: 10, solid: false }); }); }

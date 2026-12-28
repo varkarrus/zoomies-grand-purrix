@@ -3,12 +3,19 @@ import type { RouteNode, V3 } from '../../core/types.ts';
 import type { TrackKit } from '../kit.ts';
 import { COACH } from './west_ways.ts';
 import { BOOT, COACH_ROAD, CORN, DECK, FIELDS, HOLE, RANCH_ROAD, RIVER, SHELF, STATION, street, TRACKS, U, WALL, Y } from './west_plan.ts';
-import { BOARDS, EDGE, GARLAND, LINE, N, sandy, stair, TROUSERS, TUNNEL } from './west_back_plan.ts';
+import { BOARDS, EDGE, GARLAND, LINE, N, riser, sandy, stair, topOf, TROUSERS, TUNNEL } from './west_back_plan.ts';
 
 const rail = (points: V3[]): RouteNode[] => points.map((p) => N(p, 2, { rail: true })), rev = <T>(a: readonly T[]): T[] => [...a].reverse();
 
 function garland(k: TrackKit): void {
-  const e = GARLAND[GARLAND.length - 1]; k.alt('garland', { from: 'dune', to: 'roof', weight: 0.35, skill: 0.5 }, [...BOARDS.map((p) => N(p, 3)), N(stair(-8, 15.7, -17.4), 2.6), N(stair(-3, 15.7, -17.4), 2.6, { jump: 'tap' }), ...rail(GARLAND.slice(1, -1)), N(e, 2, { air: true })]);
+  const e = GARLAND[GARLAND.length - 1], end = BOARDS[BOARDS.length - 1]; k.alt('garland', { from: 'dune', to: 'roof', weight: 0.35, skill: 0.5 }, [...BOARDS.slice(0, -1).map((p) => N(p, 3)), N(end, 1.6, { air: true }) /* off the end of the boards, and there is the line */, ...rail(GARLAND.slice(1, -1)), N(e, 2, { air: true })]);
+}
+
+/** Not a choice either: the right-hand half of the books, for whoever drops off the garland. He runs straight on from where he lands, and is not sent slantwise along the next spine. */
+function under(k: TrackKit): void {
+  const n: RouteNode[] = [N(stair(7.2, 13, -4), 4, { jump: 'hold' }), N(stair(14.3, 17.4, -4.4), 4, { climb: true }), N(stair(18.4, topOf(0), -7), 4.4)];
+  for (const [i, side, w] of [[1, -11.4, 4.4], [2, -8.8, 4.4], [3, -4.6, 2.8]] as const) { const s = riser(i), y = topOf(i - 1); n.push(N(stair(s - 7.8, y, side), w, { jump: 'hold' }), N(stair(s - 0.7, y + 4.2, side), w, { climb: true })); if (i < 3) n.push(N(stair(s + 3, topOf(i), side), w)); }
+  k.alt('under', { from: 'books', to: 'roof', weight: 0 }, n);
 }
 
 /** Straight on at the foot of the tiles: down the wall of hay, along the ledge, and into the corn, which is still not a short cut. */
@@ -50,4 +57,4 @@ function bed(k: TrackKit): void {
   const y = Y.bed + 0.9; k.alt('bed', { from: 'bank', to: 'deck', when: 'final', instead: true, settle: 12 }, [N([81, -2.4, 0], 7), N([81, -5.8, -15], 6.4), N([81, y, -30], 6.4), ...rev(RIVER.slice(1, -1)).filter((p) => p[0] > 30).map(([x, , z]) => N([x, y, z], 6.6)), N([TROUSERS.x + 9, y, DECK.z], 6.4, { jump: 'hold' }), N([TROUSERS.x + 0.7, y + 4.2, DECK.z], 6, { climb: true })]);
 }
 
-export function ways(k: TrackKit): void { garland(k); ledge(k); county(k); coach(k); tracks(k); wire(k); hole(k); bed(k); }
+export function ways(k: TrackKit): void { garland(k); ledge(k); county(k); coach(k); tracks(k); wire(k); hole(k); bed(k); under(k); }

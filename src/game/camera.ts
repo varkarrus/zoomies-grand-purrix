@@ -28,11 +28,13 @@ const FRAMES: Record<Cat['state'], Frame> = {
   launch: { dist: 9.6, pitch: 9, ahead: 5, aim: 0.8, side: 0, rate: 4 },
   respawn: { dist: 6.4, pitch: 20, ahead: 2, aim: 0.6, side: 0, rate: 6 },
 };
+/** Between two walls, seen from the side while the cat kicks itself up from one to the other. */
+const SHAFT: Frame = { dist: 7.2, pitch: -14, ahead: 1, aim: 1.6, side: 0, rate: 4.6 };
 
 const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3(), eye = new THREE.Vector3(), R = new THREE.Vector3(), F = new THREE.Vector3(), q = new THREE.Quaternion(), m4 = new THREE.Matrix4();
 const h = makeHit(), n1 = new THREE.Vector3(), W = { wide: false };
-/** The most the camera's turning speed may grow, radians per second squared; and how far ahead it looks for walls, seconds. */
-const SWING = 34, AHEAD = 0.22;
+/** The most the camera's turning speed may grow, radians per second squared; how fast it tips over when up becomes down and turns in flight, radians per second; how far ahead it looks for walls, seconds. */
+const SWING = 34, TIP = 6, TURN = 4.6, AHEAD = 0.22;
 const flat = (v: THREE.Vector3, n: THREE.Vector3): THREE.Vector3 => v.addScaledVector(n, -v.dot(n));
 
 /** Vertical field of view for a view of this shape: `base` at 16:9, never tunnel-like when narrow, never a fish-eye when wide. */
@@ -55,17 +57,19 @@ export class ChaseCam {
   /** Multiplies the distance (start grid: close to the face). */
   near = 1;
   private anchor = new THREE.Vector3(); private up = new THREE.Vector3(0, 1, 0); private fwd = new THREE.Vector3(0, 0, 1);
-  private f: Frame = { ...RUN }; private goal: Frame = { ...RUN }; private swing = 0; private lift = 0; private was = new THREE.Vector3(); private going = new THREE.Vector3(); private fov = 62; private roll = 0; private pull = 1; private thin = 0; private t = 0; private fresh = true; private back = false; private off = new THREE.Vector3();
+  private f: Frame = { ...RUN }; private goal: Frame = { ...RUN }; private swing = 0; private tip = 0; private lift = 0; private aside = new THREE.Vector3(); private was = new THREE.Vector3(); private going = new THREE.Vector3(); private fov = 62; private roll = 0; private pull = 1; private thin = 0; private t = 0; private fresh = true; private back = false; private off = new THREE.Vector3();
   private mul = { dist: 1, height: 1, fov: 1, pitch: 0 };
   private view = new THREE.Quaternion();
+  /** Seconds left in the shaft between two walls (0 = not in one); which way the picture looks there, from wall to wall, a point half way and how far it is from there to either. */
+  private shaft = 0; private half = 0; private into = new THREE.Vector3(); private across = new THREE.Vector3(); private mid = new THREE.Vector3(); private last: Cat['state'] = 'ground';
 
   /** Jumps to where it belongs, as after a respawn. */
-  snap(): void { this.fresh = true; }
+  snap(): void { this.fresh = true; this.shaft = 0; }
   kick(x: number): void { this.trauma = Math.min(1, this.trauma + x); }
 
   /** The cat went through a portal: the camera follows it with the same view of it, instead of flying across the map. */
   shift(from: THREE.Vector3, to: THREE.Vector3, turn: THREE.Quaternion): void {
-    for (const p of [this.anchor, this.was, this.camera.position]) p.sub(from).applyQuaternion(turn).add(to); for (const x of [this.up, this.fwd, this.going, this.off]) x.applyQuaternion(turn); this.view.premultiply(turn);
+    for (const p of [this.anchor, this.was, this.camera.position]) p.sub(from).applyQuaternion(turn).add(to); for (const x of [this.up, this.fwd, this.going, this.off, this.aside]) x.applyQuaternion(turn); this.view.premultiply(turn); this.shaft = 0;
   }
 
   /**
@@ -75,19 +79,20 @@ export class ChaseCam {
     this.t += dt; const st = cat.state, first = this.fresh; const S = (r: number): number => (first ? 1 : damp(r, dt));
 
     // which way is up, which way are we going
-    this.up.lerp(st === 'ground' ? a.copy(cat.up).lerp(cat.nrm, 0.35) : cat.up, S(cat.bent ? 11 : st === 'ground' ? 7 : 5)).normalize(); // round a pole or a small planet it has to keep up
-    if (st === 'climb') F.copy(cat.wallN).negate(); else if (st === 'mantle' || st === 'respawn') F.copy(cat.h);
+    b.copy(this.up); this.up.lerp(st === 'ground' ? a.copy(cat.up).lerp(cat.nrm, 0.35) : cat.up, S(cat.bent ? 11 : st === 'ground' ? 7 : 5)).normalize(); // round a pole or a small planet it has to keep up
+    this.tip = first ? 0 : ease(b, this.up, this.tip, dt, TIP); this.between(cat, pos, world, dt); let eta = 0;
+    if (cat.shot) eta = this.onward(cat, F); else if (this.shaft > 0) F.copy(this.into); else if (st === 'climb') F.copy(cat.wallN).negate(); else if (st === 'mantle' || st === 'respawn') F.copy(cat.h);
     else if (st === 'air' || st === 'launch') { cat.worldVel(F); flat(F, this.up); if (F.lengthSq() < 30 || (st === 'air' && F.dot(cat.h) < 0)) F.copy(cat.h); else F.normalize().lerp(cat.h, 0.35); }
     else { F.copy(cat.h); if (cat.spd < -1 && st === 'ground') F.copy(this.fwd); }
     flat(F, this.up); if (F.lengthSq() < 0.01) F.copy(this.fwd); F.normalize();
-    const turn = st === 'ground' ? (cat.drift !== 0 ? 4.4 : 7.5) : st === 'climb' ? 5.5 : st === 'air' ? 3.6 : st === 'stun' ? 1.2 : st === 'wallrun' ? 12 /* round towers: lag behind here and you are inside the wall */ : 6;
-    if (this.fwd.dot(F) < -0.94) this.fwd.addScaledVector(R.crossVectors(F, this.up), Math.min(0.2, dt * 4)); // exactly the other way: pick a side
-    // round corners at once, but a cat that leaps off a wall the other way does not whip the picture round: the swing gathers speed
-    b.copy(this.fwd); this.fwd.lerp(F, S(turn)); flat(this.fwd, this.up); if (this.fwd.lengthSq() < 1e-4) this.fwd.copy(F); this.fwd.normalize();
-    if (!first && dt > 0) { flat(b, this.up); if (b.lengthSq() > 1e-4) { b.normalize(); const by = b.angleTo(this.fwd), most = (this.swing + SWING * dt) * dt; if (by > most) this.fwd.lerpVectors(b, this.fwd, most / by).normalize(); this.swing = Math.min(by, most) / dt; } } else this.swing = 0;
+    const turn = this.shaft > 0 ? 8 : st === 'ground' ? (cat.drift !== 0 ? 4.4 : 7.5) : st === 'climb' ? 5.5 : st === 'air' ? 3.6 : st === 'stun' ? 1.2 : st === 'wallrun' ? 12 /* round towers: lag behind here and you are inside the wall */ : 6;
+    b.copy(this.fwd); if (this.fwd.dot(F) < -0.94) this.fwd.addScaledVector(R.crossVectors(F, this.up), Math.min(0.2, dt * 4)); // exactly the other way: pick a side
+    // round corners at once, but a cat that leaps off a wall the other way does not whip the picture round: the swing gathers speed. In flight it takes all the time there is
+    this.fwd.lerp(F, S(turn)); flat(this.fwd, this.up); if (this.fwd.lengthSq() < 1e-4) this.fwd.copy(F); this.fwd.normalize(); flat(b, this.up).normalize();
+    this.swing = first ? 0 : ease(b, this.fwd, this.swing, dt, cat.shot ? clamp((b.angleTo(F) * 1.3) / Math.max(0.1, eta), 0.8, TURN) : st === 'mantle' ? TURN : 99);
 
     // how to frame it
-    const want = FRAMES[st], vu = st === 'air' ? cat.vel.dot(cat.up) : 0, fall = clamp(-vu / 26, -0.6, 1), g = cat.gliding ? 1 : 0;
+    const want = this.shaft > 0 ? SHAFT : FRAMES[st], vu = st === 'air' ? cat.vel.dot(cat.up) : 0, fall = clamp(-vu / 26, -0.6, 1), g = cat.gliding ? 1 : 0;
     let pitch = want.pitch, aim = want.aim, dist = want.dist, side = want.side * (st === 'wallrun' ? -cat.wallSide : 0);
     if (st === 'air') { pitch += fall > 0 ? fall * 15 : fall * 8; aim -= fall * 1.8; dist += Math.max(0, fall) * 0.8 + g * 1; pitch += g * 3; }
     const boost = clamp01(cat.boostT / 0.5) * clamp01((cat.boostMul - 1) / 0.35), wild = cat.zoomT > 0 ? 1 : 0, s01 = clamp(cat.speed01, 0, 1.5);
@@ -109,8 +114,8 @@ export class ChaseCam {
     if (lookBack !== this.back) { this.back = lookBack; this.pull = 1; }
     F.copy(this.fwd); if (lookBack) F.negate(); if (this.spin) F.applyAxisAngle(this.up, this.spin); R.crossVectors(F, this.up).normalize();
     // on a wall: turn about a point a little off it, or every ledge that sticks out is in the way
-    if (st === 'climb' || st === 'wallrun') a.copy(cat.wallN); else if (st === 'mantle') a.copy(cat.h).negate(); else a.set(0, 0, 0);
-    this.off.lerp(a.multiplyScalar(0.5), S(10)); eye.copy(this.anchor).addScaledVector(this.up, 1.15 * cat.size).add(this.off); if (first || dt <= 0) this.going.set(0, 0, 0); else this.going.lerp(a.copy(eye).sub(this.was).divideScalar(dt), S(15)); this.was.copy(eye); const across = f.side * (lookBack ? -1 : 1);
+    if (this.shaft > 0) a.copy(this.across).multiplyScalar(2 * d.copy(this.mid).sub(pos).dot(this.across)); else if (st === 'climb' || st === 'wallrun') a.copy(cat.wallN); else if (st === 'mantle') a.copy(cat.h).negate(); else a.set(0, 0, 0);
+    this.off.lerp(a.multiplyScalar(0.5), S(this.shaft > 0 ? 20 : 10)); eye.copy(this.anchor).addScaledVector(this.up, 1.15 * cat.size).add(this.off); if (first || dt <= 0) this.going.set(0, 0, 0); else this.going.lerp(a.copy(eye).sub(this.was).divideScalar(dt), S(15)); this.was.copy(eye); const across = f.side * (lookBack ? -1 : 1);
     const p = (f.pitch * M.height + M.pitch) * RAD, D = f.dist * M.dist * this.near * (cat.size === 1 ? 1 : cat.size ** 0.8); b.copy(F).multiplyScalar(-Math.cos(p) * D).addScaledVector(this.up, Math.sin(p) * D).addScaledVector(R, across);
     this.avoid(dt, b, world, first);
     // the target: ahead of the cat, less so when we look at its face; and not far above it when we are close or the picture is flat, or the cat drops out of it
@@ -118,7 +123,9 @@ export class ChaseCam {
     c.copy(eye).addScaledVector(F, f.ahead * (lookBack ? 0.25 : lerp(1, 0.25, turned))).addScaledVector(this.up, f.aim * lerp(1, 0.3, turned) * room).addScaledVector(R, across * 0.55);
 
     this.camera.position.copy(eye).add(b);
-    if (world.sphere(this.camera.position, 0.4, this.up, -1, 1, h)) this.camera.position.addScaledVector(h.dir, 0.4 - h.t);
+    // a corner that brushes past pushes it aside gently, and what it looks at as well, or the picture flicks to and fro
+    a.set(0, 0, 0); if (world.sphere(this.camera.position, 0.4, this.up, -1, 1, h)) a.copy(h.dir).multiplyScalar(0.4 - h.t); d.copy(this.camera.position); this.camera.position.add(this.aside.lerp(a, S(18)));
+    if (world.sphere(this.camera.position, 0.21, this.up, -1, 1, h)) this.camera.position.copy(d).add(this.aside.copy(a)); c.add(this.aside);
 
     // roll, shake
     this.trauma = Math.max(0, this.trauma - dt * 1.5); const T = this.trauma ** 2 * this.shakeScale, buzz = (boost * 0.012 + wild * 0.02) * this.shakeScale;
@@ -128,6 +135,24 @@ export class ChaseCam {
     this.camera.quaternion.copy(this.view);
     const fv = fitFov(this.fov * M.fov, aspect); if (Math.abs(this.camera.fov - fv) > 0.01 || this.camera.aspect !== aspect) { this.camera.fov = fv; this.camera.aspect = aspect; this.camera.updateProjectionMatrix(); }
     this.camera.updateMatrixWorld(); this.fresh = false;
+  }
+
+  /** Which way a cannon's flight goes on over the next 0.6 s, or later if it goes straight up or down until then. Returns in how many seconds. */
+  private onward(cat: Cat, out: THREE.Vector3): number {
+    const P = cat['flight']!, T = cat['flightDur'], n = P.length - 1, x = clamp01(cat['flightT'] / T) * n; along(P, x, a);
+    for (let j = Math.min(n, x + (0.6 / T) * n); ; j = Math.min(n, j + 1)) { flat(along(P, j, out).sub(a), this.up); if (out.lengthSq() > 25) return ((j - x) / n) * T; if (j === n) break; }
+    if (out.lengthSq() < 4) out.copy(this.fwd); return 0.6;
+  }
+
+  /** Whoever kicks from wall to wall is seen from the side: behind the cat there is only the other wall, and every kick would turn the picture round. */
+  private between(cat: Cat, pos: THREE.Vector3, world: World, dt: number): void {
+    const st = cat.state, kicked = st === 'air' && cat.jumpKind === 'kick' && this.last === 'climb'; this.last = st;
+    if (this.shaft > 0) { this.shaft = Math.abs(d.copy(pos).sub(this.mid).dot(this.across)) > this.half + 1 ? 0 /* out over the top */ : st === 'climb' || kicked ? 0.7 : st === 'air' ? this.shaft - dt : 0; return; }
+    if (!kicked || !world.ray(eye.copy(pos).addScaledVector(cat.up, 0.9), d.copy(cat.vel).normalize(), 11, h) || h.n.dot(cat.h) > -0.8) return;
+    const gap = h.t * d.dot(cat.h); if (gap > 8) return; this.half = Math.max(0, gap - 0.6) / 2; this.across.copy(cat.h); this.mid.copy(pos).addScaledVector(cat.h, this.half);
+    eye.copy(this.mid).addScaledVector(cat.up, 2); R.crossVectors(cat.h, cat.up).normalize(); let side = 0, most = 4.4;
+    for (const q of this.fwd.dot(R) < 0 ? [-1, 1] : [1, -1]) { const free = world.ray(eye, d.copy(R).multiplyScalar(-q), 9, h) ? h.t : 9; if (free > most + (side ? 1 : 0)) { most = free; side = q; } }
+    if (side) { this.shaft = 0.7; this.into.copy(R).multiplyScalar(side * 0.94).addScaledVector(cat.h, this.fwd.dot(cat.h) > 0 ? 0.34 : -0.34); }
   }
 
   /** How much of the way from `from` to the camera's place is free, 0..1; `wide` in `W` says whether that is a wall or only a pole. */
@@ -144,8 +169,8 @@ export class ChaseCam {
       for (const s of [-0.55, 0.55]) { a.copy(off).addScaledVector(R, s); const n = a.length(); if (world.ray(eye, a.divideScalar(n), n, h)) wide++; }
       this.thin = wide > 0 ? 1 : this.thin + dt * 6; if (this.thin < 1) free = 1;
     } else this.thin = Math.max(0, this.thin - dt * 5);
-    this.pull = first ? free : free < this.pull ? lerp(this.pull, free, damp(passing ? 24 : 42, dt)) : lerp(this.pull, free, damp(2.4, dt));
-    if (blocked && !passing && free < this.pull) this.pull = Math.min(this.pull, free + 0.3); // three frames for a wall, a little more for what moves past: covered for an instant is nicer than a jump
+    this.pull = first ? free : free < this.pull ? lerp(this.pull, free, damp(passing ? 24 : 42, dt)) : lerp(this.pull, free, damp(this.shaft > 0 ? 9 : 2.4, dt));
+    if (blocked && !passing && free < this.pull) this.pull = Math.min(this.pull, free + (this.shaft > 0 ? 0 : 0.3)); // three frames for a wall, a little more for what moves past: covered for an instant is nicer than a jump
     // a wall that will be in the way in a moment: start now, and there is nothing left to jump when it arrives
     if (!first && !blocked && this.pull > 0.3) { let v = this.going.length(); if (v > 4) { n1.copy(this.going).divideScalar(v); v = Math.min(v * AHEAD, 6); if (world.ray(eye, n1, v + 0.8, h)) v = Math.max(0, h.t - 0.8); n1.multiplyScalar(v).add(eye); const soon = this.room(n1, off, world); if (W.wide && soon < this.pull) this.pull = lerp(this.pull, soon, damp(11, dt)); } }
     off.multiplyScalar(this.pull);
@@ -155,6 +180,12 @@ export class ChaseCam {
     this.lift += (lift - this.lift) * (first ? 1 : damp(lift < this.lift ? 26 : 9, dt)); if (this.lift > 1e-3) off.addScaledVector(this.up, this.lift);
   }
 }
+/** Lets `v` turn away from `was`, where it stood a frame ago, only so fast: the turn gathers speed, up to `top`. Returns how fast it turns now. */
+function ease(was: THREE.Vector3, v: THREE.Vector3, speed: number, dt: number, top: number): number {
+  if (dt <= 0 || was.lengthSq() < 0.5) return 0; const by = was.angleTo(v), most = Math.min(top, speed + SWING * dt) * dt; if (by > most) v.lerpVectors(was, v, most / by).normalize(); return Math.min(by, most) / dt;
+}
+/** A place on a path of points: 2.5 = half way from the third to the fourth. */
+const along = (P: readonly THREE.Vector3[], x: number, out: THREE.Vector3): THREE.Vector3 => { const i = Math.min(P.length - 2, Math.floor(x)); return out.lerpVectors(P[i], P[i + 1], x - i); };
 const EU = new THREE.Euler();
 /** Smooth noise, about -1..1. */
 const wobble = (t: number, i: number): number => Math.sin(t * 31 + i * 1.7) * 0.6 + Math.sin(t * 47.3 + i * 4.1) * 0.4;

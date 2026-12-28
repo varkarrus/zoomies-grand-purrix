@@ -17,13 +17,14 @@
 //   1300  ONCE UPON A TIME   the mule, the mill, the cat, and in at the first page                              y 0          7
 //
 // Other ways (from -> to, what it asks):
-//   garland   dune -> roof       boards over the sand, up a present, and along the lights over all three books
+//   garland   dune -> roof       boards over the sand and up a heap of presents, and along the lights over all three books
 //   corn      tiles -> bank      straight on down the hay, along the ledge and through the field
 //   county    edge -> bank       off the western side of the rock into the lane in the corn
 //   coach     corn -> plank      the red carpet on the shelf, over the king's coach, up his luggage
 //   tracks    deck -> street     beside the rails, for whoever has missed the train
 //   wire      train -> mill      up the telegraph wire into the boot, and out over its rim
 //   mouse     dune -> over       last lap: in at the hole in the first book, up through the rock, out at the ogre's front door
+//   under     books -> roof      not a choice: for whoever comes off the garland and down on the right half of the books
 //   ledge     tiles -> apex      not a choice: for whoever comes down the hay and misses the corn
 //   bed       bank -> deck       last lap: not a choice, it is the road through the canyon once the river has run off
 //
@@ -32,7 +33,7 @@ import type { TrackDef } from '../../core/types.ts';
 import { INFO } from '../infos.ts';
 import { RETELLING, START, U, WALL, Y } from './west_plan.ts';
 import { teller } from './west_book.ts';
-import { rocks, sand } from './west_land.ts';
+import { rocks, sand, wilds } from './west_land.ts';
 import { paints } from './west_look.ts';
 import { river } from './west_river.ts';
 import { roads } from './west_road.ts';
@@ -45,7 +46,7 @@ import { ranch } from './west_ranch.ts';
 import { story } from './west_story.ts';
 import { rails, train } from './west_train.ts';
 import { ways as front } from './west_ways.ts';
-import { LINE, Retold } from './west_back_plan.ts';
+import { LINE, LOST, Retold } from './west_back_plan.ts';
 import { paints as more, STYLE } from './west_back_look.ts';
 import { mainRoute, newRoads } from './west_back_road.ts';
 import { ways } from './west_back_ways.ts';
@@ -59,7 +60,7 @@ export const track: TrackDef = {
     sand(k); rocks(k); const r = roads(k);
     k.retell({ flip: true }, () => train(k, true)); k.retell({}, () => { river(k, 1.5); rails(k); town(k, true); canyon(k, true); fields(k, true); story(k, true); front(k, LINE); end(k); }); k.retell({ lag: 118, late: true }, () => ranch(k, true));
     k.box(WALL.deep, Y.yard + 0.05, WALL.half * 2 + 3, { mat: 'hay', at: [WALL.x + WALL.deep / 2, 0, WALL.z] });
-    newRoads(k); k.start([START.line, U, START.z], 90, { width: 11 }); k.main(mainRoute(r)); ways(k); scenes(k); life(k); far(k, true); k.killBelow(-24);
+    newRoads(k); k.start([START.line, U, START.z], 90, { width: 11 }); k.main(mainRoute(r)); ways(k); scenes(k); life(k); far(k, true); wilds(k, LOST); k.killBelow(-24);
     return k.finish();
   },
 };

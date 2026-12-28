@@ -24,7 +24,7 @@ export function arches(k: TrackKit, road: Road, x0: number, x1: number, gap: num
 function race(k: TrackKit, road: Road): void {
   const F = road.frames.filter((f) => f.s > 22), V = (f: (typeof F)[number], x: number, y: number): V3 => [f.pos.x + f.right.x * x, f.pos.y + y, f.pos.z + f.right.z * x];
   k.add(G.sweep(F.map((f) => ({ ...f, pos: f.pos.clone().addScaledVector(f.up, 0.07) })), [[-8, 0], [8, 0]], {}), { mat: 'stream', surf: { type: 'road', push: [-3, 0, 0], foot: 'water' } });
-  for (const s of [-1, 1]) { k.sweep(F.filter((f, i) => i % 3 === 0).map((f): { p: V3 } => ({ p: [f.pos.x, f.pos.y, f.pos.z] })), s > 0 ? [[8, -1], [8, 1.5], [9.6, 1.5], [9.6, -2]] : [[-9.6, -2], [-9.6, 1.5], [-8, 1.5], [-8, -1]], { mat: 'stone' }); }
+  for (const s of [-1, 1]) { k.sweep(F.filter((f, i) => i % 3 === 0).map((f, i): { p: V3; w: number } => ({ p: [f.pos.x, f.pos.y, f.pos.z], w: i ? 1.5 : -0.1 })), (f) => (s > 0 ? [[8, -1], [8, f.w], [9.6, f.w], [9.6, -2]] : [[-9.6, -2], [-9.6, f.w], [-8, f.w], [-8, -1]]), { mat: 'stone', caps: true }); } // they rise out of the paving: with an open end, whoever ran along the edge ran on inside them
   for (let i = 1; i < F.length - 1; i++) { const drop = F[i - 1].tan.y < -0.25, was = i > 1 && F[i - 2].tan.y < -0.25; if (drop && !was) { let j = i; while (j < F.length - 1 && F[j].tan.y < -0.25) j++; weir(k, V(F[Math.max(0, i - 2)], 0, 0), V(F[Math.min(F.length - 1, j + 2)], 0, 0)); k.add(G.sweep(F.slice(Math.max(0, i - 1), j + 2).map((f) => ({ ...f, pos: f.pos.clone().addScaledVector(f.up, 0.12) })), [[-8, 0], [8, 0]], {}), { mat: 'foam', only: 'visual' }); i = j; } }
 }
 

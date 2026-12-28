@@ -7,7 +7,7 @@ import { at } from './ice_land.ts';
 import { C, flat, sorbet } from './ice_look.ts';
 import { crowd, penguin } from './ice_penguins.ts';
 import * as P from './ice_plan.ts';
-import { CHERRY, LID, OVER } from './ice_sundae.ts';
+import { CHERRY, HOOPS, LID, OVER } from './ice_sundae.ts';
 
 const { Y, Z, HIM } = P, RAD = Math.PI / 180;
 /** A row of item boxes across a road, `s` units along it. */
@@ -21,7 +21,7 @@ function pickings(k: TrackKit): void {
   boxes(k, P.TERRACE, 62); boxes(k, P.BEND, 58); k.items([52, Y.cave, Z], -90, { count: 5, gap: 2.8 }); boxes(k, P.GALLERY, 246); boxes(k, P.ESCAPE, 56, 3);
   k.items([LID.at[0] - 1, Y.top, LID.at[2] + 1.5], 130, { count: 3, gap: 2.8 }); boxes(k, P.SLIDE, 70, 3, 2.2); k.items([22, P.spine(22), Z], -90, { count: 2, gap: 2 }); k.items(P.sub(66, P.CHUTE.side, P.chuteUp(66)), -90, { count: 1 });
   // up the waffle, round the scoop, and over the top
-  k.kibble([[P.WAFFLE.x - 1.5, 10.4, Z], [P.WAFFLE.x - 1.5, 19.4, Z]], 4, 0); k.kibble([16, 24, 32, 40].map((s) => beside(k, P.TERRACE, s, -4)), 4); k.kibble([OVER[0], OVER[1]].map((p): V3 => [p[0], Y.crest, p[2]]), 3); k.kibble([[CHERRY[0] + 5, 57, CHERRY[2]], [CHERRY[0] + 20, 63, CHERRY[2] + 0.4], [CHERRY[0] + 42, 61, CHERRY[2] + 2], [CHERRY[0] + 70, 54, CHERRY[2] + 5]], 6, 0);
+  k.kibble([[P.WAFFLE.x - 1.5, 10.4, Z], [P.WAFFLE.x - 1.5, 19.4, Z]], 4, 0); k.kibble([16, 24, 32, 40].map((s) => beside(k, P.TERRACE, s, -4)), 4); k.kibble([OVER[0], OVER[1]].map((p): V3 => [p[0], Y.crest, p[2]]), 3); k.kibble(HOOPS.map(([x, y, z]): V3 => [x, y - 0.6, z]), 11, 0); k.kibble([40, 62, 84, 106].map((s) => beside(k, P.MELT, s, 0)), 4);
   k.kibble([8, 24, 40].map((s) => beside(k, P.WOOD, s, 3.4)), 4); k.kibble([34, 62, 92, 122].map((s) => beside(k, P.SLIDE, s, 0)), 5); k.kibble([84, 96, 108].map((s) => beside(k, P.BEND, s, 5.4)), 4);
   k.kibble([20, 50, 80, 110].map((f) => P.sub(f, P.CHUTE.side, P.chuteUp(f))), 5); k.kibble([P.sub(SUB_END + 4, 0, 5), [101, -53, Z], [84, -56, Z]], 3, 0); k.kibble([[60, P.spine(60), Z], [36, P.spine(36), Z], [2, P.spine(2), Z]], 5); k.kibble([[24, Y.cave, Z - 5], [-4, Y.cave, Z - 5]], 4);
   k.kibble([116, 128, 140, 152].map((s) => beside(k, P.GALLERY, s, 5)), 4); k.kibble([18, 36, 54].map((s) => beside(k, P.ESCAPE, s, 0)), 4); const c = P.CHIMNEY; k.kibble([[c.x, -46, c.z], [c.x, -20, c.z], [c.x, 4, c.z]], 6, 0);

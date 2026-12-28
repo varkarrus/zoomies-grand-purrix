@@ -6,6 +6,7 @@ import type { Pipe } from '../feats.ts';
 import { shape, vert } from '../geo.ts';
 import type { TrackKit } from '../kit.ts';
 import { DIVE, LIP, weave } from './burrow_back_plan.ts';
+import { footing } from './tube_ends.ts';
 import { mole, orecart } from './burrow_folk.ts';
 import { flat, gloss } from './burrow_look.ts';
 import { SHAFT, grain } from './burrow_plan.ts';
@@ -17,7 +18,7 @@ export function dive(k: TrackKit): Pipe {
   const { x, z, r } = SHAFT, s = shape(), N = 72, M = 10; for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) { const a = (j / M) * Math.PI / 2, b = (i / N) * 2 * Math.PI, q = r + LIP - LIP * Math.sin(a); vert(s, x + Math.sin(b) * q, LIP * Math.cos(a) - LIP, z + Math.cos(b) * q, -Math.sin(a) * Math.sin(b), Math.cos(a), -Math.sin(a) * Math.cos(b), b * 19, j * 1.57); }
   for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const p = j * (N + 1) + i, q = p + N + 1; s.i.push(p, p + 1, q + 1, p, q + 1, q); }
   k.add(s, { mat: 'lipstone' }); k.lathe([[r + LIP + 13, -0.5], [r + LIP + 8.6, 0.08], [r + LIP + 3, 0.12], [r + LIP, 0]], { mat: 'earth', at: [x, 0, z], sides: 48, surf: 'rough' });
-  shaft(k, { door: false, skin: false }); return pipe(k, { along: DIVE, r, mat: 'throat', up: [-1, 0, 0], sides: 40 });
+  shaft(k, { door: false, skin: false }); const P = pipe(k, { along: DIVE, r, mat: 'throat', up: [-1, 0, 0], sides: 40, surf: 'slick' }); footing(k, P, { from: P.length - 100, to: P.length + 17, turn: 0.4 }); return P;
 }
 /** Points of the main line over the lip: `deg` = how far round one has tipped. */
 export const lipNode = (deg: number): { p: V3; up: V3 } => { const a = deg * RAD; return { p: [SHAFT.x + SHAFT.r + LIP - LIP * Math.sin(a), LIP * Math.cos(a) - LIP, SHAFT.z], up: [-Math.sin(a), Math.cos(a), 0] }; };
@@ -54,9 +55,9 @@ export function bathers(k: TrackKit, P: Pipe): void {
   })); });
   on(k, P, TUB.s, TUB.deg, -0.3, () => { const { r } = TUB; k.add(shapeOfDrum(r), { mat: 'boulder', only: 'collision', surf: 'slick' }); k.lathe([[r * 0.7, 0], [r * 0.95, 1.4], [r, 3], [r + 0.3, 3.1], [r - 0.2, 3.2], [r - 0.3, 2.6], [0, 2.6]], { ...gloss('#fff6ee'), sides: 20, solid: false }); k.deco(() => { for (let i = 0; i < 9; i++) { const a = i * 0.7; k.ball(0.75 + 0.25 * (i % 3), { mat: 'puff', at: [Math.sin(a) * (r - 0.9), 3, Math.cos(a) * (r - 0.9)], seg: 8 }); } }); mole(k, { at: [0, 1.7, 0], rot: 190, arm: 'up', hat: '#ff9fb2', specs: true, scale: 1.2 }); });
 }
-/** Arrows on the wall. They lie where the main line is anyhow, and there are two on the far side, for whoever likes to be alone. */
+/** Arrows on the wall. They lie where the main line is anyhow, and there are two on the far side, for whoever likes to be alone. No third one there: from 145 on the ceiling rolls everybody down to the floor (`footing` in `dive`), and an arrow would shoot them past it. */
 export function wallArrows(k: TrackKit, P: Pipe): void {
-  for (const [s, deg] of [[24, 0], [62, weave(62)], [104, weave(104)], [150, 0], [190, 0], [66, 176], [126, 184], [186, 186]]) k.add(sheet(P, s, deg, 22), { mat: 'boost', surf: { type: 'boost', power: 1.1 } });
+  for (const [s, deg] of [[24, 0], [62, weave(62)], [104, weave(104)], [150, 0], [190, 0], [66, 176], [126, 184]]) k.add(sheet(P, s, deg, 22), { mat: 'boost', surf: { type: 'boost', power: 1.1 } });
 }
 /** The ants' tube has some on its ceiling, against the front's direction. */
 export function ceilingArrows(k: TrackKit, P: Pipe): void { for (const s of [78, 65, 52, 39]) k.add(sheet(P, s, 180, 26, -1), { mat: 'boost', surf: { type: 'boost', power: 1.35 } }); }

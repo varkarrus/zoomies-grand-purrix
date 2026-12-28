@@ -70,6 +70,14 @@ export function grove(k: TrackKit): void {
   });
 }
 
+/** The yard below the whiskers and the kite string, at the foot of the castle, and the strip behind the moon tower: nothing leads out of them but a long walk, so whoever falls in there is fetched. The net lies on the moss, clear of the court, of the roads,
+ *  and of the ground in front of the scratching wall under the end of the whiskers (x 49, z -16 to -7): there one is up again in three seconds. */
+export function yard(k: TrackKit): void {
+  const surf = { type: 'kill', oneWay: true } as const, road = [GARDEN, GROVE].flatMap((l) => k.curve(l, { step: 2 }).frames), s = G.heightfield(38, -292, 206, 12, 5, (x, z) => ground(k, x, z) + 0.2); // the very cells of the moss
+  const net = (i: number): boolean => { const x = s.p[i * 3], z = s.p[i * 3 + 2]; return (x < 112 ? z > -80 && z < 4 : x > 145 && z > -92) && !claws(x, z) && road.every((f) => Math.hypot(f.pos.x - x, f.pos.z - z) > f.w + 10); }, claws = (x: number, z: number): boolean => x < 49 && z > -21 && z < -4;
+  s.i = s.i.filter((_, n) => [0, 1, 2].every((q) => net(s.i[n - (n % 3) + q]))); k.add(s, { mat: '', only: 'collision', surf, world: true }); k.box(9, 0.2, 59, { mat: '', only: 'collision', surf, at: [34.5, 0, -50.5] });
+}
+
 /** Pond with an arched bridge. */
 export function pond(k: TrackKit): void {
   k.box(96, 0.2, 112, { mat: 'water', at: [POND.x, POND.y - 0.2, POND.z] });

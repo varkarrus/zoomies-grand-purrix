@@ -42,10 +42,10 @@ function blanket(k: TrackKit): void {
 }
 
 /** Where the feet are, to the side, and how far they are kicked out just now (radians). */
-export interface Legs { at?: [number, number]; kick?: (t: number, foot: number) => number }
+export interface Legs { at?: [number, number]; y?: number; kick?: (t: number, foot: number) => number }
 /** The Human, as far as anybody has ever seen: two bare feet, some hair, and a pillow over the rest. */
-function sleeper(k: TrackKit, { at = [-4.6, 5], kick }: Legs = {}): void {
-  const put = here(k); for (const f of [0, 1]) { const x = at[f], lean = f ? 13 : -20, yaw = (lean * RAD) / 2; k.mover(`foot${f}`, { solid: false, motion: (t, p, q) => { const x0 = (t * 0.21 + f * 0.37) % 1, it = x0 > 0.86 ? Math.sin((x0 - 0.86) * 150) * 0.13 * Math.sin(((x0 - 0.86) / 0.14) * Math.PI) : 0, a = -0.06 + 0.05 * Math.sin(t * 0.8 + f) + it + (kick?.(t, f) ?? 0); p.set(x, 3, -2.4); q.set(Math.sin(a) * Math.cos(yaw), Math.sin(a) * Math.sin(yaw), Math.sin(yaw) * Math.cos(a), Math.cos(yaw) * Math.cos(a)); put(p, q); }, build: () => {
+function sleeper(k: TrackKit, { at = [-4.6, 5], y = 3, kick }: Legs = {}): void {
+  const put = here(k); for (const f of [0, 1]) { const x = at[f], lean = f ? 13 : -20, yaw = (lean * RAD) / 2; k.mover(`foot${f}`, { solid: false, motion: (t, p, q) => { const x0 = (t * 0.21 + f * 0.37) % 1, it = x0 > 0.86 ? Math.sin((x0 - 0.86) * 150) * 0.13 * Math.sin(((x0 - 0.86) / 0.14) * Math.PI) : 0, a = -0.06 + 0.05 * Math.sin(t * 0.8 + f) + it + (kick?.(t, f) ?? 0); p.set(x, y, -2.4); q.set(Math.sin(a) * Math.cos(yaw), Math.sin(a) * Math.sin(yaw), Math.sin(yaw) * Math.cos(a), Math.cos(yaw) * Math.cos(a)); put(p, q); }, build: () => {
     k.ball(1, { mat: 'skin', at: [0, 0.6, 0], scale: [2.3, 2.5, 2.4], seg: 16 }); k.ball(1, { mat: 'skin', at: [0, 4, -0.3], scale: [2, 4.4, 1.7], seg: 16 }); k.ball(1, { mat: 'skin', at: [0, 7.2, -0.2], scale: [2.7, 2.2, 1.6], seg: 16 }); k.ball(1, { mat: 'skin', at: [0, 1.4, 3], scale: [1.9, 1.9, 3.4], seg: 12 });
     const m = f ? 1 : -1; for (const [i, [tx, ty, r]] of ([[-1.9, 9.6, 1.05], [-0.5, 10, 0.78], [0.6, 9.8, 0.7], [1.55, 9.3, 0.63], [2.3, 8.5, 0.55]] as const).entries()) k.ball(r, { mat: 'skin', at: [m * tx, ty, -0.2 - (i ? 0 : 0.1)], scale: [1, 1.2, 1], seg: 12 });
     if (f) { k.box(2.6, 0.9, 0.2, { mat: 'p-home-paint', tint: '#ffd0a0', at: [1.6, 6.6, -1.75], rot: [0, 0, 28] }); k.box(0.9, 0.7, 0.24, { mat: 'p-home-paint', tint: '#ffe9d0', at: [1.6, 6.7, -1.78], rot: [0, 0, 28] }); }

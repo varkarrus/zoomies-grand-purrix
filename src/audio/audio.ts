@@ -16,7 +16,7 @@ import { LOCAL_FROM, SFX_NAMES, inTune, levelOf, takesOf, type SfxName } from '.
 import type { Job } from './render.ts';
 import { stage } from './karaoke.ts';
 import { Studio, toBuffer } from './studio.ts';
-import { TAKES, type Mood } from './voice.ts';
+import { MOODS, takesFor, type Mood } from './voice.ts';
 import type { CatVoice, FootSound } from '../core/types.ts';
 
 export type { SfxName, Mood, Place, CatState };
@@ -267,7 +267,7 @@ export class AudioEngine {
   /** A cat says something. A cat only has one mouth: whatever it was saying before is cut short. */
   voice(cat: CatVoice, mood: Mood, o: { pos?: Point; vol?: number } = {}): void {
     if (!this.awake) return;
-    const id = voiceId(cat), key = `voice/${id}/${mood}`, takes = TAKES[mood], b = this.pick(key, takes);
+    const id = voiceId(cat), key = `voice/${id}/${mood}`, takes = takesFor(cat, mood), b = this.pick(key, takes);
     const say = (buffer: AudioBuffer): void => { this.shoot(buffer, `voice/${id}`, { pos: o.pos, vol: (o.vol ?? 1) * (o.pos ? 1 : this.fair), rate: 1, wet: this.place ? AMBIENCES[this.place].wet : 0, level: 0.3, same: 1, gap: 0.12, pool: this.channels }); };
     if (b) { say(b); return; }
     const asked = this.ctx!.currentTime;
@@ -275,8 +275,8 @@ export class AudioEngine {
   }
 
   /** Renders everything these cats may want to say, so that nobody is speechless when it matters. Cats in a race are prepared by `cat()`. */
-  prepareVoices(cats: CatVoice[], moods: Mood[] = Object.keys(TAKES) as Mood[]): void {
-    for (const cat of cats) for (const mood of moods) for (let k = 0; k < TAKES[mood]; k++) void this.fetch(`voice/${voiceId(cat)}/${mood}/${k}`, { kind: 'voice', cat, mood, take: k }, 6 + Math.min(2, k));
+  prepareVoices(cats: CatVoice[], moods: Mood[] = MOODS): void {
+    for (const cat of cats) for (const mood of moods) for (let k = 0; k < takesFor(cat, mood); k++) void this.fetch(`voice/${voiceId(cat)}/${mood}/${k}`, { kind: 'voice', cat, mood, take: k }, 6 + Math.min(2, k));
   }
 
   footstep(foot: FootSound, o: { pos: Point; vol: number; rate: number }): void {
@@ -380,7 +380,7 @@ const WORLD = db(-2.5); // the cats and their noises make room for the music; th
 const ECHO_GAIN = 2.2; // convolvers normalise their impulse response to something very quiet
 const fadeAge = (c: Channel, t: number): number => clamp((t - c.since) / Math.max(0.05, c.until - c.since));
 /** Two cats with the same throat share their sounds. */
-const voiceId = (v: CatVoice): number => Math.round(v.pitch * 100) * 1e6 + Math.round(v.formant * 100) * 1e3 + Math.round(v.rasp * 100);
+const voiceId = (v: CatVoice): number => ('human' in v ? -1 : 1) * (Math.round(v.pitch * 100) * 1e6 + Math.round(v.formant * 100) * 1e3 + Math.round(v.rasp * 100));
 
 // -------------------------------------------------------------------------------------------------------- music
 

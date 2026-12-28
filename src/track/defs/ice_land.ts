@@ -16,7 +16,7 @@ const boat = (x: number, y: number, z: number): boolean => { const [d, u] = P.in
 const shaft = (x: number, _y: number, z: number): boolean => Math.hypot(x - P.CHIMNEY.x, z - P.CHIMNEY.z) < P.CHIMNEY.r - 0.5;
 
 /** The snow as its three grids see it: along the seams everybody uses the straight lines of the coarsest one, or slits open between them. */
-const seam = (x: number, z: number): number => {
+export const seam = (x: number, z: number): number => {
   const mix = (a: number, b: number, u: number): number => (u === 0 ? a : a + (b - a) * u), over = (qx: number, qz: number): number => { const a = Math.floor(qx / 10 + 1e-6) * 10, u = (qx - a) / 10; return mix(P.snow(a, qz), P.snow(a + 10, qz), u < 1e-6 ? 0 : u); }, on = (a: number, b: number): boolean => Math.abs(a - b) < 0.01;
   if (on(z, -78) || on(z, 102)) return over(x, z); if (!on(x, -255) && !on(x, 345)) return P.snow(x, z);
   const c = -78 + Math.floor((z + 78) / 5 + 1e-6) * 5, at = (q: number): number => (on(q, -78) || on(q, 102) ? over(x, q) : P.snow(x, q)), u = (z - c) / 5; return u < 1e-6 ? at(c) : mix(at(c), at(c + 5), u);
@@ -41,8 +41,8 @@ export function lane(k: TrackKit, stops: P.Stop[], o: { mat: string; tint?: Hex;
   k.road(stops, { mat: o.mat, tint: o.tint, surf: o.mat === 'ice' ? undefined : 'road', thick: o.thick ?? 1, side: o.side, curb: o.curb, curbH: o.curbH ?? 0.4, curbW: o.curbW ?? 0.9 });
 }
 /** A low rounded kerb along one side (1 = right) of a road, sloped so that nobody stops at it. */
-export function kerb(k: TrackKit, stops: P.Stop[], o: { side: 1 | -1; mat: string; tint?: Hex; from?: number; to?: number; h?: number; w?: number; /** over how many units it dwindles towards `to` */ taper?: number }): void {
-  const F = k.curve(stops).frames.filter((f) => f.s >= (o.from ?? 0) && f.s <= (o.to ?? 1e9)), H = o.h ?? 0.75, W = o.w ?? 1.9, q = o.side; const row = (f: G.Frame): [number, number][] => { const u = o.taper ? Math.min(1, Math.max(0.05, ((o.to ?? 1e9) - f.s) / o.taper)) : 1, h = H * u, w = W * u, r: [number, number][] = [[q * (f.w - 0.5), 0.02], [q * (f.w + w * 0.3), h], [q * (f.w + w * 0.75), h], [q * (f.w + w), -0.3], [q * (f.w + w), -1]]; return q > 0 ? r : r.reverse(); };
+export function kerb(k: TrackKit, stops: P.Stop[], o: { side: 1 | -1; mat: string; tint?: Hex; from?: number; to?: number; h?: number; w?: number; /** over how many units it dwindles towards `to`, and grows from `from`: it is hollow, and an open end that stands higher than its road is a door */ taper?: number; rise?: number }): void {
+  const F = k.curve(stops).frames.filter((f) => f.s >= (o.from ?? 0) && f.s <= (o.to ?? 1e9)), H = o.h ?? 0.75, W = o.w ?? 1.9, q = o.side; const row = (f: G.Frame): [number, number][] => { const u = Math.min(1, Math.max(0.05, Math.min(o.taper ? ((o.to ?? 1e9) - f.s) / o.taper : 1, o.rise ? (f.s - (o.from ?? 0)) / o.rise : 1))), h = H * u, w = W * u, r: [number, number][] = [[q * (f.w - 0.5), 0.02], [q * (f.w + w * 0.3), h], [q * (f.w + w * 0.75), h], [q * (f.w + w), -0.3], [q * (f.w + w), -1]]; return q > 0 ? r : r.reverse(); };
   k.add(G.sweep(F, row, { smooth: true }), { mat: o.mat, tint: o.tint, surf: 'road' });
 }
 /** A boost pad that lies flat on a road, `s` units along it, however that leans. */

@@ -54,7 +54,7 @@ export function belly(k: BackKit): Road {
     for (let s = 0; s < R.length - 0.5; s += 5) { const f = R.at(s), g = R.at(Math.min(R.length, s + 5)), yaw = (Math.atan2(g.pos.x - f.pos.x, g.pos.z - f.pos.z) * 180) / Math.PI, d = Math.hypot(g.pos.x - f.pos.x, g.pos.z - f.pos.z), y = Math.min(f.pos.y, g.pos.y) - 1.2, top = s < under + 4 ? 2 : -1.1;
       for (const q of [-1, 1]) { const W = GUT + 0.55 + (s % 10 ? 0.05 : 0), x = (f.pos.x + g.pos.x) / 2 + ((f.right.x + g.right.x) / 2) * q * W, z = (f.pos.z + g.pos.z) / 2 + ((f.right.z + g.right.z) / 2) * q * W; if (s > 0 && top - y > 0.8) { k.box(1.1, (s >= SKY - 4 ? -0.02 : top) - y, d + 0.9, { mat: s < 44 ? 'gum' : 'steel', tint: s < 44 ? undefined : '#8c5446', surf: 'slick', at: [x, y, z], rot: yaw }); if (s > 24 && s < SKY) k.box(0.3, 0.5, d + 0.5, { mat: 'lamp', tint: s % 10 ? SUN : '#ff8a2b', at: [x - f.right.x * q * 0.6, y + 4, z - f.right.z * q * 0.6], rot: yaw, solid: false }); } } }
     // the belt: flat pieces, each of which carries one on in its own direction
-    for (let s = 47; s < 78; s += 5) { const f = R.at(s), g = R.at(s + 5), v = g.pos.clone().sub(f.pos).normalize(); k.box(11, 0.16, 5.3, { mat: 'belt', at: [(f.pos.x + g.pos.x) / 2, Math.max(f.pos.y, g.pos.y) - 0.08 + (s % 2) * 0.05, (f.pos.z + g.pos.z) / 2], rot: (Math.atan2(v.x, v.z) * 180) / Math.PI, surf: { type: 'road', push: [v.x * 9, 0, v.z * 9] } }); }
+    for (let s = 47; s < 78; s += 5) { const f = R.at(s), g = R.at(s + 5), v = g.pos.clone().sub(f.pos).normalize(); k.box(11, 0.16, 5.3, { mat: 'belt', uvRot: 180, at: [(f.pos.x + g.pos.x) / 2, Math.max(f.pos.y, g.pos.y) - 0.08 + (s % 2) * 0.05, (f.pos.z + g.pos.z) / 2], rot: (Math.atan2(v.x, v.z) * 180) / Math.PI, surf: { type: 'road', push: [v.x * 9, 0, v.z * 9] } }); }
   });
   // wheels that turn in the walls, because something down here has to
   for (const [i, s] of [52, 66, 80].entries()) { const f = R.at(s), q = i % 2 ? 1 : -1, r = 4.6, yaw = (Math.atan2(f.right.x * q, f.right.z * q) * 180) / Math.PI; k.mover(`cog ${i}`, { solid: false, castShadow: false, motion: (t, p, quat, c) => { p.copy(f.pos).addScaledVector(f.right, q * (GUT - 0.4)); p.y += 4.9; quat.setFromAxisAngle(p.clone().set(0, 1, 0), (yaw * Math.PI) / 180).multiply(quat.clone().setFromAxisAngle(p.clone().set(0, 0, 1), beats(t, c) * 0.4 * (i % 2 ? 1 : -1))); }, build: () => k.plain(() => { k.cyl(r * 0.82, 0.7, { mat: 'metal', tint: '#ffb36a', rot: [90, 0, 0], sides: 20 }); for (let j = 0; j < 9; j++) k.box(1.3, 1.5, 0.5, { mat: 'metal', tint: '#ffb36a', at: [Math.sin((j / 9) * Math.PI * 2) * r * 0.86, Math.cos((j / 9) * Math.PI * 2) * r * 0.86 - 0.75, 0.35], solid: false }); k.cyl(1.5, 1.1, { mat: 'lamp', tint: '#ff8a2b', at: [0, 0, -0.25], rot: [90, 0, 0], sides: 12 }); }) }); }
@@ -81,8 +81,14 @@ export function headband(k: BackKit): Road {
 }
 
 /** An arm on its hinge. Until the last lap it lies where the A-side left it. */
-export function arm(k: BackKit, name: string, a: Swing, head: string, hinge: number): void {
+export function arm(k: BackKit, name: string, a: Swing, head: string, hinge: number, rails = false): void {
+  // on the last lap one comes on to it out of a hairpin. On the inside the rail begins where the corner of the mixer ends (needle_back_home.ts)
+  const side = (q: number, from: number): V3[] => a.points.map((p, i, A): V3 => { const s = A[Math.max(0, i - 1)], e = A[Math.min(A.length - 1, i + 1)], L = Math.hypot(e[0] - s[0], e[2] - s[2]); return [p[0] + ((q * (e[2] - s[2])) / L) * (a.w + 0.4), p[1], p[2] - ((q * (e[0] - s[0])) / L) * (a.w + 0.4)]; }).slice(1, from);
   k.mover(name, { motion: (_t, p, q, c) => { p.set(...a.hinge); pose(a, c.finalT, q); }, build: () => { const n = a.points.length; k.road(a.points.map((p, i) => ({ p, w: i === 0 ? a.w + 1 : a.w })), { mat: 'arm', side: 'metal', thick: 1.2, surf: 'road' }); tonearm(k, a.points, a.w, { head, hinge: Math.min(hinge, n - 2) }); } });
+  // only on the last lap: before that whoever left the mixer a little wide at 200 cc ran into the end of one, or sprang against it from the side, fell under the arm and stuck there
+  if (rails) k.mover(`${name} rails`, { motion: (_t, p, q, c) => { p.set(a.hinge[0], a.hinge[1] - 60 * (1 - F.ease(5, 6.6, c.finalT)), a.hinge[2]); pose(a, c.finalT, q); }, build: () => { const n = a.points.length;
+    for (const [q, from] of [[1, n], [-1, 4]]) { const P = side(q, from); for (const y of [1.5, 2.9]) k.tube(P.map((p): V3 => [p[0], p[1] + y, p[2]]), 0.26, { mat: 'lamp', tint: y < 2 ? SUN : head, sides: 6, step: 4, solid: false }); P.forEach((p, i) => { k.cyl(0.36, 3.2, { mat: 'metal', at: [p[0], p[1] - 0.2, p[2]], sides: 7, solid: false }); if (!i) return; const o = P[i - 1], d = [p[0] - o[0], p[1] - o[1], p[2] - o[2]], L = Math.hypot(d[0], d[2]); k.blocker(0.5, 4.4, Math.hypot(L, d[1]) + 0.3, { at: [(p[0] + o[0]) / 2, (p[1] + o[1]) / 2 - 0.4, (p[2] + o[2]) / 2], rot: [(-Math.atan2(d[1], L) * 180) / Math.PI, (Math.atan2(d[0], d[2]) * 180) / Math.PI, 0] }); }); }
+  } });
 }
 /** One more pair of points under an arm one runs down: where its middle is, `s` units from the hinge. */
 export const along = (k: BackKit, a: Swing, last: boolean): Road => k.curve((last ? swung(a) : a.points.map((p): V3 => [p[0] + a.hinge[0], p[1] + a.hinge[1], p[2] + a.hinge[2]]).reverse()).map((p) => ({ p, w: a.w })));
@@ -94,7 +100,7 @@ export function lock(k: BackKit): void {
 }
 /** And the opposite of it: at 45 the DJ wants his headphones back. */
 export function inUse(k: BackKit): void {
-  k.mover('in use', { motion: (_t, p, q, c) => { p.set(-30, MIXER.y - 60 * (1 - F.ease(1, 2.4, c.finalT)), -77); q.identity(); }, build: () => { k.box(1.2, 4.6, 12.6, { mat: 'paint', tint: '#ffcf33', surf: 'slick' }); k.sign({ at: [0.66, 2.4, 0], rot: [0, 90, 0], size: [9.6, 3.6], text: 'IN USE\nTHANK YOU, DJ', font: 'display', fg: '#2a1018' }); k.blocker(1.2, 12, 12.6, { at: [0, 4.6, 0] }); } });
+  k.mover('in use', { motion: (_t, p, q, c) => { p.set(-30, MIXER.y - 60 * (1 - F.ease(1, 2.4, c.finalT)), -77); q.identity(); }, build: () => { k.box(1.2, 9.4, 12.6, { mat: 'paint', tint: '#ffcf33', surf: 'slick' }); k.sign({ at: [0.66, 7.1, 0], rot: [0, 90, 0], size: [9.6, 3.6], text: 'IN USE\nTHANK YOU, DJ', font: 'display', fg: '#2a1018' }); /* so high because the wall with the arrows (needle_back_home.ts) comes up in front of it */ k.blocker(1.2, 8, 12.6, { at: [0, 9.4, 0] }); } });
 }
 /** The brush of deck one. On the last lap somebody lifts it, and one runs through below. */
 export function brushOne(k: BackKit): void {

@@ -1,13 +1,15 @@
 // Dark Side of the Mew, part 2: what one runs on. The front's roads, laid the other way; two gaps with half their bridges gone; the root; the moon from behind; and what comes back when the weight does.
 import { Quaternion, Vector3 } from 'three';
-import type { Motion } from '../../core/types.ts';
+import type { Motion, MotionContext } from '../../core/types.ts';
 import * as G from '../geo.ts';
 import { rotQuat, type TrackKit } from '../kit.ts';
 import * as B from './mewton_back_plan.ts';
 import { DEEP, LILAC, MINT, ROSE, SUN } from './mewton_look.ts';
 import * as P from './mewton_plan.ts';
+import { fly, pull } from './mewton_moon.ts';
 import { CORE_S, lip, pave, TUBE_L, tubeGravity, tubeWall } from './mewton_road.ts';
 import { saucer, shard } from './mewton_shapes.ts';
+import { footing } from './tube_ends.ts';
 
 const { WAY } = B, { R } = P;
 const here = (k: TrackKit, s: P.Spot, fn: () => void): void => k.group({ at: s.at, rot: s.rot }, fn);
@@ -26,10 +28,10 @@ export function gaps(k: TrackKit): void {
   const S = WAY.span, L = WAY.leap, floor = { mat: 'floor', kerb: 'kerb', side: 'gloss', deep: 0.9, ends: true } as const, lid = (F: G.Frame[]): void => { const under = (a: number, b: number, y: number) => (f: G.Frame): [number, number][] => [[b * (f.w + 1.55), y], [a * (f.w + 1.55), y]]; k.add(G.sweep(F, under(-1, 1, -0.9)), { mat: 'gloss', tint: LILAC, solid: false }); for (const q of [-0.6, 0.6]) k.add(G.sweep(F, under(q - 0.08, q + 0.08, -0.96)), { mat: 'glow', tint: MINT, solid: false }); };
   for (const F of [B.slice(S, 0, B.STUMP), B.slice(S, S.length - B.STUMP, S.length), B.slice(L, L.length - B.PIER, L.length)]) { pave(k, F, floor); lid(F); }
   // the far edges are scratching posts: too short a leap costs a second, not the lap
-  for (const [p, d] of [[S, S.length - B.STUMP], [L, L.length - B.PIER]] as const) { const o = p.at(d, 0, -0.12); here(k, o, () => { k.box(p.frame(d).w * 2 - 0.4, 9, 1.6, { mat: 'sisal', at: [0, -9, 0.75] }); }); }
+  for (const [p, d] of [[S, S.length - B.STUMP], [L, L.length - B.PIER]] as const) { const o = p.at(d, 0, -0.12); here(k, o, () => { const w = p.frame(d).w; k.box(w * 2 - 0.4, 9, 1.6, { mat: 'sisal', at: [0, -9, 0.75] }); if (p === S) k.box(3.6, 9, 12.6, { mat: 'sisal', at: [-w - 2.95, -9.4, 5.6], rot: [4.3, 0, 0] }); /* wide of the road one got in beside it, under the bridge, and slid down in there */ }); }
   { const F = B.slice(L, 0, B.JETTY).map((f) => { const x = Math.max(0, f.s - 5) / (B.JETTY - 5); return { ...f, pos: f.pos.clone().addScaledVector(f.up, 1.3 * x * x) }; }); pave(k, F, floor); lid(F); }
   { const F = B.slice(S, B.STUMP, S.length - B.STUMP), m = F[F.length >> 1], c = m.pos.clone(), u = m.up.clone(), ax = m.tan.clone(), Q = F.map((f) => ({ ...f, pos: f.pos.clone().sub(c) }));
-    k.mover('middle', { motion: (t, p, q, x) => { const a = B.adrift(x); p.copy(c).addScaledVector(u, a * (9.6 + 0.4 * Math.sin(t * 0.6))); q.setFromAxisAngle(ax, a * (0.1 + 0.05 * Math.sin(t * 0.4))); }, build: () => { pave(k, Q, floor); lid(Q); } }); }
+    k.mover('middle', { motion: (t, p, q, x) => { const a = B.adrift(x); p.copy(c).addScaledVector(u, a * (9.6 + 0.4 * Math.sin(t * 0.6))); q.setFromAxisAngle(ax, a * (0.1 + 0.05 * Math.sin(t * 0.4))); }, build: () => { pave(k, Q, { ...floor, thin: true }); /* whoever runs off beside the stump climbs up underneath it, and hung there for two seconds */ lid(Q); } }); }
 }
 /** Up the root: the ramp out of the cavern's floor, three mushrooms at its end, the wrapped face in the shaft, and the road over the back of the head. */
 export function root(k: TrackKit): void {
@@ -38,19 +40,30 @@ export function root(k: TrackKit): void {
   // the shaft it has made: a collar of earth above, a funnel below, and a wall in between
   const s = P.on(B.SHAFT.lon, B.SHAFT.lat, 0); here(k, s, () => { const r = B.SHAFT.r; k.lathe([[r, -14], [r, 2.6], [r + 1.2, 3.3], [r + 3, 3], [r + 7, 0.4]], { mat: 'rootbark', sides: 26, arc: 236, rot: 242, surf: 'slick' }); /* open to where the road goes on */ k.lathe([[r + 8, -7], [r + 3, -10.5], [r + 0.4, -14.5], [r, -14]], { mat: 'tuberock', sides: 30, surf: 'slick' }); });
 }
+/** Twice down turns to where the road is, while there are walls round everybody. Before the hole: whoever ran along the far wall used to shoot up the cliff on the other side of it, on their back and against the roof of the cavern, and fell in again.
+ *  And between the lab and the core: that far from the road the paw comes after three seconds, in the middle of a run. In the core itself one still runs round as one likes. `holds`: how many degrees to either side of the road paws hold there; above that
+ *  they slide down. In the neck of the hole that is only as far as the road is wide (with 30 its edges were slick, and careless people came out of there askew), for beside it the floor of the cavern rises like a wall. */
+const FEET = [{ from: 158, to: 114, turn: 0.75, r: P.TUBE.r }, { from: 58, to: -6, turn: 0.6, r: 21 }], MID = [CORE_S - P.TUBE.half, CORE_S + P.TUBE.half] as const;
+function upright(k: TrackKit): void {
+  const u0 = P.WEST.clone().negate(), side = new Vector3().crossVectors(P.IN, P.WEST).normalize(), skin = (a: number, b: number, type: 'road' | 'sticky', foot: 'metal' | 'dirt' | 'stone', holds = 180): void => { const sides = foot === 'dirt' ? 48 : 36; tubeWall(k, a, b, '', { sides, surf: { type, foot }, arcs: [[180 - holds, 180 + holds]] }); if (holds < 180) tubeWall(k, a, b, '', { sides, surf: { type: 'slick', foot }, arcs: [[180 + holds, 540 - holds]] }); };
+  tubeWall(k, 0, MID[0], 'tuberock', { look: true }); tubeWall(k, ...MID, 'corewall', { sides: 48, look: true }); tubeWall(k, MID[1], TUBE_L, 'tubetech', { look: true });
+  skin(0, MID[0], 'sticky', 'stone', 42); skin(MID[0], 54, 'road', 'dirt', 50); skin(54, MID[1], 'road', 'dirt'); skin(MID[1], 152, 'road', 'metal', 60); skin(152, TUBE_L, 'road', 'metal'); tubeGravity(k);
+  for (const f of FEET) footing(k, { r: f.r, at: (s, deg = 0, lift = 0) => { const a = deg * P.RAD, u = u0.clone().multiplyScalar(Math.cos(a)).addScaledVector(side, Math.sin(a)); return P.spot(P.IN.clone().multiplyScalar(CORE_S - s).addScaledVector(u, lift - f.r), P.IN, u); } }, f);
+}
 /** The way through the cavern, and what keeps it shut: crystals as big as houses, which sink away when the big cat yawns. */
 export function deepRoad(k: TrackKit): void {
-  pave(k, WAY.cavern.frames, { mat: 'ledge', kerb: 'crystal', tint: LILAC, side: 'tuberock', deep: 2.4 }); lip(k, 'ledge', 'tuberock');
-  tubeWall(k, 0, CORE_S - P.TUBE.half, 'tuberock', { sticky: true }); tubeWall(k, CORE_S - P.TUBE.half, CORE_S + P.TUBE.half, 'corewall', { sides: 48 }); tubeWall(k, CORE_S + P.TUBE.half, TUBE_L, 'tubetech'); tubeWall(k, CORE_S + P.TUBE.half, TUBE_L, 'tubetech', { out: 0.7 }); tubeGravity(k); tubeWall(k, 6, TUBE_L - 16, '', { out: 7, sides: 16, surf: 'kill' });
+  pave(k, WAY.cavern.frames, { mat: 'ledge', kerb: 'crystal', tint: MINT, side: 'tuberock', deep: 2.4 }); lip(k, 'ledge', 'tuberock');
+  upright(k); tubeWall(k, CORE_S + P.TUBE.half, TUBE_L, 'tubetech', { out: 0.7 }); tubeWall(k, 6, TUBE_L - 16, '', { out: 7, sides: 16, surf: 'kill' });
   const s = B.at(WAY.cavern, B.PLUG), o = WAY.cavern.at(s), u = B.vec(o.up), rot = rotQuat(o.rot, new Quaternion()).clone(), base = B.vec(o.at);
   k.mover('plug', { motion: (t, p, q, c) => { p.copy(base).addScaledVector(u, -44 * P.ease(1, 4, c.finalT)); q.copy(rot); }, build: () => { k.box(34, 30, 3, { mat: '', only: 'collision', surf: 'slick', at: [-3, -4, 1] }); for (let i = 0; i < 11; i++) { const x = (i - 5) * 3.3 - 3; shard(k, 1.9 + 0.7 * Math.sin(i * 2.3), 13 + 5 * Math.sin(i * 1.7), [ROSE, MINT, LILAC, '#5ad8ff'][i % 4], [x, -3, (i % 3) * 1.4 - 1.4], [8 * Math.sin(i * 3.1), i * 40, -x * 0.9]); } } });
 }
-/** The moon and its pull, twice as on the front (docs/issues/mewton.md), with launchers that throw the other way. */
+/** The moon and its pull, with launchers that throw the other way. */
 export function moon(k: TrackKit): void {
-  const { MOON } = P, o = P.on(MOON.lon, MOON.lat, MOON.h), s = 2 * (MOON.r + 8); k.zone('gravity', o.at, [s, s, s], { rot: o.rot, at: o.at, power: 1 }); here(k, o, () => { k.ball(MOON.r, { mat: 'cheese', seg: 72, surf: 'sticky', id: 0.35 }); });
-  const a = B.RAMP.at(B.RAMP.length - 1), z = P.spot(B.vec(a.at).addScaledVector(B.vec(a.up), 3), new Vector3(0, 0, 1).applyQuaternion(rotQuat(a.rot, new Quaternion())), B.vec(a.up)); k.zone('cannon', z.at, [17, 11, 4], { rot: z.rot, path: B.TO_MOON, power: 1.7 });
-  const b = B.onMoon(-6, 0, 3); k.zone('cannon', b.at, [30, 9, 4], { rot: b.rot, path: B.FROM_MOON, power: 1.7 }); pave(k, B.RAMP.frames, { mat: 'lane', ...ROAD, ends: true });
-  const strip = P.trail(G.curve(Array.from({ length: 22 }, (_, i) => { const q = B.onMoon(186 - (i / 21) * 194, 0, 0.12); return { p: q.at, up: q.up, w: 6 }; }), { step: 1.5 })); pave(k, strip.frames, { mat: 'lane', kerb: 'kerb', side: 'cheese', deep: 1.6, sticky: true });
+  const { MOON } = P, o = P.on(MOON.lon, MOON.lat, MOON.h); pull(k); here(k, o, () => { k.ball(MOON.r, { mat: 'cheese', seg: 72, surf: 'road', id: 0.35 }); });
+  const a = B.RAMP.at(B.RAMP.length - 1), z = P.spot(B.vec(a.at).addScaledVector(B.vec(a.up), 6.5), new Vector3(0, 0, 1).applyQuaternion(rotQuat(a.rot, new Quaternion())), B.vec(a.up)); k.zone('cannon', z.at, [17, 18, 4], { rot: z.rot, path: B.TO_MOON, power: fly(2.1) });
+  const b = B.onMoon(B.MOON_OFF, 0, 1.5), home = (path: typeof B.FROM_MOON, secs: number, when: (t: number, c: MotionContext) => boolean): void => { k.zone('cannon', b.at, [40, 22, 4], { rot: b.rot, path, power: fly(secs), when }); }; pave(k, B.RAMP.frames, { mat: 'lane', ...ROAD, ends: true });
+  home(B.FROM_MOON, 2.1, (_, c) => !(c.finalT > 8.5)); { const far = P.swoop(B.onMoon(B.MOON_OFF, 0, 0.6), P.on(25, 3.2, 3.4, 215), 0, 30); home(B.FROM_MOON.map((p, i, all) => P.arr(B.vec(p).lerp(B.vec(far[i]), i / (all.length - 1)))), 2.25, (_, c) => c.finalT > 8.5); } // on the last lap the last saucer of the runway hangs in the way home: over it, not through it
+  const strip = P.trail(G.curve(Array.from({ length: 22 }, (_, i) => { const q = B.onMoon(194 - (i / 21) * 174, 0, 0.12); return { p: q.at, up: q.up, w: 6 }; }), { step: 1.5 })); pave(k, strip.frames, { mat: 'lane', kerb: 'kerb', side: 'cheese', deep: 1.6, ends: true });
 }
 /** Where the ducts end on the front one can walk in here: a horn that starts below the ground, so that nobody trips over its edge or runs past it. */
 export const HORN = { r: 8.8, long: 9 } as const;

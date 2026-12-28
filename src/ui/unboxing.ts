@@ -1,5 +1,7 @@
 // The words of the other reward (game/unboxing.ts): a sign, an order, a bar. All of it is meant perfectly seriously. How far things have got is asked of the
 // struggle itself (game/tussle.ts) in every frame; pressing is all that happens here, and it is all that happens to it.
+// And, at the end, the words for everybody else who comes in a box (game/arrival.ts): there are two.
+import type { Arrival } from '../game/arrival.ts';
 import type { Tussle } from '../game/tussle.ts';
 import { CUE } from '../game/unboxing.ts';
 import { PLAYER_COLORS } from './catselect.ts';
@@ -62,5 +64,28 @@ export class Ordeal extends Screen {
     if (T.phase !== was.phase) { was.phase = T.phase; if (T.phase === 'out') { on(this.sign, 'ub-away', true); if (!T.gaveUp) { on(this.bar, 'ub-over', false); this.value.textContent = '100 %'; this.fill.style.width = '100%'; } } }
     if (!busy) return; const b = T.bar(); on(this.bar, 'ub-hers', b.hers); on(this.bar, 'ub-none', b.fill < 0.004); const v = `${b.value} %`; if (v !== was.v) { was.v = v; this.value.textContent = v; } if (b.fill !== was.f) { was.f = b.fill; this.fill.style.width = `${(b.fill * 100).toFixed(2)}%`; on(this.bar, 'ub-over', b.fill > 1); }
     was.shake *= Math.exp(-dt / 0.09); const k = T.held ? 0 : (was.shake * 0.3 + (T.close + (T.phase === 'rise' ? 0.5 : 0)) * 0.16) * this.ui.save.settings.shake; this.bar.style.translate = `calc(-50% + ${(k * Math.sin(T.clock * 91)).toFixed(3)}rem) ${(k * Math.sin(T.clock * 73 + 1)).toFixed(3)}rem`;
+  }
+}
+
+/** A box, and the button that opens it. Any other one does it as well, whoever presses it; Escape has seen enough. */
+export class Delivery extends Screen {
+  private at: () => Arrival | null; private sign = el('div.ub-new', null, tape('Something new')); private ask = el('div.ub-ask.ub-once'); private out: HTMLElement; private own: string[] = []; private ears = new AbortController();
+  constructor(ui: UI, at: () => Arrival | null) { super(ui, 'ub'); this.at = at; this.out = hint(ui, 'back', 'Skip'); this.el.append(this.sign, this.ask, el('div.ub-hints.hints', null, this.out)); this.device(); }
+
+  device(): void {
+    const { ui } = this, { players, nav } = ui, several = players.length > 1, all = several ? players.map((p) => nav.glyphsFor(p.device)) : [nav.device]; this.own = all.flatMap((d) => (d.kind === 'keyboard' ? ui.keysFor(d).item : []));
+    const keys = all.map((d, i) => el('span.ub-key', { html: actionGlyph(d.kind === 'touch' ? 'go' : 'item', d, ui.keysFor(d)), style: `--at:${-i * 0.2}s;${several ? `--p:${PLAYER_COLORS[i]}` : ''}` }));
+    this.ask.replaceChildren(el(`div.ub-keys${several ? '.ub-many' : ''}`, null, ...keys), big('OPEN IT', '.ub-mash'));
+  }
+  shown(): void {
+    const { nav } = this.ui, { signal } = this.ears; nav.onAny = (from, key) => { if (from.kind === 'keyboard' || from.kind === 'gamepad') this.press(key); };
+    addEventListener('keydown', (e) => { if (!this.own.includes(e.code)) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) this.press(); }, { signal, capture: true }); // the key on the sign works, whatever it is: menus are deaf to Shift, and Backspace means something else to them
+    this.el.addEventListener('pointerdown', (e) => { this.press((e.target as Element).closest('[data-key]') ? 'back' : 'ok'); }, { signal });
+  }
+  hidden(): void { this.ui.nav.onAny = null; this.ears.abort(); }
+  private press(key?: NavKey): void { const it = this.at(); if (key === 'back') it?.skip(); else it?.press(); }
+
+  update(): void {
+    const it = this.at(); if (!it) return; const open = it.phase !== 'wait'; this.ask.classList.toggle('ub-on', !open && it.clock > 0.45); this.out.classList.toggle('ub-on', it.clock > 0.45 && it.phase !== 'over'); this.sign.classList.toggle('ub-up', open);
   }
 }

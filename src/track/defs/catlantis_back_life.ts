@@ -4,12 +4,12 @@ import type { TrackKit } from '../kit.ts';
 import { knock } from '../props/knockables.ts';
 import { crab, fish, jellyfish, roam, seagull, treasureChest } from '../props/nature.ts';
 import { crate } from '../props/street.ts';
-import { PURRSEIDON } from './catlantis_city.ts';
+import { BACK, fishPads, PURRSEIDON } from './catlantis_city.ts';
 import { C, flat, lamp, shine } from './catlantis_look.ts';
 import * as B from './catlantis_parts.ts';
 import * as P from './catlantis_plan.ts';
 import { rays } from './catlantis_sea.ts';
-import { BANK, BEAM, CELLAR, d, e, HOPS, LIFT, LIP, RISE, risen, WAND } from './catlantis_back_plan.ts';
+import { BANK, BEAM, CELLAR, d, e, HOPS, LIFT, LIP, RINGS, RISE, risen, WAND } from './catlantis_back_plan.ts';
 const { E, EDGE, BOW, GOD, KELP, STREET, Y } = P, W = P.WALL;
 
 export function shoreLife(k: TrackKit): void {
@@ -45,23 +45,32 @@ export function seaLife(k: TrackKit): void {
 export function game(k: TrackKit): void {
   const pad = (at: V3, yaw: number, o: { w?: number; l?: number } = {}, up = 0): void => { k.boostPad([at[0], at[1] + 0.04, at[2]], [-up, yaw, 0], { w: 6, l: 7, ...o }); };
   k.items([-150, Y.prom, 0], -90, { count: 5, gap: 2.8 }); k.items(P.at(P.CASTLES[13], 0, 0), P.CASTLES[13].yaw + 180, { count: 5, gap: 2.7 }); k.items([14, Y.prom, 0], -90, { count: 5, gap: 2.8 });
-  risen(k, 'boxes', P.from(EDGE, 100), () => { k.items(P.at(KELP[11], 0, 0), KELP[11].yaw + 180, { count: 5 }); k.items(e(230, 0, Y.hall), E.yaw + 180, { count: 5 }); k.items(e(248, -20, Y.bed), E.yaw + 135, { count: 3 }); k.items(e(218, 0, Y.roof), E.yaw + 180, { count: 3 }); k.items(P.at(STREET[10], 0, 0), STREET[10].yaw + 180, { count: 3, gap: 2.6 }); });
+  risen(k, 'boxes', P.from(EDGE, 100), () => { k.items(P.at(KELP[11], 0, 0), KELP[11].yaw + 180, { count: 5 }); k.items(BACK[9], KELP[6].yaw + 180, { count: 2, gap: 2.6 }); k.items(e(230, 0, Y.hall), E.yaw + 180, { count: 5 }); k.items(e(248, -20, Y.bed), E.yaw + 135, { count: 3 }); k.items(e(218, 0, Y.roof), E.yaw + 180, { count: 3 }); k.items(P.at(STREET[10], 0, 0), STREET[10].yaw + 180, { count: 3, gap: 2.6 }); });
   const onSand = (i: number): void => { const q = KELP[i], a = P.from(q, 4), b = P.from(q, -4), ya = P.ground(a.x, a.z), yb = P.ground(b.x, b.z); pad([q.x, Math.max((ya + yb) / 2, P.ground(q.x, q.z)) + 0.12, q.z], q.yaw + 180, {}, (Math.atan2(yb - ya, 8) * 180) / Math.PI); };
   risen(k, 'pads', P.from(EDGE, 100), () => {
-    onSand(13); onSand(5); pad(d(56, 1.8, Y.deck), EDGE.yaw + 180, { w: 5 }); pad(e(222, 0, Y.hall + 0.06), E.yaw + 180); pad(e(92, -3, Y.bed), E.yaw + 196); pad(e(54, 0, Y.bed), E.yaw + 180);
-    pad(d(74, 0, Y.deck - 8.2), EDGE.yaw + 180, { w: 5 }); pad(d(44, 0, Y.deck - 8.2), EDGE.yaw + 180, { w: 5 }); pad(d(-26, -23, Y.hall + 0.06), EDGE.yaw + 180, { w: 5 }); pad(e(236, -10, Y.bed + 0.06), E.yaw + 141, { w: 5 }); pad(e(206, 0, Y.roof), E.yaw + 180, { w: 5 }); pad(e(231, 0, Y.roof), E.yaw + 180, { w: 5 }); pad(d(141, 10, Y.bed), EDGE.yaw + 163, { w: 5 }); pad(e(263, -36, Y.bed + 0.06), E.yaw + 100, { w: 5 }); pad(P.at(STREET[14], 0, 0), STREET[14].yaw + 180, { w: 5 }); pad(P.at(STREET[6], 0, 0), STREET[6].yaw + 180, { w: 5 });
+    onSand(13); onSand(5); fishPads(k, -1); pad(d(56, 1.8, Y.deck), EDGE.yaw + 180, { w: 5 }); pad(e(222, 0, Y.hall + 0.06), E.yaw + 180); pad(e(92, -3, Y.bed), E.yaw + 196); pad(e(54, 0, Y.bed), E.yaw + 180);
+    pad(d(74, 0, Y.deck - 8.2), EDGE.yaw + 180, { w: 5 }); pad(d(44, 0, Y.deck - 8.2), EDGE.yaw + 180, { w: 5 }); pad(d(-26, -23, Y.hall + 0.06), EDGE.yaw + 180, { w: 5 }); pad(e(236, -10, Y.bed + 0.06), E.yaw + 141, { w: 5 }); pad(e(206, 0, Y.roof), E.yaw + 180, { w: 5 }); pad(e(241, -0.3, Y.roof + 0.05), E.yaw + 177, { w: 5 }); pad(d(141, 12.7, Y.bed), EDGE.yaw + 159, { w: 5 }); pad(e(263, -36, Y.bed + 0.06), E.yaw + 100, { w: 5 }); pad(P.at(STREET[14], 0, 0), STREET[14].yaw + 180, { w: 5 }); pad(P.at(STREET[6], 0, 0), STREET[6].yaw + 180, { w: 5 });
   });
   // what is off the ground weighs what it weighs again and leaps half as far: the evening wind makes up for it
   risen(k, 'latepads', P.from(E, 200), () => { onSand(9); pad(d(130, 1.4, Y.bed), EDGE.yaw + 172); pad(e(-6, 0, Y.pier - LIFT + 0.03), E.yaw + 180); pad(e(128, -13, Y.bed), E.yaw + 180); pad(e(238, 0, Y.hall + 0.06), E.yaw + 180); pad(d(-40, 0, Y.hall + 0.06), EDGE.yaw + 180); }, { last: true });
   pad(P.at(BANK[BANK.length - 7], 0, 0), BANK[BANK.length - 7].yaw, { w: 5 }); pad(P.at(P.CASTLES[7], 0, 0), P.CASTLES[7].yaw + 180); pad([48, Y.prom, 0], -90); pad([-40, Y.prom, 0], -90);
   const line = (l: V3[], n: number): void => { k.kibble(l, n); };
-  line([[-112, Y.prom, 4], [-136, Y.prom, 4]], 4); line(BANK.slice(10, 14).map(P.p3), 4); line([P.at(LIP, 4, 0, 14), P.at(LIP, 13, 0, 17), P.at(LIP, 24, 0, 18)], 4); line([KELP[13], KELP[11], KELP[9]].map(P.p3), 5); line([d(110, 5, -49), d(94, 3, -43), d(80, 2.6, Y.deck)], 4); line([d(26, 0, -35.5), d(14, 0, -33), d(2, 0, -34.5)], 3); line([e(140, -13, Y.bed), e(122, -12.5, Y.bed), e(104, -7, Y.bed)], 5);
-  line([d(84, 0, Y.deck - 8.2), d(40, 0, Y.deck - 8.2)], 4); line(CELLAR.slice(1, 6).map(([f, s]) => e(f, s, Y.bed)), 6); line([d(114, 15.4, -38), d(100, 14.4, -33)], 2); line([d(72, 14, -23), d(60, 13.4, -23)], 2); line(BEAM.slice(0, 4).map(([f, s]) => e(f, s, Y.roof)), 4); line([STREET[17], STREET[14], STREET[11]].map(P.p3), 5); line([STREET[8], STREET[5]].map(P.p3), 3);
+  line([[-112, Y.prom, 4], [-136, Y.prom, 4]], 4); line(BANK.slice(10, 14).map(P.p3), 4); line([P.at(LIP, 4, 0, 14), P.at(LIP, 13, 0, 17), P.at(LIP, 24, 0, 18)], 4); line([KELP[13], KELP[11], KELP[9]].map(P.p3), 5); line([BACK[13], BACK[10], BACK[7]], 5); line(RINGS.map(([x, y, z]): V3 => [x, y - 0.8, z]), 3); line([d(110, 5, -49), d(94, 3, -43), d(80, 2.6, Y.deck)], 4); line([d(26, 0, -35.5), d(14, 0, -33), d(2, 0, -34.5)], 3); line([e(140, -13, Y.bed), e(122, -12.5, Y.bed), e(104, -7, Y.bed)], 5);
+  line([d(84, 0, Y.deck - 8.2), d(40, 0, Y.deck - 8.2)], 4); line(CELLAR.slice(1, 6).map(([f, s]) => e(f, s, Y.bed)), 6); line([d(98, 15.4, -41.8), d(83, 14.8, -37.4)], 2); line([d(56, 13.6, -27.6), d(41, 12.6, -23.6)], 2); line(BEAM.slice(0, 4).map(([f, s]) => e(f, s, Y.roof)), 4); line([STREET[17], STREET[14], STREET[11]].map(P.p3), 5); line([STREET[8], STREET[5]].map(P.p3), 3);
   for (const i of [0, 1, 2]) { const a = HOPS[i], b = HOPS[i + 1]; line([[a.at[0] * 0.7 + b.at[0] * 0.3, 13.4, a.at[1] * 0.7 + b.at[1] * 0.3], [(a.at[0] + b.at[0]) / 2, 14.4, (a.at[1] + b.at[1]) / 2], [a.at[0] * 0.3 + b.at[0] * 0.7, 13.4, a.at[1] * 0.3 + b.at[1] * 0.7]], 2); } line([[0, Y.prom, -4], [-24, Y.prom, -4]], 4);
   // the way round the god, laid in gold by people who had to walk it on tiptoe
   risen(k, 'steps', GOD, () => { for (const [i, [f, s]] of ([[269, -49], [270.6, -40], [270.4, -31], [269.6, -22.4], [265.4, -14], [259, -6.6], [251, -1.4], [243, 0]] as const).entries()) { const q: V3 = e(f, s + (i % 2 ? 1.6 : -1.6), Y.hall + 0.12), yaw = E.yaw + [-90, -90, -92, -104, -128, -142, -164, -180][i]; k.group({ at: q, rot: yaw }, () => k.sign({ at: [0, 0, 0], rot: [-90, 180, 0], size: [3.4, 3.4], icon: 'paw', fg: C.gold })); } });
   // the water in the forest has turned, too; on the last lap there is none
   for (let i = 4; i < 15; i += 2) { const q = KELP[i], a = ((q.yaw + 180) * Math.PI) / 180; k.zone('current', [q.x, q.y + 6, q.z], [q.w * 2 + 6, 14, 19], { rot: q.yaw + 180, dir: [Math.sin(a) * 4, 0, Math.cos(a) * 4] }); }
+  // rings for whoever goes on gliding after the dive, and a current behind each of them; when the city comes up they sink out of its way
+  k.mover('pearls', { solid: false, castShadow: false, build: () => { for (const [x, y, z, lean] of RINGS) k.group({ at: [x, y, z], rot: [lean, 4, 0] }, () => { k.torus(8, 0.16, lamp('#ffd9ec', [0, 0, 0], { rot: [90, 0, 0], seg: 40, sides: 5 })); for (let i = 0; i < 16; i++) k.ball(i % 4 ? 0.5 : 0.85, lamp(i % 4 ? '#fff3da' : '#ffc2e0', [Math.sin((i * Math.PI) / 8) * 8, Math.cos((i * Math.PI) / 8) * 8, 0], { seg: 10 })); }); }, motion: (_t, pos, quat, c) => { pos.set(0, c.finalT < 0 ? 0 : -90 * Math.min(1, c.finalT / 1.6) ** 2, 0); quat.identity(); } });
+  // [from x, z, to x, z, where the line is, how hard it pushes]: along it, towards its middle from both sides, and down to it for whoever is fast and still far above
+  for (const [x0, z0, x1, z1, y, push] of [[-238.4, 150, -233.4, 194, -13, 24], [-233.4, 194, -230.4, 212, -21, 12], [-230.4, 212, -235, 231, -24, 6]]) {
+    const l = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0), fwd = [Math.sin(a), Math.cos(a)], rot = (a * 180) / Math.PI, when = (_t: number, c: { finalT: number }): boolean => c.finalT < 0, zone = (side: number, w: number, lo: number, hi: number, dir: V3): void => { k.zone('wind', [(x0 + x1) / 2 + fwd[1] * side, (lo + hi) / 2, (z0 + z1) / 2 - fwd[0] * side], [w, hi - lo, l], { rot, dir, when }); };
+    zone(0, 24, y - 7, 12, [fwd[0] * push, 0, fwd[1] * push]); zone(0, 24, y + 2, 12, [0, -120, 0]); /* a glide shrugs off anything weaker */ for (const q of [-1, 1]) zone(q * 7.5, 11, y - 7, 12, [-q * fwd[1] * 20, 0, q * fwd[0] * 20]);
+  }
+  // the jellyfish hang in a current: along their row, and from both sides towards its middle. A bounce costs an eighth of the speed, and beside the first flight stands a house with columns
+  { const a = (EDGE.yaw * Math.PI) / 180, zone = (side: number, w: number, along: number, across: number): void => { k.zone('wind', d(54, side, -30), [w, 44, 130], { rot: EDGE.yaw, dir: [Math.sin(a) * along + Math.cos(a) * across, 0, Math.cos(a) * along - Math.sin(a) * across], when: (_t, c) => c.finalT < 0 }); }; zone(14, 17, -30, 0); zone(8, 8, 0, 20); zone(20, 8, 0, -40); }
   k.zone('wind', e(24, 0, -34), [40, 30, 22], { rot: E.yaw, dir: [0, 60, 0], power: 9 }); // bubbles in front of the mat, for those who come off it
   k.zone('trigger', P.at(LIP, WAND.z - 3, 0, WAND.y), [30, 34, 6], { name: 'sfx:bubbleIn' }); k.zone('trigger', [LIP.x, -28, 158], [80, 10, 80], { name: 'sfx:sonar', when: (_t, c) => c.finalT < 0 }); k.zone('trigger', e(12, 0, 1), [30, 4, 16], { rot: E.yaw, name: 'sfx:splash', when: (_t, c) => c.finalT < 0 });
   { const q = BANK[4]; k.zone('trigger', [q.x, q.y + 5, q.z], [8, 14, 26], { name: 'sfx:flood', when: (_t, c) => c.finalT > 0 && c.finalT < RISE.till + 3 }); } k.zone('trigger', d(-40, 0, Y.hall + 6), [30, 16, 40], { rot: EDGE.yaw, name: 'sfx:monsterYawn', when: (_t, c) => c.leaderLap === 2 && c.finalT < 0 });

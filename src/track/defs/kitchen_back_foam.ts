@@ -21,7 +21,7 @@ export function dirtyPlates(k: TrackKit): void {
     k.wedge(14, STACK, L, { mat: 'ramp', only: 'collision' });
     k.group({ at: [0, STACK / 2, 0], rot: [-a, 0, 0] }, () => {
       k.deco(() => { k.box(14.6, 0.5, len + 0.4, steel('#8d93ad', [0, -0.5, 0], { round: 0.2 })); for (const s of [-1, 1]) k.box(0.7, 1.1, len + 0.6, steel(STEEL, [s * 7.4, -0.55, 0], { round: 0.25 })); for (const [x, z, r] of [[-4.6, 5, 1.3], [5, -3, 0.9], [4.2, 6, 0.6], [-5.2, -5.6, 0.7]]) k.cyl(r, 0.03, matte('#7a4a3a', [x, 0.01, z], { sides: 14, scale: [1, 1, 1.3] })); });
-      k.cyl(0.9, 18, { mat: 'woodFlat', at: [-7.4, 0.9, -8.2], rot: [90, 0, 0], sides: 10, surf: 'slick' }); // the rolling pin lies along the outer edge: nobody drifts over it and ends up behind the plates
+      k.cyl(0.9, 18, { mat: 'woodFlat', at: [-7.4, 0.9, -8.2], rot: [90, 0, 0], sides: 10, solid: false }); k.blocker(0.5, 1.8, 17.8, { at: [-7.4, 0, 0.8], surf: 'slick' }); // the rolling pin lies along the outer edge: nobody drifts over it and ends up behind the plates. What one feels is a board: into the round pin one could creep
       for (const z of [-5, 1, 7]) k.sign({ at: [0, 0.07, z], rot: lying(0, true), size: [6.4, 6.4], icon: 'chevrons', fg: BUTTER });
     });
     k.deco(() => { k.box(9, 2.6, 5, matte(TEAL, [0.4, 0, 5.4], { rot: 5 })); for (const s of [-1, 1]) k.box(0.7, 2, 3, steel(STEEL, [s * 7.6, STACK - 1.2, L / 2 - 1.2], { round: 0.3 })); }); // its handles

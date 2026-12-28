@@ -1,11 +1,11 @@
-// MIDNIGHT SNACK, part 3: whatever one runs on that is not there in the morning: shelves for stairs, terraces in the hill, a rope round the chimney, a breadboard, and the way behind the Big One.
+// MIDNIGHT SNACK, part 3: whatever one runs on that is not there in the morning: shelves for stairs, terraces in the hill, a breadboard, and the way behind the Big One. (The way up the chimney is in second_back_chimney.ts.)
 import type { V3 } from '../../core/types.ts';
 import * as G from '../geo.ts';
 import type { Road, TrackKit } from '../kit.ts';
-import { BEHIND, BIG, BOARD, HEDGE, LADDER, LINK, OUTLET, POST, STOREROOM, TERRACES } from './second_back_plan.ts';
+import { BEHIND, BIG, BOARD, HEDGE, LADDER, OUTLET, STOREROOM, TERRACES } from './second_back_plan.ts';
 import { hedge } from './second_garden.ts';
 import type { Roads } from './second_road.ts';
-import { cellarRight, fence, flat, FLUE, HALL, inKitchen, KITCHEN, PANTRY, RAD, RANGE, SACKS, SHAFT, shell, TUNS } from './second_plan.ts';
+import { cellarRight, fence, flat, HALL, inKitchen, KITCHEN, PANTRY, RAD, SACKS, SHAFT, shell, TUNS } from './second_plan.ts';
 import { lamp, onWall } from './second_parts.ts';
 import { deckAt, tunAt } from './second_cellar.ts';
 
@@ -24,8 +24,10 @@ export function ladder(k: TrackKit, cellar: Road): void {
   face(one.at, floor, one.y, 'crate'); face(two.at, one.y, two.y, 'crate'); face(bare[0], two.y, cellar.at(bare[0]).pos.y, 'sack');
   // under the loading deck
   const under = (s: number, y0: number, h: number, w: number, off: number): void => { const f = cellar.at(s); k.box(w, h, 1, { mat: 'crate', at: [f.pos.x + f.right.x * off, y0, f.pos.z + f.right.z * off], rot: Math.atan2(f.tan.x, f.tan.z) / RAD, surf: 'slick' }); };
-  under(TUNS.deck[1] + 0.4, floor, deckAt(cellar, TUNS.deck[1])[1] - floor - 0.1, 10.4, 16.2); under(44.3, one.y - 1, deckAt(cellar, 44)[1] - one.y + 0.9, 10, 16);
+  under(TUNS.deck[1] + 1.7, floor, deckAt(cellar, TUNS.deck[1])[1] - floor - 0.1, 14.4, 18.2); under(44.3, one.y - 1, deckAt(cellar, 44)[1] - one.y + 0.9, 10, 16);
   { const f = cellar.at(TUNS.deck[1] - 3.4), h = deckAt(cellar, TUNS.deck[1])[1] - floor - 0.3; k.box(2.6, h, 7, { mat: 'crate', at: [f.pos.x + f.right.x * 12.2, floor, f.pos.z + f.right.z * 12.2], rot: Math.atan2(f.tan.x, f.tan.z) / RAD, surf: 'slick' }); }
+  // a board from the last tun to the deck: the hop over the tuns comes down just there, and between the two there is a gap as wide as a cat
+  { const p = tunAt(cellar, 0, -0.72, 0.03), q = deckAt(cellar, TUNS.deck[1] - 1.6); k.road([{ p, w: 2.3 }, { p: [q[0], q[1] + 0.06, q[2]], w: 2.3 }], { mat: 'crate', side: 'oak', thick: 0.3 }); }
   // sacking over the end of the first tun: whoever misses the cork runs into it, and goes up all the same
   { const f = cellar.at(TUNS.s[2]), [x, y, z] = tunAt(cellar, 2, 1.06); k.group({ at: [x, floor, z], rot: Math.atan2(f.tan.x, f.tan.z) / RAD }, () => { k.box(7.6, y - floor - 0.04, 0.8, { mat: 'sack' }); k.sign({ at: [0, 6.7, 0.46], size: [5, 2], text: 'USE THE CORK', font: 'display', fg: '#6a4428' }); }); }
   k.add(G.sweep([...F.filter((f) => f.s >= 44 && f.s < TUNS.deck[1]), cellar.at(TUNS.deck[1] + 0.4)].map((f) => plumb(f)), (f) => [[11.24, -24.6 - f.pos.y], [11.24, deckAt(cellar, f.s)[1] - 11 - f.pos.y]], { smooth: true }), { mat: 'oak', surf: 'slick' });
@@ -42,26 +44,11 @@ export function terraces(k: TrackKit, meadow: Road): void {
   }
 }
 
-/** Up to the chimney, and up the chimney. It is wrapped in rope from top to bottom: somebody has always wanted one that size. */
-export function chimney(k: TrackKit): void {
-  k.road(LINK.map((p) => ({ p, w: 9 })), { mat: 'mown', side: 'soil', thick: 3 });
-  const { x, z, r, y1 } = FLUE, { yaw, face, w, y0, top } = POST, a = yaw * RAD, at = (u: number, off = 0, y = 0): V3 => [x - Math.sin(a) * u - Math.cos(a) * off, y, z - Math.cos(a) * u + Math.sin(a) * off];
-  k.cyl(r + 1.95, y1 - 2.2 - y0, { mat: 'sack', at: [x, y0, z], open: true, sides: 28 }); k.box(w, top - y0, 3, { mat: 'sack', at: at(face - 1.5, 0, y0), rot: yaw, top: 'stone' });
-  // paw marks lead up it, there is a pale edge to aim at with a lantern at either end, and a toy hangs from it, as there should
-  k.deco(() => { k.group({ at: at(face, 0, top - 0.9), rot: yaw + 180 }, () => k.box(w + 0.1, 0.95, 0.24, { mat: 'pale', at: [0, 0, 0] })); for (const s of [-1, 1]) { const [px, , pz] = at(face - 1.4, s * (w / 2 - 0.8)); k.cyl(0.3, 1.2, flat('#5f3620', [px, top, pz], { sides: 6 })); k.ball(0.75, { mat: 'glow', tint: '#ffd98a', at: [px, top + 1.7, pz], seg: 8 }); } });
-  { const [lx, , lz] = at(face + 2.5); k.light([lx, top + 1, lz], '#ffc46a', { intensity: 1, radius: 24 }); }
-  for (let i = 0; i < 5; i++) k.sign({ at: at(face + 0.08, i % 2 ? 1.7 : -1.7, 81.6 + i * 2.5), rot: yaw + 180, size: [2.7, 2.7], icon: 'paw', fg: '#fff3d8' });
-  const arm = at(face - 1.5, w / 2 + 3.4, top - 0.4), root = at(face - 1.5, w / 2 - 0.4, top - 0.4); k.deco(() => k.tube([root, arm], 0.24, { mat: 'oak', sides: 6, straight: true }));
-  k.mover('toy', { solid: false, motion: (t, p, q) => { p.set(...arm); q.set(0.16 * Math.sin(t * 1.7), 0, 0.12 * Math.sin(t * 1.3), 1).normalize(); }, build: () => k.deco(() => { k.cyl(0.07, 5, flat('#fff3d8', [0, -5, 0], { sides: 4 })); k.ball(1.5, { ...flat('#ff6a9a', [0, -6.2, 0]), seg: 12 }); for (const y of [-0.7, 0.7]) k.torus(1.3, 0.16, { ...flat('#ffd23a', [0, -6.2 + y, 0]), seg: 14, sides: 4 }); }) });
-  fence(k, [[51.6, 66, -67.5], [66, 66, -57], [77, 66, -44], [77, 66, -37]], 48); fence(k, [[40.4, 66, -37], [51, 66, -26], [62.5, 66, -22], [66, 66, -24]], 48);
-  // the back corners of the range are bricked up aslant: behind the pots one would be stuck
-  for (const [x0, z0, x1, z1] of [[-24.4, 158, -14.6, 149.4], [24.4, 156, 13.4, 147.4]]) { const a = inKitchen([x0, RANGE.top, z0]), b = inKitchen([x1, RANGE.top, z1]), c = inKitchen([x1 * 1.12, RANGE.top, z1 - 5]); k.wall([a[0], a[2]], [b[0], b[2]], { mat: 'brick', h: 7, y: a[1], t: 1.4, surf: 'slick' }); k.wall([b[0], b[2]], [c[0], c[2]], { mat: 'brick', h: 7, y: a[1], t: 1.4, surf: 'slick' }); }
-}
-
 /** What only those who come this way can look past or run round: the seam between kitchen and honey shelf, the one between pantry and hall, and the end of the hedge before the pond. */
 export function patches(k: TrackKit, r: Roads): void {
   hedge(k, HEDGE, 6.4, 1.7); fence(k, HEDGE, 34, 1.4);
   const e = r.honey.at(r.honey.length), y = 26.6, a = inKitchen([-11.4, 0, -4.8]), b: V3 = [e.pos.x + e.right.x * 13, y, e.pos.z + e.right.z * 13], c = inKitchen([-4, 0, -4.8]), d: V3 = [e.pos.x + e.right.x * 4, y, e.pos.z + e.right.z * 4];
+  fence(k, [[a[0], 29, a[2]], [e.pos.x + e.right.x * 9.8, 29, e.pos.z + e.right.z * 9.8]], 14, 0.6); // on to the wall beside the honey: that one stands 3.6 in front of the one people see, and through its open end they ran on behind it, out under the hill
   k.wall([a[0], a[2]], [b[0], b[2]], { mat: 'plaster', h: 22, y, t: 0.8, surf: 'slick' }); const f = e.pos.y - 0.06, both = (q: [V3, V3, V3, V3], o: { mat: string; only?: 'visual' }): void => { k.quad(...q, o); k.quad(q[3], q[2], q[1], q[0], { ...o, only: 'visual' }); };
   const in1 = r.honey.at(r.honey.length - 7).pos, by = [in1.x - e.pos.x, in1.z - e.pos.z]; const a2 = inKitchen([-11.4, 0, -3.9]), c2 = inKitchen([1, 0, -3.9]); both([[a2[0], f, a2[2]], [c2[0], f, c2[2]], [d[0] + by[0], f, d[2] + by[1]], [b[0] + by[0], f, b[2] + by[1]]], { mat: 'shelf' }); both([[a[0], 43.6, a[2]], [c[0], 43.8, c[2]], [d[0], 43.8, d[2]], [b[0], 39.2, b[2]]], { mat: 'plaster', only: 'visual' });
   for (const s of [-1, 1]) k.box(10.4, 8, 1, { mat: 'plaster', at: [-110 + s * 16, 35.4, SACKS.z + 0.4], solid: false });

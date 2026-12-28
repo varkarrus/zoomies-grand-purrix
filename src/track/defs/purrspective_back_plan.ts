@@ -81,7 +81,7 @@ export function backPlan() {
   const toss: V3[] = [[-6.6, 12.5, -55], [-1.6, 20.6, -65.5], [4.6, 23.6, -76], [8.6, 24, -84.5], spotAt(roof, 18, 0, 0.9).at];
   const south: RouteNode[] = [...N(back(front.pool)).slice(0, -1), dial(0, -31.2, { jump: 'tap' }), dial(-2.4, -21), dial(-7.5, -13), dial(-10.4, -4), dial(-11, 4)];
   alts.push({ name: 'spring', o: { from: 'mark', to: 'dial', weight: 0.35, skill: 0.25 }, nodes: [...N(spring), { p: pad, w: 2.5, air: true }, ...toss.slice(0, -1).map((p): RouteNode => ({ p, w: 4, air: true })), ...N(roof.filter((x) => x.s > 19)), ...N(ring).map((n, i) => (i < 7 ? { ...n, slow: 0.93 } : n)), ...N(face.filter((x) => x.s < 6)), ...N(back(front.belly)), ...N(back(front.sw)), ...N(back(front.lower)).slice(0, -1), ...N(back(front.fall).filter((x) => x.s > 20)), ...south] });
-  // down the waterfall that falls up
+  // down the waterfall, and the water comes along
   alts.push({ name: 'fall', o: { from: 'lip', to: 'dial', weight: 0.4, skill: 0.2 }, nodes: [...N(back(front.river.slice(0, dry + 1))), ...N(back(front.fall)), ...south] });
   // the banister, now that it goes down
   const rail = [...L.rail].reverse();

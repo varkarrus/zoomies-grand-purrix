@@ -26,6 +26,7 @@ function backdrop(k: TrackKit): void { const { x0, z1, h } = POLAR; k.wall([HALL
 
 function slopes(k: TrackKit): void {
   k.terrain(POLAR.x0, POLAR.z0, 42, POLAR.z1, 3, snowY, { mat: 'snow' });
+  { const g = (POLAR.z1 - POLAR.z0) / Math.round((POLAR.z1 - POLAR.z0) / 3), rim = [0, 1, 2, 3].map((i): P2 => [POLAR.z0 + i * g, snowY(41.85, POLAR.z0 + i * g) - 0.03]); k.add(G.extrude([[POLAR.z0, -0.4], ...rim, [POLAR.z0 + 4 * g, -0.4]], 0.24), { mat: 'snow', world: true, at: [41.85, 0, 0], rot: -90 }); } // the slope ends here with an open edge, and whoever fell off the lane walked in under the snow
   k.deco(() => {
     // a bank behind the lip of the slide, for the audience
     k.sweep(CHUTE.pts, (f) => [[-f.w - 9.2, -3.2], [-f.w - 8, 3.1], [-f.w - 6, 3.7], [-f.w - 2.9, 3.6]], { mat: 'snow', step: 2 });

@@ -21,14 +21,14 @@ function trail(k: TrackKit, spots: P.Spot[], n: number, lift = 0.8): void { k.ki
 const along = (p: P.Path, a: number, b: number, side: (x: number) => number = () => 0): P.Spot[] => Array.from({ length: 7 }, (_, i) => p.at(a + ((b - a) * i) / 6, side(i / 6)));
 export function goodies(k: TrackKit): void {
   const row = (s: P.Spot, count = 5, gap = 2.6): void => here(k, s, () => k.items([0, 0, 0], 0, { count, gap }));
-  row(A.at(passes(A, 47))); row(O.at(passes(O, 139))); row(B.at(4), 5, 2.9); row(E.at(passes(E, 222))); row(P.onMoon(64), 4); for (const d of [-40, -20, 0, 20, 40]) here(k, inTube(20, d), () => k.items([0, 0, 0], 0, { count: 1 }));
+  row(A.at(passes(A, 47))); row(O.at(passes(O, 139))); row(B.at(4), 5, 2.9); row(E.at(passes(E, 222))); row(P.onMoon(66), 4); for (const d of [-40, -20, 0, 20, 40]) here(k, inTube(20, d), () => k.items([0, 0, 0], 0, { count: 1 }));
   // on the line somebody would take who knows the way
   trail(k, along(A, passes(A, 60), passes(A, 74), (x) => -3 + 6 * x), 6); trail(k, along(O, passes(O, 118), passes(O, 133), (x) => 3.6 * Math.sin(x * 9)), 6); trail(k, along(C, 60, 92, (x) => 4.4 * Math.sin(x * Math.PI)), 5); trail(k, Array.from({ length: 7 }, (_, i) => inTube(CORE_S - 28 + i * 9, 26 * Math.sin(i * 1.05))), 7);
   trail(k, along(D, 27, 46, () => -4.8), 4); trail(k, along(E, passes(E, 184), passes(E, 193), (x) => 4 - 7 * x), 5); trail(k, along(H, passes(H, 276), passes(H, 290), (x) => 4.6 * Math.sin(x * Math.PI)), 5);
-  trail(k, [20, 60, 100, 140, 170].map((a) => P.onMoon(a, 2.5 * Math.sin(a))), 5); trail(k, Array.from({ length: 6 }, (_, i) => inDuct(12 + ((DUCT.length - 24) * i) / 5, 40 * Math.sin(i * 1.4))), 5); trail(k, along(VEIN, 10, VEIN.length - 6), 4, 1.2); trail(k, [0.1, 0.4, 0.7].map((x) => LEAP.at(LEAP.length * (0.25 + 0.6 * x), 0, 2.2 * Math.sin(x * 4))), 3, 1.6);
+  trail(k, [36, 62, 88, 114, 140].map((a) => P.onMoon(a, 2.5 * Math.sin(a))), 5); trail(k, Array.from({ length: 6 }, (_, i) => inDuct(12 + ((DUCT.length - 24) * i) / 5, 40 * Math.sin(i * 1.4))), 5); trail(k, along(VEIN, 10, VEIN.length - 6), 4, 1.2); trail(k, [0.1, 0.4, 0.7].map((x) => LEAP.at(LEAP.length * (0.25 + 0.6 * x), 0, 2.2 * Math.sin(x * 4))), 3, 1.6);
   for (const q of P.SAUCERS.slice(0, 3)) trail(k, [P.on(q.lon - 2, q.lat, q.h + 0.8), P.on(q.lon + 2, q.lat, q.h + 0.8)], 2);
   const pad = (s: P.Spot, w = 5): void => here(k, s, () => k.boostPad([0, 0.03, 0], 0, { w, l: 5, color: MINT, color2: DEEP }));
-  pad(A.at(passes(A, 88), 0)); pad(O.at(passes(O, 150))); for (const d of [-46, 46]) pad(inTube(CORE_S + 62, d, 0.09), 3); pad(inTube(14, 180, 0.09), 4); pad(D.at(D.length - 22), 6); pad(E.at(passes(E, 243), 2)); pad(H.at(passes(H, 312))); pad(P.path(P.RAMP).at(20, 0, 0.02), 4.4); pad(P.onMoon(150), 5);
+  pad(A.at(passes(A, 88), 0)); pad(O.at(passes(O, 150))); for (const d of [-46, 46]) pad(inTube(CORE_S + 62, d, 0.09), 3); pad(inTube(14, 180, 0.09), 4); pad(D.at(D.length - 22), 6); pad(E.at(passes(E, 243), 2)); pad(H.at(passes(H, 312))); pad(P.path(P.RAMP).at(20, 0, 0.02), 4.4); pad(P.onMoon(122), 5);
   // decals in front of the edges: here one leaps
   const mark = (s: P.Spot, w = 5): void => here(k, s, () => k.sign({ at: [0, 0.06, 0], rot: [-90, 180, 90], size: [w, w * 0.8], icon: 'chevrons', fg: CORAL })); mark(A.at(A.length - 5)); mark(E.at(E.length - 5)); mark(D.at(D.length - 9)); mark(P.path(P.RAMP).at(8, 0, 0), 4);
 }
@@ -37,15 +37,15 @@ export function goodies(k: TrackKit): void {
 const hoops = (k: TrackKit, pts: V3[], c: string, n = 5): void => { const F = G.curve(pts.map((p) => ({ p })), { step: 1.5 }); for (let i = 0; i < n; i++) { const f = F[Math.round(((i + 0.7) / (n + 0.6)) * (F.length - 1))], s = P.spot(f.pos, f.tan, f.up); here(k, s, () => k.deco(() => k.torus(5, 0.26, { mat: 'glow', tint: c, rot: [90, 0, 0], seg: 26, sides: 5 }))); } };
 /** Off the ramp of the Department there is nothing but sky in front of one. Rings show that it goes on, and where. */
 export function test4(k: TrackKit): void { hoops(k, [P.on(161, -23.2, 27).at, P.on(167, -23.6, 31.5).at, P.on(172.5, -24.4, 29.5).at, P.on(178, -25.8, 21).at, P.on(183.5, -27.8, 9).at], MINT, 4); }
-/** The way up to the moon and down again: a launcher with rings, a strip along its belly, and someone who lives there. */
+/** The way up to the moon and down again: a launcher with rings, a strip over the top of it, and someone who lives there. */
 export function moonbus(k: TrackKit): void {
   const g = P.on(P.LAUNCH[0], P.LAUNCH[1], P.LAUNCH[2]); here(k, g, () => { k.torus(7.6, 0.6, { mat: 'gloss', tint: PLUM, at: [0, 4.6, 0], rot: [90, 0, 0], seg: 32, sides: 8, solid: false }); k.torus(6.9, 0.24, { mat: 'glow', tint: SUN, at: [0, 4.6, 0.1], rot: [90, 0, 0], seg: 32, sides: 5, solid: false }); for (const q of [-1, 1]) k.cyl(0.9, 7, { r2: 0.5, mat: 'gloss', tint: LILAC, at: [q * 7.9, -3, 0], sides: 8 }); k.deco(() => ears(k, 3.4, 12.2, 2.4, PLUM, 'gloss')); k.sign({ at: [0, 14.6, 0], rot: [0, 180, 0], size: [12, 2.6], text: 'MOON BUS', font: 'display', fg: SUN, glow: 1.2 }); });
   hoops(k, [g.at, ...P.TO_MOON], SUN); hoops(k, [P.onMoon(P.MOON_OFF).at, ...P.FROM_MOON], ROSE);
-  const strip = P.trail(G.curve(Array.from({ length: 22 }, (_, i) => { const s = P.onMoon(-6 + (i / 21) * (P.MOON_OFF + 8), 0, 0.12); return { p: s.at, up: s.up, w: 6 }; }), { step: 1.5 })); pave(k, strip.frames, { mat: 'lane', kerb: 'kerb', side: 'cheese', deep: 1.6, sticky: true });
+  const strip = P.trail(G.curve(Array.from({ length: 22 }, (_, i) => { const s = P.onMoon(-14 + (i / 21) * 174, 0, 0.12); return { p: s.at, up: s.up, w: 6 }; }), { step: 1.5 })); pave(k, strip.frames, { mat: 'lane', kerb: 'kerb', side: 'cheese', deep: 1.6, ends: true });
   const o = P.onMoon(P.MOON_OFF, 0, 0); here(k, o, () => { k.torus(7.4, 0.5, { mat: 'gloss', tint: PLUM, at: [0, 4.6, 1], rot: [90, 0, 0], seg: 28, sides: 7, solid: false }); k.torus(6.8, 0.22, { mat: 'glow', tint: ROSE, at: [0, 4.6, 1.1], rot: [90, 0, 0], seg: 28, sides: 5, solid: false }); k.sign({ at: [0, 13.6, 1], rot: [0, 180, 0], size: [9, 2.2], text: 'EARTH, MAYBE', font: 'display', fg: ROSE, glow: 1.1 }); });
-  // whoever looks up sees somebody running with his feet towards them
-  for (const [i, who] of ['cave2', 'student4'].entries()) k.star(`lunar${i}`, who, { act: 'run', speed: 15, scale: 3, motion: (t, p, q) => { const s = P.onMoon(-(t * 42 + i * 180), i ? 10.5 : 9.5, 0, 180); p.set(...s.at); rotQuat(s.rot, q); } });
-  k.zone('trigger', P.on(31, 0.1, 3).at, [12, 8, 5], { rot: P.on(31, 0.1).rot, name: 'sfx:catapult' }); k.zone('trigger', P.onMoon(170, 0, 3).at, [14, 8, 5], { rot: P.onMoon(170).rot, name: 'sfx:catapult' });
+  // whoever looks up sees somebody running with his feet towards them, and whoever is up there sees which way round one runs
+  for (const [i, who] of ['cave2', 'student4'].entries()) k.star(`lunar${i}`, who, { act: 'run', speed: 15, scale: 3, motion: (t, p, q) => { const s = P.onMoon(t * 42 + i * 180, i ? 10.5 : 9.5); p.set(...s.at); rotQuat(s.rot, q); } });
+  k.zone('trigger', P.on(31, 0.1, 3).at, [12, 8, 5], { rot: P.on(31, 0.1).rot, name: 'sfx:catapult' }); k.zone('trigger', P.onMoon(P.MOON_OFF - 14, 0, 3).at, [14, 8, 5], { rot: P.onMoon(P.MOON_OFF - 14).rot, name: 'sfx:catapult' });
 }
 
 export function lamps(k: TrackKit): void {
@@ -64,7 +64,7 @@ export function cameras(k: TrackKit): void {
   // a small world falls away in front of one: the eye has to be higher up than usual to see what is coming
   k.zone('camera', [0, 0, 0], [640, 640, 640], { cam: { dist: 1.24, height: 1.12, fov: 1.05 } });
   const run = (p: P.Path, a: number, b: number, every: number, w: number, h: number, lift: number, cam: { dist?: number; height?: number; fov?: number; pitch?: number }): void => { const n = Math.max(1, Math.round((b - a) / every)), l = (b - a) / n; for (let i = 0; i < n; i++) { const s = p.at(a + (i + 0.5) * l, 0, lift); k.zone('camera', s.at, [w, h, l + 4], { rot: s.rot, cam }); } };
-  run(C, 6, C.length - 6, 22, 64, 40, 10, { dist: 1.12, height: 1.08, fov: 1.05 }); k.zone('camera', [0, 0, 0], [70, 70, 70], { cam: { dist: 1.1, height: 1.1, fov: 1.1 } }); for (const q of [-1, 1]) { const s = P.spot(P.IN.clone().multiplyScalar(q * 58), P.WEST, P.IN); k.zone('camera', s.at, [34, 48, 34], { rot: s.rot, cam: { dist: 1.05, height: 1, fov: 1.08 } }); }
+  run(C, 6, C.length - 6, 22, 64, 40, 10, { dist: 1.12, height: 1.08, fov: 1.05 }); run(C, -6, 96, 17, 24, 30, 8, { dist: 1.2, height: 1.45, fov: 1.05 }); /* here the road keeps falling away behind its own edge */ k.zone('camera', [0, 0, 0], [70, 70, 70], { cam: { dist: 1.1, height: 1.1, fov: 1.1 } }); for (const q of [-1, 1]) { const s = P.spot(P.IN.clone().multiplyScalar(q * 58), P.WEST, P.IN); k.zone('camera', s.at, [34, 48, 34], { rot: s.rot, cam: { dist: 1.05, height: 1, fov: 1.08 } }); }
   { const s = P.on(P.DOME.lon - 2, P.DOME.lat, 8); k.zone('camera', s.at, [84, 22, 78], { rot: s.rot, cam: { dist: 1.1, height: 1.05, fov: 1.04 } }); } run(D, 4, D.length - 14, 14, 20, 16, 7, { dist: 1.02, height: 0.96 }); run(DUCT, 0, DUCT.length, 11, 12, 12, 0, { dist: 0.86, height: 0.8 });
   { const s = P.on(161, -23.4, 24); k.zone('camera', s.at, [60, 40, 36], { rot: s.rot, cam: { dist: 1.3, height: 1.1, pitch: 5, fov: 1.1 } }); } k.zone('camera', P.arr(P.MOON_AT), [60, 60, 60], { cam: { dist: 1.2, height: 1.1, fov: 1.08 } });
 }

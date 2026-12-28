@@ -14,7 +14,7 @@
 //    690..1010 rope      off a pad, up the hawser through the hole in the safety net, along the gangway above the trestle (-1.8; +1.4 at 200 cc)
 //    800..930  vein      along the wall where the ore shows (+0.6; kibble)
 //    932..1115 carts     off a pad onto the ore train, which carries whoever stands on it into the wall; hop onto the claws in time (-1.8)
-//   1212..1308 ceiling   round the tube's wall and along its ceiling (0; three boosts and kibble for whoever steers well)
+//   1215..1358 ceiling   round the tube's wall, along its ceiling and down the awning at its end, round the bend and onto the road (-0.1; six boosts and kibble for whoever steers well)
 //   1390..1775 spine     off the pudding up the dog's rope toy, along the old cat's back, out at the moles' front door and off their springboard (-0.9)
 //   1428..1790 hole      last lap only: into the museum's most valuable piece, the hole, and up with the water: out on the lawn, over the wall, home (-2.9)
 //    On the belts at the ants' the floor runs along: KEEP LEFT is meant as advice.
@@ -26,7 +26,7 @@ import type { TrackDef } from '../../core/types.ts';
 import { INFO } from '../infos.ts';
 import { TrackKit } from '../kit.ts';
 import { larder, nurseryLife, sprouts, tubeLife } from './burrow_ants.ts';
-import { bones, chute, molehole, spine } from './burrow_bones.ts';
+import { bones, chute, ledge, molehole, spine } from './burrow_bones.ts';
 import { bathers, ceilingArrows, dive, stuck, wallArrows } from './burrow_back_dive.ts';
 import { bedSheet, clutter, hamper, lookingIn, notices, pudding, wallwork } from './burrow_back_life.ts';
 import { STYLE, backPaints } from './burrow_back_look.ts';
@@ -35,6 +35,7 @@ import { behind, bevel, bung, cot, jelly, lift, loan, mound, plank, rope, spring
 import { brink, floorNames, runway, throat } from './burrow_back_shaft.ts';
 import { boiler, steam, terraces, tubs } from './burrow_back_spa.ts';
 import { arrows, goodies, sounds, ways } from './burrow_back_ways.ts';
+import { awning } from './burrow_awning.ts';
 import { antProps } from './burrow_folk.ts';
 import { lake } from './burrow_lava.ts';
 import { borrowed, fence, heaps, homeward, meadow, turf } from './burrow_lawn.ts';
@@ -57,8 +58,8 @@ export const track: TrackDef = {
     turf(k, false); patio(k); heaps(k); fence(k); homeward(k, 1037); borrowed(k, () => { beyond(k); house(k, true); furniture(k, true, [11.2]); pool(k); fences(k, true); hedge(k, true); oak(k, true); shed(k, true); kennel(k); }); meadow(k); hopscotch(k, true); mound(k); bedSheet(k); lookingIn(k);
     const P = dive(k); stuck(k, P); bathers(k, P); wallArrows(k, P); runway(k, P); floorNames(k, P); brink(k); throat(k, P); spring(k); terraces(k); tubs(k); steam(k); lift(k); boiler(k);
     depths(k, -262); cavern(k); lake(k, [EYE, SHAFT], QUAY, FORK); seam(k); vein(k); trestle(k); wall(k); rope(k); step(k); train(k); sheds(k, [-1]); minersProps(k); hallOfOre(k, true); seamLife(k, true); lakeLife(k, true); wallwork(k);
-    pantry(k); belts(k, -1); sugar(k, -1); const T = tube(k); bung(k); cot(k); bevel(k); ceilingArrows(k, T); nursery(k); jelly(k); pudding(k); nurseryLife(k, true); tubeLife(k, T, true); larder(k, true); sprouts(k); hamper(k);
-    bones(k); oldCat(k); exhibition(k, true); toy(k); loan(k); behind(k); spine(k); molehole(k); chute(k); lostThings(k, true); borrowedLights(k, undefined, undefined, false); leak(k); snailCup(k, true); worms(k, true); fetch(k, 15, 1, 5.2); plank(k);
-    k.killBelow(-275); ways(k, P, T); arrows(k); goodies(k, P, T); sounds(k, P); notices(k); return k.finish();
+    pantry(k); belts(k, -1); sugar(k, -1); const T = tube(k), roof = awning(k, true); bung(k); cot(k); bevel(k); ceilingArrows(k, T); nursery(k); jelly(k); pudding(k); nurseryLife(k, true); tubeLife(k, T, true); larder(k, true); sprouts(k); hamper(k, roof);
+    bones(k); oldCat(k); exhibition(k, true); toy(k); loan(k); behind(k); spine(k); ledge(k); molehole(k); chute(k); lostThings(k, true); borrowedLights(k, undefined, undefined, false); leak(k); snailCup(k, true); worms(k, true); fetch(k, 15, 1, 5.2); plank(k);
+    k.killBelow(-275); ways(k, P, T, roof); arrows(k); goodies(k, P, T, roof); sounds(k, P); notices(k); return k.finish();
   },
 };

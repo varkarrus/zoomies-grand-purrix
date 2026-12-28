@@ -37,7 +37,7 @@ export const retelling: Retelling = { post: (text) => (text in POSTS ? POSTS[tex
 function hero(k: TrackKit): void {
   const S = (s: number, side: number): V3 => { const q = street(s, side).at; return [q[0], 0.05, q[2]]; };
   for (const [n, at, rot, act] of [
-    ['bow', [158, 0.05, 184.6], -60, 'bow'], ['shelf', stair(50, topOf(1) + 0.02, -7), 0, 'point'], ['rim', [RIM_END[0] + 9.4, Y.yard + 0.05, RIM_END[2] - 9], -150, 'point'], ['bank', [72.4, 3.55, 6], 20, 'shout'], ['deck', [-14, Y.deck + 0.05, DECK.z - 7.4], 60, 'whip'],
+    ['bow', [158, 0.05, 184.6], -60, 'bow'], ['shelf', stair(48, topOf(1) + 0.02, 6), 0, 'point'], ['rim', [RIM_END[0] + 9.4, Y.yard + 0.05, RIM_END[2] - 9], -150, 'point'], ['bank', [72.4, 3.55, 6], 20, 'shout'], ['deck', [-14, Y.deck + 0.05, DECK.z - 7.4], 60, 'whip'],
     ['station', [STATION.x + 7.2, STATION.y + 0.05, 53], -160, 'tiphat'], ['street', S(58, 9.6), STREET_YAW - 40, 'stand'], ['home', [70, 0.05, 206.4], -120, 'tiphat'],
   ] as [string, V3, number, 'bow'][]) for (let i = 0; i < 3; i++) k.star(`${n}${i}`, 'noname', { at, rot, act, scale: [3.4, 2.1, 1][i], when: (_t, c) => Math.min(2, c.leaderLap - 1) === i });
 }
@@ -68,7 +68,7 @@ function cheeses(k: TrackKit): void {
   // his winter store, between the books and the yard: nobody hops across there
   for (const [x, z, high] of [[256.4, -2.4, 4], [254, 3.2, 5], [251.6, 8.8, 4], [249.2, 14.2, 3]] as const) for (let j = 0; j < high; j++) k.place('cheese', { at: [x + (j % 2) * 0.24, Y.yard - 0.1 + j * 2.42, z], rot: j * 50 + z, scale: 1.1 });
   // and the big one, on its edge between the road and the drop: whoever wants to go over the western side takes the planks
-  k.cyl(6.8, 4.6, { mat: 'cheese', at: [178.8, Y.yard + 6, 14.2], rot: [0, 0, 90], sides: 26 }); k.deco(() => { for (const q of [0.15, 4.15]) k.cyl(6.9, 0.36, flat('#c4402c', [178.8 - q, Y.yard + 6, 14.2], { rot: [0, 0, 90], sides: 26 })); });
+  k.cyl(6.8, 4.6, { mat: 'cheese', at: [178.8, Y.yard + 6, 14.2], rot: [0, 0, 90], sides: 26 }); k.blocker(4.6, 1.7, 9.6, { at: [176.5, Y.yard, 14.2], surf: 'slick' }); /* under its curve, or whoever runs along its foot is squeezed into the cheese */ k.deco(() => { for (const q of [0.15, 4.15]) k.cyl(6.9, 0.36, flat('#c4402c', [178.8 - q, Y.yard + 6, 14.2], { rot: [0, 0, 90], sides: 26 })); });
   for (let j = 0; j < 4; j++) k.place('cheese', { at: [176.6 + (j % 2) * 0.3, Y.yard - 0.1 + j * 2.2, 20.8], rot: j * 80 });
   poles(k, [RIM[2][0] + 8.4, Y.yard, -30], [RIM[5][0] + 8.6, Y.yard, -4], { h: 2.6 }); for (const [a, b] of [[[194, -34], [191.8, -22]], [[191.8, -22], [184, -12.6]], [[184, -12.6], [173.6, -5.4]], [[173.6, -5.4], [165.6, -1.2]]] as const) poles(k, [a[0], Y.yard, a[1]], [b[0], Y.yard, b[1]], { h: 2.6 });
   lantern(k, [RIM[4][0] - 8.8, Y.yard, -21]);

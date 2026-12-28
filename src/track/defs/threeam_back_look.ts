@@ -30,7 +30,7 @@ const inside = (g: string): string => g.replace(/vec3\(\s*([\d.]+)\s*,\s*([\d.]+
 // ------------------------------------------------------------------------------------------------- what the front has written down
 interface Rewrite { text?: string; spin?: boolean; at?: V3; rot?: Rot; fg?: Hex; size?: [number, number]; gone?: boolean }
 const SIGNS: Record<string, Rewrite> = {
-  'WELCOME\nBACK.\nAGAIN.': { text: 'OUT?\nAT THIS\nHOUR?', spin: true }, 'YOU ARE STILL UP?': { text: 'YOU ARE UP ALREADY?' }, 'PLEASE CLOSE\nTHE DOOR': { spin: true }, 'I CAN SEE\nTHE BOTTOM': { gone: true }, 'NO CATS\nON THE BED': { spin: true }, 'DO NOT': { text: 'DO NOT\nBOUNCE', at: [0, 5.45, -1.7], rot: [-99, 0, 0], size: [8.8, 4.6] }, BOUNCE: { gone: true },
+  'WELCOME\nBACK.\nAGAIN.': { text: 'OUT?\nAT THIS\nHOUR?', spin: true }, 'YOU ARE STILL UP?': { text: 'YOU ARE UP ALREADY?' }, 'PLEASE CLOSE\nTHE DOOR': { spin: true }, 'I CAN SEE\nTHE BOTTOM': { gone: true }, 'NO CATS\nON THE BED': { gone: true }, 'DO NOT': { text: 'DO NOT\nBOUNCE', at: [0, 5.45, -1.7], rot: [-99, 0, 0], size: [8.8, 4.6] }, BOUNCE: { gone: true },
   EMPTY: { text: 'FULL' }, '(half full)': { text: '(AGAIN)' }, CHAMPION: {}, 'gone for a\nmidnight snack.\n- the fridge': { text: 'back before\nyou notice.\n- the fridge' }, 'tick.': { text: 'tock.' },
   'FLOOR CLOSES\nAT 3:00': { text: 'FLOOR OPENS\nAT 3:00' }, 'NO FLOOR.\nSORRY.': { text: 'NO FLOOR\nYET.' }, 'MIND THE\nEVERYTHING': { text: 'EVERYTHING\nMINDS YOU' },
   DEPARTURES: { text: 'ARRIVALS' }, '3:00': { text: '2:59' }, BOARDING: { text: 'FULL OF CATS' }, CANCELLED: { text: 'DEPARTED' }, DELAYED: { text: 'YESTERDAY' }, DIVERTED: { text: 'ON TIME' },

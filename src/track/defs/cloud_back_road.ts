@@ -41,7 +41,7 @@ export function draughts(k: TrackKit): void {
   veil(k, [P.at(B.LIP, 3, 0, 40), P.at(B.LIP, 10, 0, 62), P.at(B.LIP, 22, 2, 86), P.at(B.LIP, 36, 6, 106)], 10); veil(k, [P.at(B.NOSE, 8, 0, 74), P.at(B.NOSE, 16, 0, 94), P.at(B.NOSE, 30, 0, 114), P.at(B.NOSE, 48, 0, 134)], 10);
   const show = (name: string, when: When, d: B.Draught, r: number): void => { k.mover(name, { solid: false, castShadow: false, motion: (t, p, _q, c) => { p.set(0, when(t, c) ? 0 : -900, 0); }, build: () => veil(k, d.along, r) }); }; show('small draught', small, B.RETURNS, 9); show('great snore', great, B.SNORE, 14);
   // the silk that parcels are meant to land on. Now it is where they start
-  const { field } = P.DROP; k.bouncePad([field.x, P.FARM + 0.35, field.z], { r: 9.4, power: 27, mat: 'silk', rim: 'silk' }); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; k.ball(0.5, lamp(i % 2 ? C.sun : C.red, [field.x + Math.sin(a) * 10.4, P.FARM + 0.7, field.z + Math.cos(a) * 10.4], { seg: 8 })); }
+  const { field } = P.DROP; k.bouncePad([field.x, P.FARM + 0.35, field.z], { r: 9.4, power: 27, mat: 'silk', rim: 'silk' }); k.lathe([[11.2, -0.62], [8.75, 0.38]], { mat: 'silk', at: [field.x, P.FARM + 0.35, field.z], sides: 32, surf: { type: 'bounce', power: 28, foot: 'cloth' } }); /* its hem, or the thick rim is a kerb for whoever comes fast */ for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; k.ball(0.5, lamp(i % 2 ? C.sun : C.red, [field.x + Math.sin(a) * 11.5, P.FARM + 0.35, field.z + Math.cos(a) * 11.5], { seg: 8 })); }
 }
 
 /** A pillow, blown full of warm air: four corners that stick out, fat in the middle. Its upper side throws whoever lands on it. */

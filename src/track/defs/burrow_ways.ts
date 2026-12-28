@@ -2,6 +2,7 @@
 import type { MotionContext, RouteNode, V3 } from '../../core/types.ts';
 import { ease } from '../feats.ts';
 import type { Pipe } from '../feats.ts';
+import type { Awning } from './burrow_awning.ts';
 import type { TrackKit } from '../kit.ts';
 import { BRIDGE, CARTS, CHUTE, CRUST, FOSSIL, ISLE, LAKE, FALL, MOLE, NURSERY, PANTRY, POST, SEAM, SHAFT, SPINE, TRESTLE, TUBE, TUBEWAY, VEIN, nodes } from './burrow_plan.ts';
 import type { Lane } from './burrow_plan.ts';
@@ -12,24 +13,26 @@ import { boost } from './garden.ts';
 import { EDGE, at, off, widthAt } from './garden_plan.ts';
 
 const tag = (N: RouteNode[], at: number, name: string): RouteNode[] => { N[at < 0 ? N.length + at : at].tag = name; return N; };
-export function ways(k: TrackKit, tube: Pipe): void {
+/** Up the wall of the ants' tube and along its ceiling: where that way runs. It comes down on the awning. */
+const round = (s: number): number => -180 * ease(4, 40, s);
+export function ways(k: TrackKit, tube: Pipe, roof: Awning): void {
   const P: RouteNode[] = [];
   for (const s of [0, 12, 24, 36, 48, 58]) P.push({ p: off(s, 0), w: widthAt(s) - 1.5, ...(s === 48 ? { tag: 'patio' } : {}) });
   P.push({ p: off(EDGE - 2, 0, 1.2), w: 5.5, jump: 'tap' }, { p: [-6, 3, 22], w: 5, air: true });
   P.push(...tag(nodes(CHUTE, 24), 0, 'hole')); P.push(...tag(nodes(FOSSIL, 10, FOSSIL.len - 3), 0, 'bones')); P[P.length - 1].jump = 'tap'; P.push({ p: [74, -36, 126], w: 5, air: true });
-  P.push(...tag(nodes(NURSERY, 14, NURSERY.len - 4), 0, 'eggs'), ...tag(tube.nodes({ from: 4, to: tube.length - 4, w: 6 }), 0, 'tube'), ...tag(nodes(PANTRY, 6, PANTRY.len - 2), 0, 'sugar')); P[P.length - 1].jump = 'tap'; P[P.length - 3].tag = 'ledge'; P.push({ p: [64, -56, -38], w: 6, air: true });
+  P.push(...tag(nodes(NURSERY, 14, NURSERY.len - 4), 0, 'eggs'), ...tag(tube.nodes({ from: 4, to: tube.length - 4, w: 7 }).map((n, i) => (i ? n : { ...n, w: 6 })), 0, 'tube'), ...tag(tag(nodes(PANTRY, 6, PANTRY.len - 2), 0, 'sugar'), 5, 'landed')); P[P.length - 1].jump = 'tap'; P[P.length - 3].tag = 'ledge'; P.push({ p: [64, -56, -38], w: 6, air: true });
   P.push(...tag(nodes(TRESTLE, 14), 0, 'trestle'), ...tag(nodes(SEAM, 8), 0, 'seam'), ...tag(tag(nodes(LAKE, 8, LAKE.len - 15), 0, 'lake'), 6, 'causeway'), { p: [SHAFT.x - 3, SHAFT.foot, SHAFT.z - 0.8], w: 5, tag: 'geyser', air: true });
   for (const p of FLIGHT) P.push({ p, w: 5, air: true });
-  const H = homeNodes(1036); H[0].tag = 'grass'; P.push(...H); k.main(P); others(k, tube);
+  const H = homeNodes(1036); H[0].tag = 'grass'; P.push(...H); k.main(P); others(k, tube, roof);
 }
 
 /** The other ways. */
-function others(k: TrackKit, tube: Pipe): void {
+function others(k: TrackKit, tube: Pipe, roof: Awning): void {
   const N = (p: V3, w: number, o: Partial<RouteNode> = {}): RouteNode => ({ p, w, ...o });
   // left off the patio, in at somebody's front door, out on the old cat's back
   k.alt('mole', { from: 'patio', to: 'eggs', weight: 0.4, skill: 0.45 }, [N([18, 5, 36], 3.6, { jump: 'tap' }), N([0, 1.5, 49], 4, { air: true }), ...nodes(MOLE, 6, MOLE.len - 4, { every: 9 }), ...nodes(SPINE, 2, SPINE.len - 3, { every: 10, w: 2 }), N([44, -21.4, 126], 2, { jump: 'tap' }), N([70, -28, 126], 4, { air: true })]);
-  // up the wall of the tube and along its ceiling, where it is quiet
-  k.alt('ceiling', { from: 'tube', to: 'sugar', weight: 0.4, skill: 0.35 }, [...tube.nodes({ from: 8, to: tube.length - 3, w: 3.4, every: 7, deg: (s) => -180 * ease(4, 40, s) - 150 * ease(58, 100, s) })]);
+  // up the wall of the tube, along its ceiling, where it is quiet, and down the awning at the end of it
+  k.alt('ceiling', { from: 'tube', to: 'landed', weight: 0.4, skill: 0.35 }, [...tube.nodes({ from: 8, to: tube.length - 2, w: 3.4, every: 7, deg: round }), ...roof.nodes({ from: 5, to: 53, low: 2 })]);
   // from cart to cart
   k.alt('carts', { from: 'ledge', to: 'seam', weight: 0.4, skill: 0.4 }, [N([90, -51, -41], 5), N([77, -51, -43.5], 3.4, { jump: 'hold' }), N([60, -56, -48], 4, { air: true }), ...[44, 26, 8, -8, -24, -40, -56].map((x) => N([x, CARTS.y, CARTS.z], 2.4)), N([-66, CARTS.y, CARTS.z + 1.6], 2.4, { jump: 'tap' }), N([-78, -74, -38], 4, { air: true })]);
   // up the post and through the hole in the net
@@ -47,18 +50,18 @@ export function spills(k: TrackKit): void { for (const [L, s, r] of [[CHUTE, 94,
   // and the hole is a slide: the ground helps
   const n = 12, from = 54, len = (CHUTE.len - 4 - from) / n; for (let i = 0; i < n; i++) { const a = from + i * len, m = a + len / 2; k.zone('current', CHUTE.off(m, 0, 2), [17, 5, len * 1.15], { rot: CHUTE.yaw(m), path: [CHUTE.off(a), CHUTE.off(m), CHUTE.off(a + len)], power: 3 }); } }
 /** Boxes, kibble, and the three pictures before the start. */
-export function goodies(k: TrackKit, tube: Pipe): void {
+export function goodies(k: TrackKit, tube: Pipe, roof: Awning): void {
   const row = (L: Lane, s: number, o: { right?: number; count?: number; gap?: number } = {}): void => { k.items(L.off(s, o.right ?? 0), L.yaw(s), { count: o.count, gap: o.gap ?? 2.9 }); }, line = (L: Lane, a: number, b: number, r0: number, r1: number, n: number, lift = 0.8): void => { k.kibble([0, 0.25, 0.5, 0.75, 1].map((u) => L.off(a + (b - a) * u, r0 + (r1 - r0) * u)), n, lift); };
   k.items(off(22, 0), -90, { gap: 2.9 }); row(FOSSIL, 20); row(PANTRY, 74, { gap: 2.7 }); row(SEAM, 146); k.items(off(1096, 0), at(1096).yaw, { gap: 2.8 }); row(MOLE, 58, { count: 2, gap: 2.6 }); for (const x of [10, -40]) k.items([x, CARTS.y, CARTS.z], -90, { count: 1 });
-  line(CHUTE, 56, 92, 3, -5, 9); line(CHUTE, 120, 160, -5, 4, 9); line(FOSSIL, 38, 74, 0, 0, 8); line(NURSERY, 26, 78, 4.2, 4.2, 10); line(PANTRY, 28, 64, 4.2, 4.2, 8); line(TRESTLE, 40, 80, -3, 3, 8); line(SEAM, 30, 70, -4.5, -4.5, 8); line(LAKE, 30, 62, -3, 0, 7); line(LAKE, 84, 118, 0, 3, 8);
+  line(CHUTE, 56, 92, 3, -5, 9); line(CHUTE, 120, 160, -5, 4, 9); line(FOSSIL, 38, 74, 0, 0, 8); line(NURSERY, 26, 78, 4.2, 4.2, 10); line(PANTRY, 62, 84, 4.2, 4.2, 6); line(TRESTLE, 40, 80, -3, 3, 8); line(SEAM, 30, 70, -4.5, -4.5, 8); line(LAKE, 30, 62, -3, 0, 7); line(LAKE, 84, 118, 0, 3, 8);
   line(MOLE, 24, 50, 0, 0, 6); line(SPINE, 6, 64, 0, 0, 10); line(SEAM, VEIN.from + 12, VEIN.from + 76, VEIN.right - 0.8, VEIN.right - 0.8, 12, 5); line(ISLE, 10, 44, 0, 0, 7); k.kibble([[36, CARTS.y, CARTS.z], [-58, CARTS.y, CARTS.z]], 12); for (const [x, y, z] of CRUST) k.kibble([[x - 5, y, z - 0.4], [x + 5, y, z + 0.4]], 3, 2.5);
-  for (let i = 0; i < 12; i++) { const s = 22 + i * 5.6, q = tube.at(s, -180 * ease(4, 40, s) - 150 * ease(58, 100, s), 1); k.kibble([q.at, q.at], 1, 0); }
+  for (let i = 0; i < 9; i++) { const s = 22 + i * 7.6, q = tube.at(s, round(s), 1); k.kibble([q.at, q.at], 1, 0); } for (const s of [6, 24, 31]) { const q = roof.at(s, 0, 1); k.kibble([q.at, q.at], 1, 0); }
   k.flyover({ from: [18, 17, 45], to: [-3, 13, 48], lookFrom: [-14, 6, 0], lookTo: [-30, -4, 14], dur: 3 }, { from: [70, -45, -37], to: [2, -61, -20], lookFrom: [-50, -78, -34], lookTo: [-62, -72, -34], dur: 3.4 }, { from: [-58, -104, 36], to: [16, -113, 46], lookFrom: [10, -124, 62], lookTo: [62, -113, 84], dur: 3 });
 }
 
 /** The road the ants take on the last lap: ours, from the eggs to the water. */
 export function exodus(): { len: number; at(s: number): { p: V3; yaw: number } } {
-  const R = [NURSERY, TUBEWAY, PANTRY, FALL, TRESTLE, SEAM, LAKE], ends = R.map((_, i) => R.slice(0, i + 1).reduce((s, L) => s + L.len, 0)); return { len: ends[ends.length - 1] - 12, at: (s) => { let i = 0; while (i < R.length - 1 && s > ends[i]) i++; const u = s - (i ? ends[i - 1] : 0); return { p: R[i].off(u), yaw: R[i].yaw(u) }; } };
+  const R = [NURSERY, TUBEWAY, PANTRY, FALL, TRESTLE, SEAM, LAKE], ends = R.map((_, i) => R.slice(0, i + 1).reduce((s, L) => s + L.len, 0)); return { len: ends[ends.length - 1] - 12, at: (s) => { let i = 0; while (i < R.length - 1 && s > ends[i]) i++; const u = s - (i ? ends[i - 1] : 0); return { p: R[i].off(u, R[i] === PANTRY ? -4 * ease(2, 14, u) * (1 - ease(46, 62, u)) /* not through the awning */ : 0), yaw: R[i].yaw(u) }; } };
 }
 
 /** What one hears, how big it sounds, and two places where one had better see where one is going to land. */

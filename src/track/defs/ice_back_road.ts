@@ -6,8 +6,10 @@ import type { TrackKit } from '../kit.ts';
 import { lip } from './ice.ts';
 import * as B from './ice_back_plan.ts';
 import { C, flat, shine } from './ice_look.ts';
-import { field, kerb, pad } from './ice_land.ts';
+import { doughnuts, draught, gutter, soft, spring } from './ice_flight.ts';
+import { at, field, kerb, pad, seam } from './ice_land.ts';
 import * as P from './ice_plan.ts';
+import { footing } from './tube_ends.ts';
 import type { Stop } from './ice_plan.ts';
 
 const { Y, Z, CHIMNEY, SUB } = P, RAD = Math.PI / 180, { STRAW, SIP, BITE, DOCK } = B;
@@ -24,14 +26,15 @@ export function straw(k: TrackKit): F.Pipe {
   for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const p = j * (N + 1) + i, q = p + N + 1; s.i.push(p, p + 1, q + 1, p, q + 1, q); } k.add(s, { mat: 'strawLip', id: 0.31 });
   k.lathe([[r + l + 7, 3.4], [r + l + 1.6, top - 0.5], [r + l, top]], { mat: 'drift', at: [x, 0, z], sides: 48, surf: 'rough' });
   // its wall, with a bite out of it
-  const pipe = F.pipe(k, { along: SIP, r, up: [-1, 0, 0], when: () => false }), n = Math.round(pipe.length / 1.5), m = 48, w = G.shape();
+  const pipe = F.pipe(k, { along: SIP, r, up: [-1, 0, 0], when: () => false }), n = Math.round(pipe.length / 1.5), m = 48, w = G.shape(), end: number[] = [], foot = { from: pipe.length - 50, to: pipe.length + 1, floor: B.twist }; // any longer, and a leap down the middle is a short cut
   for (let j = 0; j <= n; j++) for (let i = 0; i <= m; i++) { const d = (j / n) * pipe.length, q = pipe.at(d, (i / m) * 360 + 180); G.vert(w, ...q.at, ...q.up, i / m, d); }
   const bitten = (j: number, i: number): boolean => { const d = ((j + 0.5) / n) * pipe.length, a = (((i + 0.5) / m) * 360 + 360) % 360 - 180, u = (d - (BITE.from + BITE.to) / 2) / ((BITE.to - BITE.from) / 2), v = a / BITE.half; return u * u + v * v < 1 + 0.14 * Math.sin(5 * Math.atan2(v, u)); };
-  for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) { if (bitten(j, i)) continue; const p = j * (m + 1) + i, q = p + m + 1; w.i.push(p, q + 1, p + 1, p, q, q + 1); } k.add(w, { mat: 'straw', id: 0.31 });
+  for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) { if (bitten(j, i)) continue; const p = j * (m + 1) + i, q = p + m + 1; ((j / n) * pipe.length > foot.from ? end : w.i).push(p, q + 1, p + 1, p, q, q + 1); } k.add(w, { mat: 'straw', id: 0.31 }); k.add({ ...w, i: end }, { mat: 'straw', id: 0.31, surf: 'slick' });
   // the hole it stands in: what one sees through the bite
   k.lathe([[25, -52], [20, -47], [17.4, -40], [16.6, -20], [17.6, 3.6]], { mat: 'chimney', at: [x, 0, z], sides: 32 });
   // down is wherever the wall is: one box round every stretch, all of them round the same line, so that nobody outside is pulled about
   const box = (a: number, b: number, more = 0): void => { const q = pipe.at((a + b) / 2, 0, r); k.zone('gravity', q.at, [2 * r + 1, 2 * r + 1, b - a + more], { axis: AXIS, out: true, rot: q.rot }); }; box(0, 38); for (let q = 38; q < pipe.length - 1; q += 8) box(q, Math.min(pipe.length - 1, q + 8), 2.4);
+  footing(k, pipe, foot);
   return pipe;
 }
 const AXIS = SIP.map((p, i): V3 => (i ? p : [p[0], p[1] + 14, p[2]]));
@@ -81,6 +84,11 @@ export function luge(k: TrackKit): void {
   };
   k.sweep(B.LUGE, (f) => { const q = u(f.s), h = 0.01 + q * Math.min(1, Math.max(0, (f.s - 34) / 26)), flat = f.w - 1.4, row: [number, number][] = [[-f.w - 1.6 * q, 2.2 * q], [-f.w, 0.7 * q], ...[-1, -0.66, -0.33, 0, 0.33, 0.66, 1].map((e): [number, number] => [e * flat, 0]), [f.w, 0.7 * q], [f.w + 1.6 * q, 2.2 * q], [f.w + 1.6 * q + 2 * h, 2.2 * q + 5.4 * h], [f.w + 1.6 * q + 1.7 * h, 2.2 * q + 7.6 * h]]; return f.s < 60 ? row.map(([x, y]) => under(f, x, y)) : row; }, { mat: 'ice' }); // the outer wall grows as high as a bobsleigh's
   for (const s of [16, 32, 48, 64, 80, 96, 112]) pad(k, B.LUGE, s, { w: 5 });
+  // the ditch between it and the bend is banked up against its edge, and full where the two meet again: whoever dropped into it used to run on below the ice
+  k.add(G.sweep(k.curve(B.LUGE, { step: 2 }).frames.filter((f) => f.s > 22 && f.s < L - 12), (f) => { const q = u(f.s), e = -f.w - 1.6 * q, d = 3.4 * (1 - Math.min(1, Math.max(0, (f.s - 98) / 26))); return [[e - 9, -0.5 - d], [e - 4.5, -0.35 - d], [e - 1.4, -0.3 - d], [e + 0.25, 2.2 * q - 0.12]].map(([x, y]) => under(f, x, y)); }, { smooth: true }), { mat: 'snow', surf: 'rough' });
+  // and the ditch behind its outer wall, half of it inside the wave: nothing leads out of there before the lake, so a net lies a hand's breadth above the snow, from the first bank of the luge to where that is low again
+  const F = k.curve(B.LUGE, { step: 2 }).frames, dry = (x: number, _y: number, z: number): boolean => { const f = F.reduce((a, q) => (Math.hypot(q.pos.x - x, q.pos.z - z) < Math.hypot(a.pos.x - x, a.pos.z - z) ? q : a)), d = (x - f.pos.x) * f.right.x + (z - f.pos.z) * f.right.z; return f.s < 8 || f.s > L - 25 || d < f.w - 3 || d > 26; };
+  for (const [x0, x1, z1, res] of [[305, 345, 66, 4], [345, 380, 57, 5]]) field(k, [x0, -78, x1, z1], res, (x, z) => seam(x, z) + 0.25, { mat: '', only: 'collision', surf: { type: 'kill', oneWay: true }, hole: dry }); // in the snow's own cells, or it would come up through it
 }
 
 /** The bottle he takes to bed. It is still warm, and it is very full. */
@@ -88,7 +96,9 @@ export function bottle(k: TrackKit): void { k.bouncePad(B.BOTTLE, { r: 3.2, powe
 
 /** Three packets of wafers, each a little higher: this is what kitchen stairs look like. Waffle in front, for the claws. */
 export function steps(k: TrackKit): void {
-  for (const [i, q] of B.STEPS.entries()) {
+  // and one more at the left end of the first: the snow rises against its front there, and whoever ran along it into that corner stood in a hole
+  const end = { x: 135.2, to: B.STEPS[0].x, y: B.STEPS[0].y - 0.04, z: -32, w: 11 };
+  for (const [i, q] of [...B.STEPS, end].entries()) {
     const base = 0, n = Math.round((q.y - base) / 3.4), h = (q.y - base) / n; k.box(q.x - q.to, q.y - base, q.w, { mat: 'waffle', at: [(q.x + q.to) / 2, base, q.z], top: 'waferRoad', id: 0.4 + i * 0.1 });
     k.deco(() => { for (let j = 0; j < n; j++) k.box(q.x - q.to + 0.5, h * 0.34, q.w + 0.5, { mat: j % 2 ? 'cream' : 'choc', at: [(q.x + q.to) / 2, base + h * (j + 0.3), q.z], id: 0.62 }); });
   }
@@ -99,7 +109,9 @@ export function top(k: TrackKit): void {
   const { SHELF: q, OVER: o, LID: l, CHERRY: c } = B, e = B.STEPS[2].to; for (const [a, b, z0, z1] of [[q.to, q.x, q.z0, q.z1], [q.to, e, q.z1, -29]]) k.box(b - a, Y.crest - 20.06, z1 - z0, { mat: 'wafer', at: [(a + b) / 2, 20, (z0 + z1) / 2], top: 'waferRoad' }); // beside the last step and behind it
   k.box(o.w, Y.top - Y.crest + 2, o.deep, { mat: 'waffle', at: [o.x - o.deep / 2, Y.crest - 2, o.z], rot: 90, top: 'waferRoad' }); k.cyl(l.r, 2, { mat: 'wafer', at: [l.at[0], l.at[1] - 2.05, l.at[2]], top: 'waferRoad', sides: 36 });
   k.boostPad([l.at[0] + 1, Y.top + 0.02, -34.4], -74, { w: 5, l: 7 }); k.boostPad([84.6, Y.crest + 0.02, -34.2], -97, { w: 5, l: 6 });
-  k.ball(5, { ...shine(C.cherry, c, { seg: 28 }), surf: { type: 'bounce', power: 22 } }); k.zone('wind', [-14, 50, 3], [104, 46, 96], { dir: [-13, 0, 11] }); // the wind over the top blows homewards
+  k.ball(5, { ...shine(C.cherry, c, { seg: 28 }), surf: { type: 'bounce', power: 22 } }); spring(k, c, B.SPRING, 0.68); doughnuts(k, B.HOOPS, -63.2);
+  const [a, m, b] = [[22, -21.5], [-40, 9.7], [-98, 39]] as [number, number][]; draught(k, [{ a, b: m, lo: 36, hi: 74, push: [[0, 9], [0.8, 9], [1.1, 20]] }, { a: m, b, lo: 13, hi: 74, push: [[0, 9], [1.1, 9]], down: [[0, -108], [0.8, -20], [0.95, -14], [1.1, -40]] }]);
+  gutter(k, P.RUNNY, C.rasp, { deep: true }); for (const s of [20, 38, 54]) { const q = k.curve(P.RUNNY).at(s).pos; k.cyl(3, q.y - 1.4, { mat: 'choc', at: [q.x, -1.6, q.z], r2: 4.2, sides: 12 }); } { const [x, y, z] = at(-70, 9); soft(k, [x, y + 10, z], 112, 'SOFT LANDING\n(AGAIN)'); }
   k.deco(() => k.tube([[c[0] - 0.6, c[1] + 4, c[2] - 3], [c[0] - 1.4, c[1] + 9, c[2] - 6], [c[0] + 1.5, c[1] + 14, c[2] - 9]], 0.36, flat('#6fae4a')));
 }
 

@@ -48,8 +48,7 @@ export function reprint(t: TrackData, floors: Record<string, string>): TrackData
 
 /** What only the Backside has. */
 export function paints(k: TrackKit): void {
-  k.mat('fall', { color: '#4aa4ee', surf: { type: 'sticky', push: [0, 3, 0], foot: 'water' }, glsl: flow }); k.mat('river', { color: '#4aa4ee', surf: { type: 'sticky', push: [4, 0, 0], foot: 'water' }, glsl: flow }); // a gentler current than on the way up, or nobody would take the way down
-  k.mat('pool', { color: '#4aa4ee', surf: { type: 'sticky', foot: 'water' }, glsl: flow }); // the same stripes as in the fall, or there is a seam where it ends
+  for (const m of ['river', 'fall', 'pool']) k.mat(m, { color: '#4aa4ee', surf: { type: 'sticky', foot: 'water' }, glsl: flow }); // the same stripes in all three, or there is a seam where one becomes the other
   k.mat('cloud', { color: '#c3d2ff', surf: 'slick' }); k.mat('chalk', { color: '#ffffff', shade: 'unlit', ink: 0, surf: 'slick' });
   k.mat('pencil', { color: '#ffb84a', surf: 'slick' }); k.mat('graphite', { color: '#20264e', surf: 'slick' }); k.mat('gum', { color: '#ff9db0', surf: 'slick' });
   // the flight of stairs is always there, but it is only seen by somebody who is close enough to believe in it: it fills in from the foot up as the camera reaches the mark
@@ -63,4 +62,4 @@ export function paints(k: TrackKit): void {
   k.mat('pageWay', { color: '#fdf0e1', surf: { type: 'sticky', foot: 'paper' }, glsl: `${drawn} if(run < 0. || uWear.x < .02) discard; float stripe = abs(fract(uv.y/12.) - .5)*12.; albedo = mix(albedo, albedo*vec3(.5, .66, .95), .55*(1. - smoothstep(1.2, 1.26, abs(abs(uv.x)*.8 + stripe*.9 - 3.2)))); albedo = mix(vec3(1.), albedo, smoothstep(0., 6., run));` });
   k.mat('pageLip', { color: '#ff7f6b', surf: 'slick', glsl: `${drawn} if(run < 0. || uWear.x < .02) discard;` });
 }
-const flow = 'float a = noise(vec2(uv.x*1.1, uv.y*.09 - time*2.7)), b = noise(vec2(uv.x*2.6 + 7., uv.y*.16 - time*4.05)); albedo = mix(albedo, vec3(1.), .6*smoothstep(.56, .6, a) + .5*smoothstep(.66, .7, b));';
+const flow = 'float a = noise(vec2(uv.x*1.1, uv.y*.09 + time*2.7)), b = noise(vec2(uv.x*2.6 + 7., uv.y*.16 + time*4.05)); albedo = mix(albedo, vec3(1.), .6*smoothstep(.56, .6, a) + .5*smoothstep(.66, .7, b));';

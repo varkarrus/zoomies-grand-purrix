@@ -9,7 +9,7 @@ import { back } from './time_back_plan.ts';
 import { GOLD, INK, PINK, WHITE, flat, glow } from './time_shapes.ts';
 
 /** Where in the sky it is, seen from the middle of the valley: first ahead of whoever comes down the sleeper, then ahead of whoever runs home along the tar. And which way its tail points. */
-const DIR = new Vector3(-0.96, 0.21, 0.16).normalize(), LAST = new Vector3(-0.44, 0.19, 0.84).normalize(), TAIL = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(0.74, 0.62, 0.2).normalize());
+const DIR = new Vector3(-0.96, 0.21, 0.16).normalize(), LAST = new Vector3(-0.44, 0.19, 0.84).normalize(), TAIL = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(-0.66, 0.62, -0.42).normalize());
 /** Seconds of the last lap (at 150 cc) until it is as near as it can come without landing here. It will not land here. That is not what happened. */
 const NEAR = 32;
 

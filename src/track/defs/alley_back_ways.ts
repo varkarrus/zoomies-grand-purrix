@@ -85,6 +85,7 @@ function washing(k: DarkKit): void {
 /** Off the stairs onto the roof the lucky cat lives on, and over its cat net onto the home straight. */
 function lap(k: DarkKit): void {
   k.wedge(5, 2.2, 7, { mat: 'boards', at: P(141, 11, 80.6), rot: W + 14, surf: 'ramp' });
+  k.group({ at: P(141, 11, 80.6), rot: W + 14 }, () => { k.quad([-3.75, 0, 0], [-5, 0, 3.5], [-2.5, 2.2, 3.5], [-2.5, 0, -3.5], { mat: 'boards' }); k.quad([-3.75, 1.1, 3.5], [-5, 0, 3.5], [-2.5, 0, 3.5], [-2.5, 2.2, 3.5], { mat: 'boards' }); }); // whoever comes across from the stairs runs up its flank
   k.alt('lap', { from: 'flight2', to: 'market', weight: 0.4, skill: 0.4 }, [node(153, 12.7, 83, 3.4), node(146, 11, 81.6, 2.6), node(138, 13, 79.9, 2.6, { jump: 'hold' }), fly(130, 17.4, 78), node(120, BLOCK, 73, 4), node(104, BLOCK, 67, 5), node(76, BLOCK, 66, 5), node(42, BLOCK, 61, 4), node(29, BLOCK, 53, 3.5), node(21, BLOCK, 40, 3.5), node(17, BLOCK, 27.4, 3.4, { air: true }), fly(9, netY(6), 6), fly(3, netY(-14), -14, 4), node(0, 0, -36, 5)]);
 }
 

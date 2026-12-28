@@ -9,7 +9,7 @@ import * as N from '../props/nature.ts';
 import * as S from '../props/street.ts';
 import * as T from './time_plan.ts';
 import { HILL, LAKE, LAPS, PARK, WALL, WATER, beside, ground, here, points } from './time_plan.ts';
-import { anybody, hatchling, longneck, person, stroll, type Who } from './time_beasts.ts';
+import { anybody, drags, hatchling, longneck, person, stroll, type Who } from './time_beasts.ts';
 import { BONE, GOLD, INK, PINK, RED, TEAL, WHITE, catRock, farTree, flat, gate, glow, hollow, oldTree, shiny, stone, threeSitters } from './time_shapes.ts';
 
 const E = PARK, K = 0.42, up = (x: number, z: number, lift = 0): V3 => [x, ground(E, x, z) + lift, z];
@@ -63,11 +63,11 @@ export function concreteWay(k: TrackKit, back = false): void {
   if (!back) return; // on the Backside one comes flying down onto him, and wants to be caught on the inside too
   // and whoever comes past him round the bend meets the side of his path, not its end: a ramp up to it, level with the road where it begins
   const foot = r.frames.slice(0, 18), end = foot[foot.length - 1].s; k.sweep(foot.map((f) => ({ p: f.pos.toArray() as V3, w: f.w })), (q) => { const x = -q.w - 0.5; return [[x - 6.5, -3.6], [x, Math.min(0.38, (end - q.s) * 0.4 - 3.3)], [x, -3.6]]; }, { mat: 'path', world: true, step: 1.6, caps: true });
-  const near = points(E, BACK).slice(2, 8), other = k.curve(near, { step: 3 }).frames.map((f): V3 => [f.pos.x + f.right.x * (f.w + 0.2), f.pos.y, f.pos.z + f.right.z * (f.w + 0.2)]); k.sweep(near, (q) => [[q.w, -0.5], [q.w, 3], [q.w + 0.6, 3], [q.w + 0.6, -0.5]], { mat: 'flat', step: 3, smooth: false, surf: 'slick', only: 'collision' }); k.sweep(near, (q) => [[q.w + 0.1, 2.9], [q.w + 0.1, 9], [q.w + 0.4, 9], [q.w + 0.4, 2.9]], { mat: 'glass', tint: '#e8f8ff', step: 4, smooth: false, surf: 'slick' }); k.deco(() => { for (const y of [1.5, 2.9]) k.tube(other.map(([x, h, z]): V3 => [x, h + y, z]), 0.2, shiny(RED, undefined, { sides: 6 })); for (let i = 0; i < other.length; i += 2) k.cyl(0.16, 3, shiny(RED, other[i], { sides: 5 })); }); }
+  const near = points(E, [...BACK.slice(2, 6), [-60, -104.6, 24.4, 4.8]]), other = k.curve(near, { step: 3 }).frames.map((f): V3 => [f.pos.x + f.right.x * (f.w + 0.2), f.pos.y, f.pos.z + f.right.z * (f.w + 0.2)]); k.sweep(near, (q) => [[q.w, -0.5], [q.w, 3], [q.w + 0.6, 3], [q.w + 0.6, -0.5]], { mat: 'flat', step: 3, smooth: false, surf: 'slick', only: 'collision' }); k.sweep(near, (q) => [[q.w + 0.1, 2.9], [q.w + 0.1, 9], [q.w + 0.4, 9], [q.w + 0.4, 2.9]], { mat: 'glass', tint: '#e8f8ff', step: 4, smooth: false, surf: 'slick' }); k.deco(() => { for (const y of [1.5, 2.9]) k.tube(other.map(([x, h, z]): V3 => [x, h + y, z]), 0.2, shiny(RED, undefined, { sides: 6 })); for (let i = 0; i < other.length; i += 2) k.cyl(0.16, 3, shiny(RED, other[i], { sides: 5 })); }); }
 export function concrete(k: TrackKit): void {
   const r = [1.2, 2.4, 3.4, 5.2, 7.4, 8.8, 8.4, 5.2, 3], hide = stone('#8fd0b0', undefined, {}), spine: V3[] = BACK.slice(0, 9).map(([x, z, y], i) => [x, y! - r[i] - 0.35, z]);
   longneck(k, { spine, r, hide, belly: stone('#d8f0c8'), legs: [[-84, 12, -93], [-83, 12, -106], [-54, 15, -97.5], [-54, 15, -113]], leg: 3.4, head: [2, 19, -89.6], headRot: [8, 76, 0], size: 0.62 });
-  k.tube([[-47, 19, -103.4], [-32, 15.4, -101.6], [-20, 13.6, -96], [-9, 15, -91.6], [1, 18, -90]], (t) => Math.min(4.2, 2.6 + t * 9) - t * 0.6, { ...hide, sides: 14 }); // his neck, laid down beside the slide
+  const neck: V3[] = [[-47, 19, -103.4], [-32, 15.4, -101.6], [-20, 13.6, -96], [-9, 15, -91.6], [1, 18, -90]], girth = (t: number): number => Math.min(4.2, 2.6 + t * 9) - t * 0.6; k.tube(neck, girth, { ...hide, sides: 14 }); drags(k, neck, girth, (x, z) => ground(E, x, z)); // his neck, laid down beside the slide
   // box trees under his belly: he likes them, and nobody slips through between his legs to the foot of the wall
   const under = k.curve([[-95, -92], [-85, -99], [-69, -104], [-54, -105.4], [-40, -106]].map(([x, z]) => ({ p: [x, 0, z] as V3 })), { step: 1 }).frames; for (let i = 0; i + 6 < under.length; i += 6) { const a = under[i].pos, b = under[i + 6].pos; k.box(3, 6.4, 6.8, { mat: 'crown', tint: '#5aa04a', at: up((a.x + b.x) / 2, (a.z + b.z) / 2, -0.6), rot: Math.atan2(b.x - a.x, b.z - a.z) * 180 / Math.PI, round: 0.7, surf: 'slick' }); }
   k.sign({ at: [-78, 14, -90.6], rot: [6, -24, 0], size: [10, 4], text: 'DIPPY\nPLEASE CLIMB', font: 'hand', fg: '#fff4dc' });

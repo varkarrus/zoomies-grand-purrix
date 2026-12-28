@@ -70,3 +70,11 @@ Seen in the paper corridor of dojo after a bump against the outer wall. Suggesti
 ---
 **Judge of this track (02:20), done:** The wall run is in: way 'wall' (s 281-441), a mat along the paper wall right beside the main road, 1.2 s quicker at 150 cc; and bots now run along the wall over the pit in 'scrolls'.
 The track therefore has 13 side ways. `src/game/ways.ts` and `src/game/medals.ts` are not mine: please run `node tools/ways.ts` and `node tools/medals.ts dojo` once more.
+
+---
+**After 1.3.0, both sides: paper that stays torn** (`dojo_paper.ts`). The mountain scroll in front of the secret way and the paper halves of the five revolving stage walls tear where somebody runs through them, in the shape of a cat, and stay torn until the race is over. How they remember: rows of small `trigger` zones with `keep` (`mountain c.r`, `wallN c`) write into `ctx.fired`, movers without a body carry those bits in their positions, and the paint reads them out of `uRigid`. Nothing of it is solid, and since `ctx` belongs to a `RaceSim`, a new race, a replay and the race of a ghost each begin with whole paper by themselves.
+Every zone is asked about every cat 120 times a second, so more and finer ones cost dearly (411 of them made a race three times as slow; now there are about 140). Whoever moves a wall has to move its row of zones and its box in the paint together.
+The nose under the paw print has a flank now, because its steep edge stopped whoever ran along the eaves. The flank is cut off where it meets the tiles, or it comes out through the pink palate.
+Somebody who measures single frames at main 258 finds 9 % of the picture changing although the camera stands still. That is the revolving stage, floor and walls, and no flicker.
+
+**After 1.3.0, both sides: the yard is no place to be.** The moss at the foot of the castle, below the whiskers and the kite string, and the strip behind the moon tower carry an invisible `kill` net (`yard` in `dojo_garden.ts`); it was a walk of four to ten seconds out of there. It keeps ten units clear of `GARDEN` and `GROVE`, and leaves the ground in front of the scratching wall under the end of the whiskers open (x below 49, z -21 to -4): there one is up again in three seconds, and a net across it cost everybody who came off a whisker more than the fall itself. A new way through the yard needs a hole in it.

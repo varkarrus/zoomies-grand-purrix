@@ -39,6 +39,8 @@ export const GERALD: V3 = [149, 6, -11];
 export const STEPS = [{ x: 131, to: 111, y: 20, z: -21.5, w: 30 }, { x: 112, to: 93, y: 29.6, z: -24, w: 28 }, { x: 94, to: 76, y: Y.crest - 0.06, z: -25.5, w: 25 }] as const;
 /** The way over the top: a shelf beside the last step, a waffle to climb (far enough out that the mint does not bulge past its foot, nor the end of the terrace's kerb stand in front of it), the lid, the cherry on its far edge. */
 export const SHELF = { x: 93.4, to: 72.4, z0: -44, z1: -38 }, OVER = { x: 78, z: -34.5, w: 13.5, deep: 8 }, LID = { at: [57, Y.top, -39.5] as V3, r: 15 }, CHERRY: V3 = [42, Y.top - 3.4, -31.6];
+/** Off the cherry: up and round towards the start, whatever way one ran onto it, through the doughnuts (middle, lean), or down into P.RUNNY. */
+export const SPRING: V3[] = [[35, 58.6, -28], [27.6, 62.4, -24.4], [19.6, 63.9, -20.3]], HOOPS: [number, number, number, number][] = [[14, 64, -17.5, 4], [-4, 61, -8.4, 10], [-22, 57, 0.7, 12], [-40, 50, 9.8, 22], [-56, 39, 17.8, 38], [-72, 23.5, 25.9, 46]];
 /** Aboard: a step in the deck, as high as a leap. Where its face is (units from the mouth), how high it stands, and how far to the left it goes: beyond that is the torpedo tube. */
 export const HATCH = { f: 112, h: 6, side: 2.9 };
 /** The deck with that step on it: the slope, the face, and a level landing until the slope has caught up. */
@@ -46,9 +48,16 @@ export const deckUp = (f: number): number => { const c = Math.cos(P.SUB.pitch * 
 /** The last lap: the water that runs up through the boat. It has piled up over the step, and runs off so gently that nobody is thrown. */
 export const STREAM = { from: 135, to: 15, side: -1.3, half: 4.2, speed: 10 };
 export const streamUp = (f: number): number => { const e = HATCH.f - HATCH.h * Math.sin(P.SUB.pitch * RAD), u = f > e ? 1 - Math.max(0, (f - e) / (STREAM.from - e)) ** 1.6 : Math.max(0, (f - 80) / (e - 80)); return P.subFloor(f) + HATCH.h * Math.cos(P.SUB.pitch * RAD) * u + 0.17; };
-/** The last lap: up through the hole where the rudder was, and out through the mouth, round the hotel and over the penguins. */
+/** The last lap: up through the hole where the rudder was. */
 export const SPOUT: V3[] = [[84, -52, Z], [96, -34, Z], [110, -25, Z], [124, -27.5, Z], P.sub(141, 0, P.subFloor(141) + 0.6)];
-export const FIRED: V3[] = [P.sub(3, 0, 3.4), [284, 31, Z], [303, 39, 37], [318, 42, 22], [323, 40, 2], [315, 35, -18], [298, 27, -30], [274, 18, -35], [250, 10, -34], [232, 6.4, -33]];
+/** Out of the mouth goes a geyser, straight up and over the lip of the wave: a second's flight at most, and from its top one falls, and steers, by oneself. */
+export const FIRED: V3[] = [P.sub(3, 0, 3.4), [272.4, 31, Z], [279, 41, Z], [285.4, 48.6, Z], [292.6, 51.6, Z]];
+/** The wave that wanted the hotel and froze on the way: it stands round the outside of the last bend, twenty units above it. The middle it turns round, the radius of the road in it, how high that is at first and at last, and where it begins and breaks off (x). */
+export const WAVE = { x: 306, z: 3, r: 37, y0: 46, y1: 40, from: 287, to: 300, w: 8.4 };
+/** The road in it. */
+export const BARREL: Stop[] = [{ p: [WAVE.from, WAVE.y0 + 0.1, WAVE.z + WAVE.r], w: 7 }, { p: [297, WAVE.y0, WAVE.z + WAVE.r], w: 8.2 }, ...Array.from({ length: 13 }, (_, i): Stop => { const a = i * 15, u = Math.min(1, Math.max(0, (a - 25) / 140)); return { p: [WAVE.x + WAVE.r * Math.sin(a * RAD), WAVE.y0 + (WAVE.y1 - WAVE.y0) * u * u * (3 - 2 * u), WAVE.z + WAVE.r * Math.cos(a * RAD)], w: WAVE.w, bank: -9 * Math.sin(a * RAD) }; }), { p: [WAVE.to, WAVE.y1, WAVE.z - WAVE.r], w: 8 }];
+/** What it has spilt: down from where it broke off, over the lake and out above the shore. */
+export const SPILL: Stop[] = [{ p: [290, 34.2, -34], w: 9 }, { p: [280, 32.4, -34], w: 9 }, { p: [268, 28.4, -33.8], w: 8.6 }, { p: [256, 23, -32.8], w: 8.2 }, { p: [246, 19.2, -30.6], w: 8 }];
 /** The torpedo tube, upwards: in at her tail, along the slide, out over the tongue. And how often the sonar pings: it opens on the ping, for so many seconds. */
 export const PING = { every: 2.4, open: 0.8 };
 export const TUBE: V3[] = [...[84, 54, 24, 4].map((f) => P.sub(f, P.CHUTE.side, P.chuteUp(f) + 0.4)), [284, 30, 45], [300, 31, 41], [312, 25.5, 33], [317.4, 18.8, 24]];

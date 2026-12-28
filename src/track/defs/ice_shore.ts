@@ -33,13 +33,14 @@ export function trees(k: TrackKit): void {
 }
 const FLAVOURS: Hex[] = [C.rasp, C.mango, C.mint, C.lemon, '#7fc4ff', '#c79bff'];
 
-export function wood(k: TrackKit, back = false): void {
-  const r = k.rng, taken: [number, number][] = [], free = (x: number, z: number, gap: number): boolean => taken.every(([a, b]) => Math.hypot(a - x, b - z) > gap); let n = 0;
+/** `run` = the melted ice cream nobody grows in, `keep` = where else somebody stands in the way. */
+export function wood(k: TrackKit, back = false, run = P.MELT, keep: (x: number, z: number) => boolean = () => true): void {
+  const soaked = P.beside(run), r = k.rng, taken: [number, number][] = [], free = (x: number, z: number, gap: number): boolean => taken.every(([a, b]) => Math.hypot(a - x, b - z) > gap); let n = 0;
   for (let i = 0; i < 9000 && n < 118; i++) {
     const near = i < 5200, x = near ? r.range(108, 248) : r.range(-70, 372), z = near ? r.range(-68, 26) : r.range(-92, 100), d = P.clear(x, z); if (d < 2.6 || d > (near ? 40 : 46) || Math.hypot(x - P.POOL.x, z - P.POOL.z) < P.POOL.r + 9) continue;
     if (z > -58 && z < -26 && x > 150) continue; // cats come in to land here
     if (P.inSub(x, P.snow(x, z), z)[0] < P.SUB.hull + 6 || Math.hypot(x - TURN.x, z - TURN.z) < 32 || (x > 246 && z > 22 && z < 62) || !free(x, z, d < 9 ? 5.6 : 8.5)) continue;
-    taken.push([x, z]); n++; const kind = r.pick(['fish tree', 'fish tree', 'dipped tree', 'paw tree', 'fir', 'fir', 'fir']), y = P.snow(x, z); k.place(kind, { at: [x, y - 0.2, z], rot: [r.range(-5, 5), r.range(0, 360), r.range(-5, 5)], scale: r.range(0.75, 1.25) * (d > 20 ? 1.25 : 1), tint: kind === 'fir' ? undefined : r.pick(FLAVOURS), solid: d < 6 });
+    taken.push([x, z]); n++; const wet = soaked(x, z) < 3.5, kind = r.pick(['fish tree', 'fish tree', 'dipped tree', 'paw tree', 'fir', 'fir', 'fir']), y = P.snow(x, z), o: Parameters<TrackKit['place']>[1] = { at: [x, y - 0.2, z], rot: [r.range(-5, 5), r.range(0, 360), r.range(-5, 5)], scale: r.range(0.75, 1.25) * (d > 20 ? 1.25 : 1), tint: kind === 'fir' ? undefined : r.pick(FLAVOURS), solid: d < 6 }; if (!wet && keep(x, z)) k.place(kind, o); // none in the melt, and all the others where they always were
   }
   const p = at(186, 9.6); k.sign({ at: [p[0], p[1] + 5, p[2] - 0.3], rot: [0, back ? 60 : -146, 0], size: [10.5, 5.2], text: 'PLEASE DO NOT\nLICK THE TREES', fg: C.ink, bg: C.cream, border: C.green, font: 'hand' }); k.box(0.6, 7.4, 0.6, flat(C.stick, [p[0] + 0.3, p[1] - 1.2, p[2]]));
   // too late for one of them
@@ -74,7 +75,7 @@ function crossing(k: TrackKit, back: boolean): void {
   k.group({ at: [255.6, Y.lake - 1, LAKE.z + 19.4], rot: -110 }, () => { k.cyl(0.32, 7, { ...flat('#3a3f5a'), sides: 8 }); k.box(1.9, 5.2, 1.5, { ...flat('#3a3f5a', [0, 6.6, 0]), round: 0.3 }); k.deco(() => { ['#9fe6ff', '#5fb0ff', '#3f6fff'].forEach((c, i) => k.ball(0.62, lamp(c as Hex, [0, 10.8 - i * 1.55, 0.72], { scale: [1, 1, 0.4], seg: 12 }))); }); k.sign({ at: [2.9, 8.6, 0.4], size: [3.6, 2.4], text: 'COLD\nCOLDER\nCOLDEST', fg: C.white, bg: C.navy }); });
   for (const [x, z, y] of [[250, 21.4, 178], [253, 22.4, 185], [274.6, 21.8, 190], [277.4, 20.6, 200], [281, 21.6, 196], [252, -20.6, 0], [257, -22.6, 4], [273, -21.8, -4], [270, -23, 0]]) crowd(k, at(x, LAKE.z + z), y);
   if (back) return;
-  const s = at(233.6, -47.2); k.sign({ at: [s[0], s[1] + 5.2, s[2]], rot: -76, size: [7, 5], text: 'THIN ICE\n(SINCE THURSDAY)', fg: C.ink, bg: C.lemon, border: C.ink }); k.box(0.5, 6, 0.5, flat(C.stick, [s[0] + 0.3, s[1] - 1, s[2]]));
+  const s = back ? at(233.6, -47.2) : at(241, -59.4); k.sign({ at: [s[0], s[1] + 5.2, s[2]], rot: -76, size: [7, 5], text: 'THIN ICE\n(SINCE THURSDAY)', fg: C.ink, bg: C.lemon, border: C.ink }); k.box(0.5, 6, 0.5, flat(C.stick, [s[0] + 0.3, s[1] - 1, s[2]]));
 }
 /** They start on the snow at the side and end on it. */
 const bank = (s: number): number => 1.3 * Math.max(0, 1 - s / 0.09) + 1.3 * Math.max(0, (s - 0.91) / 0.09);
@@ -97,10 +98,10 @@ export function iceberg(k: TrackKit): void {
   k.sign({ at: [x - 9.5, 18.8, z - 21.2], rot: 202, size: [15, 4.4], text: 'ICE HOTEL', fg: '#ffffff', bg: C.navy, border: C.ice, font: 'serif', glow: 0.5 }); k.sign({ at: [x - 9.3, 15.2, z - 21.5], rot: 202, size: [7.4, 1.7], text: 'NO VACANCIES', fg: '#ffb0c0', bg: C.navy, font: 'serif', glow: 0.5 });
 }
 
-/** Candy canes along the outside of the bend, boards where it turns, and the way down to the slide. */
+/** Candy canes along the outside of the bend, boards where it turns, and the way down to the slide. On the Backside the boards let everybody through: whoever falls off the wave comes down between them. */
 export function bend(k: TrackKit, back = false): void {
   const path = k.curve(P.BEND); for (let s = back ? 50 : 24; s < (back ? 88 : path.length - 6); s += 6.4) { const f = path.at(s), x = -(f.w + 2.6); k.place('cane', { at: [f.pos.x + f.right.x * x, f.pos.y + f.right.y * x - 0.3, f.pos.z + f.right.z * x], rot: Math.atan2(-f.right.z, f.right.x) / RAD, scale: 1.15, solid: false }); }
-  for (const s of back ? [80, 64] : [38, 60, 82]) { const f = path.at(s), x = -(f.w + (back ? 2.8 : 4.6)), p: V3 = [f.pos.x + f.right.x * x, f.pos.y + f.right.y * x, f.pos.z + f.right.z * x]; const a = (back ? Math.atan2(f.tan.x, f.tan.z) / RAD - 24 : Math.atan2(-f.tan.x, -f.tan.z) / RAD + 24) * RAD; k.group({ at: [p[0], p[1] - 0.6, p[2]], rot: a / RAD }, () => { for (const q of back ? [-1.6, 1.6] : [-2.6, 2.6]) k.box(0.4, 4.2, 0.4, flat(C.stick, [q, 0, -0.2])); k.box(back ? 5 : 8.2, 3, 0.3, flat(C.rasp, [0, 3, 0], { round: 0.1 })); }); k.sign({ at: [p[0] + Math.sin(a) * 0.2, p[1] + 3.9, p[2] + Math.cos(a) * 0.2], rot: back ? [0, a / RAD, 180] : a / RAD, size: [back ? 4.6 : 7.6, 2.5], icon: 'chevrons', fg: C.white }); }
+  for (const s of back ? [80, 64] : [38, 60, 82]) { const f = path.at(s), x = -(f.w + (back ? 2.8 : 4.6)), p: V3 = [f.pos.x + f.right.x * x, f.pos.y + f.right.y * x, f.pos.z + f.right.z * x]; const a = (back ? Math.atan2(f.tan.x, f.tan.z) / RAD - 24 : Math.atan2(-f.tan.x, -f.tan.z) / RAD + 24) * RAD; k.group({ at: [p[0], p[1] - 0.6, p[2]], rot: a / RAD }, () => { for (const q of back ? [-1.6, 1.6] : [-2.6, 2.6]) k.box(0.4, 4.2, 0.4, flat(C.stick, [q, 0, -0.2], { solid: !back })); k.box(back ? 5 : 8.2, 3, 0.3, flat(C.rasp, [0, 3, 0], { round: 0.1, solid: !back })); }); k.sign({ at: [p[0] + Math.sin(a) * 0.2, p[1] + 3.9, p[2] + Math.cos(a) * 0.2], rot: back ? [0, a / RAD, 180] : a / RAD, size: [back ? 4.6 : 7.6, 2.5], icon: 'chevrons', fg: C.white }); }
   if (back) return;
   const p = at(299, -52.4); k.group({ at: [p[0], p[1] - 1, p[2]], rot: -64 }, () => { for (const q of [-3.4, 3.4]) k.box(0.5, 8, 0.5, flat(C.stick, [q, 0, -0.3])); k.box(9.4, 4.2, 0.4, flat(C.navy, [0, 4, 0], { round: 0.12 })); }); const a = -64 * RAD; k.sign({ at: [p[0] + Math.sin(a) * 0.24, p[1] + 5.1, p[2] + Math.cos(a) * 0.24], rot: -64, size: [8.8, 3.8], text: 'PENGUINS\nONLY', icon: 'arrowR', fg: C.white, border: C.white }); crowd(k, at(303.6, -52), -80);
 }

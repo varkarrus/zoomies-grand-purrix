@@ -17,7 +17,7 @@ import type { TrackDef } from '../../core/types.ts';
 import { INFO } from '../infos.ts';
 import { TrackKit } from '../kit.ts';
 import { DUSK, duskPaints, HOMEWORK, HOUR, IDLE, LANE, LINE_Z } from './homeroom_back_plan.ts';
-import { bathHouse, footbridge, mainRoute, slide, wall } from './homeroom_back_road.ts';
+import { bathHouse, footbridge, mainRoute, slide, under, wall } from './homeroom_back_road.ts';
 import { ways } from './homeroom_back_ways.ts';
 import { life } from './homeroom_back_life.ts';
 import { dress } from './homeroom_dress.ts';
@@ -40,7 +40,7 @@ export const track: TrackDef = {
     const road = roads(k, true);
     defineSakura(k); land(k); town(k, { lit: true, corner: false }); further(k); shops(k, { lit: true, back: true, screen: false }); bigScreen(k, [100, 14, -176], -90, IDLE); for (const z of [-210, -142]) k.box(2.4, 52, 0.6, { mat: 'gloss', tint: ROSE, at: [118.4, 14, z] }); // one sees its flanks from up here
     river(k, { back: true }); hill(k, { gate: 'open', down: HOMEWORK, gap: [LANE - 9, LANE + 9] }); school(k, { lit: true, spins: false, down: true, hour: HOUR }); dress(k, { down: true }); park(k, LINE_Z, { back: true });
-    footbridge(k); bathHouse(k); wall(k); const chute = slide(k);
+    footbridge(k); bathHouse(k); under(k); wall(k); const chute = slide(k);
     k.start([HOME_X, 0.06, LINE_Z], 0, { width: 10 });
     k.main(mainRoute(road.town, road.bank, chute)); ways(k); crowd(k); clutter(k); life(k);
     return k.killBelow(-20).finish();

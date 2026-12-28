@@ -156,7 +156,7 @@
 .cs-tile .face svg { position: absolute; left: 5%; bottom: 0; width: 90%; height: auto; }
 .cs-tile.on .face { inset: 0 .55rem .55rem; }
 .cs-tile .lock { z-index: 2; position: absolute; right: .1rem; bottom: .1rem; width: 32%; }
-.cs-tile.locked { --fill: #8d84a8; }
+.cs-tile.locked { --fill: #8d84a8; } .cs-tile:has(> .cs-yours) { z-index: 1; } /* the tape is longer than a tile on a telephone */ .cs-grid .cs-yours .tape { font-size: min(1.25rem, calc(var(--tile) * .19)); padding: .22em 1.04em .27em; }
 .cs-tile.on { z-index: 4; transform: scale(1.16) rotate(-2.5deg); --rim: #fff; }
 .cs-tile.on .plate { filter: drop-shadow(0 0 0 var(--ink)); }
 .cs-tile.taken { --fill: var(--p, var(--butter)); }
@@ -234,11 +234,17 @@
 .page .ph { display: flex; align-items: center; gap: 1rem; height: 8.2rem; flex: none; }
 .page .ph > .pic:first-child { width: 9.4rem; height: 9.4rem; flex: none; margin: -1.6rem 0 0 -1.6rem; rotate: -6deg; }
 .page .ph > .won { width: 6.4rem; height: 6.9rem; flex: none; margin-right: .4rem; rotate: 5deg; }
+/* Backsides that have to be won first: the pictures wait in the dark, with a lock in front of them, and above the names of the lower two */
+.cup.shut .posters { filter: brightness(.55) saturate(.45); } .cup.shut .book > .pic:not(.won) { filter: brightness(.7) saturate(.5); }
+.page > .bolt { position: absolute; z-index: 2; left: 50%; bottom: 25%; translate: -50% 50%; width: 10.5rem; height: 10.5rem; rotate: -4deg; pointer-events: none; }
 .page .pt { flex: 1; min-width: 0; } .page .pt .d { display: block; font-size: min(4.3rem, calc(var(--page) * .075)); color: #fff; } .page .pt .d.long { font-size: min(3.6rem, calc(var(--page) * .062)); } .page .pt .d.longest { font-size: min(3.3rem, calc(var(--page) * .054)); }
 .page .pt .tape { margin: .5rem 0 0 .4rem; rotate: -1.2deg; font-size: 1.35rem; }
 .shelf { position: relative; display: flex; align-items: flex-end; gap: .2rem; flex: none; padding: 0 .9rem 1.6rem; margin-right: .3rem; }
 .shelf::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1.75rem; background: var(--ink); border-radius: .35rem; }
 .shelf .prize { width: 3.7rem; text-align: center; position: relative; } .shelf .prize .pic { width: 3.3rem; height: 3.6rem; margin: 0 auto; } .shelf .prize.now { width: 5.2rem; } .shelf .prize.now .pic { width: 5rem; height: 5.4rem; }
+/* a fourth speed has to stand somewhere, and not on the last letters of the cup */
+.shelf:has(> :nth-child(4)) { gap: 0; padding-inline: .5rem; } .shelf:has(> :nth-child(4)) .prize { width: 3.15rem; } .shelf:has(> :nth-child(4)) .prize .pic { width: 2.9rem; height: 3.2rem; } .shelf:has(> :nth-child(4)) .prize.now { width: 4.8rem; } .shelf:has(> :nth-child(4)) .prize.now .pic { width: 4.6rem; height: 5rem; }
+.page:has(.shelf > :nth-child(4)) .pt .d.longest { font-size: min(3rem, calc(var(--page) * .049)); }
 .shelf small { position: absolute; left: 50%; bottom: -1.5rem; translate: -50% 0; font-size: 1.05rem; line-height: 1.2rem; color: #b9acd6; } .shelf .now small { color: var(--butter); font-size: 1.2rem; }
 .shelf .st { position: absolute; left: 50%; bottom: -.4rem; translate: -50% 0; font-size: 1.25rem; z-index: 2; }
 .posters { flex: 1; min-height: 0; display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); gap: 1.1rem; } .posters[data-n="3"] > :first-child, .posters[data-n="2"] > *, .posters[data-n="1"] > * { grid-column: span 2; } .posters[data-n="1"] > * { grid-row: span 2; }
@@ -375,6 +381,7 @@
 .podium .words .d { font-size: 6.4rem; color: #fff; rotate: -2deg; display: inline-block; }
 .podium .words .d.long { font-size: 4.7rem; }
 .podium .words p { text-wrap: balance; font-size: 1.9rem; margin: 1.7rem auto 0; max-width: 90rem; --fill: var(--cream); color: var(--ink); display: inline-block; padding: .8rem 2rem .9rem; }
+.podium .opened { position: absolute; right: 3.4rem; bottom: 14.6rem; rotate: 2deg; } .podium .opened .tape { font-size: 1.7rem; }
 .podium .prize { position: absolute; left: 3rem; bottom: 6.6rem; width: 22rem; text-align: center; }
 .podium .prize .pic { width: 20rem; height: 20rem; margin: 0 auto; animation: prize .45s .3s var(--spring) both; }
 @keyframes prize { from { transform: translateY(26rem) rotate(-30deg) scale(.4); } }

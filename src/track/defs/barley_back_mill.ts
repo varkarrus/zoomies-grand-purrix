@@ -14,7 +14,7 @@ const OAK: Hex = '#8f6040', CREAM: Hex = '#fff3dc';
 function bed(k: TrackKit, road: Road): void {
   const F = road.frames.filter((f) => f.s > 22), P = (f: (typeof F)[number]): { p: V3 } => ({ p: [f.pos.x, f.pos.y, f.pos.z] });
   k.sweep(F.map((f): { p: V3 } => ({ p: [f.pos.x, f.pos.y + 0.07, f.pos.z] })), [[-8, 0], [8, 0]], { mat: 'mud', only: 'visual' });
-  for (const s of [-1, 1]) k.sweep(F.filter((f, i) => i % 3 === 0).map(P), s > 0 ? [[8, -1], [8, 1.5], [9.6, 1.5], [9.6, -2]] : [[-9.6, -2], [-9.6, 1.5], [-8, 1.5], [-8, -1]], { mat: 'stone' });
+  for (const s of [-1, 1]) k.sweep(F.filter((f, i) => i % 3 === 0).map((f, i, L) => ({ ...P(f), w: i < L.length - 1 ? 1.5 : -0.1 })), (f) => (s > 0 ? [[8, -1], [8, f.w], [9.6, f.w], [9.6, -2]] : [[-9.6, -2], [-9.6, f.w], [-8, f.w], [-8, -1]]), { mat: 'stone', caps: true }); // they rise out of the ground: with an open end, whoever ran along the edge ran on inside them
   let n = 0; for (let i = 1; i < F.length - 1; i++) if (F[i].tan.y < -0.25) {
     let j = i; while (j < F.length - 1 && F[j].tan.y < -0.25) j++; const a = F[Math.max(0, i - 2)].pos, b = F[Math.min(F.length - 1, j + 1)].pos; weir(k, [a.x, a.y, a.z], [b.x, b.y, b.z], true);
     const run = Math.hypot(a.x - b.x, a.y - b.y), pitch = Math.atan2(a.y - b.y, a.x - b.x) * 180 / Math.PI; for (const z of [-4.6, 0, 4.6]) k.box(4.2, 0.12, run + 0.6, { mat: 'planks', tint: z ? '#ffffff' : '#ffe0b0', at: [(a.x + b.x) / 2, (a.y + b.y) / 2 + 0.16, a.z + z], rot: [-pitch, 90, 0], surf: { type: 'ramp', foot: 'wood' } });

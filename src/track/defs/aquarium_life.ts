@@ -99,7 +99,7 @@ function turtle(k: TrackKit): void {
 export function turtles(k: TrackKit): void {
   TURTLES.forEach((p, i) => { k.mover(`turtle${i}`, { motion: (t, pos, q) => { const a = t * 0.7 + i * 2.2; pos.set(p[0] + 0.8 * Math.sin(a), p[1] + 0.12 * Math.sin(t * 1.9 + i), p[2] + 0.7 * Math.cos(a)); turn(q, 0, (i ? -10 : 8) + 5 * Math.sin(a), 2 * Math.sin(t * 1.3)); }, build: () => k.group({ scale: 1.14 }, () => turtle(k)) }); });
   // a third one does lengths next to the boardwalk. He has been at it since 1974
-  k.mover('turtle lengths', { motion: (t, pos, q) => { const a = -t * 0.14; pos.set(143.4 + 0.2 * Math.sin(t), 1.1 + 0.1 * Math.sin(t * 2), -80); pos.x += 1.2 * Math.sin(a); pos.z += 15 * Math.cos(a); turn(q, 0, Math.sin(a) < 0 ? 0 : 180, 2 * Math.sin(t * 1.2)); }, build: () => k.group({ scale: 0.62 }, () => turtle(k)) });
+  k.mover('turtle lengths', { motion: (t, pos, q) => { const a = -t * 0.14; pos.set(143.4 + 0.2 * Math.sin(t), 1.1 + 0.1 * Math.sin(t * 2), -80); pos.x += 1.2 * Math.sin(a); pos.z += 15 * Math.cos(a); turn(q, 0, Math.atan2(-1.2 * Math.cos(a), 15 * Math.sin(a)) / RAD, 2 * Math.sin(t * 1.2)); }, build: () => k.group({ scale: 0.62 }, () => turtle(k)) });
 }
 
 /** Emperor of all he surveys. 3.6 high. */
@@ -112,7 +112,7 @@ export function penguin(k: TrackKit, o: { scarf?: Hex } = {}): void {
 export function chick(k: TrackKit): void {
   k.ball(0.64, { ...flat('#93a5bd', [0, 0.62, 0]), scale: [1, 1, 0.94], seg: 12, solid: false }); k.ball(0.47, { ...flat('#e6edf6', [0, 1.32, 0.05]), seg: 12, solid: false }); k.ball(0.5, { ...flat('#2a3353', [0, 1.4, -0.06]), scale: [1, 0.86, 0.94], seg: 12, solid: false });
   k.cone(0.1, 0.3, { ...flat('#ff9b3d', [0, 1.24, 0.46], { rot: [96, 0, 0] }), sides: 6, solid: false }); for (const q of [-1, 1]) { k.ball(0.1, { mat: 'eye', at: [q * 0.2, 1.36, 0.43], seg: 8, solid: false }); k.box(0.12, 0.66, 0.36, flat('#7c8fa9', [q * 0.62, 0.42, 0], { rot: [0, 0, q * 22], solid: false })); k.box(0.34, 0.1, 0.5, flat('#ff9b3d', [q * 0.24, 0, 0.26], { solid: false })); }
-  k.blocker(1.4, 0.62, 1.4, { surf: 'road' });
+  k.blocker(1.4, 0.62, 2, { surf: 'road' }); // longer than the 1.75 they walk apart: a nose between two of them found nothing to hop on to, and stopped dead
 }
 /** The kindergarten crosses the lane: a grown-up in front, chicks behind, and at the second crossing a grown-up at the back as well. Dodge the tall ones; the small ones are for hopping over. */
 export const ROWS = [{ x: LANE.pts[0].p[0] + 15, dir: 1, chicks: 5, back: false, start: 4 }, { x: LANE.pts[0].p[0] + 42, dir: -1, chicks: 4, back: true, start: 8 }];

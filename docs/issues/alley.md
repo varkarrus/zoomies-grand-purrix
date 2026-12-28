@@ -193,3 +193,13 @@ Until then nothing breaks: the cat just stays on the main route.
 
 ---
 **Engine answer (01:47), found by a tester who mashes buttons:** One random player got stuck at [-219, 29, 98] on the main route, standing on the ground, from second 28 on (150 cc, seed 101). See it with `node tools/monkey.ts alley 6 150`. Please close that pocket if you still have the time. Two signs while you are there: `alley_dress.ts:57` TUNA-COLA is TUNA COLA everywhere else.
+
+---
+## The plank to the lucky cat's roof, and the paw (after 1.3.0)
+
+- Unplugged, `lap`: the plank on the landing has a sloping flank towards the stairs. "Braked" on that plank in a survey is mostly a belly flop: a second press in the air shortly before landing on it.
+- The lucky paw wears an unseen springy skirt (a cone from its rim outwards and down, in `alley_fish.ts`), so that whoever only touches its edge is thrown as well.
+- Unplugged, end of the sleeping fish: the claw mat on the block across the water (u 85.6) hangs from 16 to 32 only. Whoever is hit before the leap meets bare wall below it, slides, and is fetched on the way down.
+- The six kicks up the yard of the Backside (main 335-365) are seen from the side (`between` in `camera.ts`): it needs more than 4.4 free beside the shaft, and walls less than 8 apart.
+- The counter is a hollow slab 1.8 thick. Whoever flies round the outside of its bend at full speed hits its edge where it widens (around x 207, z -28) and used to be inside, in the dark: an unseen `kill` sheet lies in it, 0.2 above its underside, a hand's breadth short of its flanks (further in, cats got stuck in the strip beside it). The broth in the bowls is solid for the same reason.
+- Unplugged, the aisle behind the counter (way `floor`): the claw mat on the tea chests ends under the edge of the counter on its left side. A slick board stands across that corner and leads round it. It is only 6 high: whoever flies off the counter straight at the mat comes in at 11, and with a higher one the robots hit its end.

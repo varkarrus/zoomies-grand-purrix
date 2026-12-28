@@ -55,7 +55,7 @@ export const track: TrackDef = {
     k.mat('sisal', { tex: 'sisal', color: '#d8ab6c', color2: '#a9743f', scale: 5, foot: 'cloth' }); k.mat('facade', { tex: 'windows', color: '#d8a37c', color2: '#ffd98a', color3: '#6d4a4a' }); k.mat('tiles', { tex: 'rooftiles', color: '#b2523f', color2: '#6d3038', scale: 7 });
     shell(k, undefined, GAL - 0.06); roofs(k); shafts(k); town(k);
     bridge(k); globe(k); desk(k); stacks(k); spiral(k); gallery(k); ledge(k); clockFace(k, undefined, 0.06); clockworks(k); staircase(k); readingTable(k); exhibits(k); bust(k, 118, true); verses(k); fines(k); carpets(k);
-    stamp(k, 38, 17.5, 0.46); chandelier(k); ladder(k, 'ladderA', { x: -17, z: 54.5, side: -1, reach: 7, period: 8 }); ladder(k, 'ladderB', { x: -101, z: 91.5, side: -1, reach: 13, period: 14, phase: 2 }); ladder(k, 'ladderC', { x: 98, z: 84, side: -1, reach: 7.5, period: 8 }); mainspring(k); shhh(k); paperPlane(k); banister(k); shoes(k, [-66, 0, -69], 35); flock(k); nets(k); ropes(k);
+    stamp(k, 38, 17.5, 0.46); chandelier(k); ladder(k, 'ladderA', { x: -17, z: 54.5, side: -1, reach: 7, period: 8 }); ladder(k, 'ladderB', { x: -101, z: 91.5, side: -1, reach: 13, period: 14, phase: 2 }); ladder(k, 'ladderC', { x: 98, z: 84, side: -1, reach: 7.5, period: 8, net: 18 }); mainspring(k); shhh(k); paperPlane(k); banister(k); shoes(k, [-66, 0, -69], 35); flock(k); nets(k); ropes(k);
     bookcases(k); portraits(k); fireside(k); arrivals(k, [-17, 0, -30.5], -60); quietRoom(k); notices(k); treats(k);
     tops(k); subjects(k); hangings(k); terrace(k); clockDress(k); floorDress(k);
 

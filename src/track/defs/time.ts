@@ -54,6 +54,6 @@ export const track: TrackDef = {
     // up against the traffic
     k.alt('express', { from: 'lane', to: 'boulevard', weight: 0.35, skill: 0.5 }, EXPRESS.map(([x, z, y, w]) => at(FUTURE, x, y!, z, w!)));
 
-    k.killBelow(-20).flyover(...flight()); const t = k.finish(); clock.run = HALL.end; clock.home = t.routes[0].length - t.laps![1] - 80; return t;
+    k.killBelow(-20).flyover(...flight()); const t = k.finish(); clock.run = t.runUp = HALL.end; clock.home = t.routes[0].length - t.laps![1] - 80; return t;
   },
 };

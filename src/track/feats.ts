@@ -93,9 +93,9 @@ export function water(k: TrackKit, name: string, o: { at: [number, number]; size
 
 /** Something that floats: lies on `rest` until the water lifts it (`draft` = how deep it sits), bobs, and may drift round `path` at `speed`. Build it round the local origin, its waterline at y = 0. */
 export function float(k: TrackKit, name: string, o: { at: V3; rot?: number; level: Level; draft?: number; bob?: number; path?: V3[]; speed?: number; phase?: number; build: () => void }): number {
-  const home = k.toWorld(o.at), q = rotQuat(o.rot ?? 0, new Quaternion()).clone(), ph = o.phase ?? (home[0] * 0.7 + home[2] * 0.3), F = o.path ? G.curve(o.path.map((p) => ({ p: k.toWorld(p) })), { step: 1 }) : null, tilt = new Quaternion(), e = new Euler(), yaw = new Vector3(0, 1, 0);
+  const home = k.toWorld(o.at), q = rotQuat(o.rot ?? 0, new Quaternion()).clone(), ph = o.phase ?? (home[0] * 0.7 + home[2] * 0.3), F = o.path ? G.curve(o.path.map((p) => ({ p: k.toWorld(p) })), { step: 1, closed: true }) : null, L = F ? (F[F.length - 1].s * F.length) / (F.length - 1) : 0, way = F && G.gliding([...F, { ...F[0], s: L }]), tilt = new Quaternion(), e = new Euler(), yaw = new Vector3(0, 1, 0);
   return k.mover(name, { build: o.build, motion: (t, p, r, c) => {
-    p.set(...home); r.copy(q); if (F) { const L = F[F.length - 1].s, f = F[Math.min(F.length - 1, Math.floor(mod(ph + t * (o.speed ?? 5), L)))]; p.copy(f.pos); r.setFromAxisAngle(yaw, Math.atan2(f.tan.x, f.tan.z)); }
+    p.set(...home); r.copy(q); if (way) { const f = way(mod(ph + t * (o.speed ?? 5), L)); p.copy(f.pos); r.setFromAxisAngle(yaw, Math.atan2(f.tan.x, f.tan.z)); }
     const y = o.level(t, c), rest = p.y, up = y - (o.draft ?? 0.3); if (up <= rest) return; const k2 = Math.min(1, (up - rest) / 0.6), b = (o.bob ?? 0.18) * k2; p.y = up + b * Math.sin(t * 1.7 + ph); r.multiply(tilt.setFromEuler(e.set(b * 0.16 * Math.sin(t * 1.3 + ph), 0, b * 0.2 * Math.sin(t * 1.1 + ph * 2))));
   } });
 }

@@ -18,7 +18,7 @@ import { lapEnd } from '../sim/route.ts';
 import { buildTrack, fetchTrack, hasTrack, TRACKS } from '../track/index.ts';
 import { cupTracks, INFO, infoOf } from '../track/infos.ts';
 import { Credits } from '../ui/ending.ts';
-import { despite, Ordeal, verdict } from '../ui/unboxing.ts';
+import { Delivery, despite, Ordeal, verdict } from '../ui/unboxing.ts';
 import { CUP_LOOK, cupName, lastOfAll, ON_THE_DOT } from '../ui/icons.ts';
 import type { Source } from '../ui/nav.ts';
 import { raceOf, UNLOCK_TEXT } from '../ui/copy.ts';
@@ -34,6 +34,7 @@ import type { Mood, Sound } from './sound.ts';
 import { Stage } from './stage.ts';
 import { Blackout } from './blackout.ts';
 import { Ending } from './ending.ts';
+import { Arrival } from './arrival.ts';
 import { Unboxing } from './unboxing.ts';
 
 /** What the desktop app offers to the page. */
@@ -65,7 +66,7 @@ export class Game implements UiHost, Parts {
     const q = save.settings.quality; this.quality = q === 'auto' ? 'high' : q; this.gfx = new GfxRenderer(canvas, this.quality); this.fx = new FxSystem(this.gfx); this.ui = new UI(root, this);
     const fit = (): void => { this.gfx.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2)); this.session?.layout(); }; fit(); addEventListener('resize', fit);
     this.blackout = new Blackout(this.gfx, {
-      tracks: () => [this.loaded?.view, this.stage?.['view'], this.finale?.['view'], this.crate?.['view']], view: () => (this.finale ?? this.crate ?? (this.scene === 'stage' ? this.stage : this.session))?.views[0],
+      tracks: () => [this.loaded?.view, this.stage?.['view'], this.finale?.['view'], (this.crate as Unboxing | null)?.['view']], view: () => (this.finale ?? this.crate ?? (this.scene === 'stage' ? this.stage : this.session))?.views[0],
       freeze: () => { this.save.flush(); this.pause(true); }, say: (text) => this.ui.notice(text), leave: () => { this.save.flush(); this.input.racing = false; },
     });
   }
@@ -76,7 +77,7 @@ export class Game implements UiHost, Parts {
   run(): void { this.last = performance.now(); const step = (now: number): void => { requestAnimationFrame(step); const dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000)); this.last = now; try { this.frame(dt); this.stumbles = 0; } catch (e) { this.stumble(e); } }; requestAnimationFrame(step); }
   /** One bad picture is nobody's business. When a race has nothing else any more, it is lost, but the evening is not. */
   private stumble(e: unknown): void {
-    if (!this.stumbles++) reportError(e); if (this.stumbles > 60 && this.crate?.live) { this.crate.tussle.phase = 'over'; this.stumbles = 0; return; } if (this.stumbles < 60 || this.scene !== 'race' || this.busy) return;
+    if (!this.stumbles++) reportError(e); if (this.stumbles > 60 && this.crate?.live) { ('tussle' in this.crate ? this.crate.tussle : this.crate).phase = 'over'; this.stumbles = 0; return; } if (this.stumbles < 60 || this.scene !== 'race' || this.busy) return;
     this.stumbles = 0; if (this.photographer) this.camera.away(); void this.home().then(() => this.ui.toast('That race has fallen behind the cupboard. Everything won before it is still here.', 'alert'));
   }
   private stumbles = 0;
@@ -268,7 +269,7 @@ export class Game implements UiHost, Parts {
     const C = this.cup, req = this.req; if (!C || !req || this.busy) return; const players = req.players.map((_, i) => i), rows = C.cats.map((catId, cat) => ({ cat, catId, points: C.points[cat], gained: C.gained[cat], was: C.rank[cat] })).sort((x, y) => y.points - x.points || y.gained - x.gained);
     if (C.seen === 'results') { C.seen = 'standings'; rows.forEach((r, i) => { C.rank[r.cat] = i; }); this.ui.show('standings', { cup: req.cup!, back: req.back, cc: req.cc, race: C.race + 1, races: C.order.length, rows, players, next: C.order[C.race + 1] }); return; }
     if (C.race + 1 < C.order.length) { C.race++; void this.go(false); return; }
-    C.seen = 'podium'; const place = 1 + rows.findIndex((r) => players.includes(r.cat)), best = rows[place - 1], o = this.save.finishCup({ cup: req.cup!, back: req.back, cc: req.cc, place, points: best.points, maxPoints: POINTS[0] * C.order.length, wins: C.wins, races: C.order.length }); this.news.push(...o.unlocks); this.bow = lastOfAll(req.cup!) && place <= 3 ? { cats: rows.filter((r) => players.includes(r.cat)).map((r) => r.catId), cup: req.cup!, place } : null; if (this.bow) void this.audio.music.prepare(LULLABY());
+    C.seen = 'podium'; const place = 1 + rows.findIndex((r) => players.includes(r.cat)), best = rows[place - 1], o = this.save.finishCup({ cup: req.cup!, back: req.back, cc: req.cc, place, points: best.points, maxPoints: POINTS[0] * C.order.length, wins: C.wins, races: C.order.length, cat: best.catId }); this.news.push(...o.unlocks); this.bow = lastOfAll(req.cup!) && place <= 3 ? { cats: rows.filter((r) => players.includes(r.cat)).map((r) => r.catId), cup: req.cup!, place } : null; if (this.bow) void this.audio.music.prepare(LULLABY());
     this.busy = true; this.audio.music.stop(0.4); void this.ui.transition(() => { this.session?.dispose(); this.session = null; this.stage ??= this.newStage(); this.show('stage'); this.stage.podium(rows.map((r) => r.catId), place); this.ui.show('podium', { cup: req.cup!, back: req.back, cc: req.cc, rows, players, outcome: o }); this.audio.setSpace('menu'); this.busy = false; /* its buttons work as soon as they are there */ }, { color: CUP_LOOK[req.cup!].main }).catch((e) => { this.busy = false; console.error(e); });
   }
 
@@ -282,7 +283,7 @@ export class Game implements UiHost, Parts {
   restart(): void { if (this.busy || !this.req) return; void this.celebrate().then(() => this.go(true)); }
   quit(): void { if (this.busy) return; const last = this.bow; this.bow = null; void this.celebrate().then(() => (last ? this.ending(last.cats, last.cup, last.place) : undefined)).then(() => this.home()); }
   private async celebrate(): Promise<void> {
-    const list = this.news.splice(0).filter((id) => id !== BOXED), { unlocks, seen } = this.save.data; if (list.length) await this.ui.unlocks(list);
+    this.news.push(...this.save.overdue()); const { unlocks, seen } = this.save.data; for (const id of this.news.splice(0)) if (id !== BOXED) await (UNLOCK_TEXT[id]?.cat ? this.deliver(id) : this.ui.unlocks([id]));
     if (unlocks.includes(BOXED) && !seen.includes(BOXED)) await this.open(true); // also if somebody closed the page on her the last time
   }
 
@@ -319,23 +320,40 @@ export class Game implements UiHost, Parts {
 
   // ------------------------------------------------------------------------------------------------- the box
 
-  crate: Unboxing | null = null;
+  crate: Unboxing | Arrival | null = null;
   /** A reward that not everybody is sure about, with a hand on its head. Everybody loses; how, says the card afterwards. */
   async open(first: boolean): Promise<void> {
-    if (this.busy) return; this.busy = true; this.song = ''; this.rings = 0; const { ui, audio, save } = this, { settings: S, data } = save, NEWS = first ? 'Something new' : 'Nothing new'; let line = '', aside = '';
+    if (this.busy) return; this.busy = true; this.song = ''; this.rings = 0; const { ui, audio, save } = this, { settings: S, data } = save, NEWS = first ? 'Something new' : 'Nothing new'; let line = '', aside = ''; const box = (): Unboxing | null => (this.crate instanceof Unboxing ? this.crate : null);
     try {
-      const words = new Ordeal(ui, () => (this.crate?.live ? this.crate : null), NEWS); audio.music.stop(0.4);
+      const words = new Ordeal(ui, () => (this.crate?.live ? box() : null), NEWS); audio.music.stop(0.4);
       await ui.transition(async () => {
         this.show('none'); ui.set([words]); audio.music.muffle(0); audio.setSpace('menu'); await breathe(); const c = this.crate = new Unboxing(this.gfx, this.fx, audio, { tag: ['a cat', 'still a cat', 'a cat, honestly'][data.boxed % 3], shake: S.shake, soft: !S.flashes });
         c.rehearse(innerWidth / innerHeight); await this.blackout.warm(c.eye); c.begin();
       }, { color: '#7b5cff' });
-      while (this.crate && this.crate.tussle.phase !== 'over') await breathe(); if (this.crate) { line = verdict(this.crate.tussle); aside = despite(this.crate.tussle); }
+      while (box() && box()!.tussle.phase !== 'over') await breathe(); const it = box(); if (it) { line = verdict(it.tussle); aside = despite(it.tussle); }
     } catch (e) { console.error(e); /* then she has let herself out */ }
     ui.set([]); data.boxed++; if (!data.seen.includes(BOXED)) data.seen.push(BOXED); save.touch(); const read = ui.unboxed('meowna', first ? UNLOCK_TEXT[BOXED].head : 'Meowna is out again', aside, line || 'Nobody saw how she got out.', NEWS);
     await wait(250); try { this.crate?.dispose(); } catch (e) { console.error(e); } finally { this.crate = null; } await read; this.busy = false; // what was on the canvas stays there until somebody paints over it
   }
-  /** Once more, because somebody thinks it can be done. */
-  unbox(first = false): void { if (this.busy) return; void this.open(first).then(() => { if (!first) this.ui.goingTo = 'cats'; return this.home(); }); }
+  /** Everybody else who has been won comes in the same box, and one press lets them out (arrival.ts). Then the card, as ever. */
+  private async deliver(id: string): Promise<void> {
+    if (this.busy) return; this.busy = true; this.song = ''; this.rings = 0; const { ui, audio } = this, S = this.save.settings, news = UNLOCK_TEXT[id], box = (): Arrival | null => (this.crate instanceof Arrival && this.crate.live ? this.crate : null);
+    try {
+      const words = new Delivery(ui, box); audio.music.stop(0.4);
+      await ui.transition(async () => {
+        this.show('none'); ui.set([words]); audio.music.muffle(0); audio.setSpace('menu'); await breathe(); const c = this.crate = new Arrival(this.gfx, this.fx, audio, news?.cat ?? id, { shake: S.shake, soft: !S.flashes });
+        c.rehearse(innerWidth / innerHeight); await this.blackout.warm(c.eye); c.begin();
+      }, { color: '#7b5cff' });
+      while (box() && box()!.phase !== 'over') await breathe();
+    } catch (e) { console.error(e); /* a card says it just as well */ }
+    ui.set([]); const read = news ? ui.unlocks([id]) : null; if (news) await wait(250); try { this.crate?.dispose(); } catch (e) { console.error(e); } finally { this.crate = null; } await read; this.busy = false;
+  }
+  /** Once more, because somebody thinks it can be done. The `first` time it is for everybody who is still waiting to be let out. For tests, ?box&cat=nebula,lucky says who that is. */
+  unbox(first = false): void {
+    if (this.busy) return; const { unlocks, seen } = this.save.data, due = first ? unlocks.filter((id) => !seen.includes(id) && UNLOCK_TEXT[id]?.cat) : [], q = new URLSearchParams(location.search), asked = first && q.has('box') && q.get('cat');
+    const list = asked ? asked.split(',').map((c) => Object.keys(UNLOCK_TEXT).find((id) => UNLOCK_TEXT[id].cat === c) ?? c) : [...due.filter((id) => id !== BOXED), ...(!due.length || due.includes(BOXED) ? [BOXED] : [])];
+    void (async () => { for (const id of list) await (id === BOXED ? this.open(first) : this.deliver(id)); })().then(() => { if (!first) this.ui.goingTo = 'cats'; return this.home(); });
+  }
 
   // --------------------------------------------------------------------------------------- for automated runs
 

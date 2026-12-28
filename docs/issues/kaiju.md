@@ -87,3 +87,5 @@ Beside the road (`TOWN` in `kaiju_look.ts`) the land has streets every 24.8 by 1
 - `tools/skips.ts` takes its reference times from the last lap, on which the main road ends at the bridge; its times between main 1206 and 1360 are therefore guesses. If it reports a cut of about a second there at 50 cc, it is not one.
 - The boxes on the three roofs and on the fallen tower belong to movers without a body ('roof boxes', 'tower boxes'); otherwise they would hang in the air when their house is not there.
 - `tools/ways.ts` and photographs of the first seconds show the towers standing. To see them down, set `fired: { dominoes: 1, kiss: 0 }` in the context of the movers.
+- Meowthra flies head first (`flying` in `kaiju_beasts.ts`: she looks where the circle goes, `a`, and turns to the door only when she stops). On the Backside she and the aeroplane fly tail first on purpose: the film runs backwards.
+- The landing places at the post and at the cable (`kaiju_ways.ts`) have `uvRot: 180`, or their chevrons point at the cat: the top of a box has its V toward -z.

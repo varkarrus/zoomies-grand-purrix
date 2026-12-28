@@ -234,7 +234,7 @@ export class UI {
 
   private event(e: NavEvent): void {
     if (this.iris.busy) return;
-    if ((e.key === 'ok' || e.key === 'start') && performance.now() < this.early) { if (this.mash) this.early = Math.min(this.mash, Math.max(this.early, performance.now() + 420)); return; }
+    if ((e.key === 'ok' || e.key === 'start' || (e.key === 'back' && this.reveal)) && performance.now() < this.early) { if (this.mash) this.early = Math.min(this.mash, Math.max(this.early, performance.now() + 420)); return; }
     this.clicked = e.from.kind === 'mouse' || e.from.kind === 'touch';
     if (this.reveal) {
       if (e.key === 'ok' || e.key === 'back' || e.key === 'start') this.reveal.close();

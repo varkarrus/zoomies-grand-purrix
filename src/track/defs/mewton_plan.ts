@@ -7,6 +7,7 @@ import { clamp, lerp, mod, smooth } from '../../core/math.ts';
 import { basis } from '../../sim/cat.ts';
 import { ease, toRot } from '../feats.ts';
 import * as G from '../geo.ts';
+import { rotQuat } from '../kit.ts';
 
 export const RAD = Math.PI / 180, R = 120;
 export const arr = (v: Vector3): V3 => [v.x, v.y, v.z];
@@ -88,18 +89,29 @@ export function otherSide<T>(o: OtherSide, build: () => T): T { SIDE.back = o; t
 
 // ----------------------------------------------------------------------------------------------- what flies about
 
-/** The moon hangs low over the canal. It is made of cheese, and one runs along its belly. */
-export const MOON = { lon: 70, lat: 2, h: 47, r: 20 } as const;
+/** The moon hangs low over the canal. It is made of cheese, and one runs over the top of it: up its near side and down the far one, never the other way up or the other way round. `tilt` = how far to the left of east that way points. */
+export const MOON = { lon: 70, lat: 2, h: 47, r: 20, tilt: 22 } as const;
 export const MOON_AT = up(MOON.lon, MOON.lat).multiplyScalar(R + MOON.h);
-const MU = up(MOON.lon, MOON.lat), ME = east(MOON.lon), ML = new Vector3().crossVectors(MU, ME);
-/** A place on the moon: `a` degrees round it from its western side (0) under the belly (90) to the eastern side (180), `side` units to the left. */
-export const onMoon = (a: number, side = 0, lift = 0, turn = 0): Spot => { const x = a * RAD, b = side / MOON.r, u = ME.clone().multiplyScalar(-Math.cos(x)).addScaledVector(MU, -Math.sin(x)).multiplyScalar(Math.cos(b)).addScaledVector(ML, Math.sin(b)), f = ME.clone().multiplyScalar(Math.sin(x)).addScaledVector(MU, -Math.cos(x)); return spot(MOON_AT.clone().addScaledVector(u, MOON.r + lift), f, u, turn); };
-const V = (p: V3): Vector3 => new Vector3(...p);
+const MU = up(MOON.lon, MOON.lat), MF = east(MOON.lon).applyAxisAngle(MU, MOON.tilt * RAD), ML = new Vector3().crossVectors(MU, MF);
+/** A place on the moon: `a` degrees round it from its western side (0) over the top (90) to the eastern side (180), `side` units to the left. */
+export const onMoon = (a: number, side = 0, lift = 0, turn = 0): Spot => { const x = a * RAD, b = side / MOON.r, u = MF.clone().multiplyScalar(-Math.cos(x)).addScaledVector(MU, Math.sin(x)).multiplyScalar(Math.cos(b)).addScaledVector(ML, Math.sin(b)), f = MF.clone().multiplyScalar(Math.sin(x)).addScaledVector(MU, Math.cos(x)); return spot(MOON_AT.clone().addScaledVector(u, MOON.r + lift), f, u, turn); };
+/** A flight that takes off the way `a` points and comes down the way `b` points, so that nobody is turned round on the way: the points of a smooth curve, without the first ones (whoever leaves the ramp at its edge is led to the middle gently).
+ *  `rise` and `dive` = how many degrees above the way `a` points it begins and below the way `b` points it ends, `bow` = how long it keeps to either direction, as a share of the distance. */
+export function swoop(a: Spot, b: Spot, rise = 0, dive = 0, bow: [number, number] = [0.3, 0.3]): V3[] {
+  const nose = (s: Spot, x: number): Vector3 => new Vector3(0, 0, 1).applyQuaternion(rotQuat(s.rot, new Quaternion())).multiplyScalar(Math.cos(x * RAD)).addScaledVector(new Vector3(...s.up), Math.sin(x * RAD)), p = new Vector3(...a.at), q = new Vector3(...b.at), l = p.distanceTo(q), p1 = p.clone().addScaledVector(nose(a, rise), l * bow[0]), q1 = q.clone().addScaledVector(nose(b, -dive), -l * bow[1]), n = 12;
+  return Array.from({ length: n - 1 }, (_, i) => { const t = (i + 2) / n, s = 1 - t; return arr(p.clone().multiplyScalar(s ** 3).addScaledVector(p1, 3 * s * s * t).addScaledVector(q1, 3 * s * t * t).addScaledVector(q, t ** 3)); });
+}
 /** The ramp up to the launcher. */
 export const RAMP: Pt[] = [[19.5, -0.6, 0.02, 5.5], [25, -0.3, 0.2, 5.5], [30, 0, 1.1, 5.5], [34.4, 0.2, 2.6, 5.5]];
-/** The flights there and back, as points in space: always eastwards, so that nobody is turned round on the way. */
-export const LAUNCH: Pt = [34, 0.2, 2.4], TO_MOON: V3[] = [on(41, 0.8, 25).at, on(48.5, 1.8, 47).at, on(55, 2, 59).at, on(60, 2, 57.5).at, on(62.2, 2, 47).at, onMoon(24, 0, 1.8).at, onMoon(44, 0, 0.6).at];
-export const MOON_OFF = 186, FROM_MOON: V3[] = [arr(V(onMoon(200, 1, 5).at)), on(86, 8, 74).at, on(94, 15, 70).at, on(102, 22.5, 50).at, on(109, 29.6, 24).at, on(114.6, 34.7, 5.4).at];
+/** Where one takes off, where on the moon one comes down and leaves it again, and where one is back: the road runs that way there. */
+export const LAUNCH: Pt = [34, 0.2, 2.4], MOON_ON = 30, MOON_OFF = 152, BACK = on(113.8, 34.6, 3.4, 18);
+const ramp = path(RAMP), START = ramp.at(ramp.length, 0, 0.6), OFF = onMoon(MOON_OFF, 0, 0.6);
+/** The flights there and back. */
+export const TO_MOON: V3[] = swoop(START, onMoon(MOON_ON, 0, 0.6), 20), FROM_MOON: V3[] = swoop(OFF, BACK, 0, 18);
+/** Both, with the "up" at their beginning and at their end. */
+export const FLIGHTS: [path: V3[], from: V3, to: V3][] = [[[START.at, ...TO_MOON], START.up, onMoon(MOON_ON).up], [[OFF.at, ...FROM_MOON], OFF.up, BACK.up]];
+/** A flight as a stretch of a way. It has to know its "up": whoever flies along the other way up is not on it, says the list of chores. */
+export const flying = ([path, from, to]: (typeof FLIGHTS)[number]): RouteNode[] => path.flatMap((p, i, all): RouteNode[] => (i % 2 === 0 || i === all.length - 1 ? [] : [{ p, up: arr(new Vector3(...from).lerp(new Vector3(...to), i / (all.length - 1)).normalize()), w: 5, air: true }]));
 
 /** The saucers one can hop along: height goes with time. */
 export const SAUCERS: { lon: number; lat: number; h: number; r: number }[] = [{ lon: 178, lat: -20.5, h: 16.5, r: 11 }, { lon: 192.2, lat: -18.8, h: 15.5, r: 12 }, { lon: 206.6, lat: -18.2, h: 14, r: 12 }, { lon: 220.8, lat: -18.6, h: 12, r: 12 }];

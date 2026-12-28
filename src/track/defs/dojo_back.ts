@@ -17,7 +17,7 @@ import type { TrackDef } from '../../core/types.ts';
 import { INFO } from '../infos.ts';
 import { TrackKit } from '../kit.ts';
 import { cellar, drumTower, floors, greatHall, keep, paperCorridor, secretWay, SPIN, theatre } from './dojo_castle.ts';
-import { bounds, court, grove, pond, sleeper } from './dojo_garden.ts';
+import { bounds, court, grove, pond, sleeper, yard } from './dojo_garden.ts';
 import { dress, dressMats } from './dojo_dress.ts';
 import { finish, folk } from './dojo_folk.ts';
 import { life } from './dojo_life.ts';
@@ -36,7 +36,7 @@ export const track: TrackDef = {
   build() {
     const k = new TrackKit(info, DAWN);
     dojoMats(k); dressMats(k); dawnMats(k); lanternSpots.length = 0;
-    court(k); face(k); floors(k); greatHall(k, true); secretWay(k); cellar(k, true); theatre(k, -SPIN); paperCorridor(k, true); drumTower(k, false); longRoof(k, true); kitchen(k); sideRoof(k); valleys(k); paperRoof(k); attic(k); moonTower(k); grove(k); pond(k); sleeper(k); bounds(k); keep(k); finish(k, true); folk(k, true); dress(k, true); life(k, true);
+    court(k); face(k); floors(k); greatHall(k, true); secretWay(k, true); cellar(k, true); theatre(k, -SPIN); paperCorridor(k, true); drumTower(k, false); longRoof(k, true); kitchen(k); sideRoof(k); valleys(k); paperRoof(k); attic(k); moonTower(k); grove(k); yard(k); pond(k); sleeper(k); bounds(k); keep(k); finish(k, true); folk(k, true); dress(k, true); life(k, true);
     eyePath(k, true); goldBridge(k, true); cellarWay(k, true); wallWay(k, true); handrail(k, true); kiteWay(k, true); whiskerWay(k, true); tipsWay(k, true); turtleWay(k, true); finalLap(k, lanternSpots);
     catapult(k); kickers(k); slide(k); drums(k); flaps(k);
     k.start([0, 0.15, -75], 180, { width: 14 }); k.main(lap());

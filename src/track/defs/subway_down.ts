@@ -40,7 +40,7 @@ export function purrsCross(k: TrackKit): void {
   signal(k, [-54.7, 16.6, Z + 1.6], 0, '#6dff9a', { off: '#6a3040', s: 0.9 });
   hanging(k, [-50, 17.4, -66.5], 0, 13, 2.2, 'MIND THE GAP. IT MINDS YOU.', { bg: BLUE, rod: 12, back: 'THE GAP SAYS HELLO' });
   // the train is open: somebody has to say so
-  hanging(k, [-41, 10.8, -48], 0, 9.4, 3.4, 'HOP IN.\nIT WILL NOT STOP', { bg: GREEN, rod: 17, back: 'YOU HOPPED OFF' }); for (const [x, z] of [[-45.4, -30.5], [-42.4, -33.8], [-39.4, -37.1]]) k.sign({ at: [x, 0.13, z], rot: [-90, -42, 0], size: [3.4, 3.4], icon: 'chevrons', fg: GREEN });
+  hanging(k, [-41, 10.8, -48], 0, 9.4, 3.4, 'HOP IN.\nIT WILL NOT STOP', { bg: GREEN, rod: 17, back: 'YOU HOPPED OFF' }); for (const [x, z] of [[-45.4, -30.5], [-42.4, -33.8], [-39.4, -37.1]]) k.sign({ at: [x, 0.13, z], rot: [-90, 42, 0], size: [3.4, 3.4], icon: 'chevrons', fg: GREEN });
   // seats, plants, and a mirror nobody can pass
   for (const z of [-42, -93.6]) palm(k, [-66.6, 0, z], 0.95, z < -60 ? TEAL : BLUE); for (const [z, c] of [[-23, RED], [-62, TEAL]] as [number, Hex][]) framed(k, [-68.2, 1.9, z], 90, 5.6, 6.6, c, '#fff8e6', z < -60 ? 'BE THE\nTUNNEL' : 'WET FOOD\nDRY WIT', z < -60 ? 'moon' : 'fish');
   busker(k, [-61.6, 0, -112.6], 12);

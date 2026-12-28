@@ -20,7 +20,7 @@
 //   stockings (891 -> 1208) off the skis to the left on a knitted strip, wall-run along the stockings, settle, sofa
 //   trunk     (716 -> 1015, last lap) table, biggest present, up the ribbon on the fallen trunk; its tip whips everybody round the corner onto the mantel
 // LAST LAP: the first cat to come round the west corner (trigger 'tree', z 69) sets the tree off, or 38 s do. It creaks, falls from left to right across the view
-// of everybody on the table, and lies on the mantel 4.3 s later. The lane and the hearth straight pass under it. Whoever is still up there is thrown clear.
+// of everybody on the table, and lies on the mantel 4.3 s later. The lane and the hearth straight pass under it. Whoever is still up there is thrown clear. The notice beside the fork comes down on its strings and shuts the way up.
 // Safety nets, all of them toys: woollen hems on the inside of high bends, baubles in a box under every gap, bubble wrap behind the row of presents.
 // Files: _plan (numbers, how the tree falls), _look (paints, bows, sleeping cats), _room (furniture, roads), _tree (tree, zip, train), _things (toys and set pieces), _life (what one collects, knocks over and is watched by), _decor (walls, ceiling, windows), _toys (whatever is lying about), _outside (snow, village, sleigh).
 import type { RouteNode, TrackData, TrackDef, V3 } from '../../core/types.ts';
@@ -86,7 +86,7 @@ export const track: TrackDef = {
   },
 };
 
-/** The garland is a mover, but it stands still on the laps on which one may climb it: good enough to be set down on. */
+/** The garland is a mover, but it stands still on the laps on which one may climb it: good enough to be set down on. Not so on `last`: there the paw has to look whether it still hangs. */
 function restSpots(track: TrackData): void {
-  for (const r of track.routes) if (r.id === 'star' || r.id === 'last') r.samples.forEach((q, i) => { q.safe ||= !(q.flags & 31) && q.pos.y < garland(TURNS)[1] - 0.5 && !r.samples.slice(i + 1, i + 8).some((a) => a.flags & 31); });
+  for (const r of track.routes) if (r.id === 'star') r.samples.forEach((q, i) => { q.safe ||= !(q.flags & 31) && q.pos.y < garland(TURNS)[1] - 0.5 && !r.samples.slice(i + 1, i + 8).some((a) => a.flags & 31); });
 }

@@ -31,3 +31,8 @@
 - The railing on the parapet of the race (`rails`) and the hedge between pond and yard have slick walls above them. Without them the big paw has to fetch those who leap from there to the farm or the yard.
 - The pad under the first big cow makes the main road half a second faster. A second one under the other cow made every other way slower than it at 150 cc.
 - The stalls of the market stand just outside of the racing line of the bots. After moving one: `node tools/sim.ts barley --cc 100`, look for "BONK" near s 474.
+- The hay lift runs down on the Backside, and so does its paint (`cut` in `paints`, `barley_look.ts`).
+
+## The parapets of the mill race (after 1.3.0)
+
+- They are 1.6 wide and hollow, and up to 1.3.0 their end was open: whoever ran along the edge of the paving towards the race ran on inside the parapet, unseen, and came out at the first weir, if at all. Now they rise out of the ground over the first four units, on both sides of the track, and are closed. No simulated driver runs that far out: only cats sent along the edge on purpose found it.

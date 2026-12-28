@@ -26,7 +26,7 @@ export function ears(k: BackKit): void {
   const R = RUNWAY; k.zone('trigger', [R.x, R.y + 4, 229], [22, 12, 44], { name: 'fader:filter', rot: 180 }); k.zone('trigger', [R.x, R.y + 4, 202], [22, 12, 9], { name: 'fader:filter' });
   k.zone('trigger', [R.x, R.y + 4, 199], [22, 10, 4], { name: 'my-music:drop' }); k.zone('trigger', [R.x, R.y + 4, 196], [22, 10, 4], { name: 'sfx:cannon' });
   k.zone('trigger', [FACE.x, 2, -52], [22, 9, 12], { name: 'sfx:monsterYawn' }); k.zone('trigger', [104, -4, -14], [20, 14, 34], { name: 'fader:filter' }); k.zone('trigger', [78, -5, 64], [20, 15, 42], { name: 'fader:filter', rot: 131 });
-  k.zone('trigger', [8, M + 6, 88], [44, 14, 50], { name: 'fader:all:house', rot: -90 }); k.zone('trigger', [-72, 7, -56], [8, 12, 14], { name: 'sfx:needleDrop' }); k.zone('trigger', at(ONE.x, ONE.z, ONE.road, -150, 4), [22, 8, 14], { name: 'sfx:vinylScratch', rot: 30 }); k.zone('trigger', [-62, 0, 118], [40, 14, 6], { name: 'sfx:crowd' });
+  k.zone('trigger', [8, M + 6, 88], [44, 14, 50], { name: 'fader:all:house', rot: -90 }); k.zone('trigger', [-72, 7, -56], [8, 12, 14], { name: 'my-sfx:needleDrop' }); k.zone('trigger', at(ONE.x, ONE.z, ONE.road, -150, 4), [22, 8, 14], { name: 'my-sfx:vinylScratch', rot: 30 }); k.zone('trigger', [-62, 0, 118], [40, 14, 6], { name: 'sfx:crowd' });
 }
 /** Somebody has laid the table where everybody comes down. Written for those in the air. */
 export function placemat(k: BackKit): void {

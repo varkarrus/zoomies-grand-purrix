@@ -83,11 +83,12 @@ export function tassels(k: TrackKit, f: Frame, w: number, q: 1 | -1, lift = 0.06
   k.deco(() => k.add(s, { mat: 'p-home-sheer', tint, id: 0.32 }));
 }
 
-export interface RugOptions { surf?: SurfType; tint?: Hex; thick?: number; step?: number; ends?: 0 | 1 | 2 | 3; mat?: string; back?: string; curb?: boolean }
-/** A rug that is a road: solid, thick, free in the air if need be. Returns its path (route nodes!). `ends`: 1 = tassels at the start, 2 = at the end, 3 = both. */
+export interface RugOptions { surf?: SurfType; tint?: Hex; thick?: number; step?: number; ends?: 0 | 1 | 2 | 3; mat?: string; back?: string; curb?: boolean; after?: Road }
+/** A rug that is a road: solid, thick, free in the air if need be. Returns its path (route nodes!). `ends`: 1 = tassels at the start, 2 = at the end, 3 = both. `after`: it goes on where that one ends, without a seam, also in a bend. */
 export function rugRoad(k: TrackKit, pts: { p: V3; w?: number; up?: V3; bank?: number }[], o: RugOptions = {}): Road {
-  const R = k.curve(pts, { step: o.step ?? 1.5 }), F = R.frames, th = o.thick ?? 0.7, surf = o.surf ?? 'road', side: Partial<Prim> = { surf: surf === 'sticky' ? 'slick' : 'road' };
-  k.add(strip(F, (f) => f.w), { mat: o.mat ?? 'rug', tint: o.tint ?? N.pink, surf, id: 0.31 });
+  const R = k.curve(pts, { step: o.step ?? 1.5 }), F = R.frames, th = o.thick ?? 0.7, surf = o.surf ?? 'road', side: Partial<Prim> = { surf: surf === 'sticky' ? 'slick' : 'road' }, mean = (r: Road): number => r.frames.reduce((a, f) => a + f.w, 0) / r.frames.length;
+  const a = o.after, e0 = a?.frames[a.frames.length - 1], from = a && e0 ? (e0.s / mean(a)) * mean(R) : 0; if (e0) { F[0].right.copy(e0.right); F[0].up.copy(e0.up); }
+  k.add(strip(from ? F.map((f) => ({ ...f, s: f.s + from })) : F, (f) => f.w), { mat: o.mat ?? 'rug', tint: o.tint ?? N.pink, surf, id: 0.31 });
   if (th > 0) k.add(G.sweep(F, (f) => [[f.w, 0], [f.w, -th], [-f.w, -th], [-f.w, 0]], { caps: true }), { mat: o.back ?? 'rugback', ...side, id: 0.36 });
   const e = o.ends ?? 0; if (e & 1) tassels(k, F[0], F[0].w, -1); if (e & 2) tassels(k, F[F.length - 1], F[F.length - 1].w, 1); return R;
 }

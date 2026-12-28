@@ -26,3 +26,5 @@
 - **The way of the parade** may only touch the ramp where that is higher than the floats: in the last sixth of it. The gangplanks between the floats are what the route stands on.
 - **The skirts of the quilt chute** reach down to the canvas: whoever flies over its side slides past it instead of getting stuck underneath.
 - A mirror frame is 7.4 wide and its posts end exactly at its edge. Wider posts flicker against the neighbour's.
+- **The hall has to be tight.** It leaked behind both kick walls: round their ends, and over their tops (they are 10 high, and whoever met one head on climbed it and hopped down behind it). `trampolineGlass` now carries a board up to the height of the mirrors, its `beside` closes the chinks at the two ends, and every mirror run starts where the last one ends. New glass in there: check that a cat cannot get from the road into the dark behind it.
+- **`nets`** are `kill` floors in all the closed-off dark. They must stay out of the two ways for the forgetful (`behind`, `past`) and away from where the way over the roof comes down.

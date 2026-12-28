@@ -24,7 +24,7 @@ export function vine(k: TrackKit): F.Pipe {
   const q = new Quaternion(), m = new Matrix4(), step = 7; for (let s = 0; s < pipe.length - 1; s += step) {
     const mid = (i: number): Vector3 => { const c = pipe.at(Math.min(pipe.length, i), 0); return new Vector3(...c.at).addScaledVector(new Vector3(...c.up), -RS); }, a = mid(s), b = mid(s + step); if (a.x < GRIP[0] || b.x > GRIP[1] + 4) continue;
     const t = b.clone().sub(a), l = t.length(); t.normalize(); const right = new Vector3(0, 1, 0).cross(t).normalize(), up = t.clone().cross(right); m.makeBasis(right, up, t); q.setFromRotationMatrix(m); const c = a.clone().add(b).multiplyScalar(0.5), size = 2 * (RS + REACH);
-    k.zone('gravity', [c.x, c.y, c.z], [size, size, l + 3], { axis: [a.toArray() as V3, b.toArray() as V3], out: false, rot: F.toRot(q) });
+    k.zone('gravity', [c.x, c.y, c.z], [a.x < -68 ? 10.8 : size /* narrower at the foot: it held those who stood beside it in the corner in front of the planter */, size, l + 3], { axis: [a.toArray() as V3, b.toArray() as V3], out: false, rot: F.toRot(q) });
   }
   morningGlories(k, pipe);
   return pipe;
@@ -104,5 +104,7 @@ export function lift(k: TrackKit): void {
   k.box(w + 2.6, GREEN - CRYPT, TERRACE[2] - z2, { ...st, top: 'flags', at: [x, CRYPT - 0.05, (z2 + TERRACE[2]) / 2] }); k.box(w - 0.2, GREEN - CRYPT - 0.07, 0.5, { mat: 'sisal', at: [x, CRYPT, z2 - 0.2] });
   for (const s of [-1, 1]) k.box(1, 2.6, TERRACE[2] - z2 - 1.5, { ...st, at: [x + s * (w / 2 + 0.9), GREEN - 0.1, (z2 + 1.5 + TERRACE[2]) / 2], surf: 'slick' });
   k.deco(() => { k.prism(w + 5, 5, z2 - z1 + 5, { mat: 'slate', at: [x, GREEN + 9, (z1 + z2) / 2], rot: 0 }); k.sign({ at: [x, CRYPT + h - 1.5, z2 - 0.6], rot: 180, size: [6, 1.8], text: 'LIFT IS LATE', fg: '#3a2410', bg: CREAM, font: 'hand' }); }); for (const y of [CRYPT + 5, CRYPT + 14, CRYPT + 23]) lamps(y); k.light([x, CRYPT + 6, z1 - 4], '#ffcf8a', { intensity: 1.3, radius: 18 }); k.light([x, GREEN - 6, z1 + 4], '#ffcf8a', { intensity: 1.3, radius: 18 });
+  // and upstairs a sill across the way out until the lift is due, or whoever takes the bend to the trellis wide runs in there and falls down the shaft
+  k.mover('liftgate', { motion: (_t, p, _r, c) => { p.set(x, GREEN - 0.1 - 2.75 * F.ease(0.3, 1.8, c.finalT), TERRACE[2] + 0.6); }, build: () => k.box(w + 0.8, 2.6, 0.8, { ...st, surf: 'slick' }) });
   k.mover('liftdoor', { motion: (_t, p, r, c) => { p.set(x - w / 2, CRYPT, -90.6); r.setFromAxisAngle(UP, 1.9 * F.ease(0.3, 1.8, c.finalT)); }, build: () => { k.box(w - 0.06, h - 0.1, 0.7, { mat: 'oak', at: [w / 2, 0.02, 0] }); k.deco(() => { k.box(w - 0.6, 0.6, 1, matte('#8a5a48', [w / 2, 2, 0])); k.box(w - 0.6, 0.6, 1, matte('#8a5a48', [w / 2, 6.4, 0])); }); k.sign({ at: [w / 2, 4.7, -0.42], rot: 180, size: [6, 1.6], text: 'STAFF AND N. ONLY', fg: '#3a2410', bg: '#e8c25a', font: 'serif' }); } });
 }

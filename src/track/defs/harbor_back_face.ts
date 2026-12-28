@@ -38,6 +38,7 @@ export function aboutFace(k: TrackKit, build: () => void): void {
     if (still() && o.mat === 'mark' && o.tint === C.navy && !o.at) return k; // arrows on the scratching wall, for cats who come the other way
     if (still() && o.at && o.at[0] === SOCK[0] && o.at[2] === SOCK[2]) return own.add.call(k, s, { ...o, at: [SOCK[0], o.at[1] + HIGHER[1], SOCK[2] + HIGHER[2]] });
     if (still() && o.mat === 'sisal' && o.at?.[1] === 6 && o.at[2] === 79.7) return own.add.call(k, s, { ...o, at: [o.at[0], 5.93, o.at[2]] }); // the net below the roof: nobody saw its upper edge until the wires led there
+    if (still() && o.mat?.startsWith('boost') && typeof o.rot === 'number') return own.add.call(k, s, { ...o, rot: o.rot + 180 }); // the pads in the ice hall
     return own.add.call(k, s, o.mat === 'mark' && typeof o.rot === 'number' ? { ...o, rot: o.rot + 180 } : o);
   };
   k.place = (name, o) => { // the four boxes under the bridge stand a little in each other, and today we drive along them: each gets a size of its own

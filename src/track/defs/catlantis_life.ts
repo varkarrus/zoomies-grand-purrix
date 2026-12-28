@@ -5,6 +5,7 @@ import type { TrackKit } from '../kit.ts';
 import { knock, knockRow } from '../props/knockables.ts';
 import { crab, fish, jellyfish, roam, seagull, starfish, treasureChest } from '../props/nature.ts';
 import { crate } from '../props/street.ts';
+import { BACK, fishPads } from './catlantis_city.ts';
 import { C, flat, shine } from './catlantis_look.ts';
 import * as B from './catlantis_parts.ts';
 import * as P from './catlantis_plan.ts';
@@ -100,6 +101,8 @@ export function game(k: TrackKit): void {
   k.boostPad(d(deck + 42, 1.4, Y.deck + 0.03), EDGE.yaw, { w: 5, l: 7 }); k.boostPad(d(deck + 8, 0, Y.deck - 9.1), EDGE.yaw, { w: 5, l: 7 }); k.boostPad(d(deck + 44.2, -4.6, Y.deck + 15.03), EDGE.yaw - 22, { w: 3.6, l: 3.4 });
   k.boostPad(e(W + 36, 0, Y.roof + 0.03), E.yaw, { w: 5, l: 7 }); k.boostPad(P.at(STREET[13], 0, 0, STREET[13].y + 0.04), STREET[13].yaw, { w: 5, l: 7 });
   for (const i of [6, 13]) { const c = P.CASTLES[i]; k.boostPad([c.x, c.y + 0.03, c.z], c.yaw, { w: 6, l: 7 }); }
+  // over the fish: the first arrows are what one sees from the bow, and the way along it is as long as the one through it, so it has to be quicker
+  fishPads(k, 1); k.kibble([BACK[6], BACK[8], BACK[10]], 5); k.items(BACK[7], KELP[4].yaw, { count: 2, gap: 2.6 });
   // the water in the forest is on its way to the geyser
   for (let i = 5; i < KELP.length - 1; i += 2) { const q = KELP[i], a = (q.yaw * Math.PI) / 180; k.zone('current', [q.x, q.y + 6, q.z], [q.w * 2 + 6, 14, 19], { rot: q.yaw, dir: [Math.sin(a) * 4, 0, Math.cos(a) * 4] }); }
   // what one hears

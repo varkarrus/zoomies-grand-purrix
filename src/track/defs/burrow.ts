@@ -10,7 +10,7 @@
 //   1378  the garden's last corner and the patio
 // OTHER WAYS (from .. to; seconds against the main road for a good bot at 150 cc)
 //     48..404  mole      left off the patio, in at the moles' front door, out along the old cat's spine and over her skull (-1.2)
-//    507..609  ceiling   up the wall of the tube and along its ceiling (0; quiet, kibble)
+//    507..657  ceiling   up the wall of the tube, along its ceiling and down the awning at its end, round the bend and onto the road (-0.2; quiet, kibble)
 //    690..886  carts     off the ledge onto the ore train, which runs along with whoever stands on it (-1.1)
 //    739..1118 airshaft  up the post (claws), through the hole in the safety net, and a long glide down past everything (-0.8)
 //    886..1052 vein      along the wall where the ore shows (+0.3)
@@ -22,13 +22,14 @@
 //        The dog has gone down after whatever it was. The geyser finds him.
 // FILES  burrow_plan: every lane, hall and number.  _look: light and colours.  _rock: tunnels, halls, beds, kerbs.
 //        _lawn: turf with holes in it, fence, way home.  _dig: the dog, signs, the water column.  _bones: slide, molehole, museum.  _museum: what is in them.  _slide: fairy lights, a leak, snails.
-//        _nest: nursery, tube, pantry.  _ants: who lives there, the evacuation.  _mine: trestle, train, net, post, vein.  _moles: who works there, lamps, the barbecue.
+//        _nest: nursery, tube, pantry.  _awning: what the tube's ceiling comes down on, on both sides of the track.  _ants: who lives there, the evacuation.  _mine: trestle, train, net, post, vein.  _moles: who works there, lamps, the barbecue.
 //        _shaft: the geyser's tube, a straight round shaft 124 deep.  _lava: lake, causeway, crust.  _folk: ant, mole, ore cart, crystals, lantern.  _ways: routes, items, sounds, things to knock over.
 import type { TrackDef } from '../../core/types.ts';
 import { INFO } from '../infos.ts';
 import { TrackKit } from '../kit.ts';
 import { bridge, evacuation, larder, nurseryLife, sprouts, tubeLife } from './burrow_ants.ts';
-import { bones, chute, molehole, spine } from './burrow_bones.ts';
+import { awning } from './burrow_awning.ts';
+import { bones, chute, ledge, molehole, spine } from './burrow_bones.ts';
 import { bedSheet, borrowed, fence, heaps, homeward, lip, meadow, turf } from './burrow_lawn.ts';
 import { crust, lake } from './burrow_lava.ts';
 import { STYLE, burrowPaints } from './burrow_look.ts';
@@ -51,8 +52,8 @@ export const track: TrackDef = {
     const k = new TrackKit(INFO.burrow, STYLE); burrowPaints(k); k.start([START[0], 5, START[1]], -90, { width: 11 });
     turf(k); patio(k); lip(k); heaps(k); fence(k); homeward(k);
     borrowed(k, () => { beyond(k); house(k); furniture(k); pool(k); fences(k); hedge(k); oak(k); shed(k); kennel(k); }); meadow(k); bedSheet(k); dog(k); digSigns(k); spout(k); lostThings(k); borrowedLights(k); leak(k); snailCup(k); worms(k); oldCat(k); exhibition(k); fetch(k);
-    chute(k); molehole(k); bones(k); spine(k); nursery(k); const T = tube(k); pantry(k); depths(k); cavern(k); trestle(k); seam(k); belts(k); sugar(k); ceilingPads(k, T); oretrain(k); sheds(k); net(k); post(k); vein(k); lake(k); crust(k); shaft(k); geyser(k); floors(k);
+    chute(k); molehole(k); bones(k); spine(k); ledge(k); nursery(k); const T = tube(k), roof = awning(k, false); pantry(k); depths(k); cavern(k); trestle(k); seam(k); belts(k); sugar(k); ceilingPads(k, T); oretrain(k); sheds(k); net(k); post(k); vein(k); lake(k); crust(k); shaft(k); geyser(k); floors(k);
     antProps(k); nurseryLife(k); tubeLife(k, T); larder(k); sprouts(k); evacuation(k, exodus()); bridge(k); minersProps(k); hallOfOre(k); seamLife(k); lakeLife(k);
-    k.killBelow(-150); spills(k); ways(k, T); goodies(k, T); sounds(k); clutter(k); return k.finish();
+    k.killBelow(-150); spills(k); ways(k, T, roof); goodies(k, T, roof); sounds(k); clutter(k); return k.finish();
   },
 };

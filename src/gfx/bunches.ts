@@ -82,6 +82,21 @@ export function rougher(geo: THREE.BufferGeometry, part: string, cell: (part: nu
   g.setIndex(list); return g;
 }
 
+/** Which of the things that share a table of matrices have moved between two looks at it. */
+export class Stir {
+  /** 1 for each that has. */
+  readonly awake: Uint8Array; private rows: Float32Array; private was: Float32Array;
+  constructor(rows: Float32Array) { this.rows = rows; this.was = new Float32Array(rows.length).fill(NaN); this.awake = new Uint8Array(rows.length / 12); }
+  /** What has come less far than anybody can see in a shadow (thousandths of a turn, hundredths of a unit) counts as asleep, and is measured from where it was the last time it did not. */
+  look(): void {
+    const { rows: M, was, awake } = this;
+    for (let r = 0, o = 0; r < awake.length; r++, o += 12) {
+      let k = 0; while (k < 12 && Math.abs(M[o + k] - was[o + k]) <= ((k & 3) === 3 ? 0.03 : 0.002)) k++; // (never true for the NaN of the first time)
+      if ((awake[r] = k < 12 ? 1 : 0)) for (k = 0; k < 12; k++) was[o + k] = M[o + k];
+    }
+  }
+}
+
 const _m = new THREE.Matrix4();
 
 /** Finds what a camera can see of such a mesh. */
@@ -90,7 +105,11 @@ export class Sight {
   start = new Int32Array(256); count = new Int32Array(256);
   /** Everything counts as seen. */
   all = false;
-  private planes = new Float64Array(20); private camera: THREE.Camera | null = null;
+  /** Of things that move: only those awake (1), or only the others (0). */
+  only: 0 | 1 | null = null; stirs = new WeakMap<Float32Array, Stir>();
+  /** What lies wholly in the middle of the picture of this other camera is left out: so much of its half width. */
+  except: THREE.Camera | null = null; part = 1;
+  private planes = new Float64Array(20); private hole = new Float64Array(16); private camera: THREE.Camera | null = null;
 
   /** Another picture begins, so the camera may have moved. */
   blink(): void { this.camera = null; }
@@ -101,9 +120,11 @@ export class Sight {
     if (camera !== this.camera) { // left, right, bottom, top, near
       this.camera = camera; const e = _m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements;
       for (let k = 0; k < 5; k++) for (let a = 0; a < 4; a++) p[k * 4 + a] = e[a * 4 + 3] + (k & 1 ? -1 : 1) * e[a * 4 + (k >> 1)];
+      if (this.except) { _m.multiplyMatrices(this.except.projectionMatrix, this.except.matrixWorldInverse); for (let k = 0; k < 4; k++) for (let a = 0; a < 4; a++) this.hole[k * 4 + a] = this.part * e[a * 4 + 3] + (k & 1 ? -1 : 1) * e[a * 4 + (k >> 1)]; }
     }
-    let n = 0, end = 0;
+    const { only, except, hole } = this, awake = row && only !== null ? this.stirs.get(M)?.awake : undefined; let n = 0, end = 0, torn = false;
     for (let i = 0, o = 0; i < first.length - 1; i++, o += 6) {
+      if (awake && awake[row![i]] !== only) { torn = true; continue; }
       let x = box[o], y = box[o + 1], z = box[o + 2], w = box[o + 3], h = box[o + 4], d = box[o + 5];
       if (row) {
         const r = row[i] * 12, X = x, Y = y, Z = z, W = w, H = h, D = d;
@@ -114,7 +135,8 @@ export class Sight {
       let k = this.all ? 20 : 0;
       while (k < 20 && p[k] * x + p[k + 1] * y + p[k + 2] * z + p[k + 3] + Math.abs(p[k]) * (w + reach) + Math.abs(p[k + 1]) * (h + reach) + Math.abs(p[k + 2]) * (d + reach) >= 0) k += 4;
       if (k < 20) continue;
-      if (!n || first[i] - end > GAP * 3) { if (n === this.start.length) this.grow(); this.start[n++] = first[i] * bytes; }
+      if (row && except) { for (k = 0; k < 16 && hole[k] * x + hole[k + 1] * y + hole[k + 2] * z + hole[k + 3] - Math.abs(hole[k]) * w - Math.abs(hole[k + 1]) * h - Math.abs(hole[k + 2]) * d >= 0;) k += 4; if (k === 16) continue; }
+      if (!n || torn || first[i] - end > GAP * 3) { torn = false; if (n === this.start.length) this.grow(); this.start[n++] = first[i] * bytes; }
       end = first[i + 1]; this.count[n - 1] = end - this.start[n - 1] / bytes;
     }
     return n;

@@ -92,3 +92,21 @@ a round tube, a pond whose water was smaller than its hole). All closed.
 ---
 **Track note (02:07), for whoever does the last build:** The aquarium has a tenth side way now (`lunch`, a rail over the corner of the tank), so `src/game/ways.ts` (aquarium: 9) is one sardine short.
 Please run `node tools/ways.ts` once more; I may not touch files outside the track. `--look` puts the new one at 34 39 120, on the rail, where it can be reached.
+
+---
+**After 1.3.0, the Backside: the net into the bone fish.** The chute still leans by 16 degrees where the net begins, so the old box had a lip of up to 1.1 on the inside of the bend, high enough to stop a cat. It is one single sheet now with a hem down to the ice, and hem and corners throw a little harder than the middle (+3), because whoever arrives there is slow. Do not put a solid front or underside back: what stands behind the hem still catches a cat that leaps late.
+Under the net, the whale and the bones, at y 12, lies `catcher()`: sheets that are only felt from above and send the big paw. The lowest road over it is at 16.4, and from below one leaps through it without noticing. The start is right underneath, so without it a missed jump lands on the line.
+The trampolines `cliff` and `lilo` stand higher than a step can be hopped; their sloping rims throw as well.
+The front of the hem hangs flat on purpose (3.2 forward over 2.1 down): a steeper one is a wall to a cat that leaps too early, and it hauls itself up on it instead of being thrown.
+
+---
+**After 1.3.0, both sides: the herring belts.** Slats and fish run with the push now. `scroll` moves a picture to where it came from, so a belt that pushes along its V needs a negative one, and `HERRING` in `aquarium_look.ts` takes that same number out again: change both together. The long belt in the hall counts from the world, not from the belt, so the Backside, where it pushes the other way, turns that line round in `aquarium_back_look.ts`. `node tools/flows.ts aquarium,aquarium-b` says whether they agree.
+
+---
+**After 1.3.0: the end of the glass tunnel's sticky ceiling (main 275) stays as it is.** A slick last stretch with a `footing` (`tube_ends.ts`), as other tubes have now, was built and taken out again. For people who run up there on purpose it helped (fetched 9 times instead of 27 in 177), but in ordinary races at 200 cc, where one cat in four is off the floor there anyway, everybody got slower (7.40 s instead of 6.93 through that stretch, 24 races, fetched 90 instead of 73). Making only the ceiling slick was no better.
+
+---
+**After 1.3.0, both sides: the snow of the penguins' hall is hollow.** Its east edge at x 42 (z -142 to -130, up to 5 high) was open, and whoever fell off the lane near main 894 (Backside 351) could walk in underneath. A skirt of snow closes it (`slopes` in `aquarium_polar.ts`); it follows `snowY` at the same steps as the terrain, so change both together.
+
+---
+**After 1.3.0, both sides: who gets stopped in the bowling lane.** The grown-up penguins stop a cat dead, and are meant to. The chicks are for hopping over, but between two of them (1.75 apart) there was a gap of 0.35 in which a cat's nose found no edge to hop on to: about one meeting with the chicks in twenty ended there. Their boxes overlap now (`chick` in `aquarium_life.ts`), which leaves about one in fifty, whether they come straight or at an angle. Making the boxes lower was worse.

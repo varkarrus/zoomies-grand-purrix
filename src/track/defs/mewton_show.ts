@@ -112,7 +112,7 @@ export function maw(k: TrackKit): void {
     k.deco(() => { for (const q of [-1, 1]) { cutout(k, [[q * 14.6, 26], [q * 22.6, 32.6], [q * 23.4, 23]].map(([x, y]): [number, number] => [x, y]), 0.5, 'paint', '#7a2a56');
       k.group({ at: [q * 12.4, 17.4, 1.1], rot: [90, 0, 0] }, () => { k.cyl(4.7, 0.5, { mat: 'glow', tint: SUN, sides: 28 }); k.cyl(1.4, 0.8, { mat: 'paint', tint: '#1d1140', sides: 14, scale: [1, 1, 2.7] }); k.cyl(0.85, 1.0, { mat: 'glow', tint: WHITE, sides: 10, at: [-1.7, 0, -1.8] }); });
       for (const y of [9.4, 12, 14.4]) k.tube([[q * 14.6, y, 1.2], [q * 20, y + (y - 11) * 0.7, 3.2], [q * 27, y + (y - 11) * 1.5, 2.2]], 0.26, { mat: 'glow', tint: CREAM, sides: 4 }); }
-      k.ball(2.5, { mat: 'paint', tint: '#ff7fae', at: [0, 14.4, 1.2], seg: 10, squash: 0.62 }); for (const [x, l] of [[-6.6, 4.6], [6.6, 4.6], [-3, 2.2], [3, 2.2], [0, 1.9]] as const) k.cone(l > 4 ? 1.35 : 0.8, l, { mat: 'glow', tint: '#fff6e0', at: [x, 11.6 - Math.abs(x) * 0.3, -0.5], rot: [180, 0, 0], sides: 8 }); });
+      k.ball(2.5, { mat: 'paint', tint: '#ff7fae', at: [0, 14.4, 1.2], seg: 10, squash: 0.62 }); for (const [x, l] of [[-7.8, 3.3], [7.8, 3.3], [-3.4, 1.7], [3.4, 1.7], [0, 1.4]] as const) k.cone(l > 3 ? 1.35 : 0.8, l, { mat: 'glow', tint: '#fff6e0', at: [x, 11.6 - Math.abs(x) * 0.3, -0.5], rot: [180, 0, 0], sides: 8 }); });
   });
   // it blinks, slowly: somebody is at home
   const u = new Vector3(...o.up), q0 = rotQuat(o.rot, new Quaternion()).clone(), base = new Vector3(...o.at).addScaledVector(u, 22.2).addScaledVector(new Vector3(0, 0, 1).applyQuaternion(q0), 1.2), x = new Vector3(1, 0, 0), tip = new Quaternion(); k.mover('lids', { solid: false, motion: (t, p, q) => { const b = t % 5.3, c = b < 0.5 ? Math.sin((b / 0.5) * Math.PI) : 0.12 + 0.1 * Math.sin(t * 0.6); p.copy(base).addScaledVector(u, -9.2 * c + 3); q.copy(q0).multiply(tip.setFromAxisAngle(x, 0.05)); }, build: () => { for (const q of [-1, 1]) k.cyl(5.4, 0.9, { mat: 'paint', tint: '#e2553f', at: [q * 12.4, 0, 0.4], rot: [90, 0, 0], sides: 24, scale: [1, 1, 0.72] }); } });
@@ -131,7 +131,7 @@ export function ring(k: TrackKit): void {
 }
 export function sky(k: TrackKit): void {
   // craters with a view: the moon has a sign for those who come by from below
-  const m = P.onMoon(-52, 0, 0.2); k.group({ at: m.at, rot: m.rot }, () => k.deco(() => { k.cyl(0.18, 6, { mat: 'gloss', tint: WHITE, sides: 6 }); k.sign({ at: [1.9, 4.8, 0.1], size: [3.6, 2.2], icon: 'fish', fg: WHITE, bg: '#e0503f', double: true }); }));
+  const m = P.onMoon(82, 11, 0.2); k.group({ at: m.at, rot: m.rot }, () => k.deco(() => { k.cyl(0.18, 6, { mat: 'gloss', tint: WHITE, sides: 6 }); k.sign({ at: [1.9, 4.8, 0.1], size: [3.6, 2.2], icon: 'fish', fg: WHITE, bg: '#e0503f', double: true }); }));
 }
 
 // ------------------------------------------------------------------------------------------------- round the back

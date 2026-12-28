@@ -5,6 +5,7 @@ import type { Hex, MotionContext, V3 } from '../../core/types.ts';
 import { ease } from '../feats.ts';
 import type { TrackKit } from '../kit.ts';
 import { GANGWAY, JELLY, PLANK, ROPE, SILL, SPRINGBOARD, TOY, WALL } from './burrow_back_plan.ts';
+import type { Awning } from './burrow_awning.ts';
 import { ant, antAt, mole } from './burrow_folk.ts';
 import { HAT, flat, gloss } from './burrow_look.ts';
 import { CARTS, CHUTE, FOSSIL, ISLE, LAKE, MOLE, NURSERY, PANTRY, SEAM, TRESTLE } from './burrow_plan.ts';
@@ -21,7 +22,7 @@ export function notices(k: TrackKit): void {
   post(k, SEAM, 146, 11, 7.6, [['HARD HATS', 1.3], ['for soft heads', 0.9]]); post(k, SEAM, 96, 11.2, 8, [['VEIN', 1.6], ['lick on the left', 1]], { tilt: -4 }); post(k, SEAM, 12, -11, 7.4, [['TRESTLE', 1.4], ['tested on Sunday', 0.85]], { tilt: -2 });
   post(k, TRESTLE, 128, -11.6, 8.4, [['TRAIN', 1.6], ['does not stop. hop.', 1]], { up: -1, posts: 2.4 }); post(k, TRESTLE, 74, 11.6, 8.6, [['1', 2.1, '#1f9a5a'], ['day since a cat fell in', 0.8]], { up: -1, posts: 2.4, tilt: -3 });
   post(k, PANTRY, 84, 11, 8, [['PANTRY', 1.6], ['back entrance', 1]]); post(k, PANTRY, 50, -11.6, 7.6, [['STILL', 1.2], ['sweet', 1.4]], { tilt: 4 }); post(k, PANTRY, 8, 11, 7.4, [['TUBE', 1.8], ['bring own gravity', 0.9]], { tilt: -3 });
-  post(k, NURSERY, 90, 12, 8.6, [['NURSERY', 1.6], ['40 000 asleep. again.', 1]]); post(k, NURSERY, 58, -11.6, 6.6, [['KEEP', 1.5], ['LEFT', 1.6]], { tilt: -3 }); post(k, NURSERY, 20, 12, 8.4, [['JELLY', 1.8, '#d8344a'], ['is the way up', 1]], { tilt: 3 });
+  post(k, NURSERY, 90, 12, 8.6, [['NURSERY', 1.6], ['40 000 asleep. again.', 1]]); post(k, NURSERY, 58, 12.8, 6.6, [['KEEP', 1.5], ['LEFT', 1.6]], { tilt: -3 }); post(k, NURSERY, 20, 12, 8.4, [['JELLY', 1.8, '#d8344a'], ['is the way up', 1]], { tilt: 3 });
   notice(k, { at: [-25.4, -25.6, 126], rot: 90, w: 14, mat: 'cap', tilt: 0, scale: 0.95, lines: [['EXIT THROUGH THE DOG', 1.9], ['(he does not know yet)', 1]] });
   post(k, MOLE, 112, 5.4, 6, [['MOLE & SONS', 1.1], ['private. wipe paws', 0.85]], { posts: 1.2, scale: 0.9 }); post(k, CHUTE, 118, 11.4, 7, [['DAYLIGHT', 1.3], ['0.1 km', 1.1]], { tilt: -5 });
   notice(k, { at: [WALL.x - 3, -60.4, WALL.z1 + 2.8], rot: -84, w: 7.8, tilt: -4, lines: [['STAIRS', 1.2], ['cancelled. climb.', 1]] }); notice(k, { at: GANGWAY.off(22, -8.4, 0), rot: GANGWAY.yaw(22) + 172, w: 7.6, posts: 1.6, tilt: 4, lines: [['SAFETY NET', 1.2], ['mind the hole', 1]] });
@@ -46,10 +47,10 @@ export function pudding(k: TrackKit): void {
 }
 
 const UP = new Vector3(0, 1, 0), q0 = new Quaternion(), FWD = new Vector3(0, 0, 1);
-/** A picnic hamper goes home on twelve backs, along the edge of our road and in our direction. On the last lap they have noticed what is behind them. */
-export function hamper(k: TrackKit): void {
-  const V = 5, path = (d: number): { p: V3; yaw: number } => { const s = NURSERY.len - 4 - d; return { p: NURSERY.off(s, 5.4, 0), yaw: NURSERY.yaw(s) + 180 }; }, len = NURSERY.len - 26;
-  k.mover('hamper', { solid: false, castShadow: false, motion: (t, p, q) => { const d = mod(t * V, len + 10), w = path(Math.min(d, len)); p.set(w.p[0], d > len ? -400 : w.p[1] + 0.14 * Math.abs(Math.sin(t * 11)), w.p[2]); q.setFromAxisAngle(UP, (w.yaw * Math.PI) / 180).multiply(q0.setFromAxisAngle(FWD, 0.03 * Math.sin(t * 6))); }, build: () => {
+/** A picnic hamper goes home on twelve backs, along the edge of the awning and in our direction: first overhead, then up the wall, then on the ground. To them it is all the same. */
+export function hamper(k: TrackKit, roof: Awning): void {
+  const V = 5, len = roof.len + roof.wake - 3, e = new Euler();
+  k.mover('hamper', { solid: false, castShadow: false, motion: (t, p, q) => { const d = mod(t * V, len + 10), s = Math.min(d, len), w = roof.at(s, 4.6 - roof.free(s), 0.14 * Math.abs(Math.sin(t * 11))); if (d > len) p.set(0, -400, 0); else p.set(...w.at); q.setFromEuler(e.set((w.rot[0] * Math.PI) / 180, (w.rot[1] * Math.PI) / 180, (w.rot[2] * Math.PI) / 180, 'YXZ')).multiply(q0.setFromAxisAngle(FWD, 0.03 * Math.sin(t * 6))); }, build: () => {
     for (const x of [-1.7, 1.7]) for (const z of [-2.6, 0, 2.6]) ant(k, { at: [x, 0, z], scale: 1.15 }); k.deco(() => { k.box(5, 2.8, 7, { mat: 'wicker', at: [0, 1.9, 0] }); k.box(5.3, 0.5, 7.3, { mat: 'wicker', at: [0, 4.6, 0] }); k.cloth([-1.8, 5.2, -3.9], [1.8, 5.2, -3.9], [1.6, 2.4, -4.1], [-1.6, 2.4, -4.1], { mat: 'picnic', folds: 3, wave: 0.2, seg: 6 }); k.torus(2.2, 0.22, { mat: 'wicker', at: [0, 5, 0], rot: [90, 0, 0], seg: 14, sides: 5 }); }); k.sign({ at: [0, 3.4, -4.3], rot: 180, size: [3, 1.2], text: 'ours now', font: 'hand', fg: '#6e2c34' });
   } });
 }

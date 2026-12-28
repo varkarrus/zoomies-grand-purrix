@@ -1,18 +1,16 @@
 // RETURN TICKET, part 5: the trains. The Ginger Line goes home as well: the same way as we do, shutters down, not in service. For the last lap it is the last train, and it lets everybody in.
-// The express still runs the other way. At the end of the line there is a tube, because even trains have to be put back into the ticket hall somehow.
-import type { Quaternion, Vector3 } from 'three';
-import type { MotionContext, V3 } from '../../core/types.ts';
+// So does the express, on its own track, and tonight without any hurry. At the end of the line there is a tube, because even trains have to be put back into the ticket hall somehow.
+import type { Motion, V3 } from '../../core/types.ts';
 import { ease } from '../feats.ts';
-import { CARS, chassis, face, KIND, LEN, line, LIVERY, PITCH, RING, RING0, roof, tail, trains } from './subway_line.ts';
+import { CARS, chassis, closed, face, KIND, LEN, LIVERY, PITCH, roof, run, tail } from './subway_line.ts';
 import { block, P, RED, YELLOW } from './subway_places.ts';
 import type { BackKit } from './subway_back_kit.ts';
 
 /** Speed of the train home, on the last lap (the driver wants his supper), and how long its shutters take to drop when the last lap begins. */
 export const HOME = { v: 9, last: 25, open: [0.6, 2.2] as const };
-const run = (i: number, drop: boolean) => (t: number, p: Vector3, q: Quaternion, c: MotionContext): void => {
-  const ft = Math.max(0, c.finalT); let u = (HOME.v * t + (HOME.last - HOME.v) * (ft < 3 ? (ft * ft) / 6 : ft - 1.5) + i * PITCH + 6) % RING; if (u < 0) u += RING; u = RING0 + RING - u; const a = line(u - 12), b = line(u + 12), f = Math.atan2(a[0] - b[0], a[2] - b[2]) / 2;
-  p.set((a[0] + b[0]) / 2, drop ? -9.4 * ease(HOME.open[0], HOME.open[1], c.finalT) : 0, (a[2] + b[2]) / 2); q.set(0, Math.sin(f), 0, Math.cos(f));
-};
+/** The express, before and on the last lap: always a little quicker than line A, or whoever sits in the last train sees it go backwards beside him, and never so quick that its roof would be the better way home. */
+const BLUE = [HOME.v + 3, HOME.last + 3] as const;
+const shut = (i: number): Motion => { const m = run('A', i, 6, [HOME.v, HOME.last], true); return (t, p, q, c) => { m(t, p, q, c); p.y = -9.4 * ease(HOME.open[0], HOME.open[1], c.finalT); }; };
 const CARDS = ['MIND THE COMMUTERS. THEY BITE', 'YOU ARE NEARLY ON THE SOFA', 'PLEASE SNORE QUIETLY', 'THIS SEAT IS TAKEN. BY DREAMS', 'LAST TRAIN. NO REFUNDS. NO DOGS', 'IF YOU CAN READ THIS, NAP'];
 /** One carriage, seen from inside: +z ahead, the platforms on the -x side. */
 function carriage(k: BackKit, kind: string, i: number): void {
@@ -37,8 +35,8 @@ function shutter(k: BackKit, kind: string, i: number): void {
 }
 
 export function lastTrain(k: BackKit): void {
-  trains(k, ['B']);
-  for (let i = 0; i < CARS; i++) { const kind = KIND[CARS - 1 - i]; k.mover(`home${i}`, { motion: run(i, false), build: () => carriage(k, kind, i) }); k.mover(`shut${i}`, { motion: run(i, true), castShadow: false, build: () => shutter(k, kind, i) }); }
+  for (let i = 0; i < CARS; i++) k.mover(`trainB${i}`, { motion: run('B', i, 21, BLUE, true), build: () => closed(k, KIND[CARS - 1 - i], i, -1) });
+  for (let i = 0; i < CARS; i++) { const kind = KIND[CARS - 1 - i]; k.mover(`home${i}`, { motion: run('A', i, 6, [HOME.v, HOME.last], true), build: () => carriage(k, kind, i) }); k.mover(`shut${i}`, { motion: shut(i), castShadow: false, build: () => shutter(k, kind, i) }); }
 }
 
 /** Past platform 1 the line ends for cats. Trains go on in the dark; whoever is still in one, on one or under one is posted upstairs. */

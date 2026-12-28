@@ -10,9 +10,13 @@ const N = (x: number, y: number, z: number, w: number, o: Partial<RouteNode> = {
 const at = (p: V3, w: number, o: Partial<RouteNode> = {}, up = 0): RouteNode => ({ p: [p[0], p[1] + up, p[2]], w, ...o });
 
 /** Pads that belong to the ways: without them these would be walls. */
-export const HOP = { lane: [78.6, 3.25, -113.6] as V3, cliff: [14.6, 17.45, -82.2] as V3, lilo: [130.6, 1.1, -101.5] as V3 };
+export const HOP = { lane: [78.6, 3.25, -113.6] as V3, cliff: [14.6, 17.15, -82.2] as V3, lilo: [130.6, 1.1, -101.5] as V3 };
 export function hops(k: TrackKit): void {
   k.wedge(11, 5.3, 15, { mat: 'boostramp', at: [38.4, 0, SHELF.z + 1], rot: 90 }); for (const [a, b] of [[[21, -11.6], [32, SHELF.z + 7]], [[32, SHELF.z + 7], [45.4, SHELF.z + 7]], [[37, -29.5], [45.4, -35.6]]] as [[number, number], [number, number]][]) k.wall(a, b, { mat: 'slick', tint: '#ff7a66', h: b[1] < -30 ? 3 : 8, t: 0.6 }); const dz = SHELF.z + 18.6, l = Math.hypot(11, dz); k.sign({ at: [26.5 + (dz / l) * 0.45, 4.6, SHELF.z + 7 - dz / 2 - (11 / l) * 0.45], rot: 180 + (Math.atan2(-dz, 11) * 180) / Math.PI, size: [10, 2.2], text: '<<  TOP SHELF', fg: '#fff0d2' }); /* cheeks: whoever comes round too fast is led to the window, or else to the door, and not to the wall between them; the low one grows out of the side of the ramp, so that nobody runs into its end */ k.bouncePad(HOP.lane, { r: 3, power: 34 }); k.bouncePad(HOP.cliff, { r: 3, power: 42 }); k.bouncePad(HOP.lilo, { r: 4.8, power: 36 });
+  // these two stand higher than a step: a thick sloping rim that throws as well, so that nobody who comes in low has to haul himself up first. On the cliff only where one arrives, and never out through its sides
+  const rim = (power: number) => ({ mat: 'bounceRim', surf: { type: 'bounce' as const, power, foot: 'cloth' as const } }); k.cyl(7, 1.4, { ...rim(37), at: [HOP.lilo[0], HOP.lilo[1] - 1.05, HOP.lilo[2]], r2: 4.8, sides: 28 });
+  const apron = (a: number, out: boolean): V3 => { const r = out ? Math.min(4.5, 4.1 / Math.abs(Math.sin(a) || 1e-3)) : 2.95, c = Math.cos(a), s = Math.sin(a); return [HOP.cliff[0] + r * (0.514 * c + 0.857 * s), HOP.cliff[1] + 0.35 - (r - 3) * 0.57, HOP.cliff[2] + r * (0.514 * s - 0.857 * c)]; };
+  for (let i = -4; i < 4; i++) { const a = (i * Math.PI) / 9, b = a + Math.PI / 9; k.quad(apron(b, true), apron(a, true), apron(a, false), apron(b, false), rim(43)); }
   k.road([{ p: [118, 0.05, -101.6], w: 8.4, bank: 0 }, { p: [118, 2.76, -110.9], w: 8.4, bank: 1.9 }], { mat: 'plank', thick: 2.6 }); // out of the corner of the pool and onto the lane, for whoever misses the air bed
   k.road(([[120.5, -53, 4.6], [128, -60.5, 4.8], [133.6, -72, 4.8], [134.2, -84, 4.8], [131.5, -96.5, 4.6]] as V3[]).map(([x, z, w]) => ({ p: [x, 0.23, z], w })), { mat: 'shallow', thick: 0.3 }); // the sandbar under the turtles is longer today: a leap that falls short costs wet paws, not a rescue
 }

@@ -38,7 +38,7 @@ export function crankBed(k: TrackKit): void {
   k.mover('crank', { solid: false, motion: (t, p, q) => { p.set(x, y + 1.4, z - 1); const u = (t % 1.9) / 1.9, a = u < 0.08 ? u / 0.08 : 1 - (u - 0.08) / 0.92; q.set(Math.sin(0.5 * (0.15 + 0.75 * a * a)), 0, 0, Math.cos(0.5 * (0.15 + 0.75 * a * a))); }, build: () => { k.box(12, 1.3, 8.4, { mat: 'mattress', at: [0, 0, -4.2], round: 0.4 }); k.box(9, 1.2, 3, { mat: 'wool', tint: '#ffffff', at: [0, 1.2, -6], round: 0.5 }); k.box(12.8, 5, 0.6, { ...metal('#eef4f4', [0, 0, -8.6]) }); } });
   k.deco(() => { k.tube([[x + 6.6, y + 1, z + 4], [x + 9, y + 1, z + 4], [x + 9, y + 2.6, z + 4], [x + 10.4, y + 2.6, z + 4]], 0.24, { ...metal('#ffcf6a'), sides: 6, straight: true, step: 20 }); k.ball(0.55, { ...gloss(RED, [x + 10.6, y + 2.6, z + 4]), seg: 8 }); });
   k.zone('cannon', [x, y + 4, z - 1.6], [11.6, 7.4, 8], { path: TOSS, power: 1.55 }); k.zone('trigger', [x, y + 4, z + 9], [12, 8, 4], { name: 'sfx:catapult' });
-  k.box(16.4, 18.05, 1.5, { mat: 'sisal', at: [x + 1, y - 0.02, 6.6] }); k.deco(() => { for (const s of [-1, 1]) k.box(0.9, 19, 1.9, { mat: 'planks', tint: '#8a5a3a', at: [x + 1 + s * 8.6, y - 0.02, 6.6] }); });
+  k.box(16.4, 18.05, 1.5, { mat: 'sisal', at: [x + 1, y - 0.02, 6.6] }); k.deco(() => { for (const s of [-1, 1]) k.box(0.9, 19, 1.9, { mat: 'planks', tint: '#8a5a3a', at: [x + 1 + s * 8.6, y - 0.02, 6.6] }); }); k.blocker(16, 0.1, 3, { at: [x + 1, y + 0.1, 3.9], surf: 'kill' }); // whoever is behind it, past its end or over the top beside the mouth of the duct, does not find out again
   plate(k, 'DO NOT TOUCH\nTHE CRANK', [x - 17, 33, WARD.z0 + 0.15], 0, [15, 6], { fg: WHITE, bg: RED, glow: 0.5 }); plate(k, 'AIR DUCT', [x + 15.6, 37, WARD.z0 + 0.15], 0, [13, 3], { fg: WHITE, bg: BOTTLE, glow: 0.4 }); k.sign({ at: [x + 15.6, 42, WARD.z0 + 0.15], size: [5, 5], icon: 'arrowU', fg: '#7dffc0', glow: 0.8 });
   hospitalBed(k, [66, 0, 20], 8, '#8fb8d8');
 }
@@ -75,7 +75,7 @@ const END: V3 = [123, 34.4, 77.4];
 export function samples(k: TrackKit): void {
   const [x, , z] = SAMPLES[0], y = CELLAR; k.tube([[x, y + 4.4, z + 3], ...SAMPLES.slice(0, -2), END], 3.7, { mat: 'pneumo', sides: 14, step: 2, solid: false }); // it ends well above the beds: further down the camera would look through it
   k.torus(3.9, 0.6, { ...metal('#ffcf7a', END), rot: [122, 43, 0], seg: 24, sides: 7, solid: false });
-  k.torus(4, 0.7, { ...metal('#ffcf7a', [x, y + 4.4, z + 4]), rot: [90, 0, 0], seg: 24, sides: 7, solid: false }); k.zone('cannon', [x, y + 3.4, z - 0.4], [7, 9, 5], { path: SAMPLES, power: 3.1 }); k.zone('trigger', [x, y + 4, z + 5], [9, 8, 5], { name: 'sfx:whoosh' });
+  k.torus(4, 0.7, { ...metal('#ffcf7a', [x, y + 4.4, z + 4]), rot: [90, 0, 0], seg: 24, sides: 7, solid: false }); k.zone('cannon', [x, y + 3.4, z - 0.4], [7, 9, 5], { path: SAMPLES, power: 2.75 }); k.zone('trigger', [x, y + 4, z + 5], [9, 8, 5], { name: 'sfx:whoosh' });
 }
 
 /** Where the cellar becomes the chute: the floor bends up on either side, a little more with every step, until it is a pipe. And the machine one can run through on the front is on. */

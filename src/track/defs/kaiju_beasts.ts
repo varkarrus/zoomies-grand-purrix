@@ -50,10 +50,10 @@ export function adorah(k: TrackKit, span: [number, number], o: { at?: number; tu
 
 const NEST: V3 = [-118, 69, 8];
 const BIG = 1.3;
-/** Her round: past the runway, out over the bay and back. She is high where cats glide, or a wing would fill somebody's picture, and low out over the bay, where one looks down on her. When the lights go on she finishes it and hangs still on two threads, beside the way to the door. The threads have been there all the time. */
+/** Her round: past the runway, out over the bay and back. She is high where cats glide, or a wing would fill somebody's picture, and low out over the bay, where one looks down on her. When the lights go on she finishes it and hangs still on two threads, beside the way to the door. The threads have been there all the time. She flies head first (round to the left, that wing down) and turns to the door when she stops. */
 function flying(t: number, c: MotionContext, p: Vector3, q: Quaternion, way: number): number {
   const a0 = way * (t - Math.max(0, c.finalT)) * 0.34 + 0.6, d = c.finalT < 0 ? 0 : ((way * (2.4 - a0) % 6.2832) + 6.2832) % 6.2832, u = c.finalT < 0 ? 0 : Math.min(1, c.finalT / (4 + 1.2 * d)), stop = F.ease(0.5, 1, u), a = a0 + way * d * (1 - (1 - u) ** 2), x = NEST[0] - 47 * Math.cos(a), z = NEST[2] + 47 * Math.sin(a);
-  p.set(x, NEST[1] + 3 + 10 * Math.cos(a) + 1.1 * Math.sin(t * 2.4) * (1 - stop), z); E.set(0.06 * Math.sin(t * 0.7), -a + Math.PI + 0.1 * stop * Math.sin(t * 0.6), -0.2 * (1 - stop) + 0.05 * stop * Math.sin(t * 1.1), 'YXZ'); q.setFromEuler(E); return stop;
+  p.set(x, NEST[1] + 3 + 10 * Math.cos(a) + 1.1 * Math.sin(t * 2.4) * (1 - stop), z); E.set(0.06 * Math.sin(t * 0.7), a - 1.66 * stop + 0.1 * stop * Math.sin(t * 0.6), -0.2 * (1 - stop) + 0.05 * stop * Math.sin(t * 1.1), 'YXZ'); q.setFromEuler(E); return stop;
 }
 /** `way` -1 = the film runs backwards, and so does she. */
 export function meowthra(k: TrackKit, way = 1): void {

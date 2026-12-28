@@ -34,8 +34,8 @@ export function fountain(k: TrackKit): void {
   k.zone('wind', P.at(E, 58, 0, -1.8), [90, 5.6, 76], { rot: E.yaw, dir: [0, -150, 0] });
 }
 
-/** `base: false` = without the platform it stands on and the wall one climbs. */
-export function temple(k: TrackKit, o: { base?: boolean } = {}): void {
+/** `base: false` = without the platform it stands on and the wall one climbs. `beam`: half the width of the beam over the bend, for those who come flying; its columns are bare then, or whoever misses it runs round and round them. */
+export function temple(k: TrackKit, o: { base?: boolean; beam?: number } = {}): void {
   const h = Y.hall - Y.bed, base = o.base !== false; inFrame(k, E, () => {
     // the platform, and the wall one climbs: sisal between two mighty columns
     if (base) { k.box(18, h, 40, { mat: 'marble', at: [-19, Y.bed, W + 20] }); k.box(18, h, 40, { mat: 'marble', at: [19, Y.bed, W + 20] }); k.box(20, h, 39.6, { mat: 'marble', at: [0, Y.bed, W + 20.2] }); k.box(112, h, 90, { mat: 'marble', at: [0, Y.bed, W + 85] });
@@ -57,8 +57,8 @@ export function temple(k: TrackKit, o: { base?: boolean } = {}): void {
   });
   k.road(P.COURT.map((q) => ({ p: [q.x, Y.hall + 0.06, q.z] as V3, w: 6 })).concat([{ p: P.at(EDGE, -14, 0, Y.hall + 0.06), w: 6 }, { p: P.at(EDGE, -0.4, 0, Y.hall + 0.06), w: 6 }]), { mat: 'road', thick: 0.05, world: true });
   // over the bend, on its inner side: the beam somebody forgot to take away with the rest of the roof
-  const beam = [P.at(E, P.NAVE - 3, 0, Y.roof + 0.05), P.at(E, P.NAVE + 6, -1.5, Y.roof + 0.05), P.at(E, P.NAVE + 15, -8, Y.roof + 0.05), P.at(E, P.NAVE + 20.5, -18, Y.roof + 0.05), P.at(E, P.NAVE + 21, -30, Y.roof + 0.05), P.at(E, P.NAVE + 21, -47, Y.roof + 0.05)]; k.road(beam.map((p, i) => ({ p, w: i ? 3 : 5 })), { mat: 'marble', thick: 1.8 });
-  inFrame(k, E, () => { for (const [x, z] of [[-14.5, P.NAVE + 16], [-31, P.NAVE + 19], [-45, P.NAVE + 19]] as const) B.column(k, [x, Y.hall, z], { h: 14.2, r: 1.5 }); });
+  const beam = [P.at(E, P.NAVE - 3, 0, Y.roof + 0.05), P.at(E, P.NAVE + 6, -1.5, Y.roof + 0.05), P.at(E, P.NAVE + 15, -8, Y.roof + 0.05), P.at(E, P.NAVE + 20.5, -18, Y.roof + 0.05), P.at(E, P.NAVE + 21, -30, Y.roof + 0.05), P.at(E, P.NAVE + 21, -47, Y.roof + 0.05)]; k.road(beam.map((p, i) => ({ p, w: i ? o.beam ?? 3 : 5 })), { mat: 'marble', thick: 1.8 });
+  inFrame(k, E, () => { for (const [x, z] of [[-14.5, P.NAVE + 16], [-31, P.NAVE + 19], [-45, P.NAVE + 19]] as const) B.column(k, [x, Y.hall, z], { h: 14.2, r: 1.5, sisal: !o.beam }); });
 }
 
 /** The fork in the road. It stands in the court until the last lap; then he taps it. */
@@ -90,9 +90,17 @@ export function forest(k: TrackKit): void {
   for (let i = 1, n = 0; i < KELP.length - 1; i++) for (const side of [-1, 1]) for (const out of [2.6, 8]) { n++; if (out < 5 && i < P.BONES.tail) continue; /* there the bones make the tunnel */ const q = P.from(KELP[i], ((n * 37) % 7) - 3, side * (KELP[i].w + out + ((n * 53) % 5) * 0.6)); if (Math.hypot(q.x - GEYSER.x, q.z - GEYSER.z) > 20 && STREET.every((t) => Math.hypot(q.x - t.x, q.z - t.z) > 8.5) && KELP.every((t) => Math.hypot(q.x - t.x, q.z - t.z) > t.w + 1.8) && !flown(q.x, q.z) && CUT.every((c) => { const v = P.from(c.at, 9); return Math.hypot(q.x - v.x, q.z - v.z) > 11; })) B.kelp(k, [q.x, P.ground(q.x, q.z) - 0.4, q.z], { h: 34 + ((n * 29) % 13), seed: n }); }
 }
 
+const FISH = KELP.slice(P.BONES.neck, P.BONES.tail + 1), LOOK = { face: KELP[1].yaw };
+/** Over the fish, from its lip to the end of its tail (index 4 = where its back begins). */
+export const BACK: V3[] = B.fishBack(FISH, LOOK);
+/** Arrows on the fish, on its forehead and along its back; `dir` 1 = towards the tail, -1 = towards the mouth. */
+export function fishPads(k: TrackKit, dir: 1 | -1): void {
+  for (const [i, w] of dir > 0 ? [[2, 6], [7, 3.6], [13, 3.6]] : [[13, 3.6], [10, 3.6], [6, 3.6]]) { const [a, b] = dir > 0 ? [BACK[i], BACK[i + 1]] : [BACK[i], BACK[i - 1]], d = b.map((x, j) => x - a[j]); k.boostPad([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.06, (a[2] + b[2]) / 2], [(-Math.atan2(d[1], Math.hypot(d[0], d[2])) * 180) / Math.PI, (Math.atan2(d[0], d[2]) * 180) / Math.PI, 0], { w, l: i === 2 ? 5 : 6 }); }
+}
 /** The big fishbone over the first bend of the forest. Somebody has had dinner here, and it was not one of us. */
-export const bones = (k: TrackKit): void => { 
-  B.fishbone(k, KELP.slice(P.BONES.neck, P.BONES.tail + 1)); const q = KELP[0], at = P.at(q, 2, -13.5, P.ground(...((s: V3): [number, number] => [s[0], s[2]])(P.at(q, 2, -13.5)))); // it stands in a museum, more or less
+/** `cheek` as in `fishbone`. */
+export const bones = (k: TrackKit, cheek?: 1 | -1): void => { 
+  B.fishbone(k, FISH, { ...LOOK, cheek }); const q = KELP[0], at = P.at(q, 2, -13.5, P.ground(...((s: V3): [number, number] => [s[0], s[2]])(P.at(q, 2, -13.5)))); // it stands in a museum, more or less
   k.group({ at, rot: q.yaw + 196 }, () => { for (const e of [-1, 1]) k.cyl(0.3, 7, shine(C.brass, [e * 3.6, -0.3, -0.2], { sides: 8, solid: false })); k.sign({ at: [0, 5.2, 0.1], size: [9.4, 4], text: 'PLEASE DO NOT\nLICK THE BONES', font: 'serif', fg: '#fff3da', bg: '#2f5f86', shape: 'rect', double: true }); });
 };
 

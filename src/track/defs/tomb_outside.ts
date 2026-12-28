@@ -214,10 +214,11 @@ function head(k: TrackKit, S: string, up = false): void {
 
 // ------------------------------------------------------------------------------------------------ the pyramid
 
-export function pyramid(k: TrackKit): void {
+/** `up`: the great steps are run upwards. Then the course they end on is cut out for them: its face stands before the last two steps, no matter downwards, but coming up everybody had to haul himself over it. */
+export function pyramid(k: TrackKit, up = false): void {
   const { x, z, b, rise, step } = PYR, n = Math.floor(b / step) - 1, t = step + 3, notch = 12.5; // hollow rings of stone; the shaft comes out through a notch in the south face
   for (let i = -1; i < n; i++) {
-    const o = b - i * step, y = i * rise, id = (i & 1) * 0.3 + 0.2, tint = 1 - (i % 3) * 0.025; const south: [number, number][] = i < 0 ? [[-o, -52], [24, o]] : i >= 4 && y < 66 ? [[-o, EAST - notch], [EAST + notch, o]] : [[-o, o]];
+    const o = b - i * step, y = i * rise, id = (i & 1) * 0.3 + 0.2, tint = 1 - (i % 3) * 0.025; const south: [number, number][] = i < 0 ? [[-o, -52], [24, o]] : i >= (up ? 3 : 4) && y < 66 ? [[-o, EAST - notch], [EAST + notch, o]] : [[-o, o]];
     for (const [a, c] of south) k.box(c - a, rise, t, { mat: 'pyramid', at: [x + (a + c) / 2, y, z - o + t / 2], world: true, id, tint });
     k.box(o * 2, rise, t, { mat: 'pyramid', at: [x, y, z + o - t / 2], world: true, id, tint }); for (const s of [-1, 1]) k.box(t, rise, o * 2 - t * 2, { mat: 'pyramid', at: [x + s * (o - t / 2), y, z], world: true, id, tint });
   }
@@ -226,11 +227,11 @@ export function pyramid(k: TrackKit): void {
 
 /** At the feet of the two banisters. */
 export const LANDINGS: V3[][] = [[[EAST - 12, 0.04, 90.3], [EAST - 12, 0.06, 80], [EAST - 11.3, 0.46, 70.5]], [[EAST + 12, -0.04, 90.3], [EAST + 11.6, 0, 80], [EAST + 7.4, 0.3, 69]]];
-/** Down the face of the pyramid, in the sun at last. */
-export function greatSteps(k: TrackKit): void {
-  const w = 21, run = STAIR[0] - STAIR[1];
-  k.box(w + 6, 1.4, 14, { mat: 'avenue', at: [EAST, TOP - 1.4, STAIR[0] + 6], world: true }); k.box(w + 6, TOP - 1.4, 9, { mat: 'pyramid', at: [EAST, 0, STAIR[0] + 4.5], world: true });
-  k.deco(() => k.box(w + 6, 0.1, 14, { mat: 'avenue', at: [EAST, TOP - 0.05, STAIR[0] + 6], world: true })); // the course of the pyramid behind it is exactly as high as the terrace
+/** Down the face of the pyramid, in the sun at last. `up`: as in `pyramid`; the slab of the terrace ends where the steps do, instead of sticking out over the last one. */
+export function greatSteps(k: TrackKit, up = false): void {
+  const w = 21, run = STAIR[0] - STAIR[1], z0 = STAIR[0] - (up ? 0 : 1), d = STAIR[0] + 13 - z0;
+  k.box(w + 6, 1.4, d, { mat: 'avenue', at: [EAST, TOP - 1.4, z0 + d / 2], world: true, surf: up ? { type: 'sticky', foot: 'stone' } : undefined /* or cats hop over the crest and off the golden wall behind it */ }); k.box(w + 6, TOP - 1.4, 9, { mat: 'pyramid', at: [EAST, 0, STAIR[0] + 4.5], world: true });
+  k.deco(() => k.box(w + 6, 0.1, d - 0.1, { mat: 'avenue', at: [EAST, TOP - 0.05, z0 + d / 2 + 0.05], world: true })); // the course of the pyramid behind it is exactly as high as the terrace
   k.stairs({ mat: 'avenue', w, rise: TOP, run, steps: 40, at: [EAST, 0, STAIR[1]] });
   for (const s of [-1, 1]) {
     k.group({ at: [EAST + s * (w / 2 + 1.5), 0, STAIR[1]] }, () => { k.wedge(3, TOP + 1.6, run, { mat: 'pyramid', h0: 1.6, at: [0, 0, run / 2] }); });
@@ -243,11 +244,11 @@ export function greatSteps(k: TrackKit): void {
 export function duneRoad(k: TrackKit): ReturnType<TrackKit['road']> {
   const way = k.road(P.dunePts(), { mat: 'avenue', thick: 0.8, curb: 'block', curbH: 0.35, curbW: 0.9 });
   // On the outside of the last bend a wall rises from the sand and joins the row of pedestals: whoever comes round too wide slides along it into the avenue, and nobody meets the first pedestal head-on.
-  const bend = way.frames.filter((f) => f.pos.x > -44 && (f.pos.z < -31 || f.pos.z > 1e3)).map((f): P.Pt => ({ p: [f.pos.x, f.pos.y, f.pos.z], w: f.w }));
-  const x = 8.5 + 1.35, top = (s: number): number => 0.1 + 2.95 * P.smooth(s / 18), L = k.curve(bend, { step: 2 }).length;
-  k.sweep(bend, (f) => { const h = top(f.s); return [[-x - 1.6, h], [-x, h], [-x, -3]]; }, { mat: 'block', surf: 'slick', step: 2, smooth: false, caps: true });
-  k.sweep(bend, (f) => { const h = top(f.s) - 0.15; return [[-x - 1.6, h], [-x - 1.6, h + 0.8], [-x + 0.3, h + 0.8], [-x + 0.3, h], [-x, h]]; }, { ...paint(CREAM, [0, 0, 0]), surf: 'slick', step: 2, smooth: false, caps: true });
+  const bend = way.frames.filter((f) => f.pos.x > -44 && (f.pos.z < -31 || f.pos.z > 1e3)).map((f): P.Pt => ({ p: [f.pos.x, f.pos.y, f.pos.z], w: f.w })); bend.push({ p: [0, 0, -31.2], w: 9 }); // right into the pedestal, and behind its front: one step short of it there was a gap, and a hollow under the drift behind it
+  const L = k.curve(bend, { step: 2 }).length, out = (s: number): number => 8.5 + 1.35 + 0.9 * P.smooth((s - L + 7) / 6), top = (s: number): number => 0.1 + 2.95 * P.smooth(s / 18);
+  k.sweep(bend, (f) => { const h = top(f.s), x = out(f.s); return [[-x - 1.6, h], [-x, h], [-x, -3]]; }, { mat: 'block', surf: 'slick', step: 2, smooth: false, caps: true });
+  k.sweep(bend, (f) => { const h = top(f.s) - 0.15, x = out(f.s); return [[-x - 1.6, h], [-x - 1.6, h + 0.8], [-x + 0.3, h + 0.8], [-x + 0.3, h], [-x, h]]; }, { ...paint(CREAM, [0, 0, 0]), surf: 'slick', step: 2, smooth: false, caps: true });
   // The desert has piled up behind it and against the pedestal: whoever flew over the wall runs up the drift and is back on the road
-  k.sweep(bend, (f) => { const g = P.smooth(f.s / 14), e = P.smooth((f.s - L + 17) / 15); return [[-x - 17, -2.4], [-x - 10, P.mix(-1.8, P.mix(-0.5, 2.7, e), g)], [-x - 5, P.mix(-1.6, P.mix(top(f.s) - 1.5, 3.1, e), g)], [-x - 1.5, P.mix(-1.4, top(f.s) + 0.58, g)]]; }, { mat: 'dune', id: 0.37, step: 3 });
+  k.sweep(bend, (f) => { const g = P.smooth(f.s / 14), e = P.smooth((f.s - L + 17) / 15), x = out(f.s); return [[-x - 17, -2.4], [-x - 10, P.mix(-1.8, P.mix(-0.5, 2.7, e), g)], [-x - 5, P.mix(-1.6, P.mix(top(f.s) - 1.5, 3.1, e), g)], [-x - 1.5, P.mix(-1.4, top(f.s) + 0.58, g)]]; }, { mat: 'dune', id: 0.37, step: 3 });
   return way;
 }

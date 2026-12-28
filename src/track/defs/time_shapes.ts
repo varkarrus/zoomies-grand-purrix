@@ -28,6 +28,7 @@ export function catRock(k: TrackKit, era: Era, stones = 9): void {
   k.group({ at: [ROCK.x, -1, ROCK.z] }, () => {
     const r = (rad: number, at: V3, scale: V3, o: More = {}): void => { k.ball(rad, { ...stone(era === FUTURE ? '#d8d4ea' : undefined, at, { seg: 9, ...o }), scale, surf: { type: 'slick', foot: 'stone' } }); };
     r(17, [6, 9, 0], [1.05, 0.95, 0.92]); r(13, [-5, 14, 0], [0.86, 1.15, 0.86], { rot: [0, 40, 0] }); r(11.6, [-7, 26, 0], [0.98, 0.92, 1.06], { rot: [0, 17, 0] }); // haunches, chest, head
+    k.cyl(1, 8, { mat: '', only: 'collision', surf: 'slick', at: [6, -2, 0], scale: [16.4, 1, 14.4], sides: 18 }); k.cyl(8.2, 8, { mat: '', only: 'collision', surf: 'slick', at: [-5, -2, 0], sides: 14 }); // both upright below, or one slips under the bulge and through it into the rock
     for (const q of [-1, 1]) { k.cone(5.2, 12.5, { ...stone(era === FUTURE ? '#d8d4ea' : undefined, [-5, 32.5, q * 9.6], { sides: 5, rot: [q * 9, 20 * q, 0] }), surf: { type: 'slick', foot: 'stone' } }); r(5, [-15, 3, q * 6], [1.5, 0.8, 0.9]); } // ears, front paws
     k.tube([[20, 2, 8], [16, 2.6, 17], [4, 2.4, 20], [-9, 2.2, 16.5], [-13, 3, 13]], (t) => 3.6 - t * 1.4, { ...stone(era === FUTURE ? '#d8d4ea' : 0.94, undefined, { sides: 7 }) }); // tail, round to the paws
     // a face that everybody has added something to: soot, then the parks department, then light

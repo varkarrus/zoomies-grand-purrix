@@ -2,7 +2,7 @@
 //
 // THE LAP (heights in brackets)
 //   quay to the rock, two LEDGES with sisal (10 and 17), the KEEPER'S ROPE (38), down round the lighthouse on what was the climb this morning, across to the CHUTE and up it (20)
-//   ice hall: a glide down onto belts that run against you (12), round the bend, down the ramp to the yard (0), leap onto the boxes (6), under the pier, landing stage (-3)
+//   ice hall: a glide over the lift that runs up against you (red), down to the belt that carries you on (teal, 12), round the bend, down the ramp to the yard (0), leap onto the boxes (6), under the pier, landing stage (-3)
 //   up the ANCHOR CHAIN onto the trawler (9), through the wheelhouse, down the gangway, home past the market
 // OTHER WAYS (from .. to)
 //   wire     the front's wire home is the wire out: quay to the top of the lighthouse
@@ -68,9 +68,9 @@ export const track: TrackDef = {
   info,
   build() {
     const kit = new TrackKit(info, STYLE), k = thrifty(kit); paints(k); dusk(k);
-    k.mat('beltBack', { tex: 'arrows', color: '#c25a55', color2: '#ffd9b8', scale: 5, scroll: [0, -2.6], glsl: 'emissive = albedo*.28;', surf: { type: 'road', push: [0, 0, -13] }, foot: 'carpet' });
+    kit.matLike('beltBack', 'beltBack', { color: '#3f98a0', color2: '#ffe27a' }); for (const m of ['beltGo', 'beltLift']) kit.matLike(m, m, { color: '#c25a55', color2: '#ffd9b8' }); // all three run on as on the front, so what came at you there carries you here. Teal is with you, red against you, on both sides
     aboutFace(kit, () => {
-      quay(k); town(k); market(k); gantry(k); causeway(k); trawler(k, { boats: false }); stage(k); pier(k, { dock: false }); yard(k, { hoist: DOWN, hops: false }); hall(k); chute(k); lighthouse(k, { zip: false });
+      quay(k); town(k); market(k); gantry(k); causeway(k); trawler(k, { boats: false, keel: -10 }); stage(k); pier(k, { dock: false }); yard(k, { hoist: DOWN, hops: false }); hall(k); chute(k); lighthouse(k, { zip: false });
       life(k); dressQuay(k); dressDeck(k); dressStage(k); dressYard(k); dressHall(k); dressRock(k); dressFair(k); sea(k);
     });
     k.deco(() => k.cyl(0.32, 8, { mat: 'paint', tint: '#fff6e4', at: [-111.4, 0, 13.1], sides: 7 })); // the windsock's mast stands on this

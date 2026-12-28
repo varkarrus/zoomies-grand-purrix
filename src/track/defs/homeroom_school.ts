@@ -3,7 +3,7 @@ import { Quaternion } from 'three';
 import type { BoardWords, Hex, V3 } from '../../core/types.ts';
 import type { TrackKit } from '../kit.ts';
 import { goldfishBowl } from '../props/home.ts';
-import { BUTTER, CREAM, flat, GREEN, INK, LAND_X, NAVY, PINK, RED, SCHOOL, SPIN, TEAL, TOAST, YELLOW, Y } from './homeroom_plan.ts';
+import { BUTTER, CREAM, flat, GREEN, INK, LAND_X, NAVY, net, PINK, RED, SCHOOL, SPIN, TEAL, TOAST, YELLOW, Y } from './homeroom_plan.ts';
 import { LEAP, LIFT } from './homeroom_road.ts';
 
 const { x0, x1, z0, z1, lane1, lane2, stairs, lab } = SCHOOL, H = Y.hill, U = Y.upper, R = Y.roof;
@@ -47,14 +47,14 @@ function shell(k: TrackKit, down = false): void {
 function ground(k: TrackKit): void { // shoe lockers left and right, and a few in the way
   const y = H + 0.04; k.box(42, 8.4, 1.6, { mat: 'lockers', at: [-54, y, lane1 + 8.6] }); for (const [x, w] of [[-66, 18], [-40, 14]]) k.box(w, 8.4, 1.6, { mat: 'lockers', at: [x, y, lane1 - 8.6] });
   k.box(x1 - x0, U - H - 1, 1, { mat: 'wall', tint: '#cfe8dc', at: [(x0 + x1) / 2, H, lane1 - 9.6] });
-  k.stairs({ mat: 'paving', w: 17, rise: U - H, run: stairs[1] - stairs[0], at: [stairs[0], H, lane1], rot: 90, steps: 17 }); k.box(1, 60, 17.6, { mat: 'wall', tint: CREAM, at: [stairs[1] + 0.6, H - 47.1, lane1], solid: false, scale: [1, 1, 1] });
+  k.stairs({ mat: 'paving', w: 18.5, rise: U - H, run: stairs[1] - stairs[0], at: [stairs[0], H, lane1 + 0.15], rot: 90, steps: 17 }); /* from wall to wall: beside narrower ones people fell into the closed ground floor behind them */ k.box(1, 60, 17.6, { mat: 'wall', tint: CREAM, at: [stairs[1] + 0.6, H - 47.1, lane1], solid: false, scale: [1, 1, 1] });
 }
 
 function corridor(k: TrackKit): void {
-  const xm = (stairs[1] + lab) / 2, L = stairs[1] - lab; k.box(L, R - U - 1, 1, { mat: 'wall', tint: CREAM, at: [xm, U, lane2 + 8.4] }); k.box(1, R - U - 1, 24, { mat: 'wall', tint: CREAM, at: [lab, U, -110] }); k.box(1, R - U - 11, 16.4, { mat: 'wall', tint: CREAM, at: [lab, U + 10, lane2 - 0.3] });
+  const xm = (stairs[1] + lab) / 2, L = stairs[1] - lab; k.box(L, R - U - 1, 1, { mat: 'wall', tint: CREAM, at: [xm, U, lane2 + 8.4] }); k.box(1, R - U - 1, 33.4, { mat: 'wall', tint: CREAM, at: [lab, U, -105.3] }); /* all the way to the front wall: whoever got round its end fell down the stairs again */ k.box(1, R - U - 11, 16.4, { mat: 'wall', tint: CREAM, at: [lab, U + 10, lane2 - 0.3] });
   k.sign({ at: [lab - 0.56, U + 19.6, -110], rot: -90, size: [20, 7], text: 'THE HOLE IS NEW\nplease use it', fg: '#fff3dc', bg: TEAL, border: YELLOW }); // seen by whoever is on the way out through it
   // the class pet stands where everybody would cut the corner
-  k.box(11, 4.4, 2.4, { mat: 'wood', tint: '#c98d5c', at: [stairs[1] + 5.6, U, (lane1 + lane2) / 2] }); k.blocker(11, 16, 2.4, { at: [stairs[1] + 5.6, U + 4.4, (lane1 + lane2) / 2] }); for (const x of [7.6, 12.4, 17.4]) goldfishBowl(k, [x + 1.6, U + 4.4, (lane1 + lane2) / 2], { scale: 1.1, rot: 90, sign: x > 17, color: x > 12 ? '#ff8a3c' : RED });
+  k.box(11, 4.4, 2.4, { mat: 'wood', tint: '#c98d5c', at: [stairs[1] + 5.6, U, (lane1 + lane2) / 2] }); k.box(11, 7, 2.4, { mat: 'glass', at: [stairs[1] + 5.6, U + 4.4, (lane1 + lane2) / 2] }); /* under glass, since the incident with the class cat */ for (const x of [7.6, 12.4, 17.4]) goldfishBowl(k, [x + 1.6, U + 4.4, (lane1 + lane2) / 2], { scale: 1.1, rot: 90, sign: x > 17, color: x > 12 ? '#ff8a3c' : RED });
   k.box(1, R - U - 1, z1 - z0, { mat: 'wall', tint: '#cfe8dc', at: [LANDING_X + 0.5, U, (z0 + z1) / 2] });
 }
 
@@ -80,7 +80,7 @@ export function toast(k: TrackKit, s: number): void { const o: [number, number][
 
 function roof(k: TrackKit, down = false): void {
   // chain-link all round, open where the board is
-  const y = R, post = (x: number, z: number) => k.cyl(0.3, 6, flat(GREEN, [x, y, z], { sides: 6 })); const run = (a: V3, b: V3) => { const L = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(L / 9)); k.deco(() => { for (let i = 0; i <= n; i++) post(a[0] + ((b[0] - a[0]) * i) / n, a[2] + ((b[2] - a[2]) * i) / n); k.quad(a, b, [b[0], y + 5.6, b[2]], [a[0], y + 5.6, a[2]], { mat: 'mesh' }); }); k.blocker(L, 9, 0.6, { at: [(a[0] + b[0]) / 2, y, (a[2] + b[2]) / 2], rot: (Math.atan2(-(b[2] - a[2]), b[0] - a[0]) * 180) / Math.PI }); };
+  const y = R, run = (a: V3, b: V3) => net(k, [a, b], 7, GREEN);
   const e = 0.4; run([x0, y, z0 + e], [x1, y, z0 + e]); run([x1 - e, y, z0], [x1 - e, y, z1 - 6]); run([-34, y, z1 - e], [-12.4, y, z1 - e]); run([12.4, y, z1 - e], [LAND_X - 9, y, z1 - e]); // the clock tower fills the gap
   if (down) return; // the way in through the roof has a paint and a direction of its own
   // the way over the roof, painted by the same people as the one to school, and the board everybody leaps from

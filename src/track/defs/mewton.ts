@@ -1,4 +1,4 @@
-// Planet Mewton. A world so small that one runs all the way round it, through it, and once along the belly of its moon.
+// Planet Mewton. A world so small that one runs all the way round it, through it, and once over the top of its moon.
 //
 // The lap: over the red plain under the Department's flagship, past two craters that are litter trays, over the rim of a third, round the apple tree and into the mouth of a cave
 // that is a cat. Down through the cavern to a hole in its floor, and in: down, still down, past the core of the world, and suddenly up from here. Out in the lobby of the Department
@@ -29,7 +29,7 @@ export const track: TrackDef = {
     const k = new TrackKit(INFO.mewton, STYLE); paints(k); props(k);
     M.early(k); L.planet(k); O.outdoors(k); C.shell(k); C.road(k); B.lab(k); B.vents(k); M.moon(k); M.saucers(k); M.loose(k); M.slabs(k);
     S.mothership(k); S.wild(k); S.trays(k); S.tree(k); S.maw(k); S.ring(k); S.sky(k); S.parking(k); S.science(k); S.listening(k); S.homestretch(k); S.crowds(k); S.floaters(k);
-    D.growths(k); D.vein(k); D.words(k); D.beacon(k); D.core(k); T.dome(k); T.lobby(k); T.tests(k); T.mouth(k);
+    D.growths(k); D.ribs(k); D.vein(k); D.words(k); D.beacon(k); D.core(k); T.dome(k); T.lobby(k); T.tests(k); T.mouth(k);
     I.moonbus(k); I.test4(k); I.goodies(k); I.lamps(k); I.sounds(k); I.cameras(k); I.litterers(k); I.flight(k);
     ways(k);
     return k.killBelow(-420).finish();

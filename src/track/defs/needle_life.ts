@@ -34,7 +34,7 @@ export function early(k: TrackKit): void {
 
 /** What the song hears: which pad, how far the fader, how high on the equaliser, and that somebody leans on the button. */
 export function ears(k: TrackKit): void {
-  k.zone('trigger', at(ONE.x, ONE.z, ONE.road, -150, 4), [22, 8, 14], { name: 'sfx:vinylScratch', rot: 30 }); k.zone('trigger', [ARM_ONE[1][0], 6, ARM_ONE[1][2]], [6, 8, 14], { name: 'sfx:needleDrop' });
+  k.zone('trigger', at(ONE.x, ONE.z, ONE.road, -150, 4), [22, 8, 14], { name: 'my-sfx:vinylScratch', rot: 30 }); k.zone('trigger', [ARM_ONE[1][0], 6, ARM_ONE[1][2]], [6, 8, 14], { name: 'my-sfx:needleDrop' });
   k.zone('trigger', [32, 10, 94], [34, 30, 74], { name: 'fader:all:house', rot: 90 });
   k.zone('trigger', [(EQ.x0 + 22 + BUTTON.x + 9) / 2, 44, EQ.z], [24, 38, EQ.x0 + 22 - BUTTON.x - 9], { name: 'fader:filter', rot: 90 });
   k.zone('trigger', [BUTTON.x + 6, BUTTON.y + 4, BUTTON.z], [4, 9, 24], { name: 'my-music:drop' }); k.zone('trigger', [BUTTON.x + 1, BUTTON.y + 4, BUTTON.z], [8, 9, 24], { name: 'sfx:cannon' });

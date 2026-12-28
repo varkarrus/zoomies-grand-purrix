@@ -6,7 +6,7 @@ import type { TrackKit } from '../kit.ts';
 import { CREAM, DARK, GOLD, INK } from './west_look.ts';
 import { cowboot } from './west_town.ts';
 import { along, arc, BEND, DECK, flat, laneX, LEAP, RIVER, START, STATION, U, W, Y } from './west_plan.ts';
-import { BOARDS, BOOKS, DOWN_AT, EDGE, GARLAND, GNAWED, N, RIM, RIM_END, riser, stair, topOf, TROUSERS, TUNNEL } from './west_back_plan.ts';
+import { BOARDS, BOOKS, DOWN_AT, EDGE, GARLAND, GNAWED, N, RIM, RIM_END, riser, stair, topOf, TROUSERS, TUNNEL, WIDE } from './west_back_plan.ts';
 import { LIFT } from './west_river.ts';
 import type { Roads } from './west_road.ts';
 
@@ -32,35 +32,58 @@ function stamp(k: TrackKit, i: number, y: number, z: number): void {
 function books(k: TrackKit): void {
   k.group({ at: stair(0, 0), rot: BOOKS.yaw }, () => {
     for (let i = 0; i < 4; i++) {
-      const s = riser(i), y0 = i ? topOf(i - 1) : 4, y1 = topOf(i), last = i === 3, h = y1 - topOf(i - 1), half = last ? 7.4 : i ? BOOKS.half - i * 0.7 : 13.6, at = i ? 0 : -6, long = last ? 1.9 : riser(3) + 0.6 - s;
+      const s = riser(i), y0 = i ? topOf(i - 1) : 4, y1 = topOf(i), last = i === 3, h = y1 - topOf(i - 1), [half, far] = last ? [7.4, 7.4] : WIDE[i], wide = half + far, at = i ? (half - far) / 2 : -6, mid = (half - far) / 2, long = last ? 1.9 : riser(3) + 0.6 - s;
       // the back, bound in cloth that has been climbed before
-      if (i) k.box(half * 2, y1 - y0 - (last ? 0.03 : 0.5), last ? 1.9 : 1.5, { mat: CLOTH[i], at: [0, y0, s + (last ? 0.95 : 0.75)] });
-      else { const { side, w: gw, h: gh } = GNAWED, l = side - gw / 2, r = side + gw / 2, t = y1 - 0.5, piece = (a: number, b: number, c: number, d: number): void => { k.box(b - a, d - c, 1.5, { mat: CLOTH[0], at: [(a + b) / 2, c, s + 0.75] }); }; piece(-half, l, y0, t); piece(r, half, y0, t); piece(l, r, BOOKS.foot + gh, t); piece(l, r, y0, BOOKS.foot - 0.05); }
+      if (i) k.box(wide, y1 - y0 - (last ? 0.03 : 0.5), last ? 1.9 : 1.5, { mat: CLOTH[i], at: [mid, y0, s + (last ? 0.95 : 0.75)] });
+      else { const { side, w: gw, h: gh } = GNAWED, l = side - gw / 2, r = side + gw / 2, t = y1 - 0.5, piece = (a: number, b: number, c: number, d: number): void => { k.box(b - a, d - c, 1.5, { mat: CLOTH[0], at: [(a + b) / 2, c, s + 0.75] }); }; piece(-far, l, y0, t); piece(r, half, y0, t); piece(l, r, BOOKS.foot + gh, t); piece(l, r, y0, BOOKS.foot - 0.05); }
       if (!last) {
         stamp(k, i, y1, s + 11.5);
         // the first one is hollow on its left: somebody lives in it
-        const leaves = (a: number, b: number, from: number, to: number, up = 0): void => { k.box(b - a, y1 - y0 - 0.9 - up, to - from, { mat: 'pages', at: [(a + b) / 2, y0 + up, (from + to) / 2] }); }, e = s + long - 0.7;
-        if (i === 1) { leaves(0.5 - half, 5.6, s + 1.5, e); leaves(5.6, half - 0.5, s + 1.5, DUCT); leaves(5.6, half - 0.5, DUCT, e, 4.4); } else if (i) leaves(0.5 - half, half - 0.5, s + 1.5, e); else { leaves(0.5 - half, 0.4, s + 1.5, 46); leaves(0.5 - half, 2.4, 46, e); leaves(half - 0.8, half - 0.5, s + 1.5, 45); }
-        const lid = (a: number, b: number, from: number, to: number): void => { k.box(b - a, 0.5, to - from, { mat: 'cover', tint: ['#ffd9a8', '#c6ece4', '#e8cff4'][i], at: [(a + b) / 2, y1 - 0.5, (from + to) / 2] }); }, w = half + 0.3;
-        if (i) lid(-w, w, s - 0.3, s + long); else { lid(-w, w, s - 0.3, DUCT); lid(-w, 3, DUCT, s + long); }
+        const leaves = (a: number, b: number, from: number, to: number, up = 0): void => { k.box(b - a, y1 - y0 - 0.9 - up, to - from, { mat: 'pages', surf: 'slick' /* nobody climbs up there: whoever is down beside the books is fetched */, at: [(a + b) / 2, y0 + up, (from + to) / 2] }); }, e = s + long - 0.7;
+        if (i === 1) { leaves(0.5 - far, 5.6, s + 1.5, e); leaves(5.6, half - 0.5, s + 1.5, DUCT); leaves(5.6, half - 0.5, DUCT, e, 4.4); } else if (i) leaves(0.5 - far, half - 0.5, s + 1.5, e); else { leaves(0.5 - far, 0.4, s + 1.5, 46); leaves(0.5 - far, 2.4, 46, e); leaves(half - 0.8, half - 0.5, s + 1.5, 45); }
+        const lid = (a: number, b: number, from: number, to: number): void => { k.box(b - a, 0.5, to - from, { mat: 'cover', tint: ['#ffd9a8', '#c6ece4', '#e8cff4'][i], at: [(a + b) / 2, y1 - 0.5, (from + to) / 2] }); }, w = half + 0.3, v = -far - 0.3;
+        if (i) lid(v, w, s - 0.3, s + long); else { lid(v, w, s - 0.3, DUCT); lid(v, 3, DUCT, s + long); }
         if (!i) { const c = topOf(1) + 2.2; k.box(10.4, c - y1 - 2.2, 13, { mat: 'spineRust', at: [14.4, y1 + 2.2, DUCT + 6.5] }); k.box(14, 2.4, 0.9, { mat: 'spineRust', at: [12.6, y1 - 0.1, DUCT + 0.45] }); }
-        k.deco(() => { for (const q of [-1, 1]) { const l = i || q < 0 ? long - 1 : DUCT - s - 1; k.box(0.5, 0.05, l, { ...flat(GOLD, [q * (half - 1), y1 + 0.02, s + 0.5 + l / 2]) }); } });
+        k.deco(() => { for (const q of [-1, 1]) { const l = i || q < 0 ? long - 1 : DUCT - s - 1; k.box(0.5, 0.05, l, { ...flat(GOLD, [q < 0 ? 1 - far : half - 1, y1 + 0.02, s + 0.5 + l / 2]) }); } });
       }
-      const m = topOf(i - 1) + h * 0.6; k.deco(() => { for (const y of [topOf(i - 1) + 0.7, y1 - 1.3]) k.box(half * 2 + 0.1, 0.35, 0.2, flat(GOLD, [0, y, s - 0.02])); k.box(i ? half * 1.72 : 14, 4.3, 0.14, flat(CREAM, [at, m - 2.15, s - 0.05])); });
-      const say = SPINES[i].map((big) => ({ big })); k.board({ at: [at, m, s - 0.16], rot: 180, size: [i ? half * 1.62 : 13.2, 3.9], fg: INK, bg: CREAM, glow: 0.25, words: (_t, c) => say[Math.max(0, Math.min(2, c.leaderLap - 1))] });
+      const m = topOf(i - 1) + h * 0.6; k.deco(() => { for (const y of [topOf(i - 1) + 0.7, y1 - 1.3]) k.box(wide + 0.1, 0.35, 0.2, flat(GOLD, [mid, y, s - 0.02])); k.box(i ? wide * 0.86 : 14, 4.3, 0.14, flat(CREAM, [at, m - 2.15, s - 0.05])); });
+      const say = SPINES[i].map((big) => ({ big })); k.board({ at: [at, m, s - 0.16], rot: 180, size: [i ? wide * 0.81 : 13.2, 3.9], fg: INK, bg: CREAM, glow: 0.25, words: (_t, c) => say[Math.max(0, Math.min(2, c.leaderLap - 1))] });
     }
   });
 }
 
-/** A line of bulbs and little flags; the present it is tied to is the way up. */
+/** A line of bulbs and little flags, and the way up to it: boards over a heap of presents. The last one has a bow, and its ends lead everybody who gets that far on to the line, whether he leaps or not. */
 function garland(k: TrackKit): void {
-  k.rail(GARLAND, { r: 0.17, mat: 'paint', tint: '#5a3a48' });
-  k.road(BOARDS.map((p) => ({ p, w: 3.4 })), { mat: 'planks', side: 'beam', thick: 1.2 });
-  k.group({ at: stair(0, 13.1, -17.4), rot: BOOKS.yaw }, () => { k.box(6, 6.4, 16, { mat: 'paint', tint: '#e8557a', at: [0, -3.8, 0] }); k.wedge(6, 6.4, 14, { mat: 'planks', at: [0, -3.8, -15] }); k.deco(() => { for (const q of [-1.6, 1.6]) k.box(0.9, 0.06, 16.04, flat(GOLD, [q, 2.6, 0])); }); });
-  const P = k.curve(GARLAND.map((p) => ({ p })), { step: 1 }); let n = 0;
-  k.deco(() => { for (let s = 5; s < P.length - 2; s += 3.1) { const f = P.at(s), c = ['#ff5d6c', '#ffcf3a', '#4fc8c0', '#b07af0'][n++ % 4]; if (n % 2) k.ball(0.42, { mat: 'glow', tint: c, at: [f.pos.x, f.pos.y - 0.7, f.pos.z], seg: 7 }); else { const yaw = Math.atan2(f.tan.x, f.tan.z) * 180 / Math.PI + 90; k.extrude([[-0.8, 0], [0.8, 0], [0, -1.7]], 0.14, { mat: 'leaf', tint: c, at: [f.pos.x, f.pos.y - 0.15, f.pos.z], rot: yaw }); } } });
-  // poles that hold it up, on the outside of the books
-  for (const i of [1, 2, 3]) { const g = GARLAND[i]; k.cyl(0.4, g[1] - 4, { ...flat(DARK, [g[0] - 0.8 * Math.cos(BOOKS.yaw * Math.PI / 180), 4, g[2] + 0.8 * Math.sin(BOOKS.yaw * Math.PI / 180)], { sides: 7, r2: 0.3 }), solid: false }); }
+  k.rail(GARLAND, { r: 0.17, mat: 'paint', tint: '#5a3a48' }); const R = k.road(BOARDS.map((p) => ({ p, w: 3.4 })), { mat: 'planks', side: 'beam', thick: 0.7 }), up = R.frames, c = GARLAND[0], side = -14.6, yaw = BOOKS.yaw;
+  const over = (s: number): number => up.reduce((a, f) => (Math.hypot(f.pos.x - stair(s, 0, side)[0], f.pos.z - stair(s, 0, side)[2]) < Math.hypot(a.pos.x - stair(s, 0, side)[0], a.pos.z - stair(s, 0, side)[2]) ? f : a)).pos.y;
+  // the heap
+  for (const [s, l, w, tint, band] of [[-29.4, 6.4, 6.2, '#4fb0b8', CREAM], [-22.6, 7, 7, '#e8557a', GOLD], [-15.4, 6.6, 6.3, '#f0a83a', '#a8402c'], [-8.6, 6.4, 6.9, '#7a5ac0', CREAM], [-0.9, 8.4, 6.6, '#e8557a', GOLD]] as const) {
+    const top = over(s - l / 2) - 0.72, y = 6.5; k.group({ at: stair(s, y, side), rot: yaw }, () => { k.box(w, top - y, l, { mat: 'paint', tint, at: [0, 0, 0] }); k.deco(() => { k.box(w + 0.1, top - y - 0.05, 0.9, flat(band, [0, 0, 0])); k.box(0.9, top - y - 0.08, l + 0.1, flat(band, [0, 0, 0])); }); });
+  }
+  // the ends of its ribbon, one on either side, closer and closer; and the bow itself
+  for (const q of [-1, 1]) {
+    k.sweep([[-8, 3.55], [-2, 2.45], [4.7, 1.4]].map(([s, x]) => ({ p: stair(s, over(s), side + q * x) })), [[-0.18, -0.7], [-0.18, 2], [0.18, 2], [0.18, -0.7]], { mat: 'paint', tint: '#ffc93a', surf: 'slick', step: 1, caps: true });
+    k.group({ at: stair(4.4, c[1] + 0.2, side), rot: yaw }, () => k.deco(() => { k.torus(1.6, 0.42, { ...flat('#ffc93a', [q * 3.4, 4.1, 0], { seg: 14, sides: 6 }), rot: [90, q * 36, 0], scale: [1.5, 1, 0.62] }); k.ball(0.62, flat('#e8a02a', [q * 1.45, 2.4, 0], { seg: 8 })); k.box(0.7, 2.6, 0.24, { ...flat('#ffc93a', [q * 2.3, -0.4, -0.3]), rot: [0, 0, q * 22] }); }));
+  }
+  const P = k.curve(GARLAND.map((p) => ({ p })), { step: 1 }), [ox, , oz] = stair(0, 0), a = yaw * Math.PI / 180, along = (x: number, z: number): number => (x - ox) * Math.sin(a) + (z - oz) * Math.cos(a); let n = 0;
+  const under = (s: number): number => { let y = -99; for (let i = 0; i < 4; i++) if (s > riser(i) - 0.4) y = topOf(i); return y; };
+  k.deco(() => { for (let d = 5; d < P.length - 2; d += 3.1) { const f = P.at(d), t = ['#ff5d6c', '#ffcf3a', '#4fc8c0', '#b07af0'][n++ % 4], room = f.pos.y - under(along(f.pos.x, f.pos.z)); if (n % 2) { if (room > 1.3) k.ball(0.42, { mat: 'glow', tint: t, at: [f.pos.x, f.pos.y - 0.7, f.pos.z], seg: 7 }); } else if (room > 2.1) k.extrude([[-0.8, 0], [0.8, 0], [0, -1.7]], 0.14, { mat: 'leaf', tint: t, at: [f.pos.x, f.pos.y - 0.15, f.pos.z], rot: Math.atan2(f.tan.x, f.tan.z) * 180 / Math.PI + 90 }); } });
+  // it is pegged to the edge of every lid
+  for (let i = 0; i < 3; i++) { const f = P.frames.find((q) => along(q.pos.x, q.pos.z) > riser(i) + 0.5)!; k.deco(() => { k.cyl(0.3, f.pos.y - topOf(i), flat(DARK, [f.pos.x, topOf(i), f.pos.z], { sides: 7 })); k.ball(0.5, flat(GOLD, [f.pos.x, topOf(i) + 0.2, f.pos.z], { seg: 8 })); }); }
+}
+
+/** To the right of the books lies nothing but sand, and nobody gets back up from there. So that is where the old one has knocked over his ink. */
+function ink(k: TrackKit): void {
+  const y = 13.09, at = (s: number, side: number, h = y): V3 => stair(s, h, side), rim: [number, number][] = [[5, -23], [1, -29], [3, -36], [9, -40.5], [17, -41.5], [25, -38.4], [34, -36.4], [44, -33], [53, -28.6], [62, -25], [71, -21.4], [76, -17], [74, -13], [60, -13], [40, -14], [24, -15.6], [17, -16.4], [11, -20]];
+  const F = k.curve(rim.map(([s, side]) => ({ p: at(s, side) })), { closed: true, step: 2 }).frames.map((f): [number, number] => [f.pos.x, -f.pos.z]);
+  k.extrude(F, 0.5, { mat: 'ink', at: [0, y - 0.25, 0], rot: [-90, 0, 0], world: true });
+  for (const [s, side, r] of [[-3, -31, 1.3], [-6, -28, 0.7], [1, -42, 0.9], [12, -45.4, 1.2]] as const) k.deco(() => k.cyl(r, 0.06, { mat: 'ink', at: at(s, side, 13.03), sides: 12 }));
+  // the bottle, on its side, and what is written on it
+  k.group({ at: at(20, -37.6, 16.6), rot: BOOKS.yaw + 196 }, () => k.group({ rot: [90, 0, 0] }, () => {
+    k.lathe([[0, -6.4], [4.2, -6.4], [4.8, -5.8], [4.8, 2], [4.2, 3.4], [2, 4.4], [1.9, 6.4], [2.5, 6.5], [2.5, 7.6], [1.5, 7.6], [1.5, 5], [0, 4.8]], { mat: 'paint', tint: '#5a7fb0', surf: 'slick', sides: 14 }); k.deco(() => k.cyl(4.87, 6, flat(CREAM, [0, -5, 0], { sides: 14 })));
+    k.sign({ at: [-3.56, -2, -3.56], rot: [0, 225, 90], size: [5, 2.6], text: 'INK', fg: '#2a2260' });
+  }));
+  k.deco(() => k.cyl(1.5, 2.4, { ...flat('#c98f55', at(8.4, -26.4, 13.6), { sides: 9 }), r2: 1.2, rot: [80, 40, 0] }));
 }
 
 /** The mouse's front door. Until the last lap it is not one. Behind it a pipe, as in his barn, so that nobody leaves by the pages. */
@@ -116,13 +139,13 @@ function skirt(k: TrackKit): void {
   k.sign({ at: [x + W + 0.16, 2.6, 80], rot: 90, size: [6.6, 2.2], text: 'NO CATS\nUNDER HERE', fg: CREAM });
 }
 
-export function newRoads(k: TrackKit): void { books(k); door(k); garland(k); rim(k); trousers(k); dry(k); skirt(k); gangplank(k); }
+export function newRoads(k: TrackKit): void { books(k); door(k); garland(k); ink(k); rim(k); trousers(k); dry(k); skirt(k); gangplank(k); }
 
 export function mainRoute(r: Roads): RouteNode[] {
   const tag = (list: RouteNode[], name: string, near: V3): void => { let b = Infinity, n = list[0]; for (const q of list) { const d = Math.hypot(q.p[0] - near[0], (q.p[1] - near[1]) * 0.5, q.p[2] - near[2]); if (d < b) { b = d; n = q; } } n.tag = name; };
   const all = r.town.nodes(12, { w: W - 0.8 }), cut = all.findIndex((n) => n.p[0] < START.line && n.p[2] > START.z - 1), up = all.slice(0, cut).reverse(), home = all.slice(cut).reverse();
   if (up[0].p[0] - START.line < 6) up.shift(); up.unshift({ p: [START.line, U, START.z], w: W - 0.8, tag: 'line' }); while (up[up.length - 1].p[2] < 78) up.pop(); tag(up, 'dune', [laneX(142), 0, 142]);
-  const climbs: RouteNode[] = []; for (let i = 0; i < 4; i++) { const s = riser(i), y = topOf(i - 1), t = topOf(i), w = i < 3 ? 7 : 6; climbs.push(N(stair(s - 8.5, y, i ? 0 : -3.4), w, { jump: 'hold', ...(i ? {} : { tag: 'books' }) }), N(stair(s - 0.7, y + 4.2, i ? 0 : -3.4), w, { climb: true }), N(i < 3 ? stair(s + 4.5, t, i ? 0 : -2) : [LEAP[0] + 0.5, LEAP[1], LEAP[2] - 4], w, i < 3 ? {} : { tag: 'roof' })); }
+  const climbs: RouteNode[] = []; for (let i = 0; i < 4; i++) { const s = riser(i), y = topOf(i - 1), t = topOf(i), w = [7, 9.6, 8.6, 6][i], c = [-3.4, -2.2, -1.4, 0][i] /* as wide as the book: who has dropped off the garland runs on from where he is */; climbs.push(N(stair(s - (i ? 7.8 : 8.5), y, c), w, { jump: 'hold', ...(i ? {} : { tag: 'books' }) }), N(stair(s - 0.7, y + 4.2, c), w, { climb: true }), N(i < 3 ? stair(s + 3, t, [-2.8, -1.8, -0.7][i]) /* the level stretch up there is just long enough to be put down on by the paw */ : [LEAP[0] + 0.5, LEAP[1], LEAP[2] - 4], w, i < 3 ? {} : { tag: 'roof' })); }
   const tiles = r.roof.nodes(10, { w: 6.4 }).reverse().filter((n) => n.p[0] > 215 && n.p[2] < -6); tag(tiles, 'tiles', [236, 47, -53]);
   const rimway = RIM.slice(1).map((p) => N(p, 6.4)); rimway[0].tag = 'yard'; rimway[2].tag = 'edge'; rimway[3].tag = 'over'; Object.assign(rimway[rimway.length - 1], { p: [RIM_END[0] + 0.3, RIM_END[1], RIM_END[2] - 1], jump: 'glide', tag: 'rim' });
   const y = (x: number): number => 4.6 + U + (5 * (x - 81)) / 72, bend = arc([117, 44], 36, DOWN_AT, -90, 0, 0, 7).map(([x, , z]): V3 => [x, y(x), z]), D = bend[0], air = (t: number, h: number): RouteNode => N([RIM_END[0] + (D[0] - RIM_END[0]) * t, h, RIM_END[2] + (D[2] - RIM_END[2]) * t], 7, { air: true });

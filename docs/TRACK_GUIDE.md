@@ -22,6 +22,54 @@ Read `docs/DESIGN.md` first (pillars, moves, the brief of your track), then this
 6. **Funny.** Mugs asking to be pushed. Spectating cats who are asleep. Signs. A dog. Details at cat level.
 7. **It must change.** Something moves on every track (movers), and something is different on the last lap if the brief says so.
 
+## Right from the start
+
+Somebody played all sixty-four courses of 1.3.0 and wrote down thirty things that went wrong. Hardly any of them belonged to one course only. So this is the list to build from, not the list to mend from:
+read it before the first box stands, and again before a course is called finished. In brackets: where it happened, more about it in `docs/issues/`. What a test can find by itself, `node tools/ready.mjs <id>` looks for.
+
+**The other side is not the front driven backwards**
+- [ ] **Where a stretch does not work the other way round, build another one there.** The front's exact layout is not sacred: a bend, a climb, a whole leg may go. Ask of every set piece: would I have built it like this for this direction?
+      Signs that the answer is no: one leaps at something one cannot see, one lands facing a wall, one needs an arrow to understand it, it is only there because the front has it.
+      (The trampoline into a right angle on 2:59 AM is a banked bend now; the chimney of Midnight Snack a ramp that winds round it; the geyser of Brain Freeze throws one on to a road of its own.)
+- [ ] Everything that moves, runs or points has been turned round: trains, belts, water, wind, paint, chevrons, lights along the road, flying beasts (Return Ticket, Vanishing Point). A belt that holds people back looks like it: red, never the colour of the ones that help (Low Tide).
+- [ ] What funnels in stands on the side one comes in from, and never on the side one comes out of (Good Mourning). What was a ramp down is a lip now, and what was a back, an underside or an open end is what one runs at: go round every body once from the new side.
+
+**One always knows which way is on**
+- [ ] The picture never turns far in a moment. On to a ball or a planet one goes over the top, never along its belly, so that left stays left (Planet Mewton). A flight begins the way the ramp points and ends the way the road runs.
+- [ ] If something has to turn people round, the thing they land on does it, in that moment, and the bounce already goes the right way (the cherry on Purrmafrost).
+- [ ] No flight or ride longer than about two seconds in which there is nothing to do. Land people on something they can run on.
+- [ ] Where the last lap goes another way, the old way is shut where everybody can see it, all across, and light runs ahead along the new one (The B-Side). Nobody should need a second look at full speed on lap three.
+- [ ] Into the dark: the road's edges stand up and shine before one is inside, and one colour means "road" and nothing else down there (Planet Mewton).
+- [ ] A lap that has not begun yet says so (`track.runUp`), and what hangs in the picture hangs on something one can see (Time Flies, Silent Pill).
+
+**Falling is over quickly**
+- [ ] Look down from everywhere one can fall: either there is a way back that one sees and that takes about a second, or there is water or a `kill` surface right there. A floor with neither is a trap, however pretty (Needle Drop, Unplugged, Last Bell).
+- [ ] A long leap over a lower bit of road needs a catcher in between, or a missed jump lands on the wrong lap (Feeding Time).
+- [ ] **A daring short cut may cost the paw, and the better it is, the more it may.** Whoever misses it is fetched at once: a `kill` surface or water right below, no wandering about. A lane that leads home by itself is the exception, for places with
+      ordinary ground underneath where a `kill` surface would make no sense (the raspberry under the cherry of Purrmafrost, over a short bit of offroad); then it is half a second to a second slower than the road.
+- [ ] Whoever misses a rope or a rail at its very start gets back on the road or is fetched, on the last lap as well (The Tail End).
+- [ ] A landing (`safe`) at least every 60 units on side ways, or the paw carries people a long way back. A floor that sinks between laps says so (`ebb`).
+- [ ] Below a wall one has to climb: what happens to somebody who was hit just before the leap?
+
+**Nothing to get caught on**
+- [ ] No gap between road and hedge, wall or furniture that a cat fits into: nothing from a hand's breadth to 2 wide, not beside, not behind, not between two boxes. Walls that kick people round a corner are closed at both ends and over the top (Homeroom Stretch, the mirrors of Cirque du Sommeil).
+- [ ] Bodies are hollow. Close their ends, let the lowest 2.5 of whatever one can run into stand upright, and put a `kill` sheet inside. Along a bend use one sweep, never a row of boxes.
+- [ ] Nothing solid without a picture. The other way round is fine: `kill` nobody sees, where nobody should be.
+- [ ] Trampolines, mattresses and tables have no lip on the side one comes from: a hem flatter than 45 degrees that ends below the paws of the lowest cat, and throws like the middle does (Feeding Time, Second Opinion).
+- [ ] A `scratch` wall has an edge one can get over along its whole width and is at least 5 wide. Posts and pillars are too thin to run along, so none stands where people jump (Late Returns).
+- [ ] A jump off a wall lands on a floor that leads on, not on a roof that slopes into the soup. The boost pad comes after the bend, not before it (Bad Manors).
+- [ ] A tube whose ceiling can be run on ends slick, with a `footing` or an awning that brings people down on their paws (Ant Misbehavin').
+- [ ] Rails, glass and kerbs are higher than a jump (4.4) or low and sloped. Anything lower than 2.15 is climbed over.
+
+**Toys answer**
+- [ ] Whatever people can press, tear or push over shows at once that they have, and keeps showing it: torn paper stays torn (Getaway Cat), the button that is playing is lit (Needle Drop).
+- [ ] What belongs to the people is left alone by the robots.
+- [ ] If it looks as if one could run on it, one can (the bones in Catlantis).
+- [ ] A short cut pays at all four speeds. Flights that take the same time at 50 and at 200 cc are too slow for the fast ones: shorten them with the class.
+- [ ] No boost pad just before a place where fast cats fly too far.
+
+**A new cat** has a voice of its own that is also heard while racing, and comes in a box that says something about it and opens at the press of a button.
+
 ## Numbers (150 cc, average cat; measured with `node tools/lab.ts`)
 
 | | |
@@ -38,6 +86,7 @@ Read `docs/DESIGN.md` first (pillars, moves, the brief of your track), then this
 | Wall-run | ordinary wall: 60 units long, gains 4-6 height when caught while rising, about level when caught late, then sinks. `scratch`: as long as you like at any height |
 | Wall to wall | wall-jump crosses a corridor 6-12 wide, 10-20 units further on |
 | Chimney | two facing walls 5-8 apart: kick up as high as you like, about 9 units/s |
+| Jump off a single wall | outwards, as long as the road does not run straight at that wall: there it is a push up the wall and an early vault (brake and jump = back all the same). A place meant for a jump back needs a second wall within 14, a kick wall, or a route that turns back there |
 | Rail | 36 units/s. Catch by landing within 1.1 sideways |
 | Bounce pad | power 24 / 30 / 36 / 42 lifts 5 / 8 / 12 / 16 and carries 27 / 34 / 41 / 48 |
 | Headroom | keep 2.5 free above every road, 5.5 where cats leap |
@@ -109,6 +158,8 @@ Texture tiles have a sensible default size; `scale` in the material overrides it
 `bounce` (`power`) `boost` `ramp` `puddle` `water` (splash, fished out) `kill` `sticky` (gravity follows the surface: loops, wall roads, ceilings; the route nodes there need `up`) `ghost` (no collision).
 Ordinary walls can be wall-run and climbed unless `slick`. Use `slick` (or a `blocker`) where climbing would break the track, and roof things over or make them tall where nobody should go.
 `oneWay: true` lets cats jump up through a floor (shelves, branches, awnings).
+A tube whose walls and ceiling hold paws (`sticky`, or gravity of its own) has to end with a slick last stretch and a `footing` (`src/track/defs/tube_ends.ts`) that reaches a little beyond the mouth, or whoever ran along the ceiling comes out upside down. Run `tools/skips.ts` afterwards: too long a footing makes a leap down the middle a short cut.
+Swept bodies and boxes are hollow, drawn from outside and solid from both sides. Close their ends (`caps`), and where one can creep in all the same, put a kill sheet inside, 0.1 to 0.2 above the floor and well short of the faces.
 What paws sound like comes from the material's texture; `foot: 'metal'` in the material or the surface says otherwise (`FootSound` in `src/core/types.ts`). `foot: 'keys'` is a piano: another note every three units, always in the key and at the speed of the song that is playing (noir).
 `push: [x, y, z]` on any surface carries whoever stands on it along at that velocity (world space): conveyor belts, escalators, currents. Give the material a matching `scroll`.
 
@@ -119,6 +170,9 @@ What paws sound like comes from the material's texture; `foot: 'metal'` in the m
 `hazard: { kind, radius, offset?, when?(t) }` hurts cats that touch that ball ('spin' bowled over, 'squash' flattened, 'launch' thrown up, 'bonk', 'splat'); `when` = only while it is dangerous (a foot coming down). Bots look ahead and
 dodge or wait. `avoid: radius` makes bots steer around a harmless solid thing. A hazard must be readable: a clear rhythm, a shadow or a sign, and always a gap.
 A cat fails the same spot three times? It gets carried across. Nobody is ever stuck, but do not rely on it.
+Whoever drops more than 3 below the road is fetched at once if there is no way back up that takes about a second (`sim/overboard.ts`), and whoever is beside it on the level or higher and gets nowhere, after a second or two (after two and a half, if he is less than 16 from its edge and nothing stands in between). If people are meant to get back by themselves, build the way so that it can be seen and is short: a slope, a ledge up to 6, a `scratch` wall, a vent. Ground nobody should ever stand on is still better as `kill` or `water`.
+The paw sets down at the nearest `safe` sample behind (plain fixed floor, no leap or wall in the next 7 samples): a side way of 60 or more without one costs whoever falls off it all of that, so give long rails, flights and rafts a landing in between.
+A `scratch` wall must have an edge one can get over along its whole width: under a balcony or a table top it is a trap. Walls to run along are at least 5 wide; posts, legs and pillars thinner than that are glanced off.
 
 ## Characters
 
@@ -189,10 +243,10 @@ Older ones that go with places: `thunder` `train` `bell` `gong` `crowd` (cats ch
 `knockMetal` `knockWood` `knockGlass` `knockCeramic` `knockPaper` `boxPop`. All names: `SFX_NAMES` in `src/audio/sfx.ts`.
 
 **Songs that change** (`versions` in the song: needle has funk cats chip house, time has stone park future). A launch pad is a `bounce` surface with a trigger zone just above it:
-`k.zone('trigger', [x, y + 2, z], [8, 4, 8], { name: 'music:drums:next' })`: whoever enters swaps the `drums`, the `music` (with the bass) or the `lead`, for everybody; `all` = all three; a name instead of `next` picks that version.
-`my-` in front (`'my-music:all:park:0.8'`) = only when it is the first player: holes in time. The last number is the fade in seconds. A song always starts with its first version, so another one needs a zone just behind the start.
-`'fader:all:house'` = a crossfader: as far as the first player has come through the zone along its own z (use `rot`), a ferry for instance, so far it is pushed, and there it stays. `'fader:filter'` closes a filter the same way (0 = open).
-`'my-music:drop'` = silence, and one to two beats later everybody is back exactly on a beat. The simulation does not know which version is playing: whatever a pad shows has to count its own triggers.
+`k.zone('trigger', [x, y + 2, z], [8, 4, 8], { name: 'music:drums:next' })`: whoever sits at this computer and enters swaps the `drums`, the `music` (with the bass) or the `lead`, for everybody (robots change nothing); `all` = all three; a name instead of `next` picks that version.
+`my-` in front (`'my-music:all:park:0.8'`) = the same, for holes in time. All of these listen only to people at this computer, every one of them in split screen, until their cat is home; the last press counts. `my-sfx:<name>` = a sound that is only heard when a person sets it off. The last number is the fade in seconds. A song always starts with its first version, so another one needs a zone just behind the start.
+`'fader:all:house'` = a crossfader: as far as a person has come through the zone (if there are several, the one who came in last) along its own z (use `rot`), a ferry for instance, so far it is pushed, and there it stays. `'fader:filter'` closes a filter the same way (0 = open).
+`'my-music:drop'` = silence, and one to two beats later everybody is back exactly on a beat. The simulation does not know which version is playing: whatever a pad shows can read `ctx.fired`: `by people:<zone>`, `by robots:<zone>`, `flash:<zone>` (twice a second at most), `at:<zone>` (how far a fader is); see `needle_desk.ts`.
 
 ## Routes: how bots, progress and respawning know the way
 
@@ -235,8 +289,8 @@ k.zone('gravity', at, size, { power: 0.5 });                                    
 - `r` 10-16 inside, 6 or more outside, 25 or more for a planet (30 holds 200 cc with `power` 0.6). `deg` may wander 1-2 degrees a unit. `reach` = how far off the surface it still pulls: leave no other road inside it.
 - Lead in with a curved `sticky` road (radius 10) whose nodes have `up`, or drop into the shaft. A pipe with bends pulls in a box round all its points: give `box: [min, max]` if something else is in there.
 
-**Laps that differ.** *One stretch:* `k.alt('leg3', { from: 'fork', to: 'join', when: 'final', instead: true }, nodes)`: in the final lap this **is** the main road (progress, bots, minimap, respawn), before it does not exist. Whoever is on the old stretch when `settle` is over finishes it there, unless the new way is nearer: leave the old road whole, or let the new one lift them off it.
-`when: 'early'` = the other way round. Close the old way for good with a mover (`c.finalT`). *Whole laps:* put all of them into `k.main` one after the other and say where each ends: `k.laps('era2', 'era3', 'end')`
+**Laps that differ.** *One stretch:* `k.alt('leg3', { from: 'fork', to: 'join', when: 'final', instead: true }, nodes)`: in the final lap this **is** the main road (progress, bots, minimap, respawn), before it does not exist. Whoever is on the old stretch when `settle` is over finishes it there, unless the new way is nearer: leave the old road whole, or let the new one lift them off it. If the floor of such a way sinks on a later lap (water that drains away), say by how much: `ebb: 6`. Without it the big paw takes whoever runs down there for fallen.
+`when: 'early'` = the other way round. Close the old way for good with a mover (`c.finalT`). *Whole laps:* put all of them into `k.main` one after the other and say where each ends: `k.laps('era2', 'era3', 'end')` (a run-up before the first one: `track.runUp`, so far the display says lap 0)
 (tags; a run-up simply belongs to the first). `laps: 3` in the info must be the same number. `_proving3` has it with portals in between.
 
 **Portals.** `const P = F.portal(k, { at, rot }, { at, rot }, { w: 9, h: 8, round: true });` gives two route nodes: `k.main([..., ...P, ...])`. `rot` = the way one *runs* through it, at both ends. Speed is kept and turned, camera, bots and
@@ -324,12 +378,17 @@ Costs 1.2 ms at 1080p, 0.2 at low quality, nothing with `density: 0`. A look can
    To mend one, make one of the two shapes 0.05 larger or smaller (enough as far away as anybody looks), or cut away the part nobody sees. "Ink lines only" means that the paint is
    the same and only the outlines scribble: give both shapes the same `id`, or pull one back. Pads on a slope need the slope's own pitch and yaw. The exit code is 1 as long as something is left.
    It does not look at kibble, item boxes, spectators, grass and the finish banner.
+   Then `node tools/flows.ts <id>` (or `all`; Backsides as `<id>-b`; `--mirror` as well): does every belt, current, wind, waterfall and boost pad push the way its picture runs and its arrows point?
+   WRONG has to be mended, HIDDEN and "look" want your eyes (a pattern may be cut in halves that read the other way round); the exit code is 1 as long as something is WRONG.
+   Then `node tools/cam.ts <id>`: can a player follow the picture? It lists turns that are too fast (most of all in flights nobody steers) and flights of more than three seconds in a curve. Make a road of it, or a wider bend.
+   Then `node tools/edges.ts <id>`: edges nearly everybody hangs on to or runs into. Lay the road up to the same height, or mark the place as a climb if it is meant to be one (`--more` lists the rare ones).
+   Then `node tools/tubes.ts <id>`: whoever comes out of a tube along its ceiling must land on their feet. The cure is a `footing` (`src/track/defs/tube_ends.ts`); what stays as it is on purpose goes into the tool's list `KNOWN`, with the reason.
    Then `node tools/skips.ts <id>` (or `all`; Backsides as `<id>-b`; under a minute a track): a stubborn driver with real physics tries to leave the road everywhere and come back further on, at 50, 100 and 150 cc.
    It lists every cut that the race would count and that beats a good cat on the designed ways by more than 0.7 s, worst first (slipping into the middle of a side way is none, as long as those who took it from its start are there no later); the exit code is 1 as long as there is one. Put something big and natural in the way, or make it a `k.alt`.
    "Open doors" are gaps under 50 units across which the rule refuses: no fault, but nobody likes to be fetched, so close them where people are tempted (the middle of a hairpin, a spiral, the last bend).
    The rule (`Tracker.fair` and `Tracker.watch` in `src/sim/route.ts`): a lap counts only for whoever comes through the finish line itself, forwards, on the ground or in the air above it, after really having been round.
    Falling a storey onto a later bit costs nothing as long as it saves less than those 38 units. Hopping or gliding along does not keep the paw away, and whoever leaves the road and goes through the line backwards gets no lap until it is back where it left. `node tools/laps.ts <id>` proves all that, on every side way too; run it when a route crosses the line in a new manner.
-   When all of it is done, `node tools/ready.mjs <id>` runs every one of these tests at every speed and says only what is wrong.
+   When all of it is done, `node tools/ready.mjs <id>` runs every one of these tests at every speed, `chores.ts` and `traps.ts` too, and says only what is wrong. "3 of 9 laps went wrong" means that the first one did and eight more were driven to see whether it was chance.
 4. **Dress it**, from big to small: architecture and landmarks, then furniture, then things to knock over, signs, spectators, lights. Look again. And again. Most of the quality comes from this loop.
 5. Performance: under ~450k triangles and ~25 materials; repeated things through `prop` / `place`. 8-12 lights near each other at most.
 

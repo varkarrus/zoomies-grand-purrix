@@ -5,12 +5,17 @@ import type { Prim, Rot, TrackKit } from '../kit.ts';
 import { BONE, INK, PINK, RED, WHITE, cloth, eyes, flat, shiny, type More } from './time_shapes.ts';
 
 const TAU = Math.PI * 2;
+/** Where something long and round comes down to the ground nobody gets under it any more: down there one was squeezed right through its skin. Unseen and upright below it, as far as it is less than 2.6 above the `floor`. `line` and `r` as for the tube. */
+export function drags(k: TrackKit, line: V3[], r: (t: number) => number, floor: (x: number, z: number) => number = () => 0): void {
+  const H = 2.6, F = k.curve(line.map((p) => ({ p })), { step: 2.4 }).frames, L = F[F.length - 1].s, low = F.map(({ pos: p, s }) => { const y = floor(p.x, p.z); return { p: [p.x, y, p.z] as V3, w: Math.sqrt(Math.max(0, r(s / L) ** 2 - (p.y - y - H) ** 2)) }; }).filter((q) => q.w > 0.4);
+  if (low.length > 1) k.sweep(low, (f) => [[-f.w, -6], [-f.w, H], [f.w, H], [f.w, -6]], { mat: '', only: 'collision', surf: 'slick', step: 2.4, smooth: false, caps: true });
+}
 /** A long-neck. `spine` = its middle line from the tip of the tail to where the neck begins (the neck and its road are somebody else's), `r` = how thick there; `head` = where that ends up. */
-export function longneck(k: TrackKit, o: { spine: V3[]; r: number[]; hide: Prim & More; belly: Prim & More; legs: V3[]; leg?: number; head: V3; headRot?: Rot; size?: number; spots?: Hex }): void {
+export function longneck(k: TrackKit, o: { spine: V3[]; r: number[]; hide: Prim & More; belly: Prim & More; legs: V3[]; leg?: number; head: V3; headRot?: Rot; size?: number; spots?: Hex; drags?: boolean }): void {
   const n = o.spine.length - 1, thick = (t: number): number => { const x = t * n, i = Math.min(n - 1, Math.floor(x)); return o.r[i] + (o.r[i + 1] - o.r[i]) * (x - i); };
-  k.tube(o.spine, thick, { ...o.hide, sides: 18, step: 2.4 }); const s = o.leg ?? 4.2;
+  k.tube(o.spine, thick, { ...o.hide, sides: 18, step: 2.4 }); if (o.drags) drags(k, o.spine, thick); const s = o.leg ?? 4.2;
   for (const [i, p] of o.legs.entries()) k.group({ at: p, rot: i * 7 - 10 }, () => { // [x, height of the hip, z]
-    k.lathe([[s * 1.28, 0], [s * 1.22, 1.4], [s * 0.86, 3.4], [s * 0.92, p[1] * 0.5], [s * 1.3, p[1] * 0.86], [s * 1.2, p[1] + 2]], { ...o.hide, at: [0, -p[1], 0], sides: 14 }); for (let j = -1; j <= 1; j++) k.ball(s * 0.34, { ...flat(BONE, [j * s * 0.62, -p[1] + 0.7, s * 1.08 - Math.abs(j) * s * 0.26], { seg: 8 }), solid: false }); });
+    k.lathe([[s * 1.28, 0], [s * 1.22, 1.4], [s * 0.86, 3.4], [s * 0.92, p[1] * 0.5], [s * 1.3, p[1] * 0.86], [s * 1.24, p[1] + 1.4], [s * 1.02, p[1] + 2.9], [s * 0.6, p[1] + 3.9], [0, p[1] + 4.3]] /* a shoulder: open at the top, whoever fell off his back fell into his leg */, { ...o.hide, at: [0, -p[1], 0], sides: 14 }); for (let j = -1; j <= 1; j++) k.ball(s * 0.34, { ...flat(BONE, [j * s * 0.62, -p[1] + 0.7, s * 1.08 - Math.abs(j) * s * 0.26], { seg: 8 }), solid: false }); });
   const z = o.size ?? 1; k.group({ at: o.head, rot: o.headRot, scale: z }, () => { // looks along +z
     k.ball(8.2, { ...o.hide, at: [0, -1.4, 1], seg: 16, scale: [0.92, 0.84, 1.12] }); k.ball(6.4, { ...o.hide, at: [0, -3.8, 9.4], seg: 14, scale: [1, 0.66, 1.12] }); k.ball(6, { ...o.belly, at: [0, -6.4, 7.4], seg: 14, scale: [0.94, 0.5, 1.16] });
     k.deco(() => { k.tube([[-5.4, -4.9, 12.6], [-2.6, -5.9, 16], [0, -6.1, 16.7], [2.6, -5.9, 16], [5.4, -4.9, 12.6]], 0.26, flat(INK, undefined, { sides: 5 })); for (const q of [-1, 1]) { k.ball(0.6, flat(INK, [q * 1.7, -1.6, 15.2], { seg: 7 })); k.ball(1.5, flat(PINK, [q * 6.1, -4, 9.4], { seg: 8, scale: [0.4, 0.8, 1] })); } });

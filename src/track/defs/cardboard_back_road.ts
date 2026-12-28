@@ -4,6 +4,7 @@ import type { V3 } from '../../core/types.ts';
 import * as G from '../geo.ts';
 import type { Road, TrackKit } from '../kit.ts';
 import { roll, slit, TUBE } from './cardboard_city.ts';
+import { footing, round } from './tube_ends.ts';
 import { BLUE, CREAM, ease, GREEN, INK, mix, ORANGE, paint, penned, PINK, RAD, RED, sticker, strut, takes, tape, WHITE, X, YELLOW } from './cardboard_set.ts';
 import { CHUTE, DIVE, DIVE_GATE, diving, LIFT, LIFT_WAY, PLANK, RAMP, SHOT, SLING, SPONGE, SQUASH, TURN, UP } from './cardboard_back_plan.ts';
 
@@ -60,7 +61,7 @@ export function turnOff(k: TrackKit): Road {
 /** Five plastic bottles without bottoms, one stuck into the next, and somebody has unrolled the loo paper through all of them. */
 export function bottles(k: TrackKit): Road {
   const F = G.curve(CHUTE, { step: 1.5 }), L = F[F.length - 1].s, shut = (s: number): number => Math.min(ease((s + 2) / 9), ease((L - s - 12.5) / 8)), P = (f: G.Frame): [number, number][] => slit(TUBE.r, shut(f.s), f.w);
-  k.add(G.sweep(F, P, { smooth: true }), { mat: 'pet', surf: 'sticky', id: 0.31, only: 'collision' });
+  const till = F.findIndex((f) => f.s > L - 60); k.add(G.sweep(F.slice(0, till + 1), P, { smooth: true }), { mat: 'pet', surf: 'sticky', id: 0.31, only: 'collision' }); k.add(G.sweep(F.slice(till), P, { smooth: true }), { mat: 'pet', surf: 'slick', id: 0.31, only: 'collision' }); footing(k, round(F, TUBE.r), { from: L - 60, to: L - 4, turn: 0.45 });
   const seen = F.filter((_, i) => i % 2 === 0 || i === F.length - 1);
   k.add(G.sweep(seen, (f) => P(f).map(([a, b]): [number, number] => [a * 1.02, b * 1.02 - 0.12]), { smooth: true }), { mat: 'petshell', solid: false, id: 0.31 });
   k.add(G.sweep(F, (f) => { const c = shut(f.s) / TUBE.r; return Array.from({ length: 13 }, (_, i): [number, number] => { const l = (i / 6 - 1) * 7.4; return c < 0.0005 ? [l, 0.03] : [Math.sin(l * c) / c, (1 - Math.cos(l * c)) / c + 0.03]; }); }, { smooth: true }), { mat: 'loo', solid: false, id: 0.52 });
@@ -99,7 +100,7 @@ export function pad(k: TrackKit): void {
   scourer(k, [x, 2, z], w, l, 42);
   k.sign({ at: [x + 5.4, 6.4, z + 2], rot: 188, size: [7.6, 4.4], text: 'over the top', icon: 'arrowU', font: 'hand', fg: INK, bg: '#ffe27a', border: INK, double: true }); strut(k, [x + 5.4, 1.8, z + 2.3], [x + 5.4, 4.6, z + 2.3]);
   // a barrier of matches on the outside, as in front
-  matches(k, [[-143.6, 2, -47], [-144.2, 2, -36], [-144, 2, -25]]);
+  matches(k, [[-139, 3.2, -55.6], [-141.7, 2.5, -50.8], [-143.6, 2, -47], [-144.2, 2, -36], [-144, 2, -25]]);
   k.deco(() => { for (const [a, b, c, r] of [[-13, 0, 6, 2.4], [12.6, 0, 9, 2.7], [-12.6, 0, -11, 2.2], [12, 0, -11, 2.4]]) k.ball(r, { mat: 'cotton', at: [-134.5 + a, 2.6 + b, -36 + c], seg: 8 }); });
 }
 

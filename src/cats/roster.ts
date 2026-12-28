@@ -23,6 +23,7 @@ export const ROSTER: CatDef[] = [
   {
     id: 'ceviche', name: 'Ceviche', breed: 'Ragdoll', tagline: 'A little princess. Most of the time.', win: 'princess',
     stats: { speed: 3, accel: 3, handling: 3, leap: 3.5, weight: 2.5 }, voice: { pitch: 1.12, formant: 1.04, rasp: 0.03 },
+    unlock: 'gold-sashimi', unlockHint: 'Win gold in any cup as Sashimi.',
     look: {
       size: 1.03, chonk: 1.1, legs: 0.94, head: 1.08, ears: 0.94, earFold: 0, snout: 0.92, tail: 1.12, tailFluff: 2.25, fluff: 0.95,
       coat: { pattern: 'princess', base: '#f8ead6', second: '#574a4c', third: '#d4b491', belly: '#fffaf2', socks: '#ffffff' },
@@ -31,7 +32,7 @@ export const ROSTER: CatDef[] = [
   },
   {
     id: 'meowna', name: 'Meowna', breed: 'Definitely a Cat', tagline: '"Meow", as they say.', win: 'caught',
-    stats: { speed: 2.5, accel: 3, handling: 2, leap: 4, weight: 3.5 }, voice: { pitch: 1.0, formant: 0.88, rasp: 0 },
+    stats: { speed: 2.5, accel: 3, handling: 2, leap: 4, weight: 3.5 }, voice: { pitch: 1, formant: 1, rasp: 0, human: true },
     look: {
       size: 0.98, chonk: 1, legs: 1, head: 1.10, ears: 1.12, earFold: 0, snout: 0.9, tail: 0.86, tailFluff: 0.72, fluff: 0,
       coat: { pattern: 'costume', base: '#ebe7dc', second: '#2f6fa6', third: '#bcd8ea', belly: '#fffdf6', socks: '#e0553a' },
@@ -154,6 +155,7 @@ export const ROSTER: CatDef[] = [
     tagline: 'Part leopard. Will mention it.',
     stats: { speed: 3.5, accel: 2.5, handling: 3, leap: 4.5, weight: 1.5 },
     voice: { pitch: 0.96, formant: 0.96, rasp: 0.4 },
+    unlock: 'purrfect-10', unlockHint: 'Manage ten Purrfect vaults. Part of her is counting.',
     look: {
       size: 1.03, chonk: 0.9, legs: 1.1, head: 0.96, ears: 0.96, earFold: 0, snout: 1.1, tail: 1.05, tailFluff: 0.95, fluff: 0.08,
       coat: { pattern: 'rosettes', base: '#e9a94b', second: '#5a3218', third: '#c47a2c', belly: '#fff0d0' },
@@ -165,6 +167,7 @@ export const ROSTER: CatDef[] = [
     tagline: 'Lost the eye. Kept the fish.',
     stats: { speed: 3.5, accel: 3, handling: 2.5, leap: 3, weight: 3 },
     voice: { pitch: 0.78, formant: 0.92, rasp: 0.85 },
+    unlock: 'tins-12', unlockHint: 'Find a dozen golden sardines. He can smell them from here.',
     look: {
       size: 1.03, chonk: 1.04, legs: 1, head: 1.03, ears: 1, earFold: 0, snout: 1.05, tail: 0.72, tailFluff: 1.1, fluff: 0.35,
       coat: { pattern: 'tortie', base: '#8f3f3c', second: '#ffa552', third: '#5c2035', belly: '#fff0da', socks: '#fff0da' },

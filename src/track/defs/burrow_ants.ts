@@ -46,7 +46,7 @@ export function nurseryLife(k: TrackKit, back = false): void {
   k.group({ at: [111, f + 0.3, 109.6], rot: 20 }, () => { antAt(k, 'none', [0, 0, 0], 0, 1.5); k.deco(() => { for (const s of [-1, 1]) k.box(1.3, 1.7, 0.14, { ...flat('#c8412f', [s * 0.64, 1.6, 2.5]), rot: [-20, s * 24, 0] }); }); }); k.sign({ at: [111.8, f + 5.6, 111.6], rot: [0, 20, 0], size: [9.6, 1.8], text: '...and then it rained.', font: 'hand', fg: '#6e2c34', bg: '#fff6df', border: '#c98f5a' });
   if (!back) { notice(k, { at: NURSERY.off(4, -13.4, 0), rot: NURSERY.yaw(4) + 160, w: 8.6, posts: 2, tilt: 2, lines: [['NURSERY', 1.6], ['40 000 asleep. tiptoe!', 1]] }); notice(k, { at: NURSERY.off(20, 11.6, 0), rot: NURSERY.yaw(20) + 196, w: 6.6, posts: 2, tilt: -3, lines: [['KEEP', 1.5], ['RIGHT', 1.6]] }); notice(k, { at: NURSERY.off(60, 11.4, 0), rot: NURSERY.yaw(60) + 190, w: 7.4, posts: 1.8, tilt: 3, lines: [['TUBE', 1.8], ['mind the ceiling', 1]] }); }
   bunks(k);
-  column(k, 'ants out', NURSERY, { from: 2, to: 96, right: 10.9, loads: ['crumb', 'leaf', 'none'], when: back ? undefined : 'before' }); column(k, 'ants in', NURSERY, { from: 4, to: 94, right: -10.6, loads: ['egg', 'none', 'sugar'], back: true, when: back ? undefined : 'before' });
+  column(k, 'ants out', NURSERY, { from: 2, to: back ? 81 : 96, right: back ? 12 : 10.9, loads: ['crumb', 'leaf', 'none'], when: back ? undefined : 'before' }); column(k, 'ants in', NURSERY, { from: 4, to: 94, right: -10.6, loads: ['egg', 'none', 'sugar'], back: true, when: back ? undefined : 'before' });
 }
 
 /** Those who have been carrying things all night. Fifteen beds, and somebody in every one of them. */
@@ -70,11 +70,11 @@ function turn(up: V3): Quaternion { M.set(...up); return Qt.setFromUnitVectors(U
 
 /** Ninety summers of picnics, sorted by date. */
 export function larder(k: TrackKit, back = false): void {
-  const H = PANTRY_HALL, f = H.y - 0.3, cube = (x: number, y: number, z: number, r = 0, s = 3.2): void => { k.place('sugarcube', { at: [x, f + y, z], rot: r, scale: s / 3.2 }); }; k.prop('sugarcube', () => { k.box(3.2, 3.2, 3.2, { mat: 'lump' }); });
+  const [mx, mz] = back ? [0, 0] : [36, 5], /* the front's awning would hide the queen: there she and the heap have changed places */ H = PANTRY_HALL, f = H.y - 0.3, cube = (x: number, y: number, z: number, r = 0, s = 3.2): void => { k.place('sugarcube', { at: [x, f + y, z], rot: r, scale: s / 3.2 }); }; k.prop('sugarcube', () => { k.box(3.2, 3.2, 3.2, { mat: 'lump' }); });
   // the pyramid. The ant on top of it has been told to stop
   k.group({ at: [160, 0, -46], rot: 24 }, () => { for (let l = 0; l < 4; l++) for (let i = 0; i < 4 - l; i++) for (let j = 0; j < 4 - l; j++) if (l === 0 || i === 0 || j === 0 || i === 3 - l || j === 3 - l) cube((i - (3 - l) / 2) * 3.4, l * 3.2, (j - (3 - l) / 2) * 3.4, ((i * 7 + j * 5 + l) % 5) * 2 - 4); antAt(k, 'sugar', [0, f + 12.8, 0], 200, 1.4); });
-  for (const [x, z, r] of [[136, -14, 20], [140, -11.4, 50], [133, -10.6, 70], [128, -57, 10], [110, -55, 30]]) cube(x, 0, z, r); cube(136.4, 3.2, -12.8, 40);
-  k.ball(1, { mat: 'sugarheap', at: [137, f - 0.4, -13], scale: [9, 2.2, 7.6], part: 0.5, seg: 16, surf: 'rough' }); k.ball(1, { mat: 'sugarheap', at: [161, f - 0.4, -46], scale: [13, 1.8, 11], part: 0.5, seg: 18, surf: 'rough' });
+  for (const [x, z, r] of [[136 + mx, -14 + mz, 20], [140 + mx, -11.4 + mz, 50], [133 + mx, -10.6 + mz, 70], [128, -57, 10], [110, -55, 30]]) cube(x, 0, z, r); cube(136.4 + mx, 3.2, -12.8 + mz, 40);
+  k.ball(1, { mat: 'sugarheap', at: [137 + mx, f - 0.4, -13 + mz], scale: [9, 2.2, 7.6], part: 0.5, seg: 16, surf: 'rough' }); k.ball(1, { mat: 'sugarheap', at: [161, f - 0.4, -46], scale: [13, 1.8, 11], part: 0.5, seg: 18, surf: 'rough' });
   k.deco(() => {
     // a jam jar with something still in it, a strawberry, half a sandwich, cake
     k.group({ at: [118, f, -56.6], rot: 14 }, () => { k.lathe([[4, 0], [4.4, 0.8], [4.4, 7], [3.7, 8.2], [3.7, 9.2]], { ...gloss('#e0405a'), sides: 18 }); k.cyl(4, 1.4, { ...flat('#ffd23f', [0, 9, 0]), sides: 18 }); k.box(5.6, 4, 0.2, { ...flat('#fff6df', [0, 2, 4.35]) }); k.sign({ at: [0, 4, 4.55], size: [5.2, 3.4], text: 'JAM 1987', font: 'hand', fg: '#a5432f' }); });
@@ -84,17 +84,17 @@ export function larder(k: TrackKit, back = false): void {
     // the good cloth, pinned to the wall
     k.cloth([176, f + 17, -44], [176, f + 17, -20], [174, f + 1, -22], [174, f + 1, -42], { mat: 'picnic', folds: 5, wave: 0.7, sag: 0.8, seg: 14 });
   });
-  for (const [x, z, y] of [[124, -28, 19], [146, -36, 18], [152, -14, 17], [108, -44, 18]]) { k.place('nightlamp', { at: [x, f + y, z], solid: false }); k.light([x, f + y - 1, z], '#ffe6b0', { intensity: 1.05, radius: 28 }); }
-  for (const [x, z, r, l] of [[133, -18, 200, 'sugar'], [127, -14, 120, 'none'], [151, -45, 90, 'sugar'], [155, -54, 40, 'none'], [112, -52, 190, 'crumb'], [124, -53, 170, 'none'], [140, -52, 210, 'crumb']] as [number, number, number, Load][]) antAt(k, l, [x, f + 0.3, z], r, 1.35);
-  if (!back) { notice(k, { at: PANTRY.off(9, 11.4, 0), rot: PANTRY.yaw(9) + 200, w: 7.6, posts: 2, tilt: 2, lines: [['PANTRY', 1.6], ['take one (1) each', 0.95]] }); notice(k, { at: PANTRY.off(46, -11.6, 0), rot: PANTRY.yaw(46) + 158, w: 7.6, posts: 1.8, tilt: -4, lines: [['CAUTION', 1.3], ['sweet', 1.3]] }); notice(k, { at: PANTRY.off(82, 9.8, 0), rot: PANTRY.yaw(82) + 194, w: 7, posts: 1.8, tilt: 3, lines: [['EDGE', 1.6], ['of our map', 1]] }); }
-  column(k, 'pantry in', PANTRY, { from: 8, to: 84, right: 10.6, loads: ['sugar', 'crumb', 'leaf'], back: true, when: back ? undefined : 'before' });
+  for (const [x, z, y] of [[124, -28, 19], [146, -36, 18], back ? [152, -14, 17] : [130, -7, 17], [108, -44, 18]]) { k.place('nightlamp', { at: [x, f + y, z], solid: false }); k.light([x, f + y - 1, z], '#ffe6b0', { intensity: 1.05, radius: 28 }); }
+  for (const [x, z, r, l] of [[back ? 133 : 124, -18, 200, 'sugar'], [back ? 127 : 146, back ? -14 : -4, 120, 'none'], [151, -45, 90, 'sugar'], [155, -54, 40, 'none'], [113.4, -53.8, 190, 'crumb'], [124, -53, 170, 'none'], [140, -52, 210, 'crumb']] as [number, number, number, Load][]) antAt(k, l, [x, f + 0.3, z], r, 1.35);
+  if (!back) { notice(k, { at: PANTRY.off(7, -12.6, 0), rot: PANTRY.yaw(7) + 164, w: 7.6, posts: 2, tilt: 2, lines: [['PANTRY', 1.6], ['take one (1) each', 0.95]] }); notice(k, { at: PANTRY.off(46, -11.6, 0), rot: PANTRY.yaw(46) + 158, w: 7.6, posts: 1.8, tilt: -4, lines: [['CAUTION', 1.3], ['sweet', 1.3]] }); notice(k, { at: PANTRY.off(82, 9.8, 0), rot: PANTRY.yaw(82) + 194, w: 7, posts: 1.8, tilt: 3, lines: [['EDGE', 1.6], ['of our map', 1]] }); }
+  column(k, 'pantry in', PANTRY, { from: 8, to: 84, right: back ? 10.6 : 11.8, loads: ['sugar', 'crumb', 'leaf'], back: true, when: back ? undefined : 'before' });
   throne(k, back);
 }
 /** Her Majesty. She has a sweet tooth, and she is not used to being passed on the inside. */
 function queen(k: TrackKit): void { ant(k, { at: [0, 0, 0], scale: 2.6, tint: '#c04a6a' }); k.deco(() => { k.ball(2.1, { ...gloss('#c04a6a', [0, 2.6, -4.6], { scale: [1, 0.95, 1.6] }), seg: 14 }); for (const z of [-3, -4.6, -6.2]) k.torus(1.95, 0.2, { ...flat('#ffd9a0', [0, 2.6, z], { rot: [90, 0, 0] }), seg: 14, sides: 4 }); k.lathe([[0.75, 0], [0.8, 0.5], [0.95, 0.9]], { ...gloss('#ffd23f', [0, 3.95, 2.5]), sides: 10 }); for (let i = 0; i < 5; i++) { const a = i * 72 * RAD; k.cone(0.2, 0.7, { ...gloss('#ffd23f', [Math.sin(a) * 0.86, 4.75, 2.5 + Math.cos(a) * 0.86]), sides: 4 }); } }); }
 function throne(k: TrackKit, stays = false): void {
-  const f = PANTRY_HALL.y - 0.3, at: V3 = [172, f, -8]; k.lathe([[7, -0.4], [6.4, 1.4], [5.6, 2], [0, 2]], { mat: 'lump', at, sides: 18 }); k.deco(() => { k.torus(6.6, 0.4, { ...gloss('#ffd23f', [at[0], f + 0.9, at[2]]), seg: 22, sides: 5 }); }); notice(k, { at: [163, f, -4], rot: 238, w: 7, posts: 1.6, tilt: -2, lines: [['HER MAJESTY', 1.1], ['is having a little something', 0.75]] });
-  k.mover('queen at home', { solid: false, motion: (t, p, q, c) => { p.set(at[0], c.finalT >= 0 && !stays ? -400 : f + 2 + 0.12 * Math.sin(t * 2), at[2]); q.setFromAxisAngle(UP, (232 + 8 * Math.sin(t * 0.7)) * RAD); }, build: () => queen(k) });
+  const f = PANTRY_HALL.y - 0.3, at: V3 = stays ? [172, f, -8] : [134, f, -13], board: V3 = stays ? [163, f, -4] : [137.6, f + 0.9, -15.6]; k.lathe([[7, -0.4], [6.4, 1.4], [5.6, 2], [0, 2]], { mat: 'lump', at, sides: 18 }); k.deco(() => { k.torus(6.6, 0.4, { ...gloss('#ffd23f', [at[0], f + 0.9, at[2]]), seg: 22, sides: 5 }); }); notice(k, { at: board, rot: stays ? 238 : 52, w: 7, posts: 1.6, tilt: -2, lines: [['HER MAJESTY', 1.1], ['is having a little something', 0.75]] });
+  k.mover('queen at home', { solid: false, motion: (t, p, q, c) => { p.set(at[0], c.finalT >= 0 && !stays ? -400 : f + 2 + 0.12 * Math.sin(t * 2), at[2]); q.setFromAxisAngle(UP, ((stays ? 232 : 62) + 8 * Math.sin(t * 0.7)) * RAD); }, build: () => queen(k) });
 }
 
 /** The way out, on the last lap: down the middle of the road, high enough up for a cat to run through underneath. Six carry her, everybody else carries a suitcase. */
@@ -103,7 +103,7 @@ export function evacuation(k: TrackKit, road: { at(s: number): { p: V3; yaw: num
     for (const x of [-4.4, 4.4]) for (const z of [-5, 0, 5]) { ant(k, { at: [x, 0, z], scale: 1.6 }); k.deco(() => k.cyl(0.24, 2.6, { ...gloss('#ffd23f', [x, 2.6, z]), sides: 6 })); } k.deco(() => { for (const x of [-4.4, 4.4]) k.box(0.6, 0.5, 15, { ...gloss('#ffd23f', [x, 5.2, 0]) }); k.box(9.1, 0.5, 9, { ...flat('#c8412f', [0, 5.62, -0.6]) }); for (const x of [-3.9, 3.9]) for (const z of [-4.4, 3.2]) k.cyl(0.2, 7, { ...gloss('#ffd23f', [x, 6, z]), sides: 6 }); k.cone(7.4, 3.4, { ...flat('#c8412f', [0, 13, -0.6]), sides: 4, rot: [0, 45, 0] }); }); k.group({ at: [0, 6.1, 0], scale: 0.86 }, () => queen(k)); k.sign({ at: [0, 12.2, -5.4], rot: [0, 180, 0], size: [8.4, 1.7], text: 'MOVING HOUSE', font: 'hand', fg: '#6e2c34', bg: '#fff6df', border: '#c98f5a' });
   } });
   column(k, 'flight a', NURSERY, { from: 2, to: 96, right: 10.7, speed: 13, loads: ['case', 'egg', 'case'], when: 'last' }); column(k, 'flight b', NURSERY, { from: 4, to: 96, right: -10.4, speed: 13, loads: ['egg', 'case', 'leaf'], when: 'last' });
-  column(k, 'flight c', PANTRY, { from: 6, to: 84, right: 10.6, speed: 13, loads: ['case', 'sugar', 'egg'], when: 'last' }); column(k, 'flight d', PANTRY, { from: 30, to: 84, right: -10.4, speed: 13, loads: ['sugar', 'case', 'egg'], when: 'last' });
+  column(k, 'flight c', PANTRY, { from: 6, to: 84, right: 11.8, speed: 13, loads: ['case', 'sugar', 'egg'], when: 'last' }); column(k, 'flight d', PANTRY, { from: 30, to: 84, right: -10.4, speed: 13, loads: ['sugar', 'case', 'egg'], when: 'last' });
 }
 /** A quarter of a minute into the last lap there is a bridge where the crust was: ice lolly sticks from the pantry on piers of sugar, and at every pier somebody who hopes that sugar does not melt. */
 export function bridge(k: TrackKit): void {

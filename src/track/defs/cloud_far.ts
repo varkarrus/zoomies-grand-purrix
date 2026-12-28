@@ -19,12 +19,12 @@ export function sea(k: TrackKit): void {
   k.add(cumulus(near, { floor: SEA - 12, fine: 0.24 }), { mat: 'far', solid: false }); k.add(cumulus(far, { floor: SEA - 16, soft: 6, fine: 0.24 }), { mat: 'far', solid: false });
 }
 
-/** Small clouds under way with the wind, at all heights. Those on the wind's side come round again when nobody can see them any more: far out, in the haze. */
+/** Small clouds under way with the wind, at all heights. Those on the wind's side come round again when nobody can see them any more: far out, in the haze. The wind goes to -x: whatever has a nose (+x) is turned round to go nose first, the ball of wool leaves its thread behind. */
 export function fleet(k: TrackKit): void {
   const from = -420, to = 560, span = to - from, kinds: [Puff[] | null, number][] = [[LIKE.fish, 1.5], [null, 1], [LIKE.mouse, 1.5], [null, 1.3], [LIKE.cat, 1.4], [null, 0.8], [LIKE.yarn, 1.4], [null, 1.1]];
   const at: [y: number, z: number, x: number, v: number][] = [[142, -150, 90, 5], [40, 130, 260, 6], [58, 330, 140, 5.5], [100, 120, 40, 7], [108, 330, -150, 4.6], [28, -40, 60, 6.4], [128, 210, 330, 5], [66, 145, -60, 6]];
   kinds.forEach(([shape, s], i) => {
     const [y, z, x0, v] = at[i], puffs = shape ? scaled(shape, s) : heap(k.rng, 46 * s, 15 * s, 18 * s, 7);
-    k.mover(`fair cloud ${i}`, { solid: false, castShadow: false, motion: (t, p, q) => { let x = x0 - from - t * v; x -= Math.floor(x / span) * span; p.set(from + x, y + 1.6 * Math.sin(t * 0.3 + i * 1.7), z); q.setFromAxisAngle({ x: 0, y: 1, z: 0 } as never, z < 0 ? 0 : Math.PI); }, build: () => { k.add(cumulus(puffs), { mat: 'cloud' }); } });
+    k.mover(`fair cloud ${i}`, { solid: false, castShadow: false, motion: (t, p, q) => { let x = x0 - from - t * v; x -= Math.floor(x / span) * span; p.set(from + x, y + 1.6 * Math.sin(t * 0.3 + i * 1.7), z); q.setFromAxisAngle({ x: 0, y: 1, z: 0 } as never, shape === LIKE.yarn ? 0 : Math.PI); }, build: () => { k.add(cumulus(puffs), { mat: 'cloud' }); } });
   });
 }

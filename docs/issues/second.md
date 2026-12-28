@@ -16,6 +16,7 @@
   as everything else here.
 - **The jelly** that throws one up to the sausages is soft for whoever runs into it: the picture is a pudding with steep sides, the collision a flat cone. With steep sides, slow cats bumped into it.
 - **The kettle is always at the boil.** The steam is for looking at; the way up the chimney is a `cannon` zone over the whole width of the range, so nobody can miss it or run past.
+  Three more of these zones, turned against each other, fill the flue itself on the front (end of `kitchen`): turf runs across the inside of the chimney, and whoever dropped in at the top ran round the bricks on it for five to twelve seconds. Their corners end inside the bricks; `FLUE.r` and they belong together.
 - **Nothing in the hall can stop a cat.** Clocks, vases and candles along the skirting are all knockables, and the larder doors have nothing behind them.
 - All nine guests at the table are the owner. The portrait in the hall is he himself, sitting in a box behind the frame; so his eyes follow everybody.
 
@@ -37,3 +38,7 @@
 - One can ride on a cheese in the gully. One can only get on in the first 42 % of its way, for 1.2 s; with longer rides fast cats were thrown against the front above the cellar doors.
 - Bushes, toast and walls beside the gully stop where it joins the meadow. Longer ones stood in the way of whoever comes down it.
 - `blooms <colour>`: `tint` in `k.place` colours a whole prop, leaves too, so every colour of flower is a prop of its own.
+- The invisible fences along the meadow's walls (`meadow`, `second_meadow.ts`) stand inside the stones, not behind them. When they stood 0.6 behind, whoever hopped on to a wall dropped into the slot between the two and was pushed into the wall, which is hollow: up to twelve seconds unseen.
+- **Nothing in the cellar is open towards its hollow side.** The loading deck reaches out to the wall one sees, 3.4 beyond the one a cat runs along, and a step past its own end; behind the tuns there is a bench at their feet. Up to 1.3.0 the deck stopped 0.8 to 1 short of the wall, and behind the tuns a slit went 10 down: whoever dropped in there ran about under the boards, seeing nothing, for five seconds and more. Whoever makes the vault wider has to make both wider (`cellarRight`).
+- A tun is round, so a cat that runs into its flank is lifted into it now and then. The `kill` box inside fetches it; it ends well short of the staves, and nobody on top or beside can touch it.
+- The crates that close the deck on the Backside (`under(TUNS.deck[1] + 1.7, ...)`, `second_back_road.ts`) stand at its very end. When the deck hung over them by 1.5, cats on the bench were wedged under its lip.

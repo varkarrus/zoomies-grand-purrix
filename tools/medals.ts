@@ -1,7 +1,7 @@
 // Gold, silver and bronze times for the time trials: every track is raced alone by bots of three strengths.
 //   node tools/medals.ts [track ...] [--fresh]   writes src/game/medals.ts (tracks that are not named keep their times); JOBS=8 in the environment: eight tracks at a time
 //   node tools/medals.ts [track ...] --check     writes nothing: runs the recorded runs again, as pace.ts does, and says which ones come home at another time now. Exit code 1 if there are any, or no medals at all
-// Whoever has a medal keeps it: while a road stays the same (no `rev` in infos.ts), its times may get easier but never harder. --fresh forgets the old times.
+// Whoever has a medal keeps it: times may get easier but never harder. --fresh forgets the old times: only for a road nobody has raced on yet.
 import { existsSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
@@ -9,7 +9,7 @@ import { ROSTER } from '../src/cats/roster.ts';
 import type { CC, TrackData } from '../src/core/types.ts';
 import { MEDALS, RUNS } from '../src/game/medals.ts';
 import { RaceSim } from '../src/sim/race.ts';
-import { defFile, INFO, infoOf, TRACK_IDS } from '../src/track/infos.ts';
+import { defFile, INFO, TRACK_IDS } from '../src/track/infos.ts';
 
 const TRACKS = TRACK_IDS.filter((id) => existsSync(new URL(`../src/track/defs/${defFile(id)}.ts`, import.meta.url))).map((id) => INFO[id]);
 /** The tracks named on the command line, with blanks or commas between them. A name nobody knows must not look like a job well done. */
@@ -36,7 +36,7 @@ async function best(id: string, cc: CC, skill: number, laps: number): Promise<Ru
 if (!isMainThread) {
   const { id, laps, fresh } = workerData as { id: string; laps: number; fresh: boolean }, out: Result = { times: {}, runs: {} };
   for (const cc of CCS) {
-    const was = fresh || infoOf(id)?.rev ? undefined : MEDALS[id]?.[cc];
+    const was = fresh ? undefined : MEDALS[id]?.[cc];
     const all = [await best(id, cc, 1, laps), await best(id, cc, 0.72, laps), await best(id, cc, 0.4, laps)], [quick, good, fair] = all.map(home); if (Number.isNaN(quick)) continue;
     // Gold takes a drive a little better than the best bot's (people find lines bots do not), silver a clean race, bronze an honest one.
     const gold = quick * 0.985, silver = Math.max(gold * 1.035, Math.min(gold * 1.07, good || Infinity)), bronze = Math.max(silver * 1.045, Math.min(silver * 1.1, fair || Infinity)), goal = [gold, silver, bronze].map((t, i) => Math.max(Math.ceil(t * 4) / 4, was?.[i] ?? 0)) as [number, number, number];

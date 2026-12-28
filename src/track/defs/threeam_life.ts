@@ -46,7 +46,7 @@ export type Way = Pick<RouteNode, 'p' | 'up' | 'jump' | 'air'> & { bank?: number
 /** `way` = the main lap. Where cats must leap, a point of light simply is on the other side. */
 export function redDot(k: TrackKit, way: Way[]): void {
   const pieces: Road[] = []; let run: Way[] = []; for (const n of [...way, way[0]]) { run.push(n); if (n.jump || n.air) { if (run.length > 1) pieces.push(k.curve(run, { step: 1.5 })); run = []; } } if (run.length > 1) pieces.push(k.curve(run, { step: 1.5 }));
-  const sum = [0]; for (const c of pieces) sum.push(sum[sum.length - 1] + c.length); const all = sum[sum.length - 1], find = (d: number): G.Frame => { const s = ((d % all) + all) % all; let i = 0; while (i < pieces.length - 1 && s >= sum[i + 1]) i++; return pieces[i].at(s - sum[i]); };
+  const sum = [0]; for (const c of pieces) sum.push(sum[sum.length - 1] + c.length); const all = sum[sum.length - 1], glide = pieces.map((c) => G.gliding(c.frames)), find = (d: number): G.Frame => { const s = ((d % all) + all) % all; let i = 0; while (i < pieces.length - 1 && s >= sum[i + 1]) i++; return glide[i](s - sum[i]); };
   // inside the house nobody asks how the beam got there, but it must not hang from the ceiling
   const inside = (p: Vector3): boolean => (p.z > 42 && p.z < 150 && p.x > 44) || (p.x < ROOM.x1 && p.z > ROOM.z0 && p.z < ROOM.z1) || (p.x < -176 && p.x > -236 && p.y < -0.6 && p.z > -92 && p.z < -60) || (p.x > 44 && p.z < -30);
   const place = (t: number, i: number, o: Vector3): G.Frame => {

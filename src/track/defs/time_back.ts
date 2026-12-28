@@ -33,6 +33,6 @@ export const track: TrackDef = {
     const lap = (n: RouteNode[]): RouteNode[] => n.slice(1, -1);
     k.start([0, 0, 0], 180);
     k.main([...hall.out, ...p1, ...lap(future.nodes), p2[0], { ...p2[1], tag: 'today' }, ...lap(park), p3[0], { ...p3[1], tag: 'long ago' }, ...lap(stone.nodes), ...p4, ...hall.home]); k.laps('today', 'long ago', 1);
-    k.killBelow(-20); const t = k.finish(), [, two] = t.laps!; bounds.out = 84; bounds.home = t.routes[0].length - two - 286; return t;
+    k.killBelow(-20); const t = k.finish(), [, two] = t.laps!; bounds.out = 84; t.runUp = 82; bounds.home = t.routes[0].length - two - 286; return t;
   },
 };

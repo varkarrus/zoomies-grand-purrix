@@ -149,6 +149,12 @@ export function curve(P: { p: V3; w?: number; bank?: number; up?: V3 }[], o: { c
   return F;
 }
 
+/** A place on a path between two of its frames, for what moves along it: from frame to frame it would go in jerks. It is the same object every time. */
+export function gliding(F: Frame[]): (s: number) => Frame {
+  const n = F.length - 1, step = F[n].s / n, o: Frame = { pos: F[0].pos.clone(), tan: F[0].tan.clone(), up: F[0].up.clone(), right: F[0].right.clone(), s: 0, w: F[0].w };
+  return (s) => { const x = Math.min(n, Math.max(0, s / step)), i = Math.min(n - 1, Math.floor(x)), a = F[i], b = F[i + 1], u = x - i; for (const v of ['pos', 'tan', 'up', 'right'] as const) o[v].lerpVectors(a[v], b[v], u); o.s = x * step; o.w = a.w + (b.w - a.w) * u; return o; };
+}
+
 /** Sweeps a cross-section ([right, up] points, listed left to right as seen along the direction of travel for a road surface) along frames. */
 export function sweep(F: Frame[], profile: [number, number][] | ((f: Frame) => [number, number][]), o: { closed?: boolean; smooth?: boolean; caps?: boolean } = {}): Shape {
   const s = shape(), rows = F.map((f) => (typeof profile === 'function' ? profile(f) : profile)), n = rows[0].length, cnt = F.length, segs = o.closed ? cnt : cnt - 1; const P = (f: Frame, q: [number, number]): V3 => [f.pos.x + f.right.x * q[0] + f.up.x * q[1], f.pos.y + f.right.y * q[0] + f.up.y * q[1], f.pos.z + f.right.z * q[0] + f.up.z * q[1]];

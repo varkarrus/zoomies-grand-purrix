@@ -80,6 +80,11 @@ export const YARD = new Walk([0, 0, 0], 0, 8).mark('line').go(24).mark('graves')
 export const DANCE = new Walk([76, BALL, 214], 90, 9).mark('floor').go(6).turn(-90, 25, { w: 8 }).mark('band').go(35, { w: 6 }).mark('door');
 /** Up the bell tower: once and a quarter round, always left. */
 export const CLIMB = new Walk([107, BALL, 34], 180, 7).mark('tower').go(28).mark('foot').go(12).turn(-20, RT, { dy: 1 }).turn(-365, RT, { dy: 28.1 }).mark('high').turn(-20, RT, { dy: STEPS - BALL - 29.1 }).turn(-45, RT).mark('top').go(15).soften();
+/** The roof garden behind the chimney. Its outer wall (`rim`) bends round from the chimney to the far jamb of the window, so whoever comes flying out straight, crooked or half asleep is led to the stair. `mid` = the floor, `w` half its width. */
+export const TERRACE = ((): { rim: { p: V3 }[]; mid: { p: V3; w: number }[] } => {
+  const R = 50.6, rim: { p: V3 }[] = [], mid: { p: V3; w: number }[] = [], T: readonly (readonly [number, number])[] = [[5.15, 39.44], [5.07, 39.68], [4.82, 39.95], [5.83, 40.32], [4.59, 41.05], [3.44, 41.75], [2.4, 42.36], [1.49, 42.97], [0.71, 43.54], [0.1, 44.2]];
+  T.forEach(([w, y], i) => { const t = (i / 9) * 46 * (Math.PI / 180), x = 125.3 - R * (1 - Math.cos(t)), z = 14.8 - R * Math.sin(t); rim.push({ p: [x, y, z] }); mid.push({ p: [x - w * Math.cos(t), y, z + w * Math.sin(t)], w: w + 0.3 }); }); return { rim, mid };
+})();
 /** Over the roof of the pantry, from the chimney to the stair. */
 export const PANTRY = new Walk([CHIM.x, CHIM.top, CHIM.back - 1], 180, 5).go(2).turn(-38, 28, { dy: 1.5 }).go(5, { dy: 0.8 }).turn(14, 34, { dy: 0.9 });
 /** The conservatory, down and down, the crypt, and up into the open again. */

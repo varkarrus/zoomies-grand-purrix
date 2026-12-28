@@ -5,7 +5,7 @@ import { G, infoMaterial, SHADOW_LAYER, dropInfo, setCels, useBlock } from './to
 import { HATCHES, hatchMap } from './hatch.ts';
 import { DEPTH_LIB, EDGE_FRAG, INK_FRAG, INK_OF, setPens } from './ink.ts';
 import { GLSL_NOISE, GLSL_OCT, MAX_LIGHTS } from './shaderlib.ts';
-import { Sight, type Bunches } from './bunches.ts';
+import { Sight, Stir, type Bunches } from './bunches.ts';
 import { COARSE, FOG, Fog } from './fog.ts';
 import { Wardrobe, type Worn } from './looks.ts';
 import { DEFAULT_STYLE } from './style.ts';
@@ -229,10 +229,18 @@ interface Targets {
   bloom: THREE.WebGLRenderTarget[];
 }
 
-/** Shadows around one place. The close and the near one are drawn anew for every view; far ones keep for a few frames, so every view has its own. */
-interface ShadowMap { rt: THREE.WebGLRenderTarget; matrix: THREE.Matrix4; focus: THREE.Vector3; drawn: number; used: number }
+/**
+ * Shadows around one place, and the camera in the sun that draws them. The close and the near one are drawn anew for every view; far ones keep for a few frames, so every view has its own.
+ * But only of what stands still: whoever walks on while his shadow is left behind steps out of his own shade and gets it back with the next map, a dozen times a second. So everything that
+ * has moved between two far maps (`stirs`, `moved`) stays out of the next one, and is drawn into a copy of it (`wide`) with every frame.
+ */
+interface ShadowMap { rt: THREE.WebGLRenderTarget; cam: THREE.OrthographicCamera; matrix: THREE.Matrix4; focus: THREE.Vector3; drawn: number; used: number; stirs: WeakMap<Float32Array, Stir>; moved: WeakMap<THREE.Object3D, Float32Array> }
 /** How far they reach, and how many frames old a far one may get. The close one shows the racer's own shadow, down to the ears; where many views share the window none is drawn, and the near one takes in less instead. */
-const CLOSE = 14, NEAR = 46, NEAR_OF_MANY = 28, FAR = 230, KEEP = 5;
+const CLOSE = 14, NEAR = 46, NEAR_OF_MANY = 28, FAR = 230, KEEP = 8;
+/** So much of the near map counts alone (see `within` in shaderlib.ts): what lies in there, and with it all of its shadow, need not be in the far one. */
+const ALONE = 0.88;
+/** Cats with a radius from here on are giants. From so many times its radius away something is a dot, up to so many one sees it breathe, and the shadow of somebody so far behind the camera (or six times his radius) falls where nobody looks. */
+const GIANT = 4, DOT = 70, CLEAR = 10, BEHIND = 25;
 
 /** Something solid that has been painted and still has to be drawn for the inker. */
 interface Drawn { geometry: THREE.BufferGeometry | null; material: THREE.Material | null; object: THREE.Object3D | null; group: THREE.GeometryGroup | null }
@@ -261,8 +269,7 @@ export class GfxRenderer {
   private width = 1; private height = 1;
   private targets: Targets[] = [];
   private frame = 0;
-  private close!: ShadowMap; private near!: ShadowMap; private far: ShadowMap[] = [];
-  private shadowCam = new THREE.OrthographicCamera();
+  private close!: ShadowMap; private near!: ShadowMap; private far: ShadowMap[] = []; private wide!: ShadowMap;
   private pAO; private pAOBlur; private pEdge; private pInk; private pDown; private pUp; private pFXAA;
   /** The inker of the animated look: the same numbers, another hand. Made when it is first wanted. */
   private pCelInk: Pass | null = null; private twos = 0;
@@ -280,7 +287,7 @@ export class GfxRenderer {
     this.gl.toneMapping = THREE.NoToneMapping;
     this.gl.info.autoReset = false;
     this.scene.matrixWorldAutoUpdate = this.overlay.matrixWorldAutoUpdate = false; // render() does it, once per frame instead of once per pass
-    for (const what of [this.casters, this.skins]) what.overrideMaterial = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide, colorWrite: false });
+    for (const [all, some] of [[this.casters, this.some], [this.skins, this.someSkins]]) all.overrideMaterial = some.overrideMaterial = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide, colorWrite: false });
     G.uBrush.value = makeBrushTexture();
     const u = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
     const solid = { tDepth: { value: null }, uCam: { value: new THREE.Vector4() }, uShift: { value: new THREE.Vector2() } }, pens = u({ uInkB: new THREE.Vector4(), uInkFade: new THREE.Vector2() });
@@ -301,7 +308,7 @@ export class GfxRenderer {
 
   setQuality(q: QualityLevel): void {
     const coarse = (q === 'low') !== (this.quality === 'low'); this.quality = q; this.q = QUALITY[q]; if (coarse && this.mist) this.layMist(true);
-    this.dropShadows(); this.near = this.shadowMap(); this.close = this.shadowMap(Math.min(2048, this.q.shadow)); G.uShadow0.value = G.uShadow1.value = this.near.rt.depthTexture; G.uShadow2.value = this.close.rt.depthTexture;
+    this.dropShadows(); this.near = this.shadowMap(); this.wide = this.shadowMap(); this.close = this.shadowMap(Math.min(2048, this.q.shadow)); G.uShadow0.value = G.uShadow1.value = this.near.rt.depthTexture; G.uShadow2.value = this.close.rt.depthTexture;
     this.clearTargets();
   }
 
@@ -484,6 +491,7 @@ export class GfxRenderer {
   // What there is to draw, picked from the tree of the scene once per frame: most of the tree is the bones of cats, and every pass of every view would climb through
   // all of them. The two lists only borrow their children (`add` would take them away from the tree).
   private solids = list(); private casters = list(); private skins = list(); // (casters with bones: three.js would rebuild the shadow material at every change from one sort to the other)
+  private some = list(); private someSkins = list(); // those of them that are wanted at the moment, see `pick`
   private collect(o: THREE.Object3D): void {
     if (!o.visible) return; const d = o as THREE.Mesh & { isSkinnedMesh?: true; isLine?: true; isPoints?: true; isSprite?: true; isLOD?: true; isGroup?: true };
     if (d.isMesh || d.isLine || d.isPoints || d.isSprite || d.isLOD || (d.isGroup && o.renderOrder)) { // the rest of such a branch is left to three.js
@@ -577,10 +585,10 @@ export class GfxRenderer {
 
   private shadowMap(n = this.q.shadow): ShadowMap {
     const d = new THREE.DepthTexture(n, n, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.magFilter = d.minFilter = THREE.LinearFilter;
-    const rt = new THREE.WebGLRenderTarget(n, n, { depthTexture: d }); this.gl.initRenderTarget(rt); // it must exist before anybody asks for it: every shader does, whether there is a shadow or not
-    return { rt, matrix: new THREE.Matrix4(), focus: new THREE.Vector3(), drawn: -Infinity /* never: whoever waits for a turn may not wait with this one */, used: 0 };
+    const rt = new THREE.WebGLRenderTarget(n, n, { depthTexture: d, format: THREE.RedFormat /* nobody looks at the colours */ }); this.gl.initRenderTarget(rt); // it must exist before anybody asks for it: every shader does, whether there is a shadow or not
+    return { rt, cam: new THREE.OrthographicCamera(), matrix: new THREE.Matrix4(), focus: new THREE.Vector3(), drawn: -Infinity /* never: whoever waits for a turn may not wait with this one */, used: 0, stirs: new WeakMap(), moved: new WeakMap() };
   }
-  private dropShadows(): void { for (const m of [this.close, this.near, ...this.far]) if (m) disposeShadow(m); this.far.length = 0; }
+  private dropShadows(): void { for (const m of [this.close, this.near, this.wide, ...this.far]) if (m) disposeShadow(m); this.far.length = 0; }
 
   private renderShadows(cam: THREE.PerspectiveCamera, focus: THREE.Vector3, view: number, views: number, h: number): void {
     const { sun } = this.wardrobe?.style ?? this.style, on = sun.intensity > 0.01 && sun.shadowStrength > 0.01; G.uShadowOn.value = on ? 1 : 0; if (!on) return;
@@ -590,11 +598,13 @@ export class GfxRenderer {
     const px = (2 * G.uEye.value.setFromMatrixPosition(cam.matrixWorld).distanceTo(focus)) / (cam.projectionMatrix.elements[5] * h);
     if (!many && px < (2 * NEAR) / near.rt.width) { this.drawShadow(close, cam.getWorldDirection(_v).multiplyScalar(CLOSE * 0.35).add(focus), CLOSE); G.uShadowOn.value = 2; G.uShadowMat2.value.copy(close.matrix); }
     const age = this.frame - far.drawn, turn = this.far.some((m) => m !== far && m.drawn === this.frame); // with several views, one far map per frame is enough
-    if (age >= (turn ? KEEP * 2 : KEEP) || age < 0 || far.focus.distanceToSquared(focus) > 45 * 45) this.drawShadow(far, focus, FAR);
-    G.uShadow0.value = near.rt.depthTexture; G.uShadowMat0.value.copy(near.matrix); G.uShadow1.value = far.rt.depthTexture; G.uShadowMat1.value.copy(far.matrix); G.uShadow2.value = (G.uShadowOn.value > 1 ? close : near).rt.depthTexture;
+    if (age >= (turn ? KEEP * 2 : KEEP) || age < 0 || far.focus.distanceToSquared(focus) > 45 * 45) this.drawFar(far, focus);
+    G.uShadow0.value = near.rt.depthTexture; G.uShadowMat0.value.copy(near.matrix); G.uShadow1.value = this.withMovers(far, cam).rt.depthTexture; G.uShadowMat1.value.copy(far.matrix); G.uShadow2.value = (G.uShadowOn.value > 1 ? close : near).rt.depthTexture;
   }
-  private drawShadow(map: ShadowMap, focus: THREE.Vector3, r: number): void {
-    const gl = this.gl, c = this.shadowCam, dir = G.uSunDir.value, steep = Math.abs(dir.y) > 0.99; map.focus.copy(focus); map.drawn = this.frame;
+  private drawShadow(map: ShadowMap, focus: THREE.Vector3, r: number): void { this.aim(map, focus, r); this.draw(this.casters, map.cam); this.draw(this.skins, map.cam); }
+  /** Points a map at a place and wipes it. */
+  private aim(map: ShadowMap, focus: THREE.Vector3, r: number): void {
+    const gl = this.gl, c = map.cam, dir = G.uSunDir.value, steep = Math.abs(dir.y) > 0.99; map.focus.copy(focus); map.drawn = this.frame;
     c.left = c.bottom = -r; c.right = c.top = r; c.near = 1; c.far = 700; c.updateProjectionMatrix();
     c.up.set(steep ? 1 : 0, steep ? 0 : 1, 0); c.position.set(0, 0, 0); c.lookAt(_s.copy(dir).negate()); c.updateMatrixWorld();
     // snap to texels so shadows don't shimmer
@@ -603,8 +613,41 @@ export class GfxRenderer {
     c.layers.set(SHADOW_LAYER);
     map.matrix.copy(BIAS).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
     gl.setRenderTarget(map.rt); gl.clear(true, true, false);
-    this.draw(this.casters, c); this.draw(this.skins, c);
   }
+  /** Sorts out who has moved since the last time, and draws the others. */
+  private drawFar(map: ShadowMap, focus: THREE.Vector3): void {
+    for (const { children } of [this.casters, this.skins]) for (const o of children as THREE.Mesh[]) {
+      const rows = tableOf(o); if (rows) { let s = map.stirs.get(rows); if (!s) map.stirs.set(rows, (s = new Stir(rows))); s.look(); continue; }
+      const e = o.matrixWorld.elements, was = map.moved.get(o); if (!was) { map.moved.set(o, new Float32Array([e[12], e[13], e[14], 0])); continue; }
+      // the largest ones move while they stay where they are: they breathe, sing and wash. And of whom one sees no more than a dot, nobody sees the shade
+      const r = ballOf(o, _v), d = _v.distanceTo(focus), walks = Math.abs(e[12] - was[0]) + Math.abs(e[13] - was[1]) + Math.abs(e[14] - was[2]) > Math.max(0.1, d / 200); // (four pixels)
+      was[3] = d / r < (walks ? DOT : (o as THREE.SkinnedMesh).isSkinnedMesh && r > GIANT ? CLEAR : 0) ? 1 : 0; for (let k = 0; k < 3; k++) was[k] = e[12 + k];
+    }
+    this.aim(map, focus, FAR); this.pick(map, 0); this.drawSome(map);
+  }
+  /** The far map as it is at this moment. */
+  private withMovers(map: ShadowMap, eye: THREE.Camera): ShadowMap {
+    if (!this.pick(map, 1, eye)) { this.sight.only = this.sight.except = null; return map; }
+    this.gl.copyTextureToTexture(map.rt.depthTexture!, this.wide.rt.depthTexture!); this.gl.setRenderTarget(this.wide.rt); this.drawSome(map); return this.wide;
+  }
+  /** Who has moved (1), or who has not (0)? What is rigid lies in one mesh together, and `sight` picks it out of there. What moves in the middle of the near map is not wanted, except what is large by the mist, which asks the far one everywhere. */
+  private pick(map: ShadowMap, want: 0 | 1, eye?: THREE.Camera): boolean {
+    const { sight, near } = this, spare = want === 1 && !this.mist; sight.only = want; sight.stirs = map.stirs; sight.except = spare ? near.cam : null; sight.part = ALONE; sight.blink(); let any = false;
+    for (const [from, to] of [[this.casters, this.some], [this.skins, this.someSkins]]) {
+      to.children.length = 0;
+      for (const o of from.children as THREE.Mesh[]) {
+        if (tableOf(o) ? want && !sight.look(o.geometry.userData.bunches, map.cam) : (map.moved.get(o)?.[3] ?? 0) !== want || this.useless(o, map, spare, eye)) continue;
+        to.children.push(o); any = true;
+      }
+    }
+    return any;
+  }
+  /** Is somebody's shadow of no use in the far map: does it lie outside, or in the middle of the near map, or is he far behind the `eye`? */
+  private useless(o: THREE.Mesh, map: ShadowMap, spare: boolean, eye?: THREE.Camera): boolean {
+    const r = ballOf(o, _v), out = (m: THREE.Matrix4) => { _s.copy(_v).applyMatrix4(m); return Math.max(Math.abs(_s.x - 0.5), Math.abs(_s.y - 0.5)) * 2; }; if (out(map.matrix) > 1 + r / FAR) return true; if (!eye) return false;
+    const e = eye.matrixWorld.elements, small = r < GIANT; return ((spare || small) && out(this.near.matrix) + r / this.near.cam.right < ALONE) || (_v.x - e[12]) * e[8] + (_v.y - e[13]) * e[9] + (_v.z - e[14]) * e[10] > Math.max(BEHIND, 6 * r);
+  }
+  private drawSome(map: ShadowMap): void { for (const what of [this.some, this.someSkins]) { if (what.children.length) this.draw(what, map.cam); what.children.length = 0; } this.sight.only = this.sight.except = null; }
 
   /** Draw calls and triangles of the last frame. */
   get stats(): { calls: number; triangles: number; programs: number } { const i = this.gl.info; return { calls: i.render.calls, triangles: i.render.triangles, programs: i.programs?.length ?? 0 }; }
@@ -619,6 +662,14 @@ export class GfxRenderer {
 
 /** A scene whose matrices are looked after elsewhere. */
 function list(): THREE.Scene { const s = new THREE.Scene(); s.matrixAutoUpdate = s.matrixWorldAutoUpdate = false; return s; }
+
+/** The table of matrices, if this is a mesh of many things that move. */
+const tableOf = (o: THREE.Mesh): Float32Array | undefined => (o.geometry?.userData.bunches as Bunches | undefined)?.rows;
+/** Roughly the ball around something: puts its middle into `at` and returns its radius, with room for a pose. */
+function ballOf(o: THREE.Mesh, at: THREE.Vector3): number {
+  const g = o.geometry as THREE.BufferGeometry | undefined; if (g && !g.boundingSphere) g.computeBoundingSphere(); const ball = (o as THREE.SkinnedMesh).boundingSphere ?? g?.boundingSphere, k = 1.3 * o.matrixWorld.getMaxScaleOnAxis();
+  if ((o as unknown as THREE.InstancedMesh).isInstancedMesh) { at.setFromMatrixPosition(o.matrixWorld); return Infinity; } /* a crowd can be anywhere */ if (!ball) { at.setFromMatrixPosition(o.matrixWorld); return 3 * k; } /* a ghost with all that is on him */ at.copy(ball.center).applyMatrix4(o.matrixWorld); return ball.radius * k;
+}
 
 /** Any target that is not the screen will do to compile for. */
 const ANY = new THREE.WebGLRenderTarget(4, 4);

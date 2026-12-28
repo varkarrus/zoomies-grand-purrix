@@ -4,7 +4,7 @@
 // (unit, perpendicular to up). On surfaces the speed is the scalar `spd` along the heading; in the air `vel` is a free vector.
 // The `vis*` fields are the smoothed pose for whoever draws the cat.
 import { Quaternion, Vector3 } from 'three';
-import type { BoostKind, CatDef, CatInput, CatState, ItemId, MotionContext, RacerStats, RailData, SimEvent, StunKind, SurfSpec, ZoneData } from '../core/types.ts';
+import type { BoostKind, CatDef, CatInput, CatState, ItemId, MotionContext, RacerStats, RailData, SimEvent, StunKind, SurfSpec, V3, ZoneData } from '../core/types.ts';
 import { approach, clamp, clamp01, damp, lerp, smooth } from '../core/math.ts';
 import { catParams, driftRate, driftStick, T } from './tuning.ts';
 import type { CatParams } from './tuning.ts';
@@ -25,6 +25,8 @@ export interface CatEnv {
   emit(e: SimEvent): void;
   /** Where to put a cat back on the track. */
   respawnPoint(cat: number, pos: Vector3, fwd: Vector3, up: Vector3): void;
+  /** Would a jump off a wall that faces `n` throw this cat back to where it came from? Then `out` says which way the course goes. */
+  against?(cat: number, n: Vector3, out: Vector3, most?: number): boolean;
 }
 
 const WORLD_UP = new Vector3(0, 1, 0);
@@ -57,7 +59,7 @@ export class Cat {
   trick = 0; trickId = 0; tricks = 0; private free = false; /* this trick came with the leap */ private high = 0; private highT = 0; /* how far below the floor has been */ private chest0 = new Vector3(); // where the chest was one tick ago: that side of a wall is the right one
   private wallLock = 0; private lastWall = new Vector3(); private stickAir = 0; private overT = 0;
   // walls
-  wallSide = 0; readonly wallN = new Vector3(); wallT = 0; climbV = 0; private entry = 0; private detach = 0; private wallScratch = false;
+  wallSide = 0; readonly wallN = new Vector3(); wallT = 0; climbV = 0; private entry = 0; private detach = 0; private wallScratch = false; /** Where on the wall the climb began, and how fast. */ private foot = new Vector3(); private climb0 = 0;
   // ledges
   mantleT = 0; mantleDur = 0.4; mantlePerfect = false; private ledgeFrom = new Vector3(); private ledgeTo = new Vector3(); private ledgeUp = 0;
   /** Seconds until the paws should reach a ledge, or -1. */
@@ -148,11 +150,13 @@ export class Cat {
   }
 
   /** Starts a scripted flight along points. */
-  fly(path: Vector3[], dur: number, ride: boolean): void { this.flight = path; this.flightT = 0; this.flightDur = dur; this.endState(); if (!ride) this.clings = false; this.set(ride ? 'ride' : 'launch'); }
+  fly(path: Vector3[], dur: number, ride: boolean): void { this.endState(); this.flight = path; this.flightT = 0; this.flightDur = dur; if (!ride) this.clings = false; this.set(ride ? 'ride' : 'launch'); }
+  /** In a cannon's flight, with or without a robot vacuum under the paws. */
+  get shot(): boolean { return this.flight !== null; }
   /** Roomba: the race moves the cat; this just switches state. */
   rideOn(on: boolean): void { if (on) { this.endState(); this.set('ride'); } else if (this.state === 'ride') { this.spd = Math.max(this.spd, this.par.top); this.vel.copy(this.h).multiplyScalar(this.spd); this.set('air'); this.airT = 0; this.jumpKind = 'fall'; this.stickAir = this.up.y < 0.95 ? 1.6 : 0; /* halfway up a loop or a small planet: the road still holds on */ } }
 
-  private endState(): void { this.drift = 0; this.charge = 0; this.tier = 0; this.rail = null; this.gliding = false; this.trick = 0; this.tricks = 0; this.wallSide = 0; this.ledgeEta = -1; this.lift = null; }
+  private endState(): void { this.drift = 0; this.charge = 0; this.tier = 0; this.rail = null; this.gliding = false; this.trick = 0; this.tricks = 0; this.wallSide = 0; this.ledgeEta = -1; this.lift = null; this.flight = null; }
 
   fetchBack(env: CatEnv, wet = false, cut = false): void { if (this.state === 'respawn') return; if (wet) this.stats.splashes++; else this.stats.falls++; this.endState(); this.boostT = 0; this.zoomT = 0; this.set('respawn'); this.vel.multiplyScalar(0.3); this.kibble = Math.max(0, this.kibble - 3); this.crunch = 0; env.emit(cut ? { t: 'fall', cat: this.index, cut } : { t: 'fall', cat: this.index }); }
 
@@ -196,7 +200,7 @@ export class Cat {
       case 'stun': this.stunned(dt, env); break;
       case 'launch': this.flying(dt, env); break;
       case 'respawn': this.respawning(dt, env); break;
-      case 'ride': if (this.lift) this.carried(dt, env, jumpEdge); break; // otherwise moved by the race
+      case 'ride': if (this.lift) this.carried(dt, env, jumpEdge); else if (this.flight) this.flying(dt, env); break; // otherwise moved by the race
     }
     this.zonesAndHazards(dt, env);
     if (!Number.isFinite(this.pos.x + this.pos.y + this.pos.z + this.spd + this.vel.x + this.vel.y + this.vel.z + this.h.x + this.h.y + this.h.z + this.up.x)) this.recover(env);
@@ -382,7 +386,7 @@ export class Cat {
       this.overT = floor ? 0 : this.overT + dt; if (this.overT > 0.12) this.stickAir = 0; if (this.stickAir <= 0) this.gravUp.copy(this.zoneUp(env));
     } else this.alignUp(this.gravUp, this.bent ? 14 : 4, dt); // round something small down turns fast: feet that lag behind would be pulled forwards, faster and faster
     // a late jump after running off an edge still counts
-    if (jumpEdge && this.coyote > 0) { flatten(this.vel, this.up); if (this.wallT > 0 && this.jumpKind === 'wall') { this.wallJump(env); return; } this.leap(env); return; }
+    if (jumpEdge && this.coyote > 0) { flatten(this.vel, this.up); if (this.wallT > 0 && this.jumpKind === 'wall') { this.wallJump(env, inp.brake > 0.5); return; } this.leap(env); return; }
     if (this.coyote <= 0 && this.drift === 0) this.tier = this.charge = 0; // a wall-run's charge is only good for a wall jump right after it
     let vu = this.vel.dot(this.up); const vh = a.copy(this.vel).addScaledVector(this.up, -vu); let sp = vh.length(); if (sp > 0.5 && vh.dot(this.h) < -0.5 * sp) sp = -sp; // thrown backwards, not turned round
 
@@ -464,7 +468,7 @@ export class Cat {
       if (wallHit.t > T.body + (wallHit.surf.type === 'scratch' ? T.scratchReach : T.wallReach)) return false;
     }
     const s = wallHit.surf; if (touch && (s.type === 'kill' || s.type === 'water')) { this.onSurface(s, env); return true; }
-    if (s.type === 'sticky' && !touch) return false; // the next tick touches and clings; running along it would climb out through it
+    if (!touch && (s.type === 'sticky' || s.type === 'kill' || s.type === 'water')) return false; // the next tick touches it; running along it would climb out through it, or keep a cat in the air beside a net
     if (s.type === 'sticky') { this.clings = true; this.pos.copy(wallHit.p); this.up.copy(wallHit.n); this.gravUp.copy(wallHit.n); this.nrm.copy(wallHit.n); flatten(this.vel, this.up); this.spd = this.vel.length(); if (this.spd > 1) this.h.copy(this.vel).normalize(); else flatten(this.h, this.up).normalize(); this.surf = s; this.gliding = false; this.trick = 0; this.set('ground'); env.emit({ t: 'land', cat: this.index, impact: 0.3, foot: s.foot ?? 'stone' }); return true; }
     const n = d.copy(wallHit.dir); flatten(n, this.up); if (n.lengthSq() < 1e-6) return false; n.normalize(); const into = -this.h.dot(n), side = b.crossVectors(this.h, this.up).dot(n) < 0 ? 1 : -1; const steerIn = this.steer * side;
     const slick = s.type === 'slick', scratch = s.type === 'scratch', same = this.wallLock > 0 && this.lastWall.dot(n) > 0.8;
@@ -473,20 +477,47 @@ export class Cat {
     if (touch && into > 0.3) {
       const L = this.findLedge(e.copy(n).negate(), Math.max(0, wallHit.t), T.reach, env);
       if (L > 0 && L <= 0.6 && vu < 14) { this.hopUp(L); this.spd = sp * 0.98; hit.p.copy(this.ledgeTo); hit.n.copy(this.up); hit.surf = hit2.surf; hit.mover = hit2.mover; this.vel.addScaledVector(this.up, -vu); this.land(Math.min(vu, 0), env); return true; }
-      if (L > 0.6 && into > 0.45 && (vu < 3.5 || L < 1.15)) { this.grab(L, sp, env); return true; }
+      if (L > 0.6 && into > 0.45 && (vu < 3.5 || L < 1.15) && !(into < 0.8 && !scratch && !W.ray(f.copy(this.ledgeTo).addScaledVector(this.h, 2).addScaledVector(this.up, 1.5), rp.copy(this.up).negate(), 3, hit3) && this.slim(c, n, env) /* the top of a pole is no place to be */)) { this.grab(L, sp, env); return true; }
     }
-    if (!slick && !same && sp > T.wallMinSpeed && into > -0.2 && into < (s.kick ? 0.93 : 0.8) && (steerIn > 0.12 || into > 0.12 || scratch) && vu > -30 && this.airT > 0.05) {
+    const along = !slick && !same && sp > T.wallMinSpeed && into > -0.2 && into < (s.kick ? 0.93 : 0.8) && (steerIn > 0.12 || into > 0.12 || scratch) && vu > -30 && this.airT > 0.05, upward = touch && !slick && !same && into >= 0.8 && (sp > 6 || inp.throttle > 0.3);
+    const slim = (along || upward) && !scratch && !s.kick && this.slim(c, n, env);
+    if (along && !slim) {
       // is there enough wall at body height?
       e.copy(n).negate(); if (W.ray(c, e, T.body + T.scratchReach + 0.3, hit2)) { this.startWall(n, side, sp, vu, scratch, env); return true; }
     }
     if (!touch) return false;
-    if (!slick && into >= 0.8 && (sp > 6 || inp.throttle > 0.3) && !same) { this.startClimb(n, scratch, sp, vu, env); return true; }
+    if (upward && !(slim && this.findLedge(e.copy(n).negate(), T.body, this.climbable() + T.reach, env) < 0 && this.wallLedge(n, T.reach, env) < 0)) { this.startClimb(n, scratch, sp, vu, env); return true; }
+    if (slim && into > 0) { // a pole: one slips round it and goes on the way one was going
+      this.pos.addScaledVector(wallHit.dir, T.body - wallHit.t + 1e-4); if (into > 0.85) this.pos.addScaledVector(b.crossVectors(n, this.up), this.round * sp * 0.7 * dt); // met head on: past its nearer side
+      if (this.clock > this.brushed) { this.vel.addScaledVector(this.h, -sp * 0.1 * into); env.emit({ t: 'bonk', cat: this.index, force: 0.35 * into }); } this.brushed = this.clock + 0.3; return false;
+    }
     // just a wall
     this.pos.addScaledVector(wallHit.dir, T.body - wallHit.t + 1e-4); const vn = this.vel.dot(n); if (vn < 0) { if (-vn > Math.max(16, this.vel.length() * 0.32)) env.emit({ t: 'bonk', cat: this.index, force: clamp01(-vn / 32) }); /* scraping along is not a collision */ this.vel.addScaledVector(n, -vn * (-vn > 16 ? 1.25 : 1)); }
     return false;
   }
 
   // ----------------------------------------------------------------------------------------------- walls
+
+  /** Until when a pole is one and the same bump, and which of its sides is nearer (+1: along n x up). */
+  private brushed = -1; private round = 1;
+  /** Is what faces the cat's chest `at` with `n` too slim to run along (pole, post, table leg), soon past its corners or curled away? Looked at in three heights: the top of a long wall is no pole. */
+  private slim(at: Vector3, n: Vector3, env: CatEnv): boolean {
+    const W = env.world; let seen = false;
+    for (const y of SLIM_AT) {
+      let all = 0, least = SLIM_ROUND, curls = false; from2.copy(at).addScaledVector(this.up, y); if (!W.ray(from2, f.copy(n).negate(), T.body + T.scratchReach + 0.5, hit3) || Math.abs(hit3.n.dot(this.up)) > 0.5) continue; seen = true; const gap = hit3.t;
+      for (let way = 1; way > -2; way -= 2) {
+        g.copy(from2).addScaledVector(n, T.body - gap); f.copy(n); let len = 0;
+        while (all + len < SLIM_ROUND) {
+          g.addScaledVector(rt.crossVectors(f, this.up), way * 0.35); let on = false; for (const lift of SLANT) { g.addScaledVector(this.up, lift); if (W.ray(g, rp.copy(f).negate(), T.body + 1.2, hit3) && Math.abs(hit3.n.dot(this.up)) <= 0.5) { on = true; break; } } if (!on) break; /* the edge of a slope goes on a little higher or lower */
+          rp.copy(hit3.n); flatten(rp, this.up).normalize(); if (rp.dot(f) < 0.35) break; len += 0.35; f.copy(rp); g.addScaledVector(f, T.body - hit3.t);
+          if (f.dot(n) < 0.5) { if (rt.crossVectors(n, this.up).dot(f) * way < 0) return false; /* a hollow, not a pole */ curls = true; break; }
+        }
+        all += len; if (len < least) { least = len; this.round = way; }
+      }
+      if (all >= (curls ? SLIM_ROUND : SLIM_FLAT)) return false;
+    }
+    return seen;
+  }
 
   /** On a wall for kick turns, and early enough: a leap now throws the cat back like a ball. */
   get kickable(): boolean { return this.kickV > 0 && this.wallT < 0.5 && (this.state === 'wallrun' || this.coyote > 0); }
@@ -505,7 +536,7 @@ export class Cat {
     this.charge += dt * (s ? 1.25 : 1); const tier = this.charge > T.wallTiers[2] ? 3 : this.charge > T.wallTiers[1] ? 2 : this.charge > T.wallTiers[0] ? 1 : 0; if (tier > this.tier) { this.tier = tier; env.emit({ t: 'drift-tier', cat: this.index, tier }); }
     this.style(dt * 0.11, env); this.stats.wallrun += this.spd * dt;
     this.pos.addScaledVector(this.h, this.spd * dt).addScaledVector(this.up, this.climbV * dt); if (this.mover >= 0) this.pos.add(W.carry(this.mover, this.pos, b));
-    if (jumpEdge || (this.jumpAge < 0.08 && !this.jumpUsed && this.wallT > 0.06)) { this.wallJump(env); return; }
+    if (jumpEdge || (this.jumpAge < 0.08 && !this.jumpUsed && this.wallT > 0.06)) { this.wallJump(env, inp.brake > 0.5); return; }
     this.detach = steerIn < -0.55 ? this.detach + dt : 0;
     // follow the wall
     c.copy(this.pos).addScaledVector(this.up, T.chest); d.copy(this.wallN).negate();
@@ -513,7 +544,7 @@ export class Cat {
     e.copy(hit.n); flatten(e, this.up).normalize(); if (e.dot(this.wallN) < 0.35) { this.leaveWall(env, false); return; }
     if (hit.surf.vein && this.boostT < 0.15) this.boost('pad', T.boost.pad[0], hit.surf.power ?? 0.7, 2, env); this.wallN.lerp(e, damp(30, dt)).normalize(); this.wallScratch = hit.surf.type === 'scratch'; this.mover = hit.mover; this.pos.addScaledVector(this.wallN, (T.body - hit.t) * damp(20, dt)); this.h.addScaledVector(this.wallN, -this.h.dot(this.wallN)); flatten(this.h, this.up).normalize();
     // something ahead: an inner corner bends the run, anything else ends it
-    if (W.ray(c, this.h, T.body + 0.35 + this.spd * dt * 2, hit2) && hit2.n.dot(this.h) < -0.3) { e.copy(hit2.n); flatten(e, this.up).normalize(); if (-e.dot(this.h) > 0.86) { if (this.spd > 14) env.emit({ t: 'bonk', cat: this.index, force: 0.6 }); this.leaveWall(env, false); this.vel.addScaledVector(e, this.spd * 1.15); return; } this.wallN.copy(e); this.h.addScaledVector(e, -this.h.dot(e)); flatten(this.h, this.up).normalize(); }
+    if (W.ray(c, this.h, T.body + 0.35 + this.spd * dt * 2, hit2) && hit2.n.dot(this.h) < -0.3) { if (hit2.surf.type === 'kill') { this.onSurface(hit2.surf, env); return; } e.copy(hit2.n); flatten(e, this.up).normalize(); if (-e.dot(this.h) > 0.86) { if (this.spd > 14) env.emit({ t: 'bonk', cat: this.index, force: 0.6 }); this.leaveWall(env, false); this.vel.addScaledVector(e, this.spd * 1.15); return; } this.wallN.copy(e); this.h.addScaledVector(e, -this.h.dot(e)); flatten(this.h, this.up).normalize(); }
     // floor or ceiling
     c.copy(this.pos).addScaledVector(this.up, 1); e.copy(this.up).negate(); if (W.ray(c, e, this.climbV <= 0 ? 1.05 : 0.95 /* ground that rises faster than the run */, hit) && hit.n.dot(this.up) > 0.6) { const t = this.tier; this.vel.copy(this.h).multiplyScalar(this.spd); this.wallSide = 0; this.tier = 0; this.land(this.climbV, env); if (t > 0 && this.state === 'ground') { const [m, k] = T.boost.wall[t - 1]; this.boost('wall', m, k * 0.6, t, env); } return; }
     c.copy(this.pos).addScaledVector(this.up, T.chest); if (this.climbV > 0 && W.ray(c, this.up, T.body + 0.3, hit)) this.climbV = 0;
@@ -525,10 +556,13 @@ export class Cat {
     void env;
   }
 
-  private wallJump(env: CatEnv): void {
+  private wallJump(env: CatEnv, back: boolean): void {
     if (this.kickable) { // a kick turn: in at an angle, out at the same one, no slower than before
       const n = this.wallN, sp = Math.max(this.kickV, this.par.top * 0.9); this.h.copy(this.inbound).addScaledVector(n, -2 * this.inbound.dot(n)); flatten(this.h, this.up).normalize(); this.vel.copy(this.h).multiplyScalar(sp).addScaledVector(this.up, T.wallJumpUp * (this.par.jump / T.jump));
       this.jumpUsed = true; this.kickV = 0; this.lastWall.copy(n); this.wallLock = 0.5; this.wallSide = 0; this.startAir('wall'); this.wallT = 0; this.tier = 0; this.charge = 0; this.style(0.08, env); this.boost('wall', 1.18, 0.5, 1, env); env.emit({ t: 'jump', cat: this.index, kind: 'kick' }); return;
+    }
+    if (!back && this.astray(this.wallN, env, -0.6) && this.findLedge(e.copy(this.wallN).negate(), 0.55, this.climbable() + T.reach, env) > 0) { // it came at a step askew and ran along it: the jump goes up the step, not back down the road
+      const n = a.copy(this.wallN), v = Math.min(T.kickUp, Math.sqrt(2 * T.climbGravity * this.climbable())); this.startClimb(n, this.wallScratch, Math.abs(this.spd), v, env); this.jumpUsed = true; this.vaultArm = 0; env.emit({ t: 'jump', cat: this.index, kind: 'wall' }); return;
     }
     const t = this.tier; this.jumpUsed = true; const sp = this.state === 'wallrun' ? this.spd : a.copy(this.vel).addScaledVector(this.up, -this.vel.dot(this.up)).length();
     this.vel.copy(this.h).multiplyScalar(sp).addScaledVector(this.wallN, T.wallJumpOut).addScaledVector(this.up, T.wallJumpUp * (this.par.jump / T.jump) + clamp(this.climbV, 0, 6) * 0.4); this.lastWall.copy(this.wallN); this.wallLock = 0.5; this.wallSide = 0; this.startAir('wall'); this.wallT = 0; this.tier = 0; this.charge = 0;
@@ -537,7 +571,7 @@ export class Cat {
 
   private startClimb(n: Vector3, scratch: boolean, sp: number, vu: number, env: CatEnv): void {
     this.entry = Math.max(sp, this.entry * 0.5); this.climbV = clamp(Math.max(sp * T.climbShare, vu), T.climbMin, T.climbMax * (this.boostT > 0 ? 1.2 : 1)); if (vu < -14) this.climbV = Math.max(4, T.climbMin + (vu + 14) * 0.5);
-    this.wallN.copy(n); this.wallScratch = scratch; this.wallT = 0; this.gliding = false; this.trick = 0; this.cueSent = false; this.walkedIn = this.state === 'ground'; this.set('climb'); env.emit({ t: 'climb-start', cat: this.index });
+    this.wallN.copy(n); this.wallScratch = scratch; this.wallT = 0; this.gliding = false; this.trick = 0; this.cueSent = false; this.walkedIn = this.state === 'ground'; this.foot.copy(this.pos); this.climb0 = this.climbV; this.set('climb'); env.emit({ t: 'climb-start', cat: this.index });
   }
 
   private climb(inp: CatInput, dt: number, env: CatEnv, jumpEdge: boolean): void {
@@ -553,7 +587,7 @@ export class Cat {
     if (jumpEdge && this.ledgeEta >= 0) { this.vaultArm = 0; this.jumpUsed = true; }
     else if (this.ledgeEta < 0 && this.jumpAge < 0.15 && !this.jumpUsed) {
       if (this.walkedIn && this.stateT < 0.25 && inp.throttle > 0.3) this.jumpUsed = true; // the leap at the wall, pressed a moment too late: nobody wants to be thrown off it for that
-      else if (this.stateT > 0.07) { this.kick(env); return; }
+      else if (this.stateT > 0.07) { if (inp.brake > 0.5 || !this.astray(n, env)) { this.kick(env); return; } if (this.upOrOn(n, env)) return; } // with the brake one gets off any wall
     }
     if (L > 0 && (over || ((L < 1.2 || this.climbV < 3.5) && L <= T.reach))) { this.grab(L, this.entry, env, this.out); return; }
     // stay on the wall
@@ -562,10 +596,29 @@ export class Cat {
       if (this.climbV < 0) { this.vel.copy(this.up).multiplyScalar(this.climbV); this.startAir('fall'); this.lastWall.copy(n); this.wallLock = 0.6; return; } // slid down to where the wall ends, above a doorway: drop, and walk in
       this.vel.copy(this.up).multiplyScalar(this.climbV).addScaledVector(this.h, 5); this.startAir('fall'); this.wallLock = 0.1; return; } }
     e.copy(hit.n); flatten(e, this.up).normalize(); if (e.dot(n) > 0.3) n.lerp(e, damp(25, dt)).normalize(); this.wallScratch = hit.surf.type === 'scratch'; this.mover = hit.mover; this.pos.addScaledVector(n, (T.body - hit.t) * damp(22, dt));
-    c.copy(this.pos).addScaledVector(this.up, T.chest); if (this.climbV > 0 && W.ray(c, this.up, T.body + 0.35, hit)) { this.climbV = 0; }
+    c.copy(this.pos).addScaledVector(this.up, T.chest); const roof = this.climbV > 0 && W.ray(c, this.up, T.body + 0.35, hit); if (roof) this.climbV = 0;
+    this.roofT = roof && this.wallScratch ? this.roofT + dt : 0; // a carpet that ends under a ceiling: the claws alone would hold the cat there for ever
     // back on the floor, or tired
     c.copy(this.pos).addScaledVector(this.up, 1); e.copy(this.up).negate(); if (this.climbV < 0 && W.ray(c, e, 1.03, hit) && hit.n.dot(this.up) > 0.6) { this.vel.set(0, 0, 0); this.land(-5, env); this.spd = 0; this.entry = 0; return; }
-    if (hit.surf.type === 'slick' || inp.brake > 0.5 || (this.climbV <= -T.slideMax + 0.01 && this.stateT > 2.2)) { this.vel.copy(n).multiplyScalar(4); this.startAir('fall'); this.lastWall.copy(n); this.wallLock = 0.6; }
+    if (hit.surf.type === 'slick' || inp.brake > 0.5 || this.roofT > 0.3 || (this.climbV <= -T.slideMax + 0.01 && this.stateT > 2.2)) { if (this.roofT > 0.3) { this.trapped = this.clock - this.roofAt < 6; this.roofAt = this.trapped ? -9 : this.clock; } this.roofT = 0; this.vel.copy(n).multiplyScalar(4); this.startAir('fall'); this.lastWall.copy(n); this.wallLock = 0.6; }
+  }
+
+  /** On its way down a bare wall, all its swing used up. */
+  get sliding(): boolean { return this.state === 'climb' && !this.wallScratch && this.climbV <= 0; }
+  /** Would a jump off this wall be a jump back, with no other wall behind it to jump on from? Sets `way`. */
+  private astray(n: Vector3, env: CatEnv, most?: number): boolean { if (!env.against?.(this.index, n, this.way, most)) return false; c.copy(this.pos).addScaledVector(this.up, T.chest + 2.5); return !env.world.ray(c, n, 14, hit) || hit.n.dot(this.up) > 0.5; }
+  private way = new Vector3(); private roofT = 0; private roofAt = -9; /** The same carpet has ended under the same ceiling twice now. */ trapped = false;
+  /** How much further up this wall a cat gets that came at it at full speed, and whether there is an edge up there. */
+  private left(): number { return Math.max(0, Math.max(this.climbable(), this.climb0 ** 2 / (2 * T.climbGravity)) - a.copy(this.pos).sub(this.foot).dot(this.up)); }
+  private climbable(): number { return Math.min(T.climbMax, this.par.top * T.climbShare) ** 2 / (2 * T.climbGravity); }
+  /** The press for a vault, but too early: the cat gives itself a push up the wall, and if the edge comes at once it is a vault after all. Where there is no edge, it jumps on along the wall, the way the course goes, or, if the course does not go on there either, off it like off any other. */
+  private upOrOn(n: Vector3, env: CatEnv): boolean {
+    const rest = this.left(), roof = env.world.ray(c.copy(this.pos).addScaledVector(this.up, T.chest), this.up, 1.5, hit) && !hit.surf.oneWay; if (roof || (!this.wallScratch && this.findLedge(e.copy(n).negate(), 0.55, rest + T.reach, env) < 0)) { // on a carpet one always gets further up, except under a ceiling
+      f.copy(this.way); flatten(f, n); if (f.length() < 0.45) { this.kick(env); return true; }
+      this.jumpUsed = true; this.vaultArm = 0; this.way.copy(f).normalize(); this.vel.copy(this.way).multiplyScalar(T.kickOut).addScaledVector(n, 5).addScaledVector(this.up, T.kickUp * (this.par.jump / T.jump)); this.h.copy(this.way); this.lastWall.copy(n); this.wallLock = 0.3; this.entry = 0; this.startAir('kick'); env.emit({ t: 'jump', cat: this.index, kind: 'kick' }); return true;
+    }
+    this.jumpUsed = true; this.vaultArm = 0;
+    const v = Math.min(T.kickUp, Math.sqrt(2 * T.climbGravity * rest)); if (v > this.climbV + 1 && !this.wallScratch) { this.climbV = v; env.emit({ t: 'jump', cat: this.index, kind: 'wall' }); } return false;
   }
 
   private kick(env: CatEnv): void {
@@ -596,8 +649,8 @@ export class Cat {
       const P = r.points, step = 6; let best = Infinity, bi = -1; const mv = r.mover !== undefined ? env.world.movers[r.mover] : null; lp.copy(this.pos); if (mv) lp.sub(mv.pos).applyQuaternion(mv.inv); // where the cat is, as the rail sees it
       for (let i = 0; i < P.length; i += step) { const dd = P[i].distanceToSquared(lp); if (dd < best) { best = dd; bi = i; } }
       if (best > (step * r.spacing + 2) ** 2) continue; const lo = Math.max(0, bi - step), hi = Math.min(P.length - 1, bi + step); best = Infinity; for (let i = lo; i <= hi; i++) { const dd = P[i].distanceToSquared(lp); if (dd < best) { best = dd; bi = i; } }
-      if (r === this.lastRail && this.railLock > -0.35 && (this.vel.dot(this.up) > -2 || Math.abs(this.steer) > 0.3)) continue; // a little hop comes down on the same rail, unless one leaned away from it
       rp.copy(P[bi]); rt.copy(r.tangents[bi]); f.copy(this.vel); if (mv) { rp.applyQuaternion(mv.quat).add(mv.pos); rt.applyQuaternion(mv.quat); f.sub(env.world.velocity(r.mover!, rp, b)); }
+      if (r === this.lastRail && this.railLock > -0.35 && (this.vel.dot(this.up) - Math.max(0, this.vel.dot(rt) * rt.dot(this.up)) /* a rope that climbs comes up to meet the paws */ > -2 || Math.abs(this.steer) > 0.3)) continue; // a little hop comes down on the same rail, unless one leaned away from it
       a.copy(this.pos).sub(rp); const vert = a.dot(this.up); flatten(a, this.up); if (vert < -0.55 || vert > 0.9 || a.length() > T.railSnap) continue;
       const along = f.dot(rt), sp = b.copy(f).addScaledVector(this.up, -f.dot(this.up)).length(); if (sp > 4 && Math.abs(along) < sp * 0.45) continue;
       this.rail = r; this.railS = bi * r.spacing; this.railDir = along >= 0 ? 1 : -1; this.spd = Math.max(Math.abs(along), sp * 0.9); this.gliding = false; const n = this.bigAir || r !== this.lastRail ? this.tricks : 0 /* up and down on the same rail is flat road */, mid = this.trick > 0.06; if (this.trick > 0) this.jumpUsed = true; /* that press was for the trick, not for hopping off */ this.trick = 0; this.tricks = 0; this.stepOff += this.pos.distanceTo(rp) * 0.2; this.set('rail'); env.emit({ t: 'rail-on', cat: this.index }); if (n > 0 && !mid) { const [m, t] = T.boost.trick[Math.min(n, 3) - 1]; this.boost('trick', m, t, Math.min(n, 3), env); } return true;
@@ -613,7 +666,7 @@ export class Cat {
     const mv = r.mover !== undefined ? env.world.movers[r.mover] : null; f.set(0, 0, 0); if (mv) { a.applyQuaternion(mv.quat).add(mv.pos); c.applyQuaternion(mv.quat); env.world.velocity(r.mover!, a, f); this.pos.addScaledVector(f, dt); } // f = how fast the rail itself is going
     this.pos.lerp(a, this.stateT < 0.12 ? damp(28, dt) : 1); this.h.copy(c); // on rails the heading may point up or down
     if (this.jumpAge < T.buffer && !this.jumpUsed) { // hop off, sideways if steering
-      this.jumpUsed = true; this.vel.copy(c).multiplyScalar(this.spd); const vu = Math.max(0, this.vel.dot(this.up)); flatten(this.vel, this.up); flatten(this.h, this.up).normalize(); b.crossVectors(this.h, this.up); this.vel.addScaledVector(b, this.steer * 9).addScaledVector(this.up, this.par.jump * 0.95 + vu * 0.4).add(f); this.lastRail = r; this.railLock = 0.25; this.startAir('rail'); env.emit({ t: 'rail-off', cat: this.index }); env.emit({ t: 'jump', cat: this.index, kind: 'rail' }); return;
+      this.jumpUsed = true; this.vel.copy(c).multiplyScalar(this.spd); const vu = Math.max(0, this.vel.dot(this.up)); flatten(this.vel, this.up); flatten(this.h, this.up).normalize(); b.crossVectors(this.h, this.up); this.vel.addScaledVector(b, this.steer * 9).addScaledVector(this.up, this.par.jump * 0.95 + vu * 0.4).add(f); this.lastRail = r; this.railLock = this.spd * c.dot(this.up) > 6 ? 0.18 : 0.25 /* a steep one is there again sooner */; this.startAir('rail'); env.emit({ t: 'rail-off', cat: this.index }); env.emit({ t: 'jump', cat: this.index, kind: 'rail' }); return;
     }
     if (end) { this.vel.copy(c).multiplyScalar(this.spd).addScaledVector(this.up, 3).add(f); flatten(this.h, this.up).normalize(); this.lastRail = r; this.railLock = 0.4; this.startAir('fall'); this.coyote = T.coyote; env.emit({ t: 'rail-off', cat: this.index }); }
   }
@@ -634,7 +687,8 @@ export class Cat {
   }
 
   private flying(dt: number, env: CatEnv): void {
-    const P = this.flight!; this.flightT += dt; const k = clamp01(this.flightT / this.flightDur), x = k * (P.length - 1), i = Math.min(P.length - 2, Math.floor(x)); a.copy(P[i]).lerp(P[i + 1], x - i); b.copy(a).sub(this.pos); this.vel.copy(b).divideScalar(dt); this.pos.copy(a); if (this.state === 'launch') { this.gravUp.copy(this.zoneUp(env)); this.alignUp(this.gravUp, 6, dt); } /* whoever is shot off a wall comes down feet first */ flatten(b, this.up); if (b.lengthSq() > 1e-8) this.h.copy(b).normalize();
+    const P = this.flight!; this.flightT += dt; const k = clamp01(this.flightT / this.flightDur), x = k * (P.length - 1), i = Math.min(P.length - 2, Math.floor(x)); a.copy(P[i]).lerp(P[i + 1], x - i); b.copy(a).sub(this.pos); this.vel.copy(b).divideScalar(dt); this.pos.copy(a); this.gravUp.copy(this.zoneUp(env)); this.alignUp(this.gravUp, 6, dt); /* whoever is shot off a wall comes down feet first */ flatten(b, this.up); if (b.lengthSq() > 1e-8) this.h.copy(b).normalize();
+    if (k >= 1 && this.state === 'ride') { this.flight = null; this.spd = this.par.top * 1.5; return; } // the machine drives on from here
     if (k >= 1) { b.copy(P[P.length - 1]).sub(P[P.length - 2]).normalize(); this.vel.copy(b).multiplyScalar(this.par.top * 1.15); this.flight = null; this.startAir('fall'); this.boost('pad', 1.3, 0.9, 2, env); }
   }
 
@@ -651,22 +705,26 @@ export class Cat {
     if (this.state === 'respawn' || this.state === 'ride' || this.state === 'launch') return;
     if (this.pos.y < env.killY) { this.fetchBack(env); return; }
     const was = this.bent; this.heft = 1; this.hug = 0; this.bent = false; let big = 1;
-    for (const z of env.zones) {
-      if (z.when && !z.when(this.clock, env.ctx)) continue;
+    if (this.boxesOf !== env.zones) { this.boxesOf = env.zones; this.boxes = boxes(env.zones); }
+    for (const x of this.boxes) {
+      const z = x.z; if (x.when && !x.when.call(z, this.clock, env.ctx)) continue;
+      if ((this.pos.x - x.at[0]) ** 2 + (this.pos.y - x.at[1]) ** 2 + (this.pos.z - x.at[2]) ** 2 > x.far && (!x.trigger || this.within === 0)) continue; // not before `when`: zones that go round are moved by it
       if (z.level && this.pos.y > z.level(this.clock, env.ctx)) continue;
       if (z.kind === 'wind') { if (this.state === 'air' && inZone(z, this.pos)) { g.fromArray(z.dir!); if (g.dot(this.up) > g.length() * 0.6) this.liftT = 0.12; this.vel.addScaledVector(g, (this.gliding ? 1 : 0.3) * dt); const lift = this.vel.dot(this.up), most = powerOf(z, env.ctx, 15); if (lift > most && z.dir![1] > 0) this.vel.addScaledVector(this.up, Math.max(most, lift - 120 * dt) - lift); } }
-      else if (z.kind === 'cannon') { if (inZone(z, this.pos)) { const path = [this.pos.clone(), ...z.path!.map((p) => new Vector3(...p))]; this.fly(resample(path), powerOf(z, env.ctx, 2), false); env.emit({ t: 'boost', cat: this.index, kind: 'pad', tier: 3 }); return; } }
-      else if (z.kind === 'trigger') { const bit = this.triggers.get(z), now = inZone(z, this.pos); if (now && !bit) { env.emit({ t: 'trigger', cat: this.index, name: z.name ?? '' }); if (z.keep) (env.ctx.fired ??= {})[z.name ?? ''] ??= this.clock; } if (now !== !!bit) this.triggers.set(z, now); }
+      else if (z.kind === 'cannon') { if (inZone(z, this.pos)) { this.fire(z, env, false); return; } }
+      else if (z.kind === 'trigger') { const bit = this.triggers.get(z), now = inZone(z, this.pos); if (now && !bit) { env.emit({ t: 'trigger', cat: this.index, name: z.name ?? '' }); if (z.keep) (env.ctx.fired ??= {})[z.name ?? ''] ??= this.clock; } if (now !== !!bit) { this.triggers.set(z, now); this.within += now ? 1 : -1; } }
       else if (z.kind === 'gravity') { if (!inZone(z, this.pos)) continue; if (z.power !== undefined) this.heft = powerOf(z, env.ctx, 1); if (curved(z)) { this.bent = true; if (this.state !== 'ground') { this.hug = orbit(z, this.pos, this.worldVel(e)) * 1.3; this.heft = Math.max(this.heft, this.hug / T.gravity); } } if ((this.state === 'air' && this.stickAir <= 0) || (this.bent && !this.clings)) upIn(z, this.pos, this.gravUp); } // in a pipe or on a round world down keeps turning, also for whoever is walking
       else if (z.kind === 'current') { if ((this.state === 'ground' || this.state === 'air' || this.state === 'stun') && inZone(z, this.pos)) this.drag(z, dt, env); }
       else if (z.kind === 'portal') { if (this.state !== 'mantle' && enters(z, this.pos, this.worldVel(e))) { this.teleport(z, env); break; } }
       else if (z.kind === 'size' && inZone(z, this.pos)) big = powerOf(z, env.ctx, 1);
     }
-    if (was && !this.bent && !this.clings && this.stickAir <= 0) this.gravUp.copy(this.zoneUp(env)); // out of the pipe: down is down again
+    if (was && !this.bent && !this.clings && (this.stickAir <= 0 || this.state !== 'air')) this.gravUp.copy(this.zoneUp(env)); // out of the pipe: down is down again
     if (this.size !== big) this.size = approach(this.size, big, dt * 1.6);
     const mv = env.world.movers; for (let i = 0; i < mv.length; i++) { const hz = mv[i].data.hazard; if (!hz || this.invul > 0) continue; a.fromArray(hz.offset ?? ZERO).applyQuaternion(mv[i].quat).add(mv[i].pos); b.copy(this.pos).addScaledVector(this.up, 0.7); if (a.distanceToSquared(b) < (hz.radius + 0.5) ** 2 && (!hz.when || hz.when(this.clock, env.ctx))) this.hurt(hz.kind, 'hazard', -1, env); }
     for (let i = 0; i < mv.length; i++) { const y = mv[i].data.carry; if (!y || this.invul > 0 || this.retired || this.state === 'stun') continue; a.fromArray(y.offset ?? ZERO).applyQuaternion(mv[i].quat).add(mv[i].pos); b.copy(this.pos).addScaledVector(this.up, 0.7); if (a.distanceToSquared(b) < (y.radius + 0.5) ** 2 && (!y.when || y.when(this.clock, env.ctx))) { this.mount(i, b.fromArray(y.seat), y.hold, env); return; } }
   }
+  /** Off it goes. `ride`: together with the robot vacuum it sits on. */
+  fire(z: ZoneData, env: CatEnv, ride: boolean): void { const path = [this.pos.clone(), ...z.path!.map((p) => new Vector3(...p))]; this.fly(resample(path), powerOf(z, env.ctx, 2), ride); env.emit({ t: 'boost', cat: this.index, kind: 'pad', tier: 3 }); }
   /** Water that flows: carries whoever wades in it along, and hardly touches those above it. */
   private drag(z: ZoneData, dt: number, env: CatEnv): void {
     if (z.path) { // along the nearest stretch of its bed
@@ -707,7 +765,8 @@ export class Cat {
   private hug = 0;
   /** How big it looks (and nothing else): 1 = a cat. */
   size = 1;
-  private triggers = new Map<ZoneData, boolean>();
+  private triggers = new Map<ZoneData, boolean>(); /** In how many of them it is. */ private within = 0;
+  private boxes: Box[] = []; private boxesOf: ZoneData[] | null = null;
   /** Race time, set by the race before stepping (hazards can be periodic). */
   clock = 0;
 
@@ -735,6 +794,11 @@ export class Cat {
   pose(alpha: number, pos: Vector3, quat: Quaternion): void { pos.copy(this.prevPos).lerp(this.visPos, alpha); quat.copy(this.prevQ).slerp(this.visQ, alpha); }
 }
 
+/** Less than this is a pole and no wall: how far one gets along it, both ways together, until it has curled away by 60 degrees, or from corner to corner. */
+const SLIM_ROUND = 7, SLIM_FLAT = 4.5, SLIM_AT = [0, -0.7, 0.6], SLANT = [0, 0.25, -0.5];
+/** What every tick asks of a zone first, all in one shape: `far` = square of the distance from its middle beyond which nobody can be in it. Walls of torn paper are a hundred zones. */
+interface Box { z: ZoneData; at: V3; far: number; trigger: boolean; when: ZoneData['when'] | null }
+const boxes = (all: ZoneData[]): Box[] => all.filter((z) => z.kind !== 'camera' && z.kind !== 'reverb' && z.kind !== 'slowmo').map((z) => ({ z, at: z.center, far: z.half[0] ** 2 + z.half[1] ** 2 + z.half[2] ** 2 + 0.01, trigger: z.kind === 'trigger', when: z.when ?? null }));
 const HOP = 0.2; const ID = new Quaternion(), Z = new Vector3(0, 0, 1), q2 = new Quaternion(); const ZERO: [number, number, number] = [0, 0, 0];
 const bx = new Vector3(), by = new Vector3(), bz = new Vector3();
 

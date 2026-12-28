@@ -49,8 +49,18 @@ export const SATIN: V3[] = [[173, 10.9, 49], [171.4, 10.9, 57], [167, 10.6, 66.4
 
 /** Presents round the foot of the tree and along the window lane. They hide the way through on purpose. */
 export function presents(k: TrackKit): void {
-  pile(k, [[44, 77, 15, 13, 8, 3], [28, 77, 15, 18, 8, 0], [12, 77, 15, 11, 9, 2], [-5, 77, 16, 20, 12, 4], [-21, 77, 15, 13, 13, 1], [-31.3, 67.7, 8.4, 8.8, 4.6, 0, -45]]); // the last one stands in the slot beside the stable
-  present(k, [76.9, 0, 83.8], [7.4, 2.6, 2.6], { wrap: 1, ribbon: C.red, rot: -37 }); // closes the slot between the rope and the paper roll: behind it there is nothing but a way back
+  pile(k, [[44, 77, 15.9, 13, 8, 3], [28, 77, 15.9, 18, 8, 0], [12, 76.75, 15.9, 11, 8.5, 2], [-4.9, 76, 17, 20, 10, 4], [-21, 75.75, 15, 13, 10.5, 1], [-31.3, 67.7, 8.4, 8.8, 4.6, 0, -45]]); // one straight front without gaps, people run along it. The last one stands in the slot beside the stable
+  present(k, [76.9, 0, 83.8], [7.4, 4.4, 2.6], { wrap: 1, ribbon: C.red, rot: -37 }); // closes the slot between the rope and the paper roll: behind it there is nothing but a way back
+  // a slice of something in front of it, point first: on its blunt end one came to a dead stop who took the fork late and ran along beside the garland. All of them are too high to haul oneself up
+  // a flat one from there along the lane right into the roll: through that gap one ran in under the climb instead of up it. And another slice from the big box to the beginning of the right rope: beside that there is only a corner
+  present(k, [66.9, 0, 84.9], [23.4, 4.6, 2.4], { wrap: 0, ribbon: C.gold, rot: -2.95 });
+  const slice = (P: [number, number][], h: number, mat: string, band: Hex): void => { // corners from its point round by the north
+    const n = P.map(([x, z], i): [number, number] => { const [a, b] = P[(i + 1) % P.length], l = Math.hypot(a - x, b - z); return [(b - z) / l, (x - a) / l]; }), out = (e: number): [number, number][] => P.map(([x, z], i) => { const [a, b] = n[i], [c, d] = n[(i + P.length - 1) % P.length], f = e / (1 + a * c + b * d); return [x + (a + c) * f, -z - (b + d) * f]; });
+    k.extrude(out(0), h, { mat, at: [0, h / 2, 0], rot: [-90, 0, 0], surf: 'slick' }); k.deco(() => k.extrude(out(0.15), 0.5, gloss(band, { at: [0, h * 0.49, 0], rot: [-90, 0, 0], id: 0.7 })));
+  };
+  slice([[87.4, 87.9], [79, 88], [77.6, 84.6], [79.1, 82.95]], 3.9, 'wrap1', C.red); slice([[109, 77.2], [99.7, 80.9], [96.4, 79.7], [93.5, 76.5], [93.5, 72], [109, 72]], 4.6, 'wrap4', C.gold);
+  // under the climb and in the corner beside it nobody finds a way back by himself, and there is none. West of the roll the sheet ends inside the presents: people run along the front of them
+  for (const [x0, x1, z0, z1] of [[-10, 51, 47.2, 80.4], [51, 80, 47.2, 82.5], [80, 102, 52, 72]]) k.blocker(x1 - x0, 0.1, z1 - z0, { at: [(x0 + x1) / 2, 0.05, (z0 + z1) / 2], surf: 'kill' });
   // a closed ring behind the train, so that nobody gets past the tree by accident; low where the garland passes over it
   pile(k, [[45, 49.5, 15, 14, 7, 1], [-3.5, 43.5, 17, 15, 16, 0], [57.6, 47.5, 10, 12, 9, 5], [70, 52, 14.6, 10, 13, 3], [86, 60, 15, 17, 18, 0], [86, 38, 9, 12, 25, 3]]); pile(k, [[29, 47, 16, 8.2, 8, 4], [13, 40.5, 15, 9.6, 13, 2]], 0, false); pile(k, [[44, 49.5, 9, 6, 6, 0]], 14); pile(k, [[86, 61, 10, 9, 11, 1]], 17);
 }
@@ -203,7 +213,11 @@ export function supper(k: TrackKit): void {
   k.sign({ at: [-47.4, 16, 31], rot: [-12, 168, 4], size: [7, 5], text: 'The dog\ndid it.', font: 'hand', fg: C.ink, bg: '#fff3b0', double: true });
 }
 export function sign(k: TrackKit): void {
-  const at: V3 = [82.6, 14.8, 77.4]; k.deco(() => { for (const x of [-6.6, 6.6]) k.tube([[at[0] + x * 0.42, 19, at[2] - x * 0.9], [at[0] + x * 0.42, 150, at[2] - x * 0.9]], 0.14, { mat: 'gold', sides: 4, step: 60 }); }); k.sign({ at, rot: 65, size: [17, 9], text: 'DO NOT CLIMB\nTHE TREE.\nWe mean it this year.', font: 'hand', fg: C.ink, bg: C.cream, border: C.red, shape: 'round', double: true });
+  // When the tree goes, it comes down on its strings and shuts the way in from the present to the rope, where everybody can see it. Whoever is still behind it is fetched: up there is nothing any more
+  const from: V3 = [82.6, 14.8, 77.4], to: V3 = [94.2, 4.6, 84.75], down = 0.5, dur = 0.9; k.mover('notice', { solid: false, motion: (t, p, o, ctx) => { const s = gone(t, ctx) - down, u = Math.min(1, Math.max(0, s / dur)), b = Math.max(0, s - dur); p.set(from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u * u + 1.6 * Math.exp(-4 * b) * Math.abs(Math.sin(b * 8)), from[2] + (to[2] - from[2]) * u); o.setFromAxisAngle(UP, (65 - 34.4 * u) * RAD); }, build: () => {
+    k.deco(() => { for (const x of [-6.6, 6.6]) k.tube([[x, 4.2, 0], [x, 146, 0]], 0.14, { mat: 'gold', sides: 4, step: 60 }); }); k.sign({ at: [0, 0, 0], size: [17, 9], text: 'DO NOT CLIMB\nTHE TREE.\nWe mean it this year.', font: 'hand', fg: C.ink, bg: C.cream, border: C.red, shape: 'round', double: true });
+  } });
+  k.mover('shut', { motion: (t, p, o, ctx) => { p.set(to[0], gone(t, ctx) > down + dur ? 0 : -60, to[2]); o.setFromAxisAngle(UP, 30.6 * RAD); }, build: () => { k.blocker(15, 9, 0.8, {}); k.blocker(15, 0.1, 10, { at: [0, 0.05, -7.2], surf: 'kill' }); k.blocker(13, 0.1, 1.8, { at: [1, 0.05, -1.3], surf: 'kill' }); /* nothing of it beside the end of the notice */ } });
 }
 
 export { bow, bulb, strip, Quaternion, T };

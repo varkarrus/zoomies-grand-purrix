@@ -131,7 +131,7 @@ export function sandpit(k: TrackKit, back = false): void {
     k.cyl(0.18, 6, { mat: 'wood', at: [-10.6, 9.8, 0], solid: false }); k.box(0.12, 2.2, 3.8, { ...flat(RED, [-10.6, 13.2, 2]), solid: false }); k.deco(() => castleTrim(k));
     if (back) { k.box(8.6, 7, 0.8, { mat: 'wood', at: [0, -0.9, 0] }); for (const s of [-1, 1]) k.sign({ at: [0, 3, s * 0.46], rot: s < 0 ? 180 : 0, size: [6.4, 2.8], text: 'CLOSED\n(tide)', fg: '#fff6df', font: 'hand' }); }
   });
-  k.group({ at: [WHALE[0] - 1.08, 0, WHALE[2] + 0.73], rot: -56 }, () => { k.ball(6, { ...gloss(BLUE, [0, 1.6, 0], { scale: [1, 0.42, 1.5] }), solid: false }); k.lathe([[7, 0], [5.6, 2], [3.4, 3.6], [0, 4]], { mat: 'gloss', only: 'collision', at: [0, 0, -1.3], sides: 16, scale: [1, 1, 1.5], surf: { type: 'bounce', power: 37 } }); for (const s of [-1, 1]) k.ball(2, { ...gloss(BLUE, [s * 2.3, 2.5, -9.4], { scale: [1.25, 0.3, 0.7], rot: [0, s * 26, s * 14] }), solid: false }); // the tail ends where the road begins, so what you see lies a little further in than what you bounce on
+  k.group({ at: [WHALE[0] - 1.08, 0, WHALE[2] + 0.73], rot: -56 }, () => { k.ball(6, { ...gloss(BLUE, [0, 1.6, 0], { scale: [1, 0.42, 1.5] }), solid: false }); k.lathe([[7.9, -0.9], [5.6, 2], [3.4, 3.6], [0, 4]], { mat: 'gloss', only: 'collision', at: [0, 0, -1.3], sides: 16, scale: [1, 1, 1.5], surf: { type: 'bounce', power: 37 } }); for (const s of [-1, 1]) k.ball(2, { ...gloss(BLUE, [s * 2.3, 2.5, -9.4], { scale: [1.25, 0.3, 0.7], rot: [0, s * 26, s * 14] }), solid: false }); // the tail ends where the road begins, so what you see lies a little further in than what you bounce on
     k.ball(5.9, { ...gloss('#dff0f7', [0, 1.1, 0.3], { scale: [1.02, 0.36, 1.5] }), solid: false }); k.deco(() => { for (const s of [-1, 1]) { k.ball(0.95, gloss('#ffffff', [s * 4.7, 2.5, 4.9])); k.ball(0.55, gloss('#2c2036', [s * 5.2, 2.6, 5.5])); k.ball(0.6, flat('#ff9ab0', [s * 5.3, 1.6, 4.1])); k.ball(1.7, gloss(BLUE, [s * 6.6, 1, 0.4], { scale: [1.3, 0.25, 0.8], rot: [0, s * 24, -s * 12] })); } k.tube([[-3.6, 1.7, 7.4], [-1.6, 1.1, 8.7], [0, 1, 9.1], [1.6, 1.1, 8.7], [3.6, 1.7, 7.4]], 0.18, { ...flat('#2c4a78'), sides: 5, step: 1.6 });
       for (const s of [-1, 1]) k.tube([[s * 0.2, 3.8, 1.6], [s * 0.7, 6.4, 1.6], [s * 2, 7, 1.6], [s * 2.9, 5.8, 1.6]], (u) => 0.24 + 0.3 * u, { mat: 'spray', sides: 6 }); }); });
   notice(k, { at: [-163.4, 0.3, 32.6], rot: 112, scale: 1.25, w: 7.4, posts: 1.6, tilt: 3, lines: [['LITTER BOX', 1.7], ['(large)', 1.2]] });
@@ -229,14 +229,19 @@ export function shed(k: TrackKit, back = false): void {
     k.deco(() => { for (let i = 1; i < 9; i++) { const [x, y, z] = P(i / 9); k.box(5, 0.22, 0.6, { mat: 'cap', at: [x, y, z], rot: [38, 0, 0] }); } }); for (const s of [-1, 1]) k.cyl(0.5, 6, { mat: 'wood', at: [3 + s * 8, 0, 26.8], sides: 8 });
   });
   plotters(k, [SHED[0] - 14.75, 4.2, SHED[2] - 9]); const [x, y, z] = TARP, w = 7, l = 9.5; if (!back) k.boostPad([134, RIDGE + 0.02, 100], 180, { w: 3.2 }); k.group({ at: [x, 0, z] }, () => {
-    k.add(sheet(w, l, y), { ...gloss('#4f9fd6'), surf: { type: 'bounce', power: 40, foot: 'cloth' } }); for (const a of [-1, 1]) for (const b of [-1, 1]) k.cyl(0.5, y + 0.4, { mat: 'wood', at: [a * (w - 0.6), 0, b * (l - 0.6)], sides: 8 });
+    k.add(sheet(w, l, y), { ...gloss('#4f9fd6'), surf: { type: 'bounce', power: 40, foot: 'cloth' } }); k.add(sheet(w, l, y - 0.06, true), { ...gloss('#3a7fb4'), solid: false }); /* from below as well, or one stands under a ceiling nobody sees */ flap(k, w, l, y); for (const a of [-1, 1]) for (const b of [-1, 1]) k.cyl(0.5, y + 0.4, { mat: 'wood', at: [a * (w - 0.6), 0, b * (l - 0.6)], sides: 8 });
     for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) k.cyl(1.25, 11, { mat: 'bark', top: 'logend', bottom: 'logend', at: [-5 + i * 2.5, 1.2 + j * 2.4, -5.5], rot: [90, 0, 0], sides: 9, surf: 'road' });
   });
   k.road([[149.6, 9.7, 191, 4.6], [148.2, 9.8, 186.5, 4.4], [146.3, 10.4, 180.4, 4]].map(([a, b, c, h]) => ({ p: [a, b, c] as V3, w: h })), { mat: 'wood', thick: 0.6 }); // a board over the edge of the knoll
   for (let j = 0; j < 3; j++) for (let i = 0; i < 5 - j; i++) k.cyl(1.6, 12, { mat: 'bark', top: 'logend', bottom: 'logend', at: [107 + i * 3 + j * 1.5, 1.3 + j * 2.7, 118], rot: [90, 0, 0], sides: 9, surf: 'road' }); // log pile between kennel and shed: no way through
 }
+/** Its front hangs down to the grass: whoever comes in short used to hit the hem or the logs behind it. Now that throws as well. */
+function flap(k: TrackKit, w: number, l: number, y: number): void {
+  const at = (u: number, x: number): V3 => [x * (w + 1.3 * u * u), y + (1 - u) * (0.6 * Math.abs(x) - 0.3) - 3.9 * u, l - 0.04 + 5 * u - 0.5 * Math.sin(Math.PI * u)], N = [-1, -0.5, 0, 0.5, 1];
+  for (const [a, b] of [[0, 0.5], [0.5, 1]]) for (let i = 0; i < 4; i++) for (const under of [false, true]) { const q = [at(b, N[i]), at(b, N[i + 1]), at(a, N[i + 1]), at(a, N[i])]; if (under) q.reverse(); k.quad(q[0], q[1], q[2], q[3], { ...gloss(under ? '#3f7fb8' : '#4f9fd6'), solid: !under, surf: { type: 'bounce', power: 41, foot: 'cloth' } }); }
+}
 /** A tarpaulin tied to four posts, sagging a little. */
-const sheet = (w: number, l: number, y: number) => sweep(curve([{ p: [0, y, l] }, { p: [0, y - 0.7, 0] }, { p: [0, y + 0.4, -l] }]), [[-w, 0.3], [-w / 2, -0.1], [0, -0.3], [w / 2, -0.1], [w, 0.3]], { smooth: true });
+const sheet = (w: number, l: number, y: number, under = false) => { const P: [number, number][] = [[-w, 0.3], [-w / 2, -0.1], [0, -0.3], [w / 2, -0.1], [w, 0.3]]; return sweep(curve([{ p: [0, y, l] }, { p: [0, y - 0.7, 0] }, { p: under ? [0, y + 0.33, 0.6 - l] : [0, y + 0.4, -l] }]), under ? P.reverse() : P, { smooth: true }); };
 export function kennel(k: TrackKit): void {
   k.group({ at: [KENNEL[0], 0, KENNEL[1]], rot: -90 }, () => { k.box(15, 10, 17, { mat: 'barn', only: 'collision', at: [0, -0.5, 0] }); k.prism(18, 7, 19, { mat: 'shingle', only: 'collision', at: [0, 9.5, 0] }); k.deco(() => kennelTrim(k)); });
 }

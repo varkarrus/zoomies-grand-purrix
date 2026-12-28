@@ -79,7 +79,7 @@ const every2 = <T>(l: readonly T[]): T[] => l.filter((_q, i) => i % 2 === 0 || i
 export const DRY: Trail[] = [{ to: every2(CASTLES.slice(1)), half: 6.6 }];
 export const WET: Trail[] = [{ to: [from(E, 60), from(E, 98, -5), from(E, 116, -9)], half: 6.2 }, { to: [from(E, 156, -9), from(E, 176, -3), from(E, WALL - 1)], half: 6.2 }, { to: [from(BOW, 14), ...every2(KELP)], half: 7 }, { to: [STREET[STREET.length - 5], STREET[STREET.length - 1], KELP[15]], half: 4.4 }];
 /** Where the big fish lies through which one runs: from the neck to the last rib, in steps of the forest. */
-export const BONES = { neck: 3, tail: 9 };
+export const BONES = { neck: 3, tail: 12 };
 
 // ------------------------------------------------------------------------------------------------- the lie of the land
 

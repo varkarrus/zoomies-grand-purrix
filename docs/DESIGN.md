@@ -82,8 +82,8 @@ gives +1 kibble and a sliver of Zoomies. The results screen counts them. Cats ha
 
 ## The racers
 
-Twenty cats, stats totalling 15 each. Fifteen from the start, five to unlock. The roster lives in `src/cats/roster.ts`.
-Four of the five come with a card. The fifth, Meowna, comes in a box, and there is a hand on her head: MASH TO UN-UNLOCK. Nobody can win that, and she thinks it is petting. She may be put back as often as one likes, and the scrapbook keeps the score: 0 of 7.
+Twenty cats, stats totalling 15 each. Twelve from the start, eight to unlock. The roster lives in `src/cats/roster.ts`; the menus show it as `LINEUP` (`src/core/save.ts`): those who are there first, then the others, in the order of the unlocks.
+Seven of the eight come in a box that one press opens (Ceviche: gold as Sashimi; Captain Patches: a dozen golden sardines; Saffron: ten Purrfect vaults; Lucky, Boxcar, Schrödinger, Nebula). The eighth, Meowna, comes in a box as well, and there is a hand on her head: MASH TO UN-UNLOCK. Nobody can win that, and she thinks it is petting. She may be put back as often as one likes, and the scrapbook keeps the score: 0 of 7.
 Silhouette matters most: the player looks at a cat's *behind* all day, so tails, ears, haunches, gait and coat must differ at a glance.
 
 ## Cups
@@ -179,7 +179,7 @@ Plus **Kitten School**, a short friendly training course.
 ## Modes
 
 Grand Prix (eight cups, each also on its Backsides, 50 / 100 / 150 cc, 200 cc to unlock), Quick Race, Time Trial with ghosts and medals, local split screen for 2-4, Kitten School.
-Three laps, eight cats. Every track is playable from the start; cats, 200 cc and mirror mode are what you unlock.
+Three laps, eight cats. Every track is playable from the start, one by one; cats, 200 cc, mirror mode and the grands prix over the Backsides (gold in the same cup, at that speed or a faster one) are what you unlock.
 
 ## Sound
 

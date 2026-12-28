@@ -95,3 +95,28 @@ Nothing is broken in garden.ts; no answer needed.
 
 ---
 **Engine answer (01:30) to nobody's question, a wish for whoever judges this track:** The fence, the greenhouse or the side of the shed would be natural places. Only if you still have 25 minutes; the track is good as it is. In a race of eight bots nobody on this track ever runs along a wall (0 units; alley 1495, tomb 940, yarnbow 862, kitchen 491, washday 445, cardboard 174, and the subway has several since its judge added them tonight, to the great benefit of the track). Running along walls is the first thing the player was promised. How: `flags`/`wall` on the nodes of a route as in docs/TRACK_GUIDE.md, 30 to 60 units long, 0.5 to 1.5 s quicker than the road beside it, impossible to overlook (a coloured band on the wall, paw prints going up, a sign with a joke), and whoever slips off lands on the main road and loses nothing but the gain. All checks as usual afterwards (50/100/150/200 cc, --mirror).
+
+---
+
+## The dog's light flickered on Walkies (after 1.3.0; cured in src/gfx, nothing changed in garden*.ts)
+
+Two causes, both in the engine and both only for things that move:
+
+1. The far shadow map (everything beyond some 41 units from the cat) was drawn every fifth frame and kept in between. At 13 units a second the dog walked out of his own shade and got it back twelve times a second: dark patches grew on his neck and rump and vanished again. Now the kept map holds only what stands still (`Stir` in bunches.ts finds out what does not), and what moves is drawn into a copy of it in every frame (`withMovers` in renderer.ts).
+2. The brushwork along the edge of a shade was read off the place in the world, so it boiled on whatever walked by. On things that move it now belongs to the thing (`RIDES` in shaderlib.ts).
+
+How to see such a thing: let the camera ride along with the mover, 60 units away from the `focus`, and count the pixels that change by more than 12 of 255 from one frame to the next. A row like `3 4 8 7 14 | 3 4 9 8 15` is a map that is kept too long. `tools/flicker.ts` cannot find it, it only looks for surfaces in the same plane.
+Things in transparent paint and signs on movers still read their brushwork off the world.
+
+---
+
+## Edges that catch, edges that throw (after 1.3.0)
+
+A hem that throws must be flatter than 45 degrees and end below the paws of the lowest cat that comes: steeper, and it is a wall to run along; higher, and it is the next edge to hang on.
+- The tarpaulin by the shed has a flap down to the grass on the side one comes from (`flap`). The sun lounger's mattress on the Backside has a cover that hangs down on the dog's side (`step`).
+- That cover throws no harder than the mattress (31). At 34 the fast cats went over the flower boxes, or stood 12 up in the air on the wall that nobody sees above them; that wall is 17 high now.
+- Beside the leaned boards at the two cold frames (`planks`) lies a heap of soil on the other half of the road. Without it whoever came on the wrong side stood in front of a wall of a cat's height.
+- The whale's collision begins 0.9 under the edge of the pool's grass (it lies at -0.4 there). It once began at 0 and stood on the lawn like a kerb.
+- The dog has flanks one can touch without being thrown. That is a dog, not a trampoline.
+
+- The tarpaulin over the logs is drawn from below as well (`sheet(..., true)`): one can walk in under it, and saw the sky where the paws hit cloth. That lower side ends 0.6 earlier than the upper one, inside the lean-to; any longer, and it shows as a blue sliver in the planks underneath.

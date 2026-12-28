@@ -26,3 +26,4 @@ The files: `src/track/defs/cloud_back.ts` and `cloud_back_plan` (all numbers), `
 - **`rim`** (`cloud_back_road.ts`) and the longer rows of cloud along the moonbow (`embank` with `up`) are walls. The alley goes downhill here and pushes four times, and cats come to the moonbow with all the speed of the vine: without them they left the road on the outside, or cut the corner and ended under the bow.
 - **`slumber`** is there because `snore` leaves the main road before the foot of the tendril. Without it robots came off the slide behind the turning, and ran back.
 - **`STORMY`** (`cloud_back_plan.ts`) is the alley along THIS lap. Change the lap and it has to be read again from `tools/look.mjs`.
+- **The silk at the landing field** has a hem (`cloud_back_road.ts`). The rim of `k.bouncePad` is 0.7 above the grass there, and at 200 cc one cat in three stumbled over it instead of being thrown.

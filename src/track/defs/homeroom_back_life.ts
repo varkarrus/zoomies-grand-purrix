@@ -68,7 +68,7 @@ function evening(k: TrackKit): void {
   k.sign({ at: [102.4, 11.4, -78.6], rot: 180, size: [13, 8], text: 'FAMILY MEWRT\nOPEN UNTIL\nYOU LEAVE', fg: WHITE, bg: '#3fae7a', border: WHITE }); k.sign({ at: [GATE_X + 1.7, H + 4.6, lane1 - 11], rot: 90, size: [2.6, 6], text: 'BYE\nBYE', fg: WHITE, bg: ROSE, border: WHITE }); k.sign({ at: [GATE_X + 1.7, H + 4.6, lane1 + 11], rot: 90, size: [2.6, 6], text: 'SEE\nYOU\nSOON', fg: WHITE, bg: '#4a6f5c', border: WHITE });
   k.sign({ at: [SCHOOL.x0 + 0.8, F2 + 10.6, -116], rot: 90, size: [15, 3], text: 'DID YOU FORGET ANYTHING? AGAIN?', fg: INK, bg: '#ffe27a', border: INK });
   // the landing: where to, in time; and no corner between the shelf and the machines to end up in
-  k.sign({ at: [LANDING_X - 0.1, F2 + 5.4, -129.4], rot: -90, size: [9, 5], icon: 'arrowR', fg: WHITE, bg: RED, border: WHITE }); k.blocker(3, 10, 12.4, { at: [LANDING_X - 1.4, F2, -99.6], surf: 'slick' });
+  k.sign({ at: [LANDING_X - 0.1, F2 + 5.4, -129.4], rot: -90, size: [9, 5], icon: 'arrowR', fg: WHITE, bg: RED, border: WHITE }); k.box(3, 8.4, 12.4, { mat: 'lockers', at: [LANDING_X - 1.4, F2, -99.6], surf: 'slick' });
   k.light([26, BATH.y + 3, -22], '#ffd08a', { intensity: 1.1, radius: 24 }); k.light([RING.at[0], F2 + 9, RING.at[1]], '#fff0b0', { intensity: 1.2, radius: 30 }); k.light([-10, F2 + 9, lane2], '#ffdca0', { intensity: 0.9, radius: 26 }); k.light([-54, H + 9, lane1], '#ffdca0', { intensity: 0.9, radius: 26 }); k.light([84, 8, -60], '#ffb87a', { intensity: 0.9, radius: 30 });
 }
 

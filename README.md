@@ -56,7 +56,7 @@ Start with **Kitten School** if you like: one short lap, one move at a time. If 
 
 ## What is in it
 
-- Eight cups with four tracks each, and every track has a Backside: the same place at another hour, by another way. Press C (gamepad: Y) where you choose a cup, and the whole shelf turns over. 50 / 100 / 150 cc and more to unlock, eight cats a race, twenty cats to play (one of them says she is a cat)
+- Eight cups with four tracks each, and every track has a Backside: the same place at another hour, by another way. Press C (gamepad: Y) where you choose a cup, and the whole shelf turns over. One by one all the Backsides are open from the start; as a grand prix they want gold on the front first. 50 / 100 / 150 cc and more to unlock, eight cats a race, twenty cats, twelve of them at home and eight to be won (one of those says she is a cat)
 - Grand Prix, quick races, time trials with ghosts, medals and a cat to chase who arrives exactly when the next medal is due, While You Were Out (three minutes, a list and nobody at home), and split screen for up to four
 - Adoption papers: a form in nine pages for the cat that is asleep on your keyboard right now. Coat, eyes, ears, chonk, voice, talents, a paw print on the dotted line, and it races with the others. Up to four of them
 - Musical boxes, for quick races: every so often a cardboard box comes down on whoever is last. The box is lovely. They are out

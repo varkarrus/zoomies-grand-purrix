@@ -38,7 +38,7 @@ import type { TrackDef, V3 } from '../../core/types.ts';
 import { INFO } from '../infos.ts';
 import { TrackKit } from '../kit.ts';
 import { cellar, CORNER, CORRIDOR, drumTower, floors, greatHall, HALL, keep, paperCorridor, RING, secretWay, theatre, TOWER, trapdoors } from './dojo_castle.ts';
-import { BEND1, BEND2, bounds, BRIDGE, COURT, court, grove, GROVE, pond, sleeper } from './dojo_garden.ts';
+import { BEND1, BEND2, bounds, BRIDGE, COURT, court, grove, GROVE, pond, sleeper, yard } from './dojo_garden.ts';
 import { dress, dressMats } from './dojo_dress.ts';
 import { finish, folk } from './dojo_folk.ts';
 import { life } from './dojo_life.ts';
@@ -52,7 +52,7 @@ export const track: TrackDef = {
   build() {
     const k = new TrackKit(INFO.dojo, STYLE);
     dojoMats(k); dressMats(k); lanternSpots.length = 0;
-    court(k); face(k); floors(k); greatHall(k); secretWay(k); cellar(k); trapdoors(k); theatre(k); paperCorridor(k); drumTower(k); longRoof(k); kitchen(k); sideRoof(k); valleys(k); paperRoof(k); attic(k); moonTower(k); grove(k); pond(k); sleeper(k); bounds(k); keep(k); finish(k); folk(k); dress(k); life(k);
+    court(k); face(k); floors(k); greatHall(k); secretWay(k); cellar(k); trapdoors(k); theatre(k); paperCorridor(k); drumTower(k); longRoof(k); kitchen(k); sideRoof(k); valleys(k); paperRoof(k); attic(k); moonTower(k); grove(k); yard(k); pond(k); sleeper(k); bounds(k); keep(k); finish(k); folk(k); dress(k); life(k);
     eyeWay(k); goldWay(k); scrollWay(k); cellarWay(k); paperWay(k); wallWay(k); handrail(k); crestWay(k); kiteWay(k); whiskerWay(k); tipsWay(k); turtleWay(k); secondEye(k); finalLap(k, lanternSpots); voices(k);
 
     k.start([0, 0.15, -75], 0, { width: 14 });

@@ -20,8 +20,12 @@ export function seam(k: TrackKit): void { bed(k, SEAM, { mat: 'orepath', edge: '
 
 /** Ore on its way out: carts nose to tail, all the way through the hall, in at one wall and out at the other. A floor that runs along with whoever is on it. */
 export function oretrain(k: TrackKit): void {
-  const { z, y, x0, n, gap, speed, l, w } = CARTS, L = n * gap;
+  const { z, y, x0, n, gap, speed, l, w } = CARTS, L = n * gap; trainrail(k);
   for (let i = 0; i < n; i++) k.mover(`cart ${i}`, { motion: (t, p, q) => { p.set(x0 - mod(i * gap + speed * t, L), y, z); q.identity(); }, avoid: undefined, build: () => cart(k, l, w, i) });
+}
+/** Nobody leaves the train on the side of the rock. */
+export function trainrail(k: TrackKit): void {
+  const { y, z, w } = CARTS; k.box(120, 2.9, 0.6, { mat: 'beamwood', at: [11, y - 0.4, z - w / 2 - 1], surf: 'slick' }); k.deco(() => { for (let x = -46; x < 70; x += 14) k.box(1, 9, 1, { mat: 'beamwood', at: [x, y - 6, z - w / 2 - 1.6] }); });
 }
 /** One cart, its load level with y = 0, rolling along x. */
 export function cart(k: TrackKit, l: number, w: number, look = 0): void { k.box(CARTS.gap, 0.8, w, { mat: '', only: 'collision', at: [0, -0.8, 0] }); orecart(k, l, w, look); }

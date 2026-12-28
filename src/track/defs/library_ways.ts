@@ -23,11 +23,12 @@ export function stamp(k: TrackKit, x: number, z: number, band = 0.4): void { // 
 }
 
 /** Ladders on rails, gliding along the shelves with nobody on them. Cats may climb them. */
-export function ladder(k: TrackKit, name: string, o: { x: number; z: number; side: 1 | -1; reach: number; period: number; phase?: number; avoid?: number }): void {
-  const { x, z, side, reach, period, phase = 0 } = o, w = (Math.PI * 2) / period, H = 23, out = 4.4, lean = Math.atan2(out, H) / RAD; k.mover(name, { avoid: o.avoid ?? 3.2, motion: (t, p, q) => { p.set(x + Math.sin(t * w + phase) * reach, 0, z); if (side > 0) q.identity(); else q.set(0, 1, 0, 0); }, build: () => {
+export function ladder(k: TrackKit, name: string, o: { x: number; z: number; side: 1 | -1; reach: number; period: number; phase?: number; avoid?: number; net?: number }): void {
+  const { x, z, side, reach, period, phase = 0, net = reach + 3 } = o, w = (Math.PI * 2) / period, H = 23, out = 4.4, lean = Math.atan2(out, H) / RAD; k.mover(name, { avoid: o.avoid ?? 3.2, motion: (t, p, q) => { p.set(x + Math.sin(t * w + phase) * reach, 0, z); if (side > 0) q.identity(); else q.set(0, 1, 0, 0); }, build: () => {
     k.group({ at: [0, 0, out], rot: [-lean, 0, 0] }, () => { k.box(3.8, H, 0.5, { mat: 'paint', only: 'collision', at: [0, 0.3, 0], surf: { type: 'scratch', foot: 'wood' } }); for (const s of [-1.8, 1.8]) k.box(0.55, H + 1.4, 0.7, gloss('#b5703f', [s, 0.6, 0], { solid: false })); for (let y = 2; y < H; y += 1.75) k.cyl(0.22, 3.4, metal(BRASS, [-1.7, y, 0], { rot: [0, 0, -90], sides: 7, solid: false })); });
     k.deco(() => { for (const s of [-1.8, 1.8]) k.cyl(0.6, 0.4, metal(IRON, [s - 0.2, 0.6, out], { rot: [0, 0, -90], sides: 12 })); k.box(5, 0.5, 0.9, metal(BRASS, [0, H - 1.2, 0.5])); });
   } });
+  k.box(net * 2, H - 1.5, 1.4, { mat: '', only: 'collision', surf: 'kill', at: [x, 1.5, z - side * 1.7] }); // inside the bookcase: gliding by, a ladder can press its climber through the boards
 }
 
 // --------------------------------------------------------------------------------------------- the chandelier

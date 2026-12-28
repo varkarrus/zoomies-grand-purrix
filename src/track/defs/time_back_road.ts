@@ -1,4 +1,5 @@
 // LONG, LONG AGO, the roads: the front's, the other way round, and what takes the place of everything one cannot fall up.
+import { lerp, smooth } from '../../core/math.ts';
 import type { RouteNode, V3 } from '../../core/types.ts';
 import * as F from '../feats.ts';
 import * as G from '../geo.ts';
@@ -6,6 +7,7 @@ import type { TrackKit } from '../kit.ts';
 import * as T from './time_plan.ts';
 import { FUTURE, HALL, LAPS, PARK, STONE, node, points } from './time_plan.ts';
 import { abroad, chain, lay, tagged } from './time_roads.ts';
+import { footing, trough } from './tube_ends.ts';
 import { ASLEEP, POST, POST_R, STAIRS, WAYS, back } from './time_back_plan.ts';
 
 /** The first straight is short: past the gift shop and out by the back door. The last one is the long one, from the clock to the line. */
@@ -21,10 +23,14 @@ export function futureBack(k: TrackKit): { nodes: RouteNode[]; lift: F.Pipe; pos
   const garden = k.road(points(FUTURE, back(L.garden)), { mat: 'cushion', side: 'white', thick: 2.4, step: 2 }), ledge = k.road(points(FUTURE, W.ledge), { mat: 'cushion', side: 'white', thick: 2.4, step: 2 });
   const [a, b] = [W.ledge.at(-1)!, W.brink[0]], yaw = Math.atan2(b[0] - W.ledge.at(-2)![0], b[1] - W.ledge.at(-2)![1]) * 180 / Math.PI;
   k.group({ at: [a[0], 0, a[1]], rot: yaw }, () => k.box(20, 107.1 - 78, 7, { mat: 'sisal', top: 'cushion', at: [0, 78, 3.4] }));
-  const deck = k.road(points(FUTURE, [...W.brink, ...back(L.deck).slice(2)]), fine), lift = F.pipe(k, { along: T.LIFT, r: T.LIFT_R, mat: 'tubeglass', sides: 26 }), ramp = k.road(points(FUTURE, back(L.ramp)), fine);
-  // panes where the ramp is narrow and one is fast: on the right below the lift, on the left behind the turning into the express lane
-  const pane = (q: 1 | -1, a: number, b: number): void => { const list = ramp.frames.filter((f) => f.pos.x < a && f.pos.x > b && f.pos.z < 60); k.add(G.sweep(list, (f): [number, number][] => { const x = q * (f.w + 0.9), r: [number, number][] = [[x - 0.15, 0.2], [x - 0.15, 3.4], [x + 0.15, 3.4], [x + 0.15, 0.2]]; return r; }, { caps: true }), { mat: 'tubeglass', surf: 'slick' }); };
-  pane(1, 66, -34); pane(-1, -91, -140);
+  const deck = k.road(points(FUTURE, [...W.brink, ...back(L.deck).slice(2)]), fine), lift = F.pipe(k, { along: T.LIFT, r: T.LIFT_R, mat: 'tubeglass', sides: 26, surf: { type: 'slick', foot: 'glass' } }), ramp = k.road(points(FUTURE, back(L.ramp)), fine);
+  footing(k, lift, { from: 62, to: -13 }); trough(k, ramp.frames, { r: T.LIFT_R, len: 26, mat: 'tubeglass' });
+  // panes where the ramp is narrow and one is fast: on the right below the lift, on the left from the turning into the express lane to where it comes back, on the right out of the long bend. From `a` to `b` along the road
+  const pane = (q: 1 | -1, a: number, b: number, road = ramp, off = 0.9): void => { const list = road.frames.filter((f) => f.s > a && f.s < b); k.add(G.sweep(list, (f): [number, number][] => { const x = q * (f.w + off), r: [number, number][] = [[x - 0.15, 0.2], [x - 0.15, 3.4], [x + 0.15, 3.4], [x + 0.15, 0.2]]; return r; }, { caps: true }), { mat: 'tubeglass', surf: 'slick' }); };
+  pane(1, 25.5, 163.5); pane(-1, 226.5, 412); pane(1, 385, 500);
+  // Before the lift: whoever cuts its bend slides along the glass, and the glass of the mouth begins on the road. Without it one half came in beside the pipe, the other below its rim.
+  pane(1, 128.5, 173.5, deck, 0.4); const R = T.LIFT_R, mouth = k.curve(points(FUTURE, L.deck), { step: 2 }).frames.filter((f) => f.s < 26);
+  k.add(G.sweep(mouth, (f): [number, number][] => { const t = f.s / 26, W = lerp(0.97 * R, f.w + 0.5, smooth(t)), H = lerp(0.8 * R, 0.32 * R, smooth(t)), bowl = Array.from({ length: 13 }, (_, i): [number, number] => { const x = W * (i / 6 - 1); return [x, Math.max(0, R - Math.sqrt(R * R - x * x) - 3.6 * t) - 0.07]; }); return [[-W - 0.25, -0.5], [-W - 0.25, H], [-W, H], ...bowl, [W, H], [W + 0.25, H], [W + 0.25, -0.5]]; }, { closed: false, caps: true, smooth: true }), { mat: 'tubeglass', surf: 'slick' });
   const up = Math.sin(yaw / 57.3), on = Math.cos(yaw / 57.3);
   const nodes = chain(home.nodes(12), runup.nodes(12), abroad(k, post.nodes({ from: 9, to: post.length - 1, every: 8, w: 4, deg: (s) => 34 * Math.sin(Math.max(0, Math.min(1, (s - 30) / 56)) * Math.PI * 2) })).map((n, i, l) => (i === l.length - 1 ? { ...n, air: true } : n)), [{ ...garden.nodes(11)[1], tag: 'garden' }], tagged(k, garden.nodes(11).slice(2, -1), -84, -14, 'swing'),
     ledge.nodes(11).slice(0, -1), [{ p: k.toWorld([a[0] - up * 0.7, 84, a[1] - on * 0.7]), w: 7, climb: true }, { p: k.toWorld([b[0] + up * 3, 107.2, b[1] + on * 3]), w: 7 }], tagged(k, deck.nodes(12).slice(1), -48, -116, 'show'),

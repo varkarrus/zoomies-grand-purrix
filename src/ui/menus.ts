@@ -3,10 +3,9 @@ import { festive } from '../core/calendar.ts';
 import type { SfxName } from '../audio/sfx.ts';
 import { patchOf } from '../cats/adopted.ts';
 import { catById } from '../cats/roster.ts';
-import { BOXED } from '../core/save.ts';
 import type { CC, CatLook, RaceMode, TrackInfo } from '../core/types.ts';
 import { updates, VERSION } from '../core/updates.ts';
-import { MENU, PAUSED, raceOf, TIPS, type Tip } from './copy.ts';
+import { MENU, PAUSED, raceOf, TIPS, UNLOCK_TEXT, type Tip } from './copy.ts';
 import { el, pic, replay, thousands } from './dom.ts';
 import { CUP_LOOK, cupEmblem, INK, itemIcon, lastOfAll, sign, trophy } from './icons.ts';
 import { big, button, footer, hint, Screen, tape } from './kit.ts';
@@ -150,8 +149,8 @@ export class MainMenu extends Screen {
     this.tally.classList.toggle('none', !knocked);
     this.newHere.style.display = data.stats.races || data.seen.includes('school') ? 'none' : '';
     // Earned, but the game was closed before anybody could be told.
-    const due = data.unlocks.filter((id) => !data.seen.includes(id)), { host } = this.ui, box = due.includes(BOXED) && !!host.unbox;
-    if (due.length) void this.ui.unlocks(box ? due.filter((id) => id !== BOXED) : due).then(() => { if (box) host.unbox!(true); });
+    const due = data.unlocks.filter((id) => !data.seen.includes(id)), { host } = this.ui, boxed = host.unbox ? due.filter((id) => UNLOCK_TEXT[id]?.cat) : [];
+    if (due.length) void this.ui.unlocks(due.filter((id) => !boxed.includes(id))).then(() => { if (boxed.length) host.unbox!(true); });
     // The downloaded game has renewed itself since the last time
     const v = updates.now && `v${updates.now.version}`, old = data.seen.filter((id) => /^v\d/.test(id));
     if (v && !old.includes(v)) { data.seen = [...data.seen.filter((id) => !old.includes(id)), v]; this.ui.save.touch(); if (old.length) this.ui.toast(`This is version ${updates.now!.version} now. What is new in it: under Options.`, 'tick'); }

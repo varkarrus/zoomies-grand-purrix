@@ -42,10 +42,10 @@ node tools/shot.mjs "dev/cats.html?cat=loaf" out.png --size 1280x720 --eval "js 
 node tools/shot.mjs "dev/cats.html" out.png --steps "setPose('a');;setPose('b')"     several shots from one load: out.0.png, out.1.png
 npx tsc --noEmit                                                                     typecheck (ignore errors in files you don't own)
 node tools/crop.mjs out.png --cols 2 --scale 2 a.png b.png@x,y,w,h                   pictures, or parts of them, side by side
-node tools/sim.ts <track>                                                            bots race without graphics: lap times, every incident, every route
-node tools/cam.ts <track> [--trace <route> 14 15]                                    is the camera calm: jerks, hidden cats, cameras in the fur, on every route
+node tools/sim.ts <track> [--again 8]                                                bots race without graphics: lap times, every incident, every route, and what check.ts sees without driving (loose ends, roads that sink below their line). --again: what went wrong is driven so often more
+node tools/cam.ts <track|all|a,b> [--trace <route> 14 15]                            can one follow the picture: turns too fast for anybody, long flights in a curve, jerks, hidden cats, cameras in the fur, on every route
 node tools/lab.ts 150                                                                what a cat can do at 150 cc: heights, gaps, rails, chimneys
-node tools/medals.ts [track ...] [--fresh]                                           time trial medals from solo bot runs -> src/game/medals.ts; on an unchanged road they never get harder; --check: do the recorded runs still come home on time?
+node tools/medals.ts [track ...] [--fresh]                                           time trial medals from solo bot runs -> src/game/medals.ts; they never get harder, so nobody loses one (--fresh only for a road nobody has raced on yet); --check: do the recorded runs still come home on time?
 node tools/build.mjs [--desktop]                                                     dist/zoomies.html, dist/web/, release/
 node tools/updates.mjs [--app <ZOOMIES.exe>]                                         does a downloaded game renew itself, and get over a broken version?
 ```
@@ -53,13 +53,16 @@ node tools/updates.mjs [--app <ZOOMIES.exe>]                                    
 More of them, for testing the whole game rather than one part:
 
 ```
-node tools/ready.mjs <all|old|new|back|a,b>      is a course ready? Runs all the tests below for it and says only what is wrong; keeps what they printed in node_modules/.cache/ready
+node tools/ready.mjs <all|old|new|back|a,b>      is a course ready? Runs sim, human, monkey, cam, edges, tubes, flows, traps, flicker, laps, skips and chores on it and says only what is wrong; before it complains, a lap that went wrong is repeated, and so is a test that crashed; keeps what they printed in node_modules/.cache/ready
 node tools/sweep.mjs [--cc 100] [--only a,b] [--mirror]     every track at once: solo laps of a good and a poor bot, every side route, an eight-cat race. About a minute
 node tools/versus.ts all 2 50,100,150            whole races against the field: is it close, does the catch-up help or cheat?
 node tools/human.ts all 100 6 1.5                a player with thumbs: full left or full right, late, early, sometimes missing a leap altogether. Lists the places where that hurts
 node tools/monkey.ts all 2 150 60                random button mashing: nobody may crash the game or get stuck for good
 node tools/bumps.ts [all|a,b] [races] [cc]          where do cats keep running into the same post, sill or corner? Eight bots, whole races, the worst places first
+node tools/edges.ts <track|all|a,b> [--runs 4]        which edges does nearly everybody hang on to or run into, although the way is not marked as a climb there? At every speed
+node tools/tubes.ts <track|all|a,b>                  does whoever runs along the ceiling of a tube come out of its end on their feet, or fly off upside down?
 node tools/flicker.ts <track|all>                   where do two surfaces share a plane and flicker as the camera moves? Worst first, with file and line of what made them
+node tools/flows.ts <track|all|a,b> [--mirror]      does everything that pushes (belts, currents, wind, water, boost pads) push the way its picture runs and its arrows point? --all: what is right as well
 node tools/skips.ts <track|all> [--cc 100]       can the road be cut short? A stubborn driver tries; exit code 1 if a cut pays and counts
 node tools/laps.ts [track|all]                   does a lap count exactly when it should: last bend cut out, backwards through the line, the big paw, side ways
 node tools/trace.ts <track> <route> 0.95 t0 t1   what one bot does, tick by tick
@@ -72,6 +75,11 @@ node tools/chores.ts <track|all> [--more]        can everything on the slips of 
 node tools/filmbox.mjs out.mp4 --rate 12          films the scene with the box from the podium to the card, with real key presses; --esc 5 gives up, --players 4, --size 390x844
 node tools/film.mjs tools/trailer.mjs out.mp4    (trailer2.mjs is the one of There and Cat Again) films the running game frame by frame, with its real sound; --draft for a quick look, --scout <track> finds good moments
 ```
+
+A test of your own that sets a cat down in the middle of a course and sends it off has to set `c.spd`, not only `c.vel`: on the ground, on walls and on rails the speed is the number `spd` along the heading `h`, and `vel` only counts in the air. With `vel` alone it starts from standing, and a leap falls short that every player makes
+(`c.place(pos, yaw); c.spd = c.par.top;`, and a new `Tracker` at that place, so that the race knows where it is).
+
+A test of your own that is meant to be mirrored has to build its course with `mirrorTrack` (`src/track/mirror.ts`): `mirror: true` in the race's settings is for the display and changes nothing in the simulation.
 
 The page takes parameters: `?race=<track>&cc=150&laps=3&mode=versus|timetrial&cat=biscuit,loaf&mirror` starts there at once; `auto=0.9` lets a bot play, `seed=7` repeats a race exactly,
 `t=20` skips ahead, `step` leaves the frames to the test (`__game.frame(1/60)`, `__game.session.skip(seconds)`), `fly` keeps the flyover, `mute`, `quality=low|medium|high`.
@@ -87,6 +95,7 @@ A dev page needs `<link rel="icon" href="data:,">` (otherwise the favicon 404 is
 - `new GfxRenderer(canvas, quality)`, `.resize(w, h, dpr)`, `.setStyle(makeStyle({...}))`, `.render(views, time)`.
 - `gfx.scene`: solid things, glass and water. Everything in it must use materials from `createToonMaterial` (they write colour *and* normal/id/ink; anything else
   breaks outlines). `mesh.layers.enable(SHADOW_LAYER)` makes it cast shadows.
+  The far shadow map keeps for eight frames and holds only what stands still; whatever has moved since the last one is drawn into a copy of it with every frame (`withMovers` in `src/gfx/renderer.ts`).
 - **Every opaque material is two programs.** Windows browsers draw through Direct3D, which translates a shader with two outputs a second time at its first draw, one after
   the other (the first frame of the kitchen once took 29 seconds). So `createToonMaterial` makes a program for the colour (attachment 0) and `infoMaterial` a second,
   tiny one for normal/id/ink (attachment 1); the renderer replays the draw list for the latter. Write your hooks as usual: both halves get them. Hand-written
@@ -266,6 +275,10 @@ one eye per player with camera and HUD, and a `Presenter` that turns events into
 
 - **Loading** happens behind the title cards: `gfx.warmup` compiles every program there is, then the first seconds are rehearsed once, unseen. No program is compiled during a race. Toon materials are two programs each
   (colour, and the outline information), and the renderer keeps the last 320 between races.
+- **The racing camera** (`ChaseCam` in `camera.ts`) only watches, nothing in it changes a race. What it must never do is whip round. Every turn gathers speed (`SWING`); when up becomes down it tips over at `TIP` at most,
+  which is upright again just before the paws are down after a fall of 0.65 s; during a cannon's flight it looks where the flight will be 0.6 s later, not at the speed of the moment (that is noise when it goes straight up), and
+  spreads the turn over the time there is. Whoever kicks from wall to wall (less than 8 apart) is seen from the side, if there is more than 4.4 of room beside (with less, the cat runs out of the picture at either wall); in a narrow shaft closed all round it stays close behind the cat. A corner that
+  brushes past pushes the camera and what it looks at aside together. After a change: `tools/cam.ts` over every track, before and after.
 - **Replay**: `tape.ts` records presses, `Television` in `camera.ts` films a second run of the same race from cameras along the track and cuts to the moments that were worth seeing.
 - **Golden sardines**: `hiding.ts` puts one tin on every side way and three in odd corners (`ways.ts` is generated). What they buy is in `pantry.ts`, and `silly.ts` bends the bones.
 - **Musical boxes** (quick races, `RaceConfig.boxes`): every so often whoever is last is out. The rules are in `sim/boxes.ts` (`Cat.retired`, event `out`), the box that hangs over the last cat and the cats who sit in one in
@@ -275,7 +288,7 @@ one eye per player with camera and HUD, and a `Presenter` that turns events into
   `RaceSim` next to the player's, stretched so that the cat arrives exactly when the medal is due. `ghost.ts` shows it, the same way as one's own best run. Regenerate with `node tools/medals.ts` whenever a track or the physics change.
 - **The box** (`Game.open`): Meowna is unlocked by a scene, not by a card. `tussle.ts` is the struggle without a picture (`press()`, `giveUp()`, `update(dt)`, `bar()`): how deep she is, what the bar claims, who comes to help. A press closes
   a part of what is left to 103 %, the more the longer the last one was ago (so five a second see everything, and fifteen are no short cut), a pause gives it back, from 99 % on there are only decimals, and after 5 to 10 s she comes up whatever anybody does. `boxset.ts` is the set (a little track, like the sets of the stage; what moves is a list of
-  `things`), `mitts.ts` the hands (one mould, two hands, bones in the fingers), `unboxing.ts` puts her, the hands and the camera where the struggle says; words and bar are `ui/unboxing.ts`. The set is built behind the closed iris and thrown away
+  `things`), `mitts.ts` the hands (one mould, two hands, bones in the fingers), `unboxing.ts` puts her, the hands and the camera where the struggle says; words and bar are `ui/unboxing.ts`. Every other cat one wins comes in the same box on the same set (`game/arrival.ts`): no struggle, one press and it is out, each in its own way (`WAYS`); `?box&cat=<id>` shows one. Meowna's voice in a race is `audio/pretender.ts`: lines spoken by a person, not cries, with `voice.ts` for a throat. The set is built behind the closed iris and thrown away
   under the card. `Nav.onAny` hands over every press of every device. The unlock is `BOXED` in `save.ts`: until the scene has been seen it is owed (after the next race, or in the main menu); `data.boxed` counts the attempts.
   `?box` shows it at once (`?box=4` for four players, with `step` the test drives the frames through `__game.crate`).
 - **Mirror** (`track/mirror.ts`) turns the data round, not the picture: writing stays readable.
@@ -283,6 +296,21 @@ one eye per player with camera and HUD, and a `Presenter` that turns events into
   folder and opens it at the next start. The page has to call `alive()`; a version that says `failed()`, or nothing at all on two starts, is given up for the one before. The program itself (`desktop/*.cjs`) only changes with a fresh download:
   when the game cannot do without something new from it, raise `SHELL`, and older programs point to the download page instead. Everything else in the page must cope with a program that does not know it yet (`shell.picture?.()`).
 - **Stuck players** (`sim/stuck.ts`): whoever tries and does not get out of a small pocket is fetched, after 2.6 s beside the road and 5 s on it. Kitten School and While You Were Out have more patience. The pause menu can do it at once (“Carry me back”).
+- **Overboard** (`sim/overboard.ts`): whoever drops more than 3 below the road on to ground that belongs to no way is fetched after 0.3 s instead of 3, unless there is a quick way back from there: about a second, plus
+  whatever the place it leads to lies further on. It tries the cat's own paws out in thought over the real floor: slopes, edges, gaps, walls to climb, `scratch`, vents, cannons, springs, leaps into a road that plunges beside the ledge, and slow ground counts as slow. It decides
+  right after landing; whoever left the road on the level or upwards is judged after 0.6 s beside it, if he has not got on by a dozen meanwhile (after 2 s, if he claws at a wall). Whoever is let go is looked at again every 0.8 s from where he is now, and fetched when his way back
+  has not become shorter twice running (at full speed three times): a way back that he does not find is none. All that only while he presses something; standing still down there is allowed. For players and robots alike, not in While You Were Out, in Kitten School only for drops, never on movers, rails or round planets.
+  Somebody who slides down a bare wall far below the road is judged by the floor at its foot before he gets there (a leap at a claw wall that came to nothing). Whoever gets on down there, as in the lane of Case Closed when the water has gone down, is left alone, for 8 s at most.
+  Right beside the road, though (less than 16 from its edge, on its level or up to 12 above, nothing in between), nobody is judged by the way back: one only has to steer. There the paw comes after three looks at which he has neither got on nor any nearer, and nearer than 9 he may run along as long as he likes. Before it comes at all, it looks whether he is on, or right beside, another way that passes there.
+  And whoever falls or glides more than 8 below the road (`doomed`; a glide from a roof to the water takes six seconds) is fetched in the air, if there is only water, `kill` or nothing under him, or a floor with no way back, and no road, claw mat, edge, vent, cannon or moving thing in reach.
+  Tried and measured on 18780 mishaps (every leap, wall and drop of all courses, done wrong in four ways at four speeds): 460 get on sooner than with one look per drop, 69 later, waits of more than 4 s 301 -> 200. What is left: people who run on along a real way below, and people who press against a wall right beside the road.
+- **Where the paw sets down** (`Tracker.aim`): at the nearest safe place at or behind the last bit of road that was under the cat (`had`; flying over it counts, running below it does not), so nobody is ever set down further on than he has been. Two ways side by side measure the same place differently, so up to 15 (`SLACK`) are given away: whoever landed beyond a gap and fell past the next road need not leap it again.
+  If that is more than 60 back, floors that move count, too, when they turn or drift slowly and are still there in 4 s (`RaceSim.firm`), and after that the main road beside a side way that has no floor. The run-up of 7 becomes shorter rather than cost more than 20.
+- **Poles** (`Cat.slim`): nobody runs along something thin, or up it (unless its top is in reach, like the boot of a taxi): less than 4.5 from corner to corner, or curled away from the way one was going within 7. One glances off, loses a tenth at most and goes on. `scratch` and `kick` walls are never thin.
+- **A carpet that ends under a ceiling** lets go after 0.3 s, and whoever runs into the same ceiling again within 6 s is fetched (`Cat.trapped`). Kill and water sheets are touched, never run along or climbed.
+- **No jumps back by accident** (`Cat.astray`, `Tracker.against`): a jump off a wall that stands across the road throws nobody back to where he came from. The press gives a push up the wall instead (never higher than somebody at full speed
+  gets) and counts for the vault; if there is no edge up there, the cat leaps on along the wall, or off it as ever if the course does not go on there either. As before: walls beside the road, two walls facing each other (less than 14 apart), kick walls, places where any way here turns back, everybody who holds the brake, and whoever has dropped off his road by more than ten.
+- **Robot vacuums** (`ItemSystem.ride`) fly along in cannons (`Cat.fire`), fall as fast as a cat, and let go on plain, fairly straight road only.
 - **A lost graphics card** (`blackout.ts`): the race is paused, a line says so, and when the card is back whatever was made on the card itself is made again (`fillTiles`: whoever builds a `TrackView` of their own adds it to `tracks`
   in the constructor of `Game`). If it stays away, or has forgotten what was painted on the canvases, the page loads itself again; three times in a row at most. `run()` survives a picture that throws, and leaves a race in which all of them do.
 - **Save** (`core/save.ts`) is one JSON in localStorage; everything in it is optional, so older files keep working.

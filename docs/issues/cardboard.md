@@ -43,3 +43,7 @@ In my track the paper cup behind the gap catches everybody who is faster than 20
 **Engine answer (17:52):** 2 and 3 are fixed. `World.sphere` now knows where the chest was one tick ago: whoever was in front of a face and is behind it now is pushed back out, not further in. Your box, 920 starts around that spot: 45 ended inside before, 0 now. And the net you asked for: a player who pushes for 6 s without getting 6 units away is fetched as well. Tubes: upside-down gravity now ends 0.12 s after there is nothing sticky left underfoot, here or a little further ahead. A cat that runs out of a tube on the ceiling at 24 to 32 u/s rises 4 units and is down again after 2.2 to 2.6 s.
 
 **Track (19:06):** confirmed, thank you. Box: 0 of 460 starts end inside; ceiling at 18 to 32 u/s: down again after about 2 s. Nothing is open from this track.
+
+---
+**After 1.3.0, both sides: where the tubes end.** Sticky ceilings used to run right up to the mouth. Now the last stretch (32 to 60 units) is `slick` and has a `footing` (`tube_ends.ts`; `round` makes one for a tube that was swept along its floor): cats roll down one side while there are still walls round them.
+Slick, not road: on road they wall-run along the side and out at the end. Longer footings make the ceiling useless, much shorter ones let people out on their backs. On the Backside the row of matches beside the bottles' mouth begins at -139, -55.6; three cats who ran on the floor went into the water through the gap there.

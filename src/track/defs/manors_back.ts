@@ -41,7 +41,7 @@ export const track: TrackDef = {
   build() {
     const k = new TrackKit(info, DAWN); paint(k);
     O.land(k, true); O.graveyard(k, true); O.drawbridge(k); O.front(k); O.shell(k);
-    H.hall(k, true); H.landing(k, true); H.stairs(k, true); H.master(k, 'BACK BEFORE\nSUNRISE.\nPROBABLY. N.', () => 1); H.scene(k); B.ballroom(k, true); B.chandeliers(k); B.dining(k, true); B.table(k, true); T.tower(k, true); T.loft(k, true); T.blades(k, [6, 5, 4], 2.2 /* a graze at the end of a long climb would spoil it */); G.glasshouse(k, true); C.crypt(k, true); C.casket(k, true);
+    H.hall(k, true); H.landing(k, true); H.stairs(k, true); H.master(k, 'BACK BEFORE\nSUNRISE.\nPROBABLY. N.', () => 1); H.scene(k, true); B.ballroom(k, true); B.chandeliers(k); B.dining(k, true); B.table(k, true); T.tower(k, true); T.loft(k, true); T.blades(k, [6, 5, 4], 2.2 /* a graze at the end of a long climb would spoil it */); G.glasshouse(k, true); C.crypt(k, true); C.casket(k, true);
     R.terrace(k); const stem = R.vine(k); R.rope(k); R.wool(k); R.breakfast(k); R.carpet(k); R.welcome(k); R.tray(k); R.door(k); R.lift(k);
     k.start([0, 0, 0], 180, { width: 11 });
     ways(k, stem); N.lord(k); L.sunbeams(k); L.goodies(k); L.crockery(k); L.household(k); L.noises(k); L.audience(k); L.cameras(k);

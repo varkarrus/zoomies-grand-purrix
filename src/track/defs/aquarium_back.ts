@@ -8,7 +8,7 @@
 //   shelves    through the window of the shop and along its mezzanine
 //   turtles    over the pool on two turtles and an air bed
 //   backbone   up the penguins' cliff, onto the whale's nose, along its back and down the fairy lights to the terrace
-//   floor      for whoever misses the net: staff door, moving walkway, up the scratching post
+//   floor      for whoever does not trust the net: staff door, moving walkway, up the scratching post
 //   bucket     the feeding line over the open tank
 //   lanterns   three jellyfish down the middle of their hall
 //   glass      round the wall and over the ceiling of the tunnel
@@ -25,7 +25,7 @@ import { CHANNEL, bowl, hall, pool, rotunda, shop, tank, terrace, tunnel } from 
 import { turtles, whale } from './aquarium_life.ts';
 import { RAMP, RIM } from './aquarium_plan.ts';
 import { FLUME_A, FLUME_B, LEDGE, NET, OUT, PIER, SLIDE, named, nodes, onSlide } from './aquarium_back_plan.ts';
-import { bones, feedingLine, lanterns, net, pier, post, slide, tipOfTheCliff } from './aquarium_back_road.ts';
+import { bones, catcher, feedingLine, lanterns, net, pier, post, slide, tipOfTheCliff } from './aquarium_back_road.ts';
 import { dress, life } from './aquarium_back_life.ts';
 import { goodies } from './aquarium_back_goodies.ts';
 import { otto } from './aquarium_back_otto.ts';
@@ -53,7 +53,7 @@ export const track: TrackDef = {
   build() {
     const k = new TrackKit(info, STYLE); mats(k); day(k);
     let tube!: Road; aboutFace(k, () => { hall(k); tank(k); tube = tunnel(k); rotunda(k); terrace(k); bowl(k); pool(k); shop(k); whale(k); turtles(k); dress(k, tube); });
-    pier(k); net(k); bones(k); slide(k); post(k); feedingLine(k); lanterns(k); hops(k); tipOfTheCliff(k); otto(k); life(k); goodies(k);
+    pier(k); net(k); catcher(k); bones(k); slide(k); post(k); feedingLine(k); lanterns(k); hops(k); tipOfTheCliff(k); otto(k); life(k); goodies(k);
     k.start([0, 0.1, 0], 180, { width: 10 });
     main(k); ways(k, tube);
     k.killBelow(-40);

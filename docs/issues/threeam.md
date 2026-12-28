@@ -28,3 +28,12 @@ All your solo laps and side routes are still clean at 150 cc, and so are the oth
 - `glass()` in `threeam_clock.ts`, called from `clock()`: what is left of the clock's glass stands on the inner edge of the ring from XI round to VI (radius 20, about 7 high, an unseen smooth wall 8.4 high in the same place). Free on purpose: the big hand (XII), the small hand and everything from VI round to XII by way of III.
 - Two large splinters hang in the air beside the leap from the fridge to the clock: a narrow one right beside the window at [-49, 21, 127] and a wide one around [-62, 23, 149]. They are solid. The first one ends at x -53 on purpose: whoever jumps onto the bell flies past there, up to y 24 at x -54 to -62. A road through there needs them moved or left out.
 - Left alone: the drop off the end of the cupboard (main 1085 to 1361, 22 down, 50 cc only), and the inside line on the ring past the sock (main 549 to 677), which is the road itself.
+
+## The hallway has two skins (after 1.3.0)
+
+- Paper inside, lath 1 to 2 behind it. Where the door stands ajar the far post was open between the two: whoever could not decide between left and right ran in there and along inside the wall for two and a half seconds until fetched, three in a hundred that came down the hall. `rim` in `threeam_hall.ts` closes and lights both posts now, and the frames at the hallway's ends look the right way (they were solid, but drawn from inside only: on the Backside one ran past a frame nobody saw).
+
+## Off the end of the worktop overhead (after 1.3.0)
+
+- `TUMBLE` is a flight of its own now, in a bend to the left straight onto the bed, no longer down to the toaster first. `barrel` (`threeam_gravity.ts`) turns people over on the way as evenly as a barrel rolls, 42 degrees in a quarter of a second instead of 82: a row of pulls along the
+  flight, each a little further round than the one before. Whoever is being shot turns by the first pull at a place, so it is built before `upstairs`; and the toaster's flight passes 2 beside its last pulls, which are only 2.4 wide for that reason, so look at both if you move `TUMBLE` or `TOAST.path`. It has to come down as steeply as the toaster's: flatter, people land too fast, leave the blanket's hump above the pillow and hang on the head of the bed (9 of 12 at 200 cc). `rolling` tells the route the same.

@@ -1,10 +1,10 @@
 // Everything the game has to render before it can play it, as jobs that can be sent to a worker.
 import { renderBed, renderHappening, renderSpace, type Place } from './ambience.ts';
-import { CAT_LOOPS, footstepSound, purrLoop, type CatLoop } from './purr.ts';
+import { CAT_LOOPS, footstepSound, type CatLoop } from './purr.ts';
 import { finish, renderStem, stemsOf, versionOf, type RenderedSong, type Score, type Stem } from './sequencer.ts';
 import { renderSfx, type SfxName } from './sfx.ts';
 import { loadSong } from './songs/index.ts';
-import { catVoice, type Mood } from './voice.ts';
+import { catVoice, murmur, type Mood } from './voice.ts';
 import type { CatVoice, FootSound } from '../core/types.ts';
 
 export type Job =
@@ -34,7 +34,7 @@ export async function run(job: Job, pause?: () => Promise<void> | undefined): Pr
   switch (job.kind) {
     case 'sfx': { const c = renderSfx(job.name, job.take); return { audio: c instanceof Float32Array ? [c] : c }; }
     case 'voice': return { audio: [catVoice(job.cat, job.mood, job.take + 1)] };
-    case 'purr': return { audio: [purrLoop(job.cat, job.effort)] };
+    case 'purr': return { audio: [murmur(job.cat, job.effort)] };
     case 'loop': return { audio: [CAT_LOOPS[job.name]()] };
     case 'step': return { audio: [footstepSound(job.foot, job.take)] };
     case 'bed': return { audio: renderBed(job.place) };

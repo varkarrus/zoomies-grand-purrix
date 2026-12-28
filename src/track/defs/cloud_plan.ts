@@ -89,7 +89,7 @@ export const STAIRS = { n: 3, rise: 4.4, run: 21 };
 export const FOOT: Spot = last(ALLEY);
 /** A shoulder of cloud on the inside of the bend, and the drums between the two storms: middle of the skin of each, a leap apart. The last one throws one onto the top step. */
 export const SHOULDER: Step[] = walk(from(ALLEY[0], 13), 6, [{ go: 4 }, { turn: 66, r: 20, y: 90 }, { go: 13, y: 91 }], 6);
-export const DRUMS: { at: V3; r: number; power: number }[] = [{ at: [-129.5, 90.1, 116], r: 11, power: 38 }, { at: [-117.5, 98.4, 77.5], r: 13.5, power: 38 }, { at: at(FOOT, 29, -27.5, 105), r: 17, power: 43 }];
+export const DRUMS: { at: V3; r: number; power: number }[] = [{ at: [-129.5, 90.1, 116], r: 12.6, power: 38 }, { at: [-117.5, 98.4, 77.5], r: 13.5, power: 38 }, { at: at(FOOT, 29, -27.5, 105), r: 17, power: 43 }];
 /** It is as high as the courtyard before the courtyard begins and dips under its tiles behind the edge: a step of a hand's breadth there stopped whoever came slowly. */
 export const HOME = walk(from(FOOT, STAIRS.n * STAIRS.run, 0, FOOT.y + STAIRS.n * STAIRS.rise), 9, [{ go: 4 }, { turn: 39, r: 36, y: COURT.y, w: 9 }], 8).map((q, i) => ({ ...q, y: [q.y, 118.8, 120.25, 119.85, 119.7][i] ?? q.y }));
 

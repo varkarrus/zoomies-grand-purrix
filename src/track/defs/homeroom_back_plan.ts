@@ -51,7 +51,7 @@ const ROCKETS = `vec3 c = vec3(0.); float cover = 0., T = floor(time*12.)/12.; f
   albedo = c; alpha = cover;`;
 
 export function duskPaints(k: TrackKit): void {
-  k.mat('chute', { color: '#ff9a3c', foot: 'cloth', glsl: 'float s = fract(uv.y/9.), x = abs(uv.x); albedo = mix(albedo, vec3(1.,.93,.80), step(3.9, x)); albedo = mix(albedo, vec3(1.,.97,.86), step(abs(s - .5 - x*.12), .09)*step(x, 3.2)); albedo *= .95 + .07*step(.5, fract(uv.y/1.5));' });
+  k.mat('chute', { color: '#ff9a3c', foot: 'cloth', glsl: 'float s = fract(uv.y/9.), x = abs(uv.x); albedo = mix(albedo, vec3(1.,.93,.80), step(3.9, x)); albedo = mix(albedo, vec3(1.,.97,.86), step(abs(s - .5 + x*.12), .09)*step(x, 3.2)); albedo *= .95 + .07*step(.5, fract(uv.y/1.5));' });
   k.mat('banner', { color: '#ffffff', surf: 'scratch', glsl: 'float rib = abs(fract(uv.x*1.4) - .5); albedo = mix(vec3(.20,.17,.50), vec3(.15,.12,.41), step(.36, rib)); float e = 7. - abs(uv.x); albedo = mix(albedo, vec3(1.,.74,.20), step(e, 1.)); albedo *= 1. - .10*step(.84, fract(uv.y*.9));' });
   k.mat('deck', { tex: 'planks', color: '#eebf86', color2: '#b98254', scale: 7, foot: 'wood' });
   k.mat('bathwater', { tex: 'water', shade: 'water', color: '#6fd0d8', color2: '#f2ffff', scale: 8, surf: 'puddle' });

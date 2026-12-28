@@ -147,6 +147,9 @@ export const STAMPS: { when: (s: { knocked: number; purrfect: number; hits: numb
 ];
 
 export const UNLOCK_TEXT: Record<string, { head: string; line: string; cat?: string }> = {
+  'gold-sashimi': { head: 'Ceviche joins the race', line: 'Sashimi knew exactly where to find her.', cat: 'ceviche' },
+  'tins-12': { head: 'Captain Patches joins the race', line: 'He would like to discuss the sardines.', cat: 'patches' },
+  'purrfect-10': { head: 'Saffron joins the race', line: 'Ten Purrfect vaults. She has notes.', cat: 'saffron' },
   'gp-trophy-3': { head: 'Lucky joins the race', line: 'The wave was meant for you. It always was.', cat: 'lucky' },
   'gp-catnip': { head: 'Boxcar joins the race', line: 'Some assembly was required.', cat: 'boxcar' },
   'knock-250': { head: 'Schr\u00f6dinger joins the race', line: '250 things knocked over. The box was one of them.', cat: 'schrody' },

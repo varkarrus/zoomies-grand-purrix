@@ -78,6 +78,8 @@ export interface CatVoice {
   formant: number; // vocal tract, 0.8 big .. 1.3 tiny
   rasp: number; // 0..1
 }
+/** Not a cat, and it can be heard (src/audio/pretender.ts). */
+export interface HumanVoice extends CatVoice { human: true }
 
 export interface CatDef {
   id: string;
@@ -85,7 +87,7 @@ export interface CatDef {
   breed: string;
   tagline: string; // one funny line for the select screen
   stats: CatStats;
-  voice: CatVoice;
+  voice: CatVoice | HumanVoice;
   look: CatLook;
   /** Absent = available from the start; otherwise the id of the unlock condition (see save.ts). */
   unlock?: string;
@@ -552,6 +554,8 @@ export interface RouteData {
   when?: 'early' | 'final'; settle?: number;
   /** While it is open, the main road between `from` and `to` is closed and everybody comes this way. */
   instead?: boolean;
+  /** On a later lap the road lies up to this much lower than here (a lane when the water has gone): whoever runs down there is on it. */
+  ebb?: number;
   /** Samples after which a portal comes: the next one is somewhere else altogether. */
   gates?: number[];
 }
@@ -671,6 +675,8 @@ export interface TrackData {
   bounds: { min: V3; max: V3 };
   /** A road that is a different one on every lap: the main route holds them all one after the other, and these are the distances at which a lap ends. The race is over at the last one. Absent = a lap is once round. */
   laps?: number[];
+  /** So far along the main route nobody has begun a lap yet, a run-up: the lap that is shown is 0 until there. Only shown; it counts, and is timed, as part of the first. */
+  runUp?: number;
   floods?: FloodData[]; chasers?: ChaserData[]; mirrors?: MirrorData[]; stars?: StarData[]; boards?: BoardData[];
 }
 

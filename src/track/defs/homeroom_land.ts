@@ -44,7 +44,7 @@ export function land(k: TrackKit): void {
   slab(k, [[-262, 172], [262, 172], [262, -290], [48, -290], [48, -197], [-262, -197]], -8, 0, { mat: 'retain', top: 'ground' }); slab(k, [[-460, -260], [-262, -300], [-262, 200], [-460, 200]], -8, -0.4, { mat: 'lawn' }); slab(k, [[262, -300], [460, -300], [460, 200], [262, 200]], -8, -0.4, { mat: 'lawn' });
   mountain(k); hills(k); sea(k); store(k); mouth(k, [62.7, 0.4, -131.2], 90); mouth(k, [20, 0.8, -146.7], 180, 1.8); mouth(k, [-91.6, -0.4, -154.2], 84);
   // nobody needs to go further out than this
-  fence(k, [[-160, 0, 168], [160, 0, 168], [160, 0, -96]], 30); fence(k, [[128, 0, -106], [128, 0, -186], [118, 0, -190]], 30); fence(k, [[-160, 0, 168], [-160, 0, -90], [-196, 0, -100], [-196, 0, -196]], 30); fence(k, [[HILL_EDGE - 78, Y.hill, -88], [HILL_EDGE - 78, Y.hill, HILL_EDGE]], 20);
+  fence(k, [[-160, 0, 171], [160, 0, 171], [160, 0, -96]], 30); /* on the quay, not in front of it: a wide line brushes along there */ fence(k, [[128, 0, -106], [128, 0, -186], [118, 0, -190]], 30); fence(k, [[-160, 0, 171], [-160, 0, -90], [-196, 0, -100], [-196, 0, -196]], 30);
 }
 /** Called once houses and trees are defined. */
 export function further(k: TrackKit): void { suburbs(k); }

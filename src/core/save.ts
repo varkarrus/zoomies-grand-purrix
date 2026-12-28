@@ -107,6 +107,7 @@ export interface SaveData {
   unlocks: string[]; // unlock ids in the order they were earned
   seen: string[]; // unlock ids (and other one-off notices) already celebrated
   sardines: Record<string, string[]>; // golden sardines found: names of side routes by track
+  crowned: string[]; // cats that have won gold in a grand prix with somebody here
   silly: string[]; // what they bought and is switched on (src/game/pantry.ts)
   chores: Record<string, string[]>; // done while the humans were out: ids of ticked items by track (src/game/chores.ts)
   cats: CatDef[]; // adopted: they live here
@@ -144,7 +145,7 @@ export const newSave = (): SaveData => ({
   version: SAVE_VERSION,
   settings: defaultSettings(),
   last: { menu: 'gp', cats: ['biscuit', 'domino', 'miso', 'void'], cup: 'saucer', trackId: '', back: false, cc: 50, laps: 3, items: 'normal', mirror: false, rules: 'laps', chase: 'both' },
-  cups: {}, records: {}, stats: emptyStats(), unlocks: [], seen: [], sardines: {}, silly: [], chores: {}, cats: [], movedOut: [], adopted: 0, boxed: 0,
+  cups: {}, records: {}, stats: emptyStats(), unlocks: [], seen: [], sardines: {}, crowned: [], silly: [], chores: {}, cats: [], movedOut: [], adopted: 0, boxed: 0,
 });
 
 // --------------------------------------------------------------------------------------- reading old data
@@ -186,7 +187,7 @@ export function reviveSave(raw: unknown): SaveData {
     last: adopt(base.last, raw.last),
     cups: {}, records: {},
     stats: { ...adopt({ ...base.stats, byCat: {} }, raw.stats), byCat: {} },
-    unlocks: adopt([] as string[], raw.unlocks), seen: adopt([] as string[], raw.seen), sardines: {}, silly: adopt([] as string[], raw.silly), chores: {},
+    unlocks: adopt([] as string[], raw.unlocks), seen: adopt([] as string[], raw.seen), sardines: {}, crowned: adopt([] as string[], raw.crowned), silly: adopt([] as string[], raw.silly), chores: {},
     cats: reviveCats(raw.cats, HOUSEFUL), movedOut: reviveCats(raw.movedOut, REMEMBERED), adopted: Math.floor(count(raw.adopted, 1e8)), boxed: Math.floor(count(raw.boxed, 1e6)),
   };
   out.movedOut = out.movedOut.filter((c) => !out.cats.some((o) => o.id === c.id)); const own = [...out.cats, ...out.movedOut]; for (const c of own) out.adopted = Math.max(out.adopted, Number(c.id.split('-')[1]));
@@ -217,6 +218,8 @@ export function reviveSave(raw: unknown): SaveData {
   const { stats } = out;
   for (const k of Object.keys(stats) as (keyof Lifetime)[]) if (k !== 'byCat') stats[k] = count(stats[k]);
   if (isObj(raw.stats) && isObj(raw.stats.byCat)) for (const c of [...ROSTER, ...own]) { const n = count(raw.stats.byCat[c.id]); if (n) stats.byCat[c.id] = n; }
+  // Up to 1.3.0 these came with the house. Whoever has raced with one of them keeps it, and nobody makes a fuss about it.
+  if (!Array.isArray(raw.crowned)) for (const c of ROSTER) if (c.unlock && ONCE_FREE.includes(c.unlock) && (stats.byCat[c.id] || l.cats.includes(c.id))) for (const list of [out.unlocks, out.seen]) if (!list.includes(c.unlock)) list.push(c.unlock);
   return out;
 }
 
@@ -238,17 +241,29 @@ const bestTrophy = (d: SaveData, cup: CupId, from: CC = 50): Trophy | null => {
 
 /** What Meowna is unlocked by. It has a scene instead of a card (game/unboxing.ts). */
 export const BOXED = 'gp-new-shelf';
-/** Every unlock: how far along the player is. Earned when have >= need. */
+const ONCE_FREE: readonly string[] = ['gold-sashimi', 'tins-12', 'purrfect-10'];
+/** Every unlock: how far along the player is. Earned when have >= need. The cats stand on their screen in this order. */
 const UNLOCKS: Record<string, { need: number; have: (d: SaveData) => number }> = {
+  'gold-sashimi': { need: 1, have: (d) => (d.crowned.includes('sashimi') ? 1 : 0) },
+  'tins-12': { need: 12, have: (d) => Object.values(d.sardines).reduce((n, l) => n + l.length, 0) },
+  'purrfect-10': { need: 10, have: (d) => d.stats.purrfect },
+  [BOXED]: { need: 1, have: (d) => (['sunbeam', 'reddot', 'spotlight', 'moonbeam'] as const).filter((c) => bestTrophy(d, c)).length },
   'gp-trophy-3': { need: 3, have: (d) => CUPS.filter((c) => bestTrophy(d, c)).length },
   'gp-catnip': { need: 1, have: (d) => (bestTrophy(d, 'catnip') ? 1 : 0) },
   'knock-250': { need: 250, have: (d) => d.stats.knocked },
   'gp-gold-4': { need: 4, have: (d) => CUPS.filter((c) => bestTrophy(d, c) === 'gold').length },
   cc200: { need: 4, have: (d) => CUPS.filter((c) => bestTrophy(d, c, 150) === 'gold').length },
   mirror: { need: 4, have: (d) => CUPS.filter((c) => bestTrophy(d, c, 150)).length },
-  [BOXED]: { need: 1, have: (d) => (['sunbeam', 'reddot', 'spotlight', 'moonbeam'] as const).filter((c) => bestTrophy(d, c)).length },
 };
 export const UNLOCK_IDS: readonly string[] = Object.keys(UNLOCKS);
+/** The cast as it stands in the menus: first everybody who lives here from the start, then those who have to be won. (The roster's own order is for the tests, which pick by number.) */
+export const LINEUP: readonly CatDef[] = [...ROSTER].sort((a, b) => (a.unlock ? 1 + UNLOCK_IDS.indexOf(a.unlock) : 0) - (b.unlock ? 1 + UNLOCK_IDS.indexOf(b.unlock) : 0));
+
+/**
+ * May this cup be raced? The fronts always. The Backsides once the front has been won with gold at this speed or a faster one. Where somebody has finished
+ * the Backsides before (up to 1.3.0 they were open), they stay open. This is about grands prix; one by one every track can be had from the start.
+ */
+export const cupOpen = (d: SaveData, cup: CupId, cc: CC, back = false): boolean => !back || ALL_CC.some((c) => c >= cc && (d.cups[cupKey(cup, c)]?.trophy === 'gold' || !!d.cups[cupKey(cup, c, true)]));
 
 export function unlockProgress(d: SaveData, id: string): { have: number; need: number } {
   const u = UNLOCKS[id];
@@ -328,8 +343,10 @@ export interface FinishedCup {
   points: number; // that player's points
   maxPoints: number; // four wins' worth
   wins: number; races: number;
+  /** Whose place that is. */
+  cat?: string;
 }
-export interface CupOutcome { data: SaveData; unlocks: string[]; trophy: Trophy | null; stars: number; improved: boolean }
+export interface CupOutcome { data: SaveData; unlocks: string[]; trophy: Trophy | null; stars: number; improved: boolean; /** The Backsides of this cup were locked at this speed, and are not any more. */ opened: boolean }
 
 export const trophyFor = (place: number): Trophy | null => (place === 1 ? 'gold' : place === 2 ? 'silver' : place === 3 ? 'bronze' : null);
 
@@ -354,7 +371,8 @@ export function applyCup(before: SaveData, c: FinishedCup): CupOutcome {
     stars: Math.max(stars, old?.stars ?? 0),
     points: Math.max(c.points, old?.points ?? 0),
   };
-  return { data: d, unlocks: collectUnlocks(d), trophy, stars, improved };
+  if (c.cat && trophy === 'gold' && !d.crowned.includes(c.cat)) d.crowned = [...d.crowned, c.cat];
+  return { data: d, unlocks: collectUnlocks(d), trophy, stars, improved, opened: !c.back && !cupOpen(before, c.cup, c.cc, true) && cupOpen(d, c.cup, c.cc, true) };
 }
 
 // ------------------------------------------------------------------------------------------------ the store
@@ -464,6 +482,9 @@ export class SaveStore {
   /** False if it was known already. */
   foundSardine(trackId: string, route: string): boolean { const l = this.data.sardines[trackId] ?? []; if (l.includes(route)) return false; this.data.sardines = { ...this.data.sardines, [trackId]: [...l, route] }; this.touch(); return true; }
 
+  /** Tins are put away as they are found, whether anybody sees the race through or not. Who has been won that way, and has not heard of it? */
+  overdue(): string[] { const fresh = collectUnlocks(this.data); if (fresh.length) this.flush(); return fresh; }
+
   /** While You Were Out: what is ticked on a track's slip. */
   chores(trackId: string): readonly string[] { return this.data.chores[trackId] ?? []; }
   /** False if it was ticked already. */
@@ -475,6 +496,7 @@ export class SaveStore {
   /** The engine classes on offer. */
   ccs(): CC[] { return this.isUnlocked('cc200') ? [50, 100, 150, 200] : [50, 100, 150]; }
 
+  cupOpen(cup: CupId, cc: CC, back = false): boolean { return cupOpen(this.data, cup, cc, back); }
   cup(cup: CupId, cc: CC, back = false): CupResult | null { return this.data.cups[cupKey(cup, cc, back)] ?? null; }
   record(trackId: string, cc: CC, mirror = false): TrackRecord | null { return this.data.records[recordKey(trackId, cc, mirror)] ?? null; }
 

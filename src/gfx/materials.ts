@@ -199,6 +199,8 @@ const textureOf = (s: MatSpec): THREE.CanvasTexture | null =>
 
 /** In the animated look the scenery is a painting, and whatever can move in it a cel. */
 const celOf = (mode: VertexMode, leaves: boolean): CelKind => (mode === 'rigid' ? 'thing' : leaves ? 'leaves' : 'world'), GREENS = /hedge|leaves|petal|moss/;
+/** What moves takes the brushwork of its shades along. */
+const ridesOf = (mode: VertexMode): { RIDES: 1 } | undefined => (mode === 'rigid' ? { RIDES: 1 } : undefined);
 
 /** Creates each material once. One per owner (a track, the item view...), so everything can be thrown away together. */
 export class MaterialLibrary {
@@ -230,7 +232,7 @@ export class MaterialLibrary {
     if (had) return had;
     const shade = spec.shade ?? 'toon', sway = cls.sway > 0;
     return this.keep(key, createToonMaterial({
-      name: `world ${key}`, cel: celOf(mode, cls.leafy), shade, color: '#ffffff', scale: 1, tint: true, ids: true,
+      name: `world ${key}`, cel: celOf(mode, cls.leafy), defines: ridesOf(mode), shade, color: '#ffffff', scale: 1, tint: true, ids: true,
       side: cls.double ? THREE.DoubleSide : THREE.FrontSide,
       uniforms: {
         ...(stack ? { uTiles: stack.uniform } : null), ...(o.rigid ? { uRigid: o.rigid } : null),
@@ -254,7 +256,7 @@ export class MaterialLibrary {
     if (spec.glsl) surface += 'matHook(albedo, emissive, alpha, uv, vWorld, N, uTime);';
     surface += (isLeafy(spec) ? LEAF_INK : '') + (o.extra?.surfaceHook ?? '');
     return createToonMaterial({
-      name: o.extra?.name ?? `world ${spec.tex ?? spec.color} ${shade} ${mode}`, cel: celOf(mode, isLeafy(spec) || GREENS.test(`${spec.tex} ${spec.foot}`)), shade, map,
+      name: o.extra?.name ?? `world ${spec.tex ?? spec.color} ${shade} ${mode}`, cel: celOf(mode, isLeafy(spec) || GREENS.test(`${spec.tex} ${spec.foot}`)), defines: ridesOf(mode), shade, map,
       color: spec.color, scale: scaleOf(spec),
       scroll: spec.scroll, emissive: spec.emissive, emissiveColor: spec.emissiveColor, spec: spec.spec,
       alpha: spec.alpha ?? (shade === 'glass' ? 0.3 : 1), ink: inkOf(spec),

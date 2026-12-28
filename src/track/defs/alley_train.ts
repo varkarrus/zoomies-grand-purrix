@@ -47,7 +47,7 @@ const e = new Euler();
 /** A cat asleep in the sky, over the roof of the noodle bar, where the run over the back of the fish looks. It carries advertising. */
 export function airship(k: TrackKit): void {
   const s = 13;
-  k.mover('airship', { solid: false, castShadow: false, motion: (t, p, q) => { const a = t * 0.055 + 2.2; p.set(150 - Math.sin(a) * 62, 92 + Math.sin(t * 0.31) * 2.5, 16 + Math.cos(a) * 62); q.setFromEuler(e.set(Math.sin(t * 0.4) * 0.03, a - Math.PI / 2, Math.sin(t * 0.27) * 0.05, 'YXZ')); }, build: () => {
+  k.mover('airship', { solid: false, castShadow: false, motion: (t, p, q) => { const a = t * 0.055 + 2.2; p.set(150 - Math.sin(a) * 62, 92 + Math.sin(t * 0.31) * 2.5, 16 + Math.cos(a) * 62); q.setFromEuler(e.set(Math.sin(t * 0.4) * 0.03, -a - Math.PI / 2, Math.sin(t * 0.27) * 0.05, 'YXZ')); }, build: () => {
     k.add(clay((f) => {
       f.ellipsoid([0, 0, -0.1], [0.74, 0.66, 1.62]).ellipsoid([0, 0.2, 1.32], [0.6, 0.52, 0.52], { k: 0.2 }); for (const q of [-1, 1]) f.cone([q * 0.34, 0.5, 1.3], [q * 0.48, 0.92, 1.26], 0.22, 0.05, { k: 0.1 }).ellipsoid([q * 0.34, -0.52, 1.02], [0.2, 0.16, 0.34], { k: 0.12 }).ellipsoid([q * 0.13, 0.06, 1.8], [0.15, 0.11, 0.11], { k: 0.06 });
       f.cone([0, 0.35, -1.5], [0, 0.9, -1.72], 0.2, 0.16, { k: 0.15 }).cone([0, 0.9, -1.72], [0, 1.2, -1.42], 0.16, 0.12, { k: 0.05 });

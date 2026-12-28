@@ -40,7 +40,7 @@ import { hill } from './homeroom_hill.ts';
 import { further, land } from './homeroom_land.ts';
 import { life } from './homeroom_life.ts';
 import { park } from './homeroom_park.ts';
-import { HOME_X, LINE_Z, paints, STYLE } from './homeroom_plan.ts';
+import { HILL_EDGE, HOME_X, LINE_Z, paints, sheets, STYLE } from './homeroom_plan.ts';
 import { defineSakura, river } from './homeroom_river.ts';
 import { mainRoute, roads } from './homeroom_road.ts';
 import { school } from './homeroom_school.ts';
@@ -53,9 +53,10 @@ export const track: TrackDef = {
   build() {
     const k = new TrackKit(INFO.homeroom, STYLE); paints(k);
     const road = roads(k);
-    defineSakura(k); land(k); town(k); further(k); shops(k); river(k); hill(k); school(k); dress(k); folk(k); park(k);
+    defineSakura(k); land(k); town(k); further(k); shops(k); river(k); hill(k, { gap: [46, 61] }); /* who glides low touches down on the field and runs on over its edge */ school(k); dress(k); folk(k); park(k);
     k.start([HOME_X, 0.06, LINE_Z], 180, { width: 10 });
     k.main(mainRoute(road.town, road.bank)); ways(k); life(k);
+    sheets(k, [[-60, 28, HILL_EDGE + 0.6, 14, 19], [28, 72, -4.6, 18, 12], [74, 104, HILL_EDGE + 0.6, 20, 24], [66, 104, -108, HILL_EDGE + 0.6, 30], [-36, 14, HILL_EDGE + 0.6, -22, -0.4, 0.7] /* the gardens at the foot of the hill: no way out */]); // from there nobody reaches the street one lands in. Further north the steam of the bath house still saves people at 9, and from the garden wall below one leaps up to 10
     k.killBelow(-20);
     return k.finish();
   },

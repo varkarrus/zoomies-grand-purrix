@@ -5,7 +5,7 @@
 // up the avenue, out of the yawning cat, round the endless stair, up the west house, over the ceiling garden, down the wall and the grand stair, home.
 // OTHER WAYS
 //   spring    the trampoline throws you through the upper half of the flap: right side up on the wrong side of the bridge, the ribbon and the hub, and into the waterfall from the side
-//   fall      down the waterfall that falls up
+//   fall      down the waterfall: in the morning it fell up, by the evening it has thought better of it
 //   banister  the rail of the slender tower, now that it goes down, and once more round
 //   doubt     off the target on the landing court: the ceiling is where it always was
 //   roofs     straight over the ceiling, up onto the long roof on the wall and down its steps

@@ -76,9 +76,9 @@ export const onIsland = (x: number, y: number, z: number): V3 => [ISLAND.at[0] -
 const islandUp = (a: number): V3 => { const c = Math.cos(a * RAD), s = Math.sin(a * RAD); return [-c, s * C6, s * S6]; }; // 0 = standing on the worktop, 90 = on the doors
 /** The way over the island in its own coordinates: along the rug, then over the front edge, round a towel of radius 5, onto the doors. */
 const EDGE_R = 5, OVER = 1.72, CY = 9 + OVER - EDGE_R, CZ = -24.25 - OVER + EDGE_R;
-export function islandSpot(x: number): { p: V3; up: V3 } {
-  const a = keys([[-70, 90], [-42, 0]], x), ry = CY + EDGE_R * Math.cos(a * RAD), rz = CZ - EDGE_R * Math.sin(a * RAD), k = ease((x + 8) / -34);
-  const y = x > -42 ? mix(9.08, CY + EDGE_R, ease((x + 32) / -10)) : ry, z = x > -42 ? mix(-14.2, CZ, k) : rz;
+export function islandSpot(x: number, a = keys([[-70, 90], [-42, 0]], x), flat = -42, middle = -8): { p: V3; up: V3 } { // `a` = how far over the edge it is there; from `flat` on it lies on the worktop, from `middle` on in its middle
+  const ry = CY + EDGE_R * Math.cos(a * RAD), rz = CZ - EDGE_R * Math.sin(a * RAD), k = ease((x - middle) / (flat - middle));
+  const y = x > flat ? mix(9.08, CY + EDGE_R, ease((x - flat - 10) / -10)) : ry, z = x > flat ? mix(-14.2, CZ, k) : rz;
   return { p: onIsland(x, y, z), up: islandUp(a) };
 }
 /** From the clock to the toaster: under the bell, up on edge, along the island, over its edge. Points for a road that is sticky from z 116 on. */
@@ -91,6 +91,12 @@ export const twistPts = (): { p: V3; w: number; up: V3 }[] => {
 export const islandPts = (from: number, to: number, every = 4, w = 5.4): { p: V3; w: number; up: V3 }[] => { const n = Math.max(1, Math.round((from - to) / every)); return Array.from({ length: n + 1 }, (_, i) => ({ ...islandSpot(mix(from, to, i / n)), w })); };
 /** The toaster. Its slots are the muzzle; TOAST.path is where it sends you, TOAST.from how it gets there if you drop in from above. */
 export const TOAST = { at: [-53.5, 33.6, -19.5] as V3, l: 22, w: 15, path: [[-53.5, 34, -19.5], [-55.2, 45.5, -20], [-62, 51.6, -17.4], [-73, 48, -13], [-84, 37.6, -9.8], [-94, 26.8, -9]] as V3[], time: 1.5, from: [[-53.5, 47, -17], [-57, 50.4, -18], [-64, 51.4, -16.6]] as V3[] };
+/** A flight that leaves `p` the way `u` points and arrives at `q` the way `v` points (their lengths: how long it keeps to it), without the first `skip` of its `n` points: whoever comes from somewhere beside `p` is led in gently. */
+export const flight = (p: V3, u: V3, q: V3, v: V3, skip = 2, n = 10): V3[] => Array.from({ length: n - skip }, (_, i): V3 => { const t = (i + skip + 1) / n, s = 1 - t, a = 3 * s * s * t, b = 3 * s * t * t; return [0, 1, 2].map((j) => p[j] * (s ** 3 + a) + u[j] * a + q[j] * (t ** 3 + b) - v[j] * b) as V3; });
+/** Up, `a` degrees into a roll that begins with up = `from` * y, over the left (1) or the right (-1) shoulder of whoever flies along `t`. */
+export const rolled = (t: V3, from: 1 | -1, side: 1 | -1, a: number): V3 => { const s = (Math.sin(a * RAD) * side) / Math.hypot(t[0], t[2]); return [s * t[2], from * Math.cos(a * RAD), -s * t[0]]; };
+/** Off the end of the worktop overhead: down in a bend to the left, over the left shoulder, and onto the bed as steeply as everybody else: whoever comes in flatter is too fast for the pillow and flies over it against the head of the bed. */
+export const TUMBLE = { from: [-58.7, 54, 11.6] as V3, path: flight([-58.7, 54, 11.6], [2.9, -1.6, -15.6], [-94, 26.8, -9], [-9, -12.5, 0.5]), time: 1.45 };
 /** The bed it sends you to, on the way to the food bowl: middle of the mattress' foot end. The Human lies along -x under the blanket. */
 export const BED = { at: [-73, 21, -9] as V3, long: 50, half: 16 };
 

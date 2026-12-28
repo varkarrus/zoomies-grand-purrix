@@ -1,6 +1,6 @@
 // TOMB OF BASTET, going down and north: the sand slide, the Hall of Blades, the Pillared Hall. (x = 0, left = west = +x)
 import { Vector3 } from 'three';
-import type { V3 } from '../../core/types.ts';
+import type { MotionContext, V3 } from '../../core/types.ts';
 import type { Road, TrackKit } from '../kit.ts';
 import { CARN, CREAM, GOLD, LAPIS, TURQ, paint, sunbeam, torch } from './tomb_look.ts';
 import { ballAt } from './tomb_curse.ts';
@@ -44,7 +44,7 @@ export function slide(k: TrackKit, o: { bed?: (profile: (f: { s: number }) => [n
 
 export const AXES = [250, 266, 282, 298], AXX = -2, PIVOT = F + 24, ARM = 19.5; // z of the axes; they hang over the middle of the road, and their blades just clear the floor
 const PERIOD = 3.3, SWING = 0.36; // each axe follows the one before like a wave that runs along with you at 30 units per second: whoever finds the gap at the first may keep the line
-/** `back`: the wave runs the other way, for those who do, and no ball of yarn ever gets here. `east`: holes in that wall. */
+/** `back`: the wave runs the other way, for those who do, and as fast as the class: at 30 for everybody the axes hit one in eight at 50 and at 200 cc. And no ball of yarn ever gets here. `east`: holes in that wall. */
 export function bladeHall(k: TrackKit, o: { back?: boolean; east?: Hole[] } = {}): void {
   const [z0, z1] = BLADES, w = 12.4, h = 27, clear = o.back ? 0.1 : 0; // from the other side one sees the ends of the ceiling and the tapestry: they may not lie in the wall's own plane
   k.box(w * 2 + 3, 2, z1 - z0 + 5.9, { mat: 'floor', at: [0, F - 2.1, (z0 + z1) / 2 + 3.05], world: true, id: FLOOR }); /* not before the sand ends: it dips on the right */ k.box(16, 0.12, z1 - z0 + 4, { mat: 'hallway', at: [-2, F - 0.02, (z0 + z1) / 2 + 2], world: true }); for (const x of [-10.3, 6.3]) k.box(0.6, 0.16, z1 - z0 + 4, { ...paint(GOLD, [x, F - 0.02, (z0 + z1) / 2 + 2]), mat: 'gold' });
@@ -60,14 +60,14 @@ export function bladeHall(k: TrackKit, o: { back?: boolean; east?: Hole[] } = {}
 }
 
 /** The wave, until the first ball of yarn knocks axe `i` into the wall at time `hit` of the last lap. */
-const angle = (i: number, hit: number, t: number, finalT: number): number => { const u = finalT - hit, wave = (s: number): number => SWING * Math.sin((s / PERIOD + i * 0.84) * Math.PI * 2); return u <= 0 ? wave(t) : P.mix(wave(t - u), -0.56 - 0.12 * Math.exp(-u * 2.2) * Math.cos(u * 26), P.smooth(u / 0.16)); };
+const angle = (i: number, hit: number, t: number, finalT: number, pace = 1): number => { const u = finalT - hit, wave = (s: number): number => SWING * Math.sin((s / PERIOD + i * (1 - 0.16 / pace)) * Math.PI * 2); return u <= 0 ? wave(t) : P.mix(wave(t - u), -0.56 - 0.12 * Math.exp(-u * 2.2) * Math.cos(u * 26), P.smooth(u / 0.16)); };
 
 /** A bronze axe on a long arm, swinging across the hall. Its head is a cat's face, and the blade is the grin. */
 function axe(k: TrackKit, z: number, i: number, safe = false): void {
-  const z3 = new Vector3(0, 0, 1), hit = safe ? 1e9 : ballAt(173 + (z - BLADES[0])); // the ball needs this long to get here
-  k.mover(`axeShade${i}`, { solid: false, motion: (t, p, q, c) => { p.set(AXX + 20.8 * Math.sin(angle(i, hit, t, c.finalT)), F + 0.22, z); q.identity(); }, build: () => { k.cyl(4.8, 0.03, { mat: 'shade', at: [0, 0, 0], scale: [1, 1, 0.3], sides: 22 }); } });
+  const z3 = new Vector3(0, 0, 1), hit = safe ? 1e9 : ballAt(173 + (z - BLADES[0])) /* the ball needs this long to get here */, now = (t: number, c: MotionContext): number => angle(i, hit, t, c.finalT, safe ? c.pace : 1);
+  k.mover(`axeShade${i}`, { solid: false, motion: (t, p, q, c) => { p.set(AXX + 20.8 * Math.sin(now(t, c)), F + 0.22, z); q.identity(); }, build: () => { k.cyl(4.8, 0.03, { mat: 'shade', at: [0, 0, 0], scale: [1, 1, 0.3], sides: 22 }); } });
   k.mover(`axe${i}`, {
-    motion: (t, p, q, c) => { p.set(AXX, PIVOT, z); q.setFromAxisAngle(z3, angle(i, hit, t, c.finalT)); },
+    motion: (t, p, q, c) => { p.set(AXX, PIVOT, z); q.setFromAxisAngle(z3, now(t, c)); },
     solid: false, hazard: { kind: 'spin', radius: 2.7, offset: [0, -20.8, 0] },
     build: () => {
       k.cyl(0.55, ARM - 2, { mat: 'wood', at: [0, -ARM + 2, 0], sides: 8 }); for (const y of [-3, -8, -13]) k.cyl(0.75, 0.9, { mat: 'gold', at: [0, y, 0], sides: 8 });

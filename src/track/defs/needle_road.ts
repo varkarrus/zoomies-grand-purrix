@@ -2,7 +2,7 @@
 import type { MotionContext, RouteNode, V3 } from '../../core/types.ts';
 import * as F from '../feats.ts';
 import type { Road, TrackKit } from '../kit.ts';
-import { BUTTON, CAP, DESK, EQ, FLIGHT, GAP, MIXER, ONE, PADS, RPM, RUNWAY, RUSH, SLAB, SPEAKER, TWO, arc, at, beats, frac, node, type Deck } from './needle_plan.ts';
+import { BUTTON, CAP, DESK, EQ, FLIGHT, GAP, MIXER, ONE, RPM, RUNWAY, RUSH, SLAB, SPEAKER, TWO, arc, at, beats, frac, node, type Deck } from './needle_plan.ts';
 
 /** Two strokes back and forth, every eight beats: what the paw does to the floor. Degrees. */
 export const scratch = (t: number, c: MotionContext): number => { const x = frac(beats(t, c) / 8) * 8; return x < 4 ? (3.2 + 1.2 * F.ease(0, 2, c.finalT)) * Math.sin(x * Math.PI) * Math.sin((x / 4) * Math.PI) : 0; };
@@ -20,12 +20,12 @@ export function lowBrush(k: TrackKit, d: Deck, a: number): void { k.group({ at: 
 
 export function desk(k: TrackKit): void { k.box(DESK.x * 2, 14, DESK.z1 - DESK.z0, { mat: 'desk', at: [0, -14, (DESK.z0 + DESK.z1) / 2] }); k.box(DESK.x - MIXER.x, 14, DESK.z2 - DESK.z1, { mat: 'desk', at: [(DESK.x + MIXER.x) / 2, -14, (DESK.z1 + DESK.z2) / 2] }); }
 
-export function runway(k: TrackKit): Road {
+export function runway(k: TrackKit, mat = 'runway'): Road {
   const R = RUNWAY, y = R.y, q = (p: V3, w = R.w) => ({ p, w });
   // the barrier in front of the crowd, on the outside of both turns: into the first one gets fresh from the cannon, into the second in a crowd of eight
   const barrier = (B: V3[]) => B.slice(1).forEach((b, i) => { const a = B[i], o = { at: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.6, (a[2] + b[2]) / 2] as V3, rot: (Math.atan2(b[0] - a[0], b[2] - a[2]) * 180) / Math.PI }, L = Math.hypot(b[0] - a[0], b[2] - a[2]); k.box(0.7, 2.6, L + 0.1, { ...o, mat: 'gloss', tint: '#5a4cae', surf: 'slick' }); k.box(0.8, 0.4, L - 0.5, { ...o, at: [o.at[0], o.at[1] + 2.6, o.at[2]], mat: 'lamp', tint: i % 2 ? '#ff3dc4' : '#27d3d9', solid: false }); });
   barrier(arc(R.x + R.turn, R.back, R.turn + R.w + 0.4, -84, 84, y, y, 12)); barrier(arc(-R.r, R.bend, R.r + R.w + 0.4, 78, 140, y, y - 0.4, 11));
-  return k.road([q([R.x, y, R.land]), q([R.x, y, 216]), ...arc(R.x + R.turn, R.back, R.turn, -90, 90, y, y, 20).map((p) => q(p)), q([0, y, 222]), q([0, y, 196]), ...arc(-R.r, R.bend, R.r, 90, 140, y, y - 0.4, 17).map((p) => q(p)), q([-28, 3, 131.7]), q([-44, 0.8, 118.3]), q([-52, 0.05, 111.6])], { mat: 'runway', thick: 1.2, side: 'panel' });
+  return k.road([q([R.x, y, R.land]), q([R.x, y, 216]), ...arc(R.x + R.turn, R.back, R.turn, -90, 90, y, y, 20).map((p) => q(p)), q([0, y, 222]), q([0, y, 196]), ...arc(-R.r, R.bend, R.r, 90, 140, y, y - 0.4, 17).map((p) => q(p)), q([-28, 3, 131.7]), q([-44, 0.8, 118.3]), q([-52, 0.05, 111.6])], { mat, thick: 1.2, side: 'panel' });
 }
 
 /** Lamps laid over the desk, so that the road never stops where there is no record under it. Flat: nobody trips over them. */
@@ -41,17 +41,11 @@ export function mixer(k: TrackKit, o: { back?: boolean; wallEnd?: number } = {})
   k.box(M.x - M.wall, M.top, M.wallEnd - M.z0, { mat: 'paint', tint: '#5b4fc4', at: [(M.x + M.wall) / 2 + 0.06, 0, (M.wallEnd + M.z0) / 2] });
 }
 
-export type Version = 'funk' | 'cats' | 'chip';
-/** Three rows of pads (drums, band, tune), three columns (who plays it). Every hop lasts about a beat. */
-export function pads(k: TrackKit, o: { at: V3; rot?: number; size?: number } = { at: [PADS.x, MIXER.y, PADS.z0] }): void {
-  const s = o.size ?? PADS.size, C: [Version, string][] = [['funk', '#ff9a2b'], ['cats', '#ff3dc4'], ['chip', '#41e07a']];
-  k.group({ at: o.at, rot: o.rot ?? 0 }, () => (['drums', 'music', 'lead'] as const).forEach((layer, r) => C.forEach(([v, color], c) => { const p: V3 = [(1 - c) * s, 0, (r + 0.5) * s]; k.box(s - 1.2, PADS.y, s - 1.2, { mat: 'lamp', tint: color, at: p, surf: { type: 'bounce', power: PADS.power } }); k.zone('trigger', [p[0], 2.5, p[2]], [s - 1, 5, s - 1], { name: `my-music:${layer}:${v}` }); })));
-}
-
-/** Fader caps that glide to and fro over the open mixer, both together. On the last lap both stand where nothing is left to leap over. */
-export function sliders(k: TrackKit): void {
-  const L = 21, cap = (name: string, x: number, z: number, last: number, tint: string) => k.mover(name, { motion: (t, p, q, c) => { const up = F.ease(0, 2, c.finalT); p.set(x, MIXER.y, z + 2.5 * (1 - up) * Math.sin((beats(t, c) / 8) * Math.PI * 2) + (last - z) * up); q.identity(); }, build: () => {
-    k.box(12, 1.6, L, { mat: 'gloss', tint, at: [0, -1.6, 0] }); k.box(12.04, 0.5, 1.4, { mat: 'lamp', at: [0, -0.48, 0], solid: false });
+/** Fader caps that glide to and fro over the open mixer, both together. On the last lap both stand where nothing is left to leap over. `back`: the ramp out of the pit is at its other end. */
+export function sliders(k: TrackKit, back = false): void {
+  // the one that hangs over that ramp has a stem as wide as itself, with a keel towards whoever runs up there: without it one got one's head under the end of the cap and stood there, on the last lap for as long as five seconds
+  const L = 21, stem = back ? 'slider A' : 'slider B', q0 = back ? -1 : 1, cap = (name: string, x: number, z: number, last: number, tint: string) => k.mover(name, { motion: (t, p, q, c) => { const up = F.ease(0, 2, c.finalT); p.set(x, MIXER.y, z + 2.5 * (1 - up) * Math.sin((beats(t, c) / 8) * Math.PI * 2) + (last - z) * up); q.identity(); }, build: () => {
+    k.box(12, 1.6, L, { mat: 'gloss', tint, at: [0, -1.6, 0] }); if (name === stem) k.extrude([[-6, q0 * L / 2], [-6, q0 * 1.5], [0, -q0 * (L / 2 - 0.2)], [6, q0 * 1.5], [6, q0 * L / 2]], MIXER.y - GAP.y - 1.6, { mat: 'metal', surf: 'slick', rot: [90, 0, 0], at: [0, (GAP.y - MIXER.y - 1.6) / 2, 0] }); k.box(12.04, 0.5, 1.4, { mat: 'lamp', at: [0, -0.48, 0], solid: false });
     for (const q of [-1, 1]) { k.box(12.3, 0.5, 0.8, { mat: 'lamp', tint, at: [0, -0.52, q * (L / 2 - 0.42)], solid: false }); for (let i = 1; i < 5; i++) k.box(10, 0.1, 0.5, { mat: 'paint', tint: '#ffffff', at: [0, -0.06, q * (1.2 + i * 1.6)], solid: false }); }
   } });
   cap('slider A', CAP.a, GAP.z0 + L / 2 + 2.7, GAP.z0 + L / 2 + 1.8, '#ff4565'); cap('slider B', CAP.b, GAP.z1 - L / 2 - 2.7, GAP.z1 - L / 2 - 2.4, '#ffd23f');
@@ -72,7 +66,7 @@ export function speaker(k: TrackKit, o: { plain?: boolean } = {}): void {
 export const leap = (t: number, c: MotionContext, i: number): number => { const x = frac((beats(t, c) - i * 0.5) / 2) * 2; return 1.3 * F.ease(0, 0.32, x) * (1 - F.ease(0.4, 1.9, x)); };
 /** `way` -1: the arrows on the bars point down the stairs. `pane`: how far the glass behind them goes. */
 export function equaliser(k: TrackKit, way: 1 | -1 = 1, pane = 48): void {
-  const E = EQ; for (let i = 0; i < E.n; i++) { const h = E.y0 + E.step * (i + 1), x = E.x0 - E.w * (i + 0.5); k.mover(`bar ${i}`, { motion: (t, p, q, c) => { p.set(x, h + leap(t, c, i) - 0.2, E.z); q.identity(); }, build: () => { k.box(E.w - 0.02, h - 0.4, E.d, { mat: 'led', tint: ['#41e07a', '#ffd23f', '#ff9a2b', '#ff4565'][i], at: [0, -h, 0] }); k.box(E.w - 0.02, 0.4, E.d, { mat: 'gloss', tint: '#5b4fc4', at: [0, -0.4, 0] }); for (const q of [-1, 1]) k.box(0.7, 0.1, E.d - 1, { mat: 'lamp', tint: ['#41e07a', '#ffd23f', '#ff9a2b', '#ff4565'][i], at: [q * (E.w / 2 - 0.6), 0.02, 0], solid: false }); k.box(E.w - 1, 1.7, 0.5, { mat: 'glass', at: [0, 0, E.d / 2 - 0.3] }); for (const q of [-1, 1]) for (const x of [-3, 3]) k.box(5.4, 0.1, 1.2, { mat: 'lamp', tint: ['#41e07a', '#ffd23f', '#ff9a2b', '#ff4565'][i], at: [x, 0.02 + q * 0.012, q * 1.7], rot: q * -42 * way, solid: false }); } }); }
+  const E = EQ; for (let i = 0; i < E.n; i++) { const h = E.y0 + E.step * (i + 1), x = E.x0 - E.w * (i + 0.5); k.mover(`bar ${i}`, { motion: (t, p, q, c) => { p.set(x, h + leap(t, c, i) - 0.2, E.z); q.identity(); }, build: () => { k.box(E.w - 0.02, h - 0.4, E.d, { mat: 'led', tint: ['#41e07a', '#ffd23f', '#ff9a2b', '#ff4565'][i], at: [0, -h, 0] }); k.box(E.w - 0.02, 0.4, E.d, { mat: 'gloss', tint: '#5b4fc4', at: [0, -0.4, 0] }); for (const q of [-1, 1]) k.box(0.7, 0.1, E.d - 1, { mat: 'lamp', tint: ['#41e07a', '#ffd23f', '#ff9a2b', '#ff4565'][i], at: [q * (E.w / 2 - 0.6), 0.02, 0], solid: false }); k.box(E.w - 1, 4.4, 0.5, { mat: 'glass', at: [0, 0, E.d / 2 - 0.3] }); for (const q of [-1, 1]) for (const x of [-3, 3]) k.box(5.4, 0.1, 1.2, { mat: 'lamp', tint: ['#41e07a', '#ffd23f', '#ff9a2b', '#ff4565'][i], at: [x, 0.02 + q * 0.012, q * 1.7], rot: q * -42 * way, solid: false }); } }); }
   k.box(pane - BUTTON.x + 12, BUTTON.y + 8, 1.2, { mat: 'glass', at: [(pane + BUTTON.x - 12) / 2, 0, E.z - E.d / 2 - 0.65] }); // between the DJ and those who arrive too fast
   k.box(22, BUTTON.y, E.d + 3.8, { mat: 'panel', at: [BUTTON.x - 1.5, 0, BUTTON.z] }); lamps(k, [[BUTTON.x + 9.3, BUTTON.y, BUTTON.z], [BUTTON.x + 3, BUTTON.y, BUTTON.z], [BUTTON.x - 12, BUTTON.y, BUTTON.z]], 8.6); k.cyl(7, 1, { mat: 'lamp', tint: '#ff2a4a', at: [BUTTON.x - 2, BUTTON.y, BUTTON.z], r2: 6.4 });
 }

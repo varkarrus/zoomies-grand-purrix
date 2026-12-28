@@ -103,10 +103,10 @@ export function pillars(k: TrackKit): void {
 /** Night bus: the launcher behind the tree, and where the moon lets go of one again. */
 export function nightbus(k: TrackKit): void {
   const ring = (o: P.Spot, text: string, c: Hex): void => here(k, o, () => { k.torus(7.6, 0.6, { mat: 'gloss', tint: PLUM, at: [0, 4.6, 0], rot: [90, 0, 0], seg: 32, sides: 8, solid: false }); k.torus(6.9, 0.24, { mat: 'glow', tint: c, at: [0, 4.6, -0.1], rot: [90, 0, 0], seg: 32, sides: 5, solid: false }); k.deco(() => ears(k, 3.4, 12.2, 2.4, PLUM, 'gloss')); k.sign({ at: [0, 14.6, 0], rot: [0, 180, 0], size: [12, 2.6], text, font: 'display', fg: c, glow: 1.2 }); });
-  ring(B.RAMP.at(B.RAMP.length - 1), 'NIGHT BUS', SUN); ring(B.onMoon(-5), 'EARTH, PERHAPS', ROSE);
+  ring(B.RAMP.at(B.RAMP.length - 1), 'NIGHT BUS', SUN); ring(B.onMoon(B.MOON_OFF - 1), 'EARTH, PERHAPS', ROSE);
   const hoops = (pts: P.Spot['at'][], c: string, n: number): void => { const F = G.curve(pts.map((p) => ({ p })), { step: 1.5 }); for (let i = 0; i < n; i++) { const f = F[Math.round(((i + 0.7) / (n + 0.6)) * (F.length - 1))]; here(k, P.spot(f.pos, f.tan, f.up), () => k.deco(() => k.torus(5, 0.26, { mat: 'glow', tint: c, rot: [90, 0, 0], seg: 26, sides: 5 }))); } };
-  hoops([B.RAMP.at(B.RAMP.length - 1).at, ...B.TO_MOON], SUN, 5); hoops([B.onMoon(-5).at, ...B.FROM_MOON], ROSE, 5); hoops([B.HEAD.at(B.HEAD.length, 0, 6).at, P.on(154, 22.4, 17).at, P.on(147, 25, 9).at], MINT, 3);
-  for (const [i, who] of ['cave2', 'student4'].entries()) k.star(`lunar${i}`, who, { act: 'run', speed: 15, scale: 3, motion: (t, p, q) => { const s = P.onMoon(t * 42 + i * 180, i ? 10.5 : 9.5); p.set(...s.at); rotQuat(s.rot, q); } });
+  hoops([B.RAMP.at(B.RAMP.length - 1).at, ...B.TO_MOON], SUN, 5); hoops([B.onMoon(B.MOON_OFF).at, ...B.FROM_MOON], ROSE, 5); hoops([B.HEAD.at(B.HEAD.length, 0, 6).at, P.on(154, 22.4, 17).at, P.on(147, 25, 9).at], MINT, 3);
+  for (const [i, who] of ['cave2', 'student4'].entries()) k.star(`lunar${i}`, who, { act: 'run', speed: 15, scale: 3, motion: (t, p, q) => { const s = B.onMoon(-(t * 42 + i * 180), i ? 10.5 : 9.5); p.set(...s.at); rotQuat(s.rot, q); } });
 }
 /** A ridge between the two bends of the plain: straight across would be shorter than round. */
 export function ridge(k: TrackKit): void { for (const [i, lat] of [12.4, 7, 1.6, -3.8, -9].entries()) { const g = ground(47 + (i % 2) * 1.6, lat, -0.8, lat * 9); k.place('rock1', { at: g.at, rot: g.rot, scale: [5.4, 1.9, 5.4] }); } }

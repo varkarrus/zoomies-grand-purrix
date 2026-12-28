@@ -1,10 +1,10 @@
 // ONCE UPON A TAIL, part 3: the desert. Sand, red rock with bands in it, the canyon, and what lies too far away to run to.
 import { ShapeUtils, Vector2 } from 'three';
-import type { V3 } from '../../core/types.ts';
+import type { RouteNode, V3 } from '../../core/types.ts';
 import { clamp01, lerp, smooth } from '../../core/math.ts';
 import { Rng } from '../../core/rng.ts';
 import { curve, shape, sweep, vert, type Frame, type Shape } from '../geo.ts';
-import type { TrackKit } from '../kit.ts';
+import { TrackKit } from '../kit.ts';
 import { arc, dune, FIELDS, laneX, RIVER, SHELF, W, Y, type XZ } from './west_plan.ts';
 
 const band = (a: number, b: number, x: number): number => smooth(clamp01((x - a) / (b - a)));
@@ -59,6 +59,8 @@ export const RANCH: XZ[] = [[163.5, 20], [163, -28], [165.6, -38], [171, -43.6],
 /** The floor of the ogre's barn has a hole, right behind the mouse hole in its wall. */
 /** The shoulder of it outside the bend of the fields, so that nobody who drifts too wide ends up on the plain behind. */
 const SHOULDER: XZ[] = [[161, 73], [163.5, 60], [164, 46], [162.4, 32], [162, 16], [163.4, 2], [190, 2], [192, 44], [184, 66], [172, 80]];
+/** The yard in front of the ogre's house and on the outside of its bend, on the front: from there it is not far to the edge and down to the lane. */
+export const ONWARD: XZ[] = [[190, 25], [197, 2], [208, -8], [220, -18], [225, -27], [244, -36], [256, -60], [292, -60], [302, -20], [296, 16], [262, 19]];
 const MOUSEHOLE: XZ[] = [[229, -43.8], [234.4, -39.7], [238.9, -36.6], [239.4, -32.6], [235.2, -25], [230, -28.4], [225.4, -34]];
 
 export function rocks(k: TrackKit): void {
@@ -71,4 +73,36 @@ export function rocks(k: TrackKit): void {
   }
   k.road(CANYON.slice(0, 13).map((p) => ({ p: [p[0], p[1] - 0.12, p[2]] as V3, w: W + 1.8 })), { mat: 'bed', thick: 0 });
   k.group({ at: [-8.4, 0, -90] }, () => k.box(3, 19.2, 26, { mat: 'rock', at: [0, Y.bed - 0.4, 0], surf: 'slick' })); // its head, under the deck
+}
+
+// ------------------------------------------------------------------------------------------------------- where nobody gets back
+
+/** The kit, with a memory for where the ways run. */
+export class Trails extends TrackKit {
+  readonly trails: [id: string, nodes: RouteNode[]][] = [];
+  override main(nodes: RouteNode[]): this { this.trails.push(['main', nodes]); return super.main(nodes); }
+  override alt(...a: Parameters<TrackKit['alt']>): this { this.trails.push([a[0], a[2]]); return super.alt(...a); }
+}
+/** How far beside a road one may stray on the level (as far as `Tracker.lost` lets one), and how far from the edge above a road that lies lower. */
+const STRAY = 10, ABOVE = 9, CELL = 5;
+/** Outside the bend beside the rails, where those come down who were too fast for the train: they need room to run back to the rails. */
+const BEND = 30;
+/** Sand that belongs to no way: behind the ogre's house, below the deck, out on the plain. It looks like all the rest and one could wander about on it for a long time, so whoever comes down there is fetched at once. `lost` = outlines with a height: all that lies below it in there counts as such although a way passes close by, ledges in the rock too. `onward` = the part of the yard from where one gets on sooner on one's own paws than in the paw. Comes after all the ways. */
+export function wilds(k: Trails, lost: [at: XZ[], y: number][] = [], onward: XZ[] = []): void {
+  const Q: [x: number, y: number, z: number, w: number, room: number, above: number][] = [], s = shape(), firm = (n: RouteNode): boolean => !n.air && !n.rail && !n.climb && !n.wall;
+  for (const [id, T] of k.trails) T.forEach((n, i) => { if (!firm(n)) return; const m = T[i + 1], l = m && firm(m) ? Math.hypot(m.p[0] - n.p[0], m.p[2] - n.p[2]) : 0, c = Math.max(1, Math.ceil(l / CELL)); for (let j = 0; j < c; j++) { const t = j / c, at = (e: 0 | 1 | 2): number => (l ? lerp(n.p[e], m.p[e], t) : n.p[e]); Q.push([at(0), at(1), at(2), n.w ?? W, id === 'tracks' ? BEND : STRAY, id === 'mouse' ? -99 /* a pipe under the yard */ : ABOVE]); } });
+  const inside = (P: XZ[], x: number, z: number): boolean => { let c = false; P.forEach(([ax, az], i) => { const [bx, bz] = P[(i + P.length - 1) % P.length]; if (az > z !== bz > z && x < ((bx - ax) * (z - az)) / (bz - az) + ax) c = !c; }); return c; };
+  const wild = (x: number, y: number, z: number): boolean => { let near = false; if (lost.some(([P, top]) => y < top && inside(P, x, z))) return true; for (const q of Q) { const d = Math.hypot(q[0] - x, q[2] - z), up = q[1] - y; if (d < 90) near = true; if (up < 4.4 && d < q[3] + (up > -1.5 ? q[4] : q[5])) return false; } return near; };
+  const V = (x: number, y: number, z: number): number => vert(s, x, y + 0.1, z, 0, 1, 0, x, z), quad = (x: number, z0: number, z1: number, y: (x: number, z: number) => number): void => { const a = V(x, y(x, z0), z0), b = V(x + CELL, y(x + CELL, z0), z0), c = V(x + CELL, y(x + CELL, z1), z1), d = V(x, y(x, z1), z1); s.i.push(a, d, c, a, c, b); };
+  const sheet = (x0: number, x1: number, z0: number, z1: number, y: (x: number, z: number) => number, ok: (x: number, z: number) => boolean, all = false): void => {
+    for (let x = x0; x < x1; x += CELL) { let from = NaN, h = 0; for (let z = z0; z <= z1; z += CELL) {
+      const dead = z < z1 && ok(x, z) && (all || wild(x + CELL / 2, y(x + CELL / 2, z + CELL / 2), z + CELL / 2)), level = dead && [[0, 0], [CELL, 0], [CELL, CELL], [0, CELL]].every(([a, b]) => Math.abs(y(x + a, z + b) - y(x, z)) < 0.004);
+      if (from === from && (!level || Math.abs(y(x, z) - h) > 0.004)) { quad(x, from, z, y); from = NaN; } if (level) { if (from !== from) { from = z; h = y(x, z); } } else if (dead) quad(x, z, z + CELL, y);
+    } }
+  };
+  sheet(-300, 380, -240, 320, ground, (x, z) => !hole(x + CELL / 2, z + CELL / 2));
+  const over = (P: XZ[], y: number, ok: (x: number, z: number) => boolean, all?: boolean): void => { const X = P.map((p) => p[0]), Z = P.map((p) => p[1]), lo = (a: number[]): number => Math.floor(Math.min(...a) / CELL) * CELL; sheet(lo(X), Math.max(...X), lo(Z), lo(Z) + Math.ceil((Math.max(...Z) - lo(Z)) / CELL) * CELL, () => y, ok, all); };
+  for (const [P, y] of [[MIDDLE, 27], [RANCH, Y.yard]] as const) over(P, y, (x, z) => [[0, 0], [CELL, 0], [CELL, CELL], [0, CELL]].every(([a, b]) => inside(P, x + a, z + b)) && !(P === RANCH && (inside(MOUSEHOLE, x + CELL / 2, z + CELL / 2) || inside(onward, x + CELL / 2, z + CELL / 2))));
+  for (const [P, y] of lost) over(P, y, (x, z) => inside(P, x + CELL / 2, z + CELL / 2), true);
+  k.add(s, { mat: '', only: 'collision', surf: 'kill' });
 }

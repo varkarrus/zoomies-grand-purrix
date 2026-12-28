@@ -133,7 +133,7 @@ export class HudView {
   words = false;
 
   // last written values
-  private s = { place: 0, lap: 0, zoom: -1, ready: false, mad: false, item: '' as ItemId | '' | 'roll', count: -1, reelY: '', tier: -1, charge: -1, timed: true, claw: false, wrong: false, wrongFor: 0, threat: false, threatK: -1, done: false, knocks: 0, time: '', kibble: -1, racers: -1 };
+  private s = { place: 0, lap: -1, zoom: -1, ready: false, mad: false, item: '' as ItemId | '' | 'roll', count: -1, reelY: '', tier: -1, charge: -1, timed: true, claw: false, wrong: false, wrongFor: 0, threat: false, threatK: -1, done: false, knocks: 0, time: '', kibble: -1, racers: -1 };
   private spin = 0;
   private lastShout = -9;
   private clockT = 0;
@@ -212,7 +212,7 @@ export class HudView {
     if (h.boxes) this.box(h.boxes);
     else if (h.lap !== s.lap) {
       s.lap = h.lap;
-      this.lapNow.textContent = String(Math.min(h.laps, Math.max(1, h.lap)));
+      this.lapNow.textContent = String(Math.min(h.laps, Math.max(0, h.lap)));
       this.lapOf.set(`/${h.laps}`);
       this.lapBox.classList.toggle('final', h.lap >= h.laps && h.laps > 1);
     }

@@ -1,20 +1,26 @@
 // PURRMAFROST: a sundae the size of a hill. Vanilla below, raspberry in the middle, mint on top, a waffle to climb, and cherry sauce down the other side.
 import type { Hex, V3 } from '../../core/types.ts';
+import * as G from '../geo.ts';
 import type { TrackKit } from '../kit.ts';
 import { C, flat, lamp, shine } from './ice_look.ts';
-import { kerb } from './ice_land.ts';
+import { doughnuts, draught, gutter, soft, spring, type Force } from './ice_flight.ts';
+import { at, kerb, pad } from './ice_land.ts';
 import * as P from './ice_plan.ts';
 
 const RAD = Math.PI / 180;
 /** The three scoops: middle, radius. The road runs round the second and past the third. */
 export const SCOOP = { vanilla: { at: [6, -9, 18] as V3, r: 44 }, rasp: { at: [13, 20, 5] as V3, r: 27 }, mint: { at: [54, 18, -51] as V3, r: 32 } };
-/** The way over the top leaves the terrace a little to the right, so that one runs straight at the cherry: where the bridge begins, and its yaw. */
+/** The way over the top leaves the terrace a little to the right, so that one runs almost straight at the cherry: where the bridge begins, and its yaw. */
 export const TOP = { at: [44.4, P.Y.crest, -10] as V3, yaw: 157 };
 const ahead = (f: number, side = 0): V3 => { const a = TOP.yaw * RAD; return [TOP.at[0] + Math.sin(a) * f + Math.cos(a) * side, 0, TOP.at[2] + Math.cos(a) * f - Math.sin(a) * side]; };
-/** The round wafer on the top scoop, and the cherry at its edge: its crown sticks out just far enough to run onto. */
-export const LID = { at: [ahead(32)[0], P.Y.top, ahead(32)[2]] as V3, r: 15 }, CHERRY: V3 = [LID.at[0] + 17.1, P.Y.top - 4, LID.at[2] - 6.6], CHERRY_R = 5;
+/** The round wafer on the top scoop, and the cherry at its edge, only a little to the right of the way one comes (further round, whoever turned late ran past it): its crown sticks out just far enough to run onto. */
+export const LID = { at: [ahead(32)[0], P.Y.top, ahead(32)[2]] as V3, r: 15 }, ROUND = 132, CHERRY: V3 = [LID.at[0] + 18.33 * Math.sin(ROUND * RAD), P.Y.top - 4, LID.at[2] + 18.33 * Math.cos(ROUND * RAD)], CHERRY_R = 5;
 /** Its route, from the terrace onto the cherry. */
-export const OVER: V3[] = [ahead(3), ahead(15.2), ahead(20.5), ahead(25, -1.5), ahead(32, -6)];
+export const OVER: V3[] = [ahead(3), ahead(15.2), ahead(20.5), ahead(25, -1), ahead(32, -3.6)];
+/** Off the cherry: up and round towards the lake, whatever way one ran onto it. From the last point on one glides, through the doughnuts, or falls into the melt below. */
+export const SPRING: V3[] = [[81.5, 59, -46], [89.5, 63, -45.9], [98, 64.5, -45.7]];
+/** The middle of the doughnuts, and how far they lean. */
+export const HOOPS: [number, number, number, number][] = [[104, 65, -45.6, 4], [126, 62, -45.3, 9], [148, 58, -45, 10], [170, 53, -44.7, 14], [192, 43, -43.8, 32], [211, 28, -42.6, 45]];
 
 /** A place on a scoop: `turn` round it, `tilt` down from the top, both in degrees. */
 const on = (s: { at: V3; r: number }, turn: number, tilt: number, lift = 0): V3 => { const a = turn * RAD, b = tilt * RAD, r = s.r + lift; return [s.at[0] + Math.sin(a) * Math.sin(b) * r, s.at[1] + Math.cos(b) * r, s.at[2] + Math.cos(a) * Math.sin(b) * r]; };
@@ -32,7 +38,7 @@ export function swirl(k: TrackKit, at: V3, r: number, n = 4): void {
 
 export function sundae(k: TrackKit): void {
   const { vanilla: v, rasp: r, mint: m } = SCOOP; scoop(k, v.at, v.r, { mat: 'vanilla', frill: 22, sunk: 0.2 }); scoop(k, r.at, r.r, { tint: C.rasp, frill: 0 }); scoop(k, m.at, m.r, { tint: C.mint, frill: 20, sunk: 0.42 });
-  bigWaffle(k); terrace(k); bunting(k); lid(k); sauce(k); k.deco(() => { toppings(k); spoon(k); });
+  bigWaffle(k); terrace(k); bunting(k); lid(k); flight(k); melt(k); sauce(k); k.deco(() => { toppings(k); spoon(k); });
 }
 
 /** Stands across the end of the start straight. Sisal, as far as claws are concerned. */
@@ -66,21 +72,34 @@ export function bunting(k: TrackKit): void {
 
 /** The way over the top: a bridge of wafer, a second waffle, the lid, the cherry. */
 function lid(k: TrackKit): void {
-  const [x, y, z] = LID.at, c = P.Y.crest, deck = ([f, up, bank]: V3): P.Stop => ({ p: [ahead(f)[0], c + up, ahead(f)[2]], w: 5.75, bank }); k.road([[7.5, 0.5, 7], [12.5, 0.3, 3.5], [17.4, 0.04, 0]].map((q) => deck(q as V3)), { mat: 'waferRoad', side: 'wafer', thick: 1.4 }); // leaves the terrace as steep as that lies
+  const [x, y, z] = LID.at, c = P.Y.crest, bridge = [[7.5, 0.5, 7], [12.5, 0.3, 3.5], [17.4, 0.04, 0]].map(([f, up, bank]): P.Stop => ({ p: [ahead(f)[0], c + up, ahead(f)[2]], w: 5.75, bank })); k.road(bridge, { mat: 'waferRoad', side: 'wafer', thick: 1.4 }); pad(k, bridge, 5, { w: 5.4, l: 4 }); // leaves the terrace as steep as that lies; and claws climb faster with a run-up
   k.group({ at: TOP.at, rot: TOP.yaw }, () => { k.box(11.5, y - c + 1.96, 3, { mat: 'waffle', at: [0, -2, 18], top: 'waferRoad' }); });
   k.cyl(LID.r, 2, { mat: 'wafer', at: [x, y - 2, z], top: 'waferRoad', sides: 36 }); const w = ahead(17); k.deco(() => { for (let i = 0; i < 30; i++) { const a = (i / 30) * Math.PI * 2, X = x + Math.sin(a) * (LID.r + 0.4), Z = z + Math.cos(a) * (LID.r + 0.4); if (Math.hypot(X - w[0], Z - w[2]) > 6.6 && Math.hypot(X - CHERRY[0], Z - CHERRY[2]) > 7) k.place('dab', { at: [X, y - 1.2, Z], rot: i * 40, scale: 1.05, solid: false }); } });
+  // a bank of cream on either side: who comes at it askew slides along that and onto it
+  k.group({ at: [CHERRY[0], y + 1.4, CHERRY[2]], rot: ROUND }, () => { for (const q of [-1, 1]) { const p = [[13, -12], [11.6, -9], [9.2, -5.5], [6.6, -1.2]].map(([u, v]): V3 => [q * u, 0, v]); k.tube(p, 1.5, { mat: 'cream', sides: 12, id: 0.62 }); for (const at of [p[0], p[3]]) k.ball(1.5, { mat: 'cream', at, seg: 12, id: 0.62 }); } });
   // it has been waiting all this time for somebody to jump on it
   k.ball(CHERRY_R, { ...shine(C.cherry, CHERRY, { seg: 28 }), surf: { type: 'bounce', power: 38 } });
   k.deco(() => { k.tube([[CHERRY[0] + 0.6, y - 0.2, CHERRY[2] - 3.2], [CHERRY[0] + 1.6, y + 5, CHERRY[2] - 6], [CHERRY[0] - 2, y + 11, CHERRY[2] - 10]], 0.36, flat('#6fae4a')); k.ball(1, flat('#6fae4a', [CHERRY[0] - 2.2, y + 11.2, CHERRY[2] - 10.2], { seg: 8 })); k.ball(0.9, lamp('#ffd9e2', [CHERRY[0] - 2.4, y - 1.4, CHERRY[2] + 3], { scale: [1.2, 0.6, 0.6], rot: [40, -40, 0], seg: 10 })); swirl(k, [CHERRY[0] + 1, y - 13, CHERRY[2] - 2], 6.6, 2); });
-  k.boostPad([OVER[4][0], y + 0.02, OVER[4][2]], 116, { w: 5, l: 7 });
+  { const [px, , pz] = ahead(23, -1); k.boostPad([px, y + 0.02, pz], 140, { w: 5, l: 7 }); }
 }
+
+/** From the cherry to the lake. The wind is weaker for the slow classes, or they would win three seconds here and the fast ones nothing. The fastest class is also pressed down before the last two doughnuts, or it would sail far over them. */
+function flight(k: TrackKit): void {
+  spring(k, CHERRY, SPRING, 0.55); doughnuts(k, HOOPS, 89.4);
+  const [a, h, m, b] = [[96, -45.7], [150, -45], [178, -44.6], [246, -39.6]] as [number, number][], push: Force = [[0, 9], [0.8, 9], [1.1, 46]];
+  draught(k, [{ a, b: h, lo: 36, hi: 74, push }, { a: h, b: m, lo: 30, hi: 74, push, down: [[1.1, -130]] }, { a: m, b, lo: 12, hi: 74, push: [[0, 9], [1.1, -75]], down: [[0, -106], [0.8, -24], [0.95, -14], [1.1, -56]] }]);
+}
+/** What ran down from the mint scoop. */
+function melt(k: TrackKit): void { gutter(k, P.MELT, C.mint, { skirt: 24 }); const [x, y, z] = at(183, -29.4); soft(k, [x, y + 10, z], -110, 'SOFT LANDING\n(HAPPENS TO EVERYBODY)'); }
 
 /** A half-pipe of cherry sauce, poured over chocolate. */
 function sauce(k: TrackKit): void {
   const side = 3.2; k.sweep(P.SAUCE, (f) => [[-f.w - 2.4, side], [-f.w - 0.4, 1.1], [-f.w + 1.6, 0], [f.w - 1.6, 0], [f.w + 0.4, 1.1], [f.w + 2.4, side]], { mat: 'sauce', smooth: true });
   k.sweep(P.SAUCE, (f) => [[f.w + 2.4, side + 0.02], [f.w + 4, side - 0.4], [f.w + 3.4, 0.4], [f.w - 1, -3], [-f.w + 1, -3], [-f.w - 3.4, 0.4], [-f.w - 4, side - 0.4], [-f.w - 2.4, side + 0.02]], { mat: 'choc', smooth: true, step: 2.4 });
-  // chocolate legs in the melted ice cream
-  const path = k.curve(P.SAUCE); for (const s of [6, 24, 42]) { const f = path.at(s); k.cyl(3.4, Math.max(1, f.pos.y - 1), { mat: 'choc', at: [f.pos.x, -1.6, f.pos.z], r2: 4.6, sides: 12 }); }
+  // chocolate legs in the melted ice cream, and a lid on either end of its sides: they are hollow, and one walked in from the wood
+  const path = k.curve(P.SAUCE), lid = (f: G.Frame): [number, number][] => [[f.w - 1.6, -0.06], [f.w + 0.4, 1.04], [f.w + 2.46, side + 0.03], [f.w + 4.04, side - 0.38], [f.w + 3.44, 0.38], [f.w - 1, -3.03], [f.w - 1.6, -0.06]]; // a hair wider than they are, or one looks in beside it
+  for (const f of [path.frames[0], path.frames[path.frames.length - 1]]) for (const q of [-1, 1]) k.add(G.sweep([-0.15, 0.15].map((d) => ({ ...f, pos: f.pos.clone().addScaledVector(f.tan, d) })), (r) => (q > 0 ? lid(r) : lid(r).map(([x, y]): [number, number] => [-x, y]).reverse()), { smooth: false, caps: true }), { mat: 'choc' });
+  for (const s of [6, 24, 42]) { const f = path.at(s); k.cyl(3.4, Math.max(1, f.pos.y - 1), { mat: 'choc', at: [f.pos.x, -1.6, f.pos.z], r2: 4.6, sides: 12 }); }
   // the lip one leaps from
   const e = P.TERRACE[P.TERRACE.length - 1].p; k.box(16, 0.5, 5, { mat: 'lip', at: [e[0] - 2.2, e[1] - 0.4, e[2] - 0.35], rot: [0, 97, 0] });
 }

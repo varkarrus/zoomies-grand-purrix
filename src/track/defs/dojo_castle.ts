@@ -5,6 +5,7 @@ import type { V3 } from '../../core/types.ts';
 import * as G from '../geo.ts';
 import type { Opening, TrackKit } from '../kit.ts';
 import { board, byobu, CREAM, ease, gableRoof, goldFish, INK, lantern, MAT, mix, noren, pine, RED, slab, slopes, STAGE, stoneBase, taiko, Y } from './dojo_kit.ts';
+import { mountain, scenery } from './dojo_paper.ts';
 
 type P2 = [number, number];
 const RAD = Math.PI / 180, UP = new Vector3(0, 1, 0), RIGHT = new Vector3(1, 0, 0);
@@ -77,13 +78,13 @@ export function greatHall(k: TrackKit, back = false): void {
   for (const z of [16, 50, 84, 112]) k.light([0, 17, z], '#ffbf73', { intensity: 1.5, radius: 34 });
 }
 
-/** The alcove: its scroll is only paint and paper. Behind it the ninja's own corridor, with a pit to run along the wall over. */
-export function secretWay(k: TrackKit): void {
+/** The alcove: its scroll is only paint and paper (dojo_paper.ts), `back`: and people come out of it. Behind it the ninja's own corridor, with a pit to run along the wall over. */
+export function secretWay(k: TrackKit, back = false): void {
   const y = Y.hall, h = 9.4;
   // a room stuck onto the right wall: the slanted side is the apex of the first bend
   k.wall([-23.5, 34], [-5, 34], { mat: 'wall', h, t: 0.8, y, openings: [{ at: 11, w: 10.5, h: 8 }] }); k.wall([-5, 34], [-5.4, 47], { mat: 'wall', h, t: 0.8, y }); k.wall([-5.4, 47], [-14.4, 65], { mat: 'wall', h, t: 0.8, y }); k.wall([-14.4, 65], [-23.5, 65], { mat: 'wall', h, t: 0.8, y });
   for (const [x, only] of [[-23.5, 'collision'], [-22.95, 'visual']] as const) k.extrude([[x, -34], [-4.6, -34], [-5, -47.2], [-14.2, only === 'visual' ? -65.3 : -65.4], [x, only === 'visual' ? -65.3 : -65.4]], 0.8, { mat: 'timber', at: [0, y + h, 0], rot: [-90, 0, 0], only }); // drawn only as far as the lintel of the hall
-  const paint = G.shape(); G.quad(paint, [-7.3, y, 33.7], [-17.7, y, 33.7], [-17.7, y + 8, 33.7], [-7.3, y + 8, 33.7], [0, 0, 1, 1]); G.quad(paint, [-17.7, y, 33.8], [-7.3, y, 33.8], [-7.3, y + 8, 33.8], [-17.7, y + 8, 33.8], [0, 0, 1, 1]); k.add(paint, { mat: 'byobuFuji', solid: false }); for (const dx of [-5.6, 5.6]) k.box(0.8, 8.6, 1.2, { mat: 'lacquer', at: [-12.5 + dx, y, 33.7], solid: false }); k.box(13, 1, 1.5, { mat: 'lacquer', at: [-12.5, y + 7.9, 33.7], solid: false });
+  mountain(k, back ? -1 : 1); for (const dx of [-5.6, 5.6]) k.box(0.8, 8.6, 1.2, { mat: 'lacquer', at: [-12.5 + dx, y, 33.7], solid: false }); k.box(13, 1, 1.5, { mat: 'lacquer', at: [-12.5, y + 7.9, 33.7], solid: false });
   k.sign({ at: [-12.5, y + 6.9, 33.45], rot: 180, size: [10, 1.7], text: 'THE WALL IS NOT A WALL', font: 'brush', fg: INK, bg: CREAM, border: RED });
   // corridor behind the hall
   k.wall([-34.5, 44], [-34.5, 116], { mat: 'panel', h, t: 1, y }); k.wall([-34.5, 44], [-23.5, 44], { mat: 'panel', h, t: 1, y }); k.box(11, 0.8, 74, { mat: 'timber', at: [-29, y + h, 80] }); const lean = G.shape(); G.quad(lean, [-36, y + h + 0.6, 43], [-36, y + h + 0.6, 118], [-23.4, y + h + 6, 118], [-23.4, y + h + 6, 43], [0, 0, 75, 13.7]); k.add(lean, { mat: 'tile' });
@@ -158,21 +159,12 @@ export function theatre(k: TrackKit, spin = SPIN): void {
     k.cyl(5.2, 0.9, { mat: 'gold', at: [0, -6.2, -0.45], rot: [90, 0, 0], sides: 28, surf: 'slick' }); k.cyl(1.6, 0.5, { mat: 'gold', at: [0, -6.2, 0.4], rot: [90, 0, 0], sides: 16, solid: false }); for (const s of [-1, 1]) { k.box(0.16, 2.4, 0.16, { mat: 'rope', at: [s * 3, -2.3, 0], solid: false }); k.sign({ at: [0, -6.2, s * 0.98], rot: s > 0 ? 0 : 180, size: [6.4, 6.4], icon: 'cat', fg: '#8f5a1e' }); }
   } });
   k.mover('gallows', { motion: (t, p, q) => { p.set(cx, y + 1.4, cz); q.setFromAxisAngle(UP, -spin * t); }, build: () => { for (const s of [-1, 1]) k.cyl(0.8, 14.9, { mat: 'lacquer', at: [s * 7, 0, 0], sides: 10 }); k.box(19, 1.2, 1.4, { mat: 'lacquer', at: [0, 14.3, 0] }); k.box(20.5, 0.6, 2, { mat: 'black', at: [0, 15.5, 0] }); } });
-  // the revolving walls: painted paper across the whole road, each with a hole the size of a road where an enormous cat went through, and one by a kitten who
-  // did not want to be left out. Down to the floor: nobody loses sight of the road, or of himself, while a wall passes
-  k.mover('scenery', { solid: false, motion: (t, p, q) => { p.set(cx, y, cz); q.setFromAxisAngle(UP, -spin * t); }, build: () => ['stageWave', 'stageFuji', 'stageStems', 'stageWave', 'stageFuji'].forEach((mat, i) => k.group({ rot: i * 72 }, () => {
-    const r0 = 10.5, W = 26, H = 12.6, m = i % 2 ? -1 : 1, door = SITTING.map(([u, v]): P2 => [16.9 + u * m, v]); if (m < 0) door.reverse();
-    k.extrude([[0, 0.25], ...door, [W, 0.25], [W, H], [0, H]], 0.14, { mat, at: [r0, 0, 0], solid: false, surf: 'ghost', holes: [CAT.map(([u, v]): P2 => [3.4 + u * 0.7 * m, 1.6 + v * 0.7])] }); k.box(W + 1, 0.5, 0.5, { mat: 'lacquer', at: [r0 + W / 2, H, 0], solid: false, id: 0.47 }); for (const x of [0, W]) k.box(0.5, H + 0.5, 0.5, { mat: 'lacquer', at: [r0 + x, 0, 0], solid: false, id: 0.47 });
-  })) });
+  scenery(k, spin);
   // the audience, on cushions, outside the bend: a low bench keeps the racers out of their laps
   for (let i = 0; i < 7; i++) { const a = -14 + i * 13.2, p = polar(cx, cz, 40.6, a, y), yaw = -90 - a; k.box(6.4, 1, 2.6, { mat: 'lacquerDark', at: p, rot: yaw, surf: 'slick' }); for (const s of [-1.6, 1.6]) { const q = polar(cx, cz, 40.8, a + s * 1.35, y + 1); k.box(2, 0.4, 2, { mat: ['noren', 'lacquer', 'gold'][(i * 2 + (s > 0 ? 1 : 0)) % 3], at: q, rot: yaw, round: 0.18, solid: false }); if ((i * 3 + (s > 0 ? 1 : 0)) % 4 !== 1) k.spectator([q[0], q[1] + 0.4, q[2]], yaw); } }
   for (const a of [10, 100, 215]) k.light(polar(cx, cz, 26, a, 20), '#ffb868', { intensity: 1.6, radius: 40 }); k.light([cx, 26, cz], '#ffd9a0', { intensity: 1, radius: 40 });
 }
 const tip = new Quaternion();
-/** A cat who sits and looks at you, tail up beside it: as a door. */
-const SITTING: P2[] = [[-7.4, 0.25], [-7.1, 3], [-6.1, 5], [-5.5, 6], [-5.9, 7.6], [-5.6, 11.9], [-2.7, 9.9], [0, 10.2], [2.7, 9.9], [5.6, 11.9], [5.9, 7.6], [5.5, 6], [6.1, 5], [7, 5.4], [7.5, 7], [7.1, 8.6], [7.7, 9.6], [8.5, 8.8], [8.7, 6.6], [8.2, 4.2], [7.4, 2.6], [7.3, 0.25]];
-/** A leaping cat, as a hole in a paper wall. */
-const CAT: P2[] = [[-2.6, 0.5], [-1.9, 1.3], [-2.3, 2], [-3.4, 2.3], [-4.1, 3.3], [-3.7, 4.2], [-3.4, 3.4], [-2.7, 2.9], [-1.4, 3], [0.6, 2.9], [1, 3.6], [1.1, 4.7], [1.75, 4.05], [2.4, 4.1], [2.9, 4.8], [3.1, 3.7], [3.3, 3], [2.9, 2.3], [2.3, 2], [3.2, 1.3], [4, 0.6], [3.4, 0.2], [2.2, 0.8], [1.2, 1.3], [-0.6, 1.2], [-1.4, 0.4], [-2.1, -0.2]];
 
 // ----------------------------------------------------------------------------------------------------- the paper corridor
 

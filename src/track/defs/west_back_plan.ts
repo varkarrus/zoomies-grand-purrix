@@ -1,7 +1,8 @@
 // THE TAIL END, part 1: where the new pieces are, and the clock that runs backwards.
 import type { MotionContext, RouteNode, StarData, V3 } from '../../core/types.ts';
-import { TrackKit } from '../kit.ts';
+import type { TrackKit } from '../kit.ts';
 import { LAP, LEAD } from './west_book.ts';
+import { Trails } from './west_land.ts';
 import { dune, HOLE, laneX, RAD, WIRE, Y } from './west_plan.ts';
 
 // ---------------------------------------------------------------------------------------------------------------- the clock
@@ -21,7 +22,7 @@ const DRY = 12.5;
  * the lion turns back into an ogre, the flood runs off and leaves a puddle. `retell` = everything built inside does; outside of it this is an ordinary kit.
  * `lag` = so far behind the one who runs ahead of the leader, `flip` = time itself runs the other way, `late` = what only opens on the last lap still does.
  */
-export class Retold extends TrackKit {
+export class Retold extends Trails {
   private on = false; private lag = 0; private flip = false; private late = false;
   retell(o: { lag?: number; flip?: boolean; late?: boolean }, fn: () => void): void { this.on = true; this.lag = o.lag ?? 0; this.flip = o.flip ?? false; this.late = o.late ?? false; try { fn(); } finally { this.on = false; } }
   private ctx(more = 0, lag = this.lag): (c: MotionContext) => MotionContext {
@@ -50,19 +51,23 @@ const TURNED: Record<string, { at: V3; rot: number; text: string }> = { 'LOW BRI
 // ---------------------------------------------------------------------------------------------------------------- the books
 
 /** Three books and the end of the ogre's house: the way from the dune to his roof. `s` = distance from the foot, along the line on which the front glides down. */
-export const BOOKS = { z: 82, yaw: Math.atan2(laneX(1) - laneX(82), 1 - 82) / RAD, foot: 13.3, first: 15, each: 23.5, rise: 9, half: 10 } as const;
+export const BOOKS = { z: 82, yaw: Math.atan2(laneX(1) - laneX(82), 1 - 82) / RAD, foot: 13.3, first: 15, each: 23.5, rise: 9 } as const;
+/** How far each book reaches to the left and to the right of that line. On the right they are as wide as the garland above them needs: whoever drops off it lands on a book. */
+export const WIDE: readonly [left: number, right: number][] = [[13.6, 21.4], [9.3, 17], [8.6, 16.6]];
 const by = BOOKS.yaw * RAD;
 /** A place on that line, `side` to the left of it. */
 export const stair = (s: number, y: number, side = 0): V3 => [laneX(BOOKS.z) + Math.sin(by) * s + Math.cos(by) * side, y, BOOKS.z + Math.cos(by) * s - Math.sin(by) * side];
 export const riser = (i: number): number => BOOKS.first + i * BOOKS.each;
 export const topOf = (i: number): number => (i < 0 ? BOOKS.foot : i > 2 ? Y.roof : BOOKS.foot + (i + 1) * BOOKS.rise);
 
-/** The garland of last night's party: from a present on the dune over all three books to the roof. */
-export const GARLAND: V3[] = [stair(0, 16.6, -17.4), stair(14, 18.2, -17.4), stair(32, 25, -16), stair(54, 35.8, -12.8), stair(74, 46.6, -8), stair(88, 51.9, -3.4)];
+/** To the left of the books: the sand between them and the rock with the ledge above it, a dead end on three sides, and the back of the yard behind the third one. To the right: the ledge that the first one leaves beside the others, and round the back of the ogre's rock. */
+export const LOST: [at: [x: number, z: number][], y: number][] = ([[[[17, 15.5], [36, 15.5], [40, 21], [59, 22], [57, 30], [45, 60], [17, 60]], 20.6], [[[60, 9], [60, 34], [92, 34], [92, 9]], Y.yard], [[[42.5, -17.4], [42.5, -44], [86, -44], [86, -17.4]], 22.3], [[[86, -13], [86, -56], [150, -56], [150, -13]], 25.4]] as const).map(([P, y]) => [P.map(([s, side]) => { const p = stair(s, 0, side); return [p[0], p[2]]; }), y]);
+/** The garland of last night's party: from the bow on the last present over all three books to the roof. It passes close over the edge of every lid, and there is a book under it all the way: whoever drops off is on the road again. */
+export const GARLAND: V3[] = [stair(2.6, 19.4, -14.6), stair(6, 19.75, -14.6), stair(15, 23.1, -14.2), stair(38, 32.3, -12), stair(62, 41.6, -9), stair(86, 51.1, -4.2), stair(89, 52.1, -3.2)];
 /** On the dune before the books: a place on it, `side` to the left of the lane. */
 export const sandy = (s: number, side: number): V3 => { const p = stair(s, 0, side); return [p[0], dune(p[2]) + 0.6, p[2]]; };
-/** Off the lane, over the sand, to the present the garland is tied to. */
-export const BOARDS: V3[] = [sandy(-60, -7), sandy(-47, -11.4), sandy(-34, -15.6), sandy(-22, -17.4)];
+/** Off the lane, over the sand and up a heap of presents, to the bow the garland is tied to. No crest in it: whoever is thrown into the air up there comes down beside the line. */
+export const BOARDS: V3[] = [sandy(-61, -7.2), sandy(-51, -10.6), sandy(-41, -13.4), stair(-30, 9.9, -14.6), stair(-18, 14.9, -14.6), stair(-7, 18.4, -14.6), stair(4, 19.7, -14.6)];
 /** The hole somebody has gnawed into the first book, `side` of its middle. It leads to the foot of the front's mouse hole. */
 export const GNAWED = { side: 7, w: 9.4, h: 6.8 } as const;
 export const TUNNEL: V3[] = [stair(BOOKS.first - 0.4, 13.3, GNAWED.side), stair(28, 13.3, 6.5), stair(41, 13.4, 6.7), HOLE[8]];

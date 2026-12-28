@@ -1,6 +1,6 @@
 // Trophies, cats, records and numbers, stuck into an album.
-import { catById, ROSTER } from '../cats/roster.ts';
-import { CUPS } from '../core/save.ts';
+import { catById } from '../cats/roster.ts';
+import { LINEUP, CUPS } from '../core/save.ts';
 import type { SfxName } from '../audio/sfx.ts';
 import type { CC, CupId, TrackInfo } from '../core/types.ts';
 import { photographs } from './album.ts';
@@ -104,13 +104,13 @@ export class Scrapbook extends Screen {
   }
 
   private cats(): HTMLElement {
-    const { save } = this.ui, by = save.data.stats.byCat, open = ROSTER.filter((c) => save.catUnlocked(c.id)).length, own = save.data.cats;
-    this.foot.say(open === ROSTER.length ? 'All twenty. The food bill is considerable.' : own.length ? `${open} of ${ROSTER.length} have agreed to be photographed. Yours had to.` : `${open} of ${ROSTER.length} cats have agreed to be photographed.`);
-    const cols = Math.ceil(ROSTER.length / 2) + Math.ceil(own.length / 2);
-    return el(`div.sb-cats${own.length ? '.more' : ''}`, { 'data-wrap': 'both', style: `--cols:${cols}` }, ...[...ROSTER, ...own].map((c, i) => { // adopted ones two by two after the class photo
+    const { save } = this.ui, by = save.data.stats.byCat, open = LINEUP.filter((c) => save.catUnlocked(c.id)).length, own = save.data.cats;
+    this.foot.say(open === LINEUP.length ? 'All twenty. The food bill is considerable.' : own.length ? `${open} of ${LINEUP.length} have agreed to be photographed. Yours had to.` : `${open} of ${LINEUP.length} cats have agreed to be photographed.`);
+    const cols = Math.ceil(LINEUP.length / 2) + Math.ceil(own.length / 2);
+    return el(`div.sb-cats${own.length ? '.more' : ''}`, { 'data-wrap': 'both', style: `--cols:${cols}` }, ...[...LINEUP, ...own].map((c, i) => { // adopted ones two by two after the class photo
       const known = save.catUnlocked(c.id), races = by[c.id] ?? 0;
       const say = known ? `${c.name}, ${c.breed}. ${races ? `${races} race${races === 1 ? '' : 's'} together. ` : 'You have not raced together yet. '}${c.id === 'meowna' && save.data.boxed ? `Put back in the box: 0 of ${save.data.boxed} time${save.data.boxed === 1 ? '' : 's'}.` : c.tagline}` : c.unlockHint ?? '';
-      return focusable(plate(el('div.pol.a', { style: `--r:${((i * 37) % 7 - 3) * 0.8}deg;--t:${known ? TILES[(i * 2 + (i >> 3)) % 5] : '#8d84a8'};--i:${i % 10}${i < ROSTER.length ? '' : `;grid-area:${(i & 1) + 1} / ${((i - ROSTER.length) >> 1) + (ROSTER.length >> 1) + 1}`}` }, el('span.tape'), el('div.ph', { html: catHead(c, { bust: true, close: true, dark: !known }) }), el('div.room', null, snug(known ? c.name : '???')), el('small', null, known ? (races ? `${races} race${races === 1 ? '' : 's'}` : 'never raced') : 'camera-shy'), i === ROSTER.length ? el('div.cs-yours', null, tape('Yours', 12)) : null), { seed: 320 + i, cut: 0.16, r: 0.3, ink: 0.22 }),
+      return focusable(plate(el('div.pol.a', { style: `--r:${((i * 37) % 7 - 3) * 0.8}deg;--t:${known ? TILES[(i * 2 + (i >> 3)) % 5] : '#8d84a8'};--i:${i % 10}${i < LINEUP.length ? '' : `;grid-area:${(i & 1) + 1} / ${((i - LINEUP.length) >> 1) + (LINEUP.length >> 1) + 1}`}` }, el('span.tape'), el('div.ph', { html: catHead(c, { bust: true, close: true, dark: !known }) }), el('div.room', null, snug(known ? c.name : '???')), el('small', null, known ? (races ? `${races} race${races === 1 ? '' : 's'}` : 'never raced') : 'camera-shy'), i === LINEUP.length ? el('div.cs-yours', null, tape('Yours', 12)) : null), { seed: 320 + i, cut: 0.16, r: 0.3, ink: 0.22 }),
         { focus: () => { this.foot.say(say); this.offer(known ? 'Say hello' : null); }, ok: () => { if (known) this.ui.host.voice(c.id, 'meow'); else this.ui.deny(null); }, sound: null });
     }));
   }

@@ -238,7 +238,7 @@ export class Podium extends Screen {
     const won = at < 3 ? MEDALS[at] : null, sofa = d.rows.flatMap((r, i) => (d.players.includes(r.cat) ? [`${catById(r.catId).name} ${ordinal(i + 1)}`] : []));
     const away = (to: 'main' | 'tracks') => (): void => { ui.goingTo = to; ui.host.quit(); };
     // With a trophy in the bag the next cup along falls open; without one, this cup is still waiting.
-    const onward = (): void => { if (won) { const all = RACING_CUPS.filter((c) => ui.tracks.some((t) => t.cup === c && !!t.back === !!d.back)); ui.save.last.cup = all[(all.indexOf(d.cup as 'saucer') + 1) % all.length]; } away('tracks')(); };
+    const onward = (): void => { if (won) { const all = RACING_CUPS.filter((c) => ui.tracks.some((t) => t.cup === c && !!t.back === !!d.back)); const at = all.indexOf(d.cup as 'saucer') + 1, on = [...all.slice(at), ...all.slice(0, at)]; ui.save.last.cup = on.find((c) => c !== d.cup && ui.save.cupOpen(c, d.cc, !!d.back)) ?? on[0]; } away('tracks')(); };
     this.nav = actions(ui, true, ['Take a bow', away('main')], ['Another cup', onward]);
     if (won) {
       const bits = ['#ff4565', '#ffd23f', '#38b6ff', '#41cf69', '#ff7eb6', '#fff6e4'];
@@ -247,7 +247,7 @@ export class Podium extends Screen {
     const best = d.outcome?.improved && won ? tape('Personal best', 42) : null, title = snug(head); if (head.length > 26) title.classList.add('long');
     this.el.append(el('div.words', null, el('div.al', null, title), plate(el('p.a', { style: '--i:7' }, line), { seed: 43, cut: 0.3, r: 1 })),
       el('div.prize', null, pic(won ? trophy(won, d.cup) : itemIcon('kibble')), won ? el('span', { html: stars(d.outcome?.stars ?? 0) }) : tape('Consolation kibble', 44), best ? el('div.best', null, best) : null),
-      this.nav, footer(ui, `${cup} at ${d.cc}cc. ${sofa.length > 1 ? `${sofa.join(', ')}. All on one sofa.` : `${name} finishes with ${row.points} points in ${ordinal(at + 1)} place.`}`, hint(ui, 'ok', 'Choose')).root);
+      ...(d.outcome?.opened ? [el('div.opened.a', { style: '--i:12' }, tape(`${cupName(d.cup, true)}: now open`, 46))] : []), this.nav, footer(ui, `${cup} at ${d.cc}cc. ${sofa.length > 1 ? `${sofa.join(', ')}. All on one sofa.` : `${name} finishes with ${row.points} points in ${ordinal(at + 1)} place.`}`, hint(ui, 'ok', 'Choose')).root);
   }
   first(): HTMLElement { return this.nav.firstElementChild as HTMLElement; }
   shown(): void { this.ui.host.music('podium'); }

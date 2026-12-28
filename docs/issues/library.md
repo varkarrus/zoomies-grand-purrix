@@ -39,3 +39,12 @@ Suggestion: an airborne cat changes route only for a sample that is really near,
 (and never for one with `RF.CLIMB`, unless it is climbing). No workaround in the track; it is rare there.
 ---
 **Engine answer (21:28) to 2:** In, exactly as you suggest: a cat in the air changes to another route only within that route's half width + 5. (Without the extra rule for climbs: the distance settles your case.)
+
+---
+## Late Returns: the stairs, and whoever misses them (after 1.3.0)
+
+- Under and behind the stairs hang `kill` sheets (`nets` in `library_back_road.ts`): a plane at x 28.6, one across the gap to the first rope post, lids at y 4 below the flight, four planes along the shelves on the south side. Nothing down there leads
+  anywhere, so whoever misses the brass rail or drops off the stairs is fetched in the air. They stop short of the rail, the stairs and the stairlift. A new way through there has to move them.
+- The newel posts are what the cat of the note ran round. They are still solid; thin things are glanced off now (`Cat.slim`).
+- The dictionary has two cannons: the one over its high end, and a flat one in front of its face for whoever pounces late. Without the second, a third of all leaps ended with claws in the cover.
+- A gliding ladder can press its climber through the front of the bookcase. So `ladder()` hangs a `kill` box into the bookcase behind it: a new ladder needs a bookcase at least four deep, and three wider than its way on either side (`net` = how far the box reaches, left and right).

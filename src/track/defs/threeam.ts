@@ -19,7 +19,7 @@
 // Side ways, their length against that of the road, and what they gain a lap at 150 cc (three laps, a good driver):
 //  table 299 / 320, 1.0 s: straight on at the first corner; cookbook, jelly on a chair, table, glide (a kettle's steam lifts the short ones)     doors 145 / 174, 0.9 s: out of the open door, up the fridge's fallen one, narrow
 //  shelf 259 / 308, 1.5 s: jelly, gallery, fishbone, through the middle of the window, down the cable    three 72 / 159, 1.0 s: along the clock's hands, no railing; `five` instead on the last lap: 104, 1.2 s
-//  worktop 184 / 149, 1.2 s: jelly behind the bell, falling up onto the worktop overhead, down from it   hose 165 / 144, 0.8 s: under the vacuum cleaner while it breathes in
+//  worktop 201 / 221, 1.2 s: jelly behind the bell, falling up onto the worktop overhead, off its end in a barrel roll and straight onto the bed   hose 165 / 144, 0.8 s: under the vacuum cleaner while it breathes in
 //  chain 151 / 200, 0.9 s: a small jump onto the chain of the plug, through the middle of the galaxy
 //  wallpaper 126 / 122, 0.9 s: off the kitchen floor onto the wall on the left, along its scratching rope over the hole, a kick into the hallway; who slips off lands on a board beside the plates    _wall
 //
@@ -33,11 +33,11 @@ import { clock, ringPts } from './threeam_clock.ts';
 import { dress } from './threeam_dress.ts';
 import { CABLE, FALLEN, FISHBONE, HAM, JELLY, fridge } from './threeam_fridge.ts';
 import { goodies } from './threeam_goodies.ts';
-import { LEAPJELLY, gravity, onWorktop } from './threeam_gravity.ts';
+import { LEAPJELLY, gravity, onWorktop, rolling } from './threeam_gravity.ts';
 import { branch, hallRoad, hallway } from './threeam_hall.ts';
 import { life } from './threeam_life.ts';
 import { STYLE, nightMats } from './threeam_look.ts';
-import { BOWL, HALL, KITCHEN, PIPE, PLATES, TOAST, DIAL, Pen, cupPen, islandPts, node, nodesOf, outPts, pipePts, sinkAt, sinkPts, twistPts } from './threeam_plan.ts';
+import { BOWL, HALL, KITCHEN, PIPE, PLATES, TOAST, TUMBLE, DIAL, Pen, cupPen, islandPts, node, nodesOf, outPts, pipePts, sinkAt, sinkPts, twistPts } from './threeam_plan.ts';
 import { chain, sink } from './threeam_sink.ts';
 import { onTable, start } from './threeam_start.ts';
 import { wallWay, wallpaper } from './threeam_wall.ts';
@@ -74,9 +74,9 @@ export const track: TrackDef = {
     const [cx, cy, cz] = DIAL.c, H = 0.32, T = 14, in12 = new Pen([cx + T, cy, cz - 28], -90, 3.4).turn(T, 90, cy + H, 2.8, 5), past = new Pen([cx, cy + H, cz - T], 0, 2.8).turn(T, 90, cy + H, 2.8, 5).go(5, cy + H).turn(T, 90, cy, 3, 5);
     k.alt('three', { from: 'clock', to: 'three', weight: 0.35, skill: 0.6, when: 'early' }, nodesOf([...in12.spots.slice(1), ...past.spots.slice(1)]));
     k.alt('five', { from: 'clock', to: 'three', weight: 0.6, skill: 0.2, when: 'final', settle: 6 }, nodesOf([...in12.spots.slice(1), ...new Pen([cx, cy + H, cz - 7], 0, 2.8).turn(24, 30, cy + H, 2.8, 5).go(9, cy + H).turn(13, 150, cy, 3, 5).spots]));
-    // off the jelly and up: the worktop overhead has its own idea of down
+    // off the jelly and up: the worktop overhead has its own idea of down. Off its end one rolls over once and lands on the bed like everybody else
     const over = (x: number, z: number, o: Partial<RouteNode> = {}): RouteNode => node(onWorktop(x, z), 3, { up: [0, -1, 0], ...o });
-    k.alt('worktop', { from: 'bell', to: 'toaster', weight: 0.35, skill: 0.55 }, [node([-61.2, 5.9, 127.6], 3), node([-65.2, 5.9, 121.6], 3), node([-67.6, 5.8, 115.4], 3), node([LEAPJELLY[0], LEAPJELLY[1] + 0.7, LEAPJELLY[2]], 3, { air: true }), over(46, 90.3), over(32, 90.6), over(18, 90.8), over(4, 91.1), over(-7, 91.4, { air: true }), node([-54.2, 34, -14], 4)]);
+    k.alt('worktop', { from: 'bell', to: 'bed', weight: 0.35, skill: 0.55 }, [node([-61.2, 5.9, 127.6], 3), node([-65.2, 5.9, 121.6], 3), node([-67.6, 5.8, 115.4], 3), node([LEAPJELLY[0], LEAPJELLY[1] + 0.7, LEAPJELLY[2]], 3, { air: true }), over(46, 90.3), over(32, 90.6), over(18, 90.8), over(4, 91.1), over(-7, 91.4, { air: true }), ...rolling([TUMBLE.from, ...TUMBLE.path.slice(0, -1)], -1, 1)]);
     // swallowed whole: under the hood while it breathes in
     k.alt('hose', { from: 'gate', to: 'stream', weight: 0.4, skill: 0.4 }, [node([-177, 23, -12], 5, { slow: 0.85 }), node([-183.2, 22.2, -20], 4, { slow: 0.85 }), node([-187.4, 22, -30], 3.4), node([HOOD[0], 22, HOOD[2] + 4], 3, { air: true }), ...GULP.slice(0, -1).map((p) => node(p, 3, { air: true })), node([-212, 14.2, -125.4], 5)]);
     // the chain of the plug. Whoever flies toward it cuts the corner a little: the first places to aim at lie outside of it

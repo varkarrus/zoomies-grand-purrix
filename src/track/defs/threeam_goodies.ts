@@ -8,7 +8,7 @@ import { GULP, ROOM } from './threeam_cupboard.ts';
 import { CABLE, FALLEN, FISHBONE, HAM, JELLY } from './threeam_fridge.ts';
 import { LEAPJELLY, onWorktop } from './threeam_gravity.ts';
 import { spot } from './threeam_hall.ts';
-import { BOWL, FRIDGE, HALL, HOURS, TOAST, brim, cupPen, dial, islandSpot, outPts, pipePts, sinkPts } from './threeam_plan.ts';
+import { BOWL, FRIDGE, HALL, HOURS, TOAST, TUMBLE, brim, cupPen, dial, islandSpot, outPts, pipePts, sinkPts } from './threeam_plan.ts';
 import { LOOPS, chain } from './threeam_sink.ts';
 import { onTable } from './threeam_start.ts';
 
@@ -36,8 +36,8 @@ function kibble(k: TrackKit): void {
   k.kibble(outPts().slice(3, 6).map((q) => q.p), 3); k.kibble([[-65.2, 5.8, 121.6], [-68, 6.6, 113]], 2); k.kibble([up(LEAPJELLY, 6), [-72, 22, 100], [-75, 36, 86]], 4, 0); k.kibble([onWorktop(52, 90.2), onWorktop(2, 91.2)], 5, -0.9);
   // along the island's edge, on its side
   for (const x of [-6, -18, -30, -44]) { const q = islandSpot(x), a = 1.1; k.kibble([[q.p[0] + q.up[0] * a, q.p[1] + q.up[1] * a, q.p[2] + q.up[2] * a], [q.p[0] + q.up[0] * a, q.p[1] + q.up[1] * a, q.p[2] + q.up[2] * a - 0.1]], 1, 0); }
-  // what the toaster and the pillow throw you through
-  k.kibble(TOAST.path.slice(1, 5), 5, 0.6); k.kibble([[-122, 30.6, BOWL.at[2]], [-131, 34, BOWL.at[2]], [-140, 32, BOWL.at[2]]], 3, 0);
+  // what the toaster, the worktop's end and the pillow send you through
+  k.kibble(TOAST.path.slice(1, 5), 5, 0.6); k.kibble(TUMBLE.path.slice(0, -2), 4, 0); k.kibble([[-122, 30.6, BOWL.at[2]], [-131, 34, BOWL.at[2]], [-140, 32, BOWL.at[2]]], 3, 0);
   // right in front of its teeth. Go on
   k.kibble([[-200.6, ROOM.y, -14], [-203.6, ROOM.y, -17.4], [-203.4, ROOM.y, -22]], 3); k.kibble(GULP.slice(1), 6, 0);
   // the chain, and cereal for those who can get there

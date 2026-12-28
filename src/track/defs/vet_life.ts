@@ -1,7 +1,7 @@
 // Silent Pill, part 11: who is in tonight. Everybody here frightens, and everybody here wants something quite ordinary: a hug, a nap, a scratch behind the ear.
 import { Quaternion, Vector3 } from 'three';
 import { lerp, smooth } from '../../core/math.ts';
-import type { CatLook, StarPose, V3 } from '../../core/types.ts';
+import type { CatLook, Motion, StarPose, V3 } from '../../core/types.ts';
 import * as F from '../feats.ts';
 import type { TrackKit } from '../kit.ts';
 import { coneHead, LOOK } from './vet_cone.ts';
@@ -63,18 +63,37 @@ export function floater(k: TrackKit): void {
   k.mover('floater', { solid: false, motion: (t, p, q) => { p.set(70, 12.5 + 1.3 * Math.sin(t * 0.8), 80); yaw(q, 92 + 6 * Math.sin(t * 0.5)); }, build: () => { k.star('Bed six', { ...PLAIN, coat: { pattern: 'tabby', base: '#d8c0a8', second: '#8a6a58', belly: '#fff4e4' }, chonk: 1.2 }, { at: [0, 0.9, 0], scale: 4, act: 'sleep' }); k.deco(() => { k.box(9, 0.7, 13, { mat: 'wool', tint: '#c8b0d8', at: [0, 0, 0], round: 0.3 }); for (const s of [-1, 1]) k.box(0.4, 5, 12, { mat: 'wool', tint: '#c8b0d8', at: [s * 4.4, -4.3, 0], rot: [0, 0, s * 7] }); }); } });
 }
 
-/** Last lap, down there: he has grown. The thermometer has grown with him, and he is only looking for somebody with claws. As soon as the leader has come that far he walks along beside the bridge, in case it is this one; and then back to his place. */
+/** Last lap, down there: he has grown. The thermometer has grown with him, and so has the arm he holds it with. He is only looking for somebody with claws. As soon as the leader has come that far he walks along beside the bridge, in case it is this one; and then back to his place. */
+const himself: Motion = (t, p, q, c) => { const up = smooth(Math.min(1, Math.max(0, (c.finalT - 9.6) / 3.4))); const s = F.since(t, c, 'visitor'), go = s < 0 ? 0 : F.ease(0.3, 3.1, s) - F.ease(6.5, 11, s), step = Math.min(1, Math.max(0, 4 * Math.min(s - 0.3, 3 - s), 4 * Math.min(s - 6.5, 11 - s))); p.set(159 - 27 * go, -47.5 - 46 * (1 - up) + 0.8 * Math.sin(t * 0.9) + step * 1.6 * Math.abs(Math.sin(t * 4)), -133); yaw(q, -14 + 20 * go + 7 * Math.sin(t * 0.5)); q.multiply(TILT.setFromAxisAngle(ROLL, step * 0.06 * Math.sin(t * 4))); };
 export function giant(k: TrackKit): void {
-  k.mover('giant', { solid: false, castShadow: false, motion: (t, p, q, c) => { const up = smooth(Math.min(1, Math.max(0, (c.finalT - 9.6) / 3.4))); const s = F.since(t, c, 'visitor'), go = s < 0 ? 0 : F.ease(0.3, 3.1, s) - F.ease(6.5, 11, s), step = s > 0.3 && s < 11 && go < 0.98 ? 1 : 0; p.set(159 - 27 * go, -47.5 - 46 * (1 - up) + 0.8 * Math.sin(t * 0.9) + step * 1.6 * Math.abs(Math.sin(t * 4)), -133); yaw(q, -14 + 20 * go + 7 * Math.sin(t * 0.5)); q.multiply(TILT.setFromAxisAngle(ROLL, step * 0.06 * Math.sin(t * 4))); }, build: () => coneHead(k, 'Cone Head himself', 15, 'stand', (_t, c) => c.finalT >= 0) });
+  k.mover('giant', { solid: false, castShadow: false, motion: himself, build: () => coneHead(k, 'Cone Head himself', 15, 'stand', (_t, c) => c.finalT >= 0, true) }); longArm(k);
   F.remember(k, 'visitor', [160, DEEP + 6, -40], [24, 16, 8]);
   k.light([156, DEEP + 14, -108], '#ffd0a0', { radius: 44, intensity: 2.4 });
   k.board({ at: [100, DEEP + 13.5, -145.2], rot: 0, size: [34, 9.4], fg: '#ffd84a', bg: '#1a0c0c', small: '#ff9a6a', glow: 1.2, words: (t) => inTurn(PLEASE, t, 1.7) });
 }
-/** A level crossing for the last lap: his other thermometer, over the outer half of the bridge, up and down. The inner half is always free. */
+/** Where his paw is, and how far the thermometer in it leans over the bridge: 0.05 = upright, 1.6 = across. */
+const CROSSING: V3 = [110, DEEP + 1.6, -114.2], dip = (t: number): number => { const u = (t % 4.4) / 4.4; return 1.55 * (smooth(Math.min(1, Math.max(0, (u - 0.42) / 0.16))) - smooth(Math.min(1, Math.max(0, (u - 0.84) / 0.16)))) + 0.05; };
+/** From his sleeve to that paw, in a high bow. Without it nobody would think that the two belong together. It is made of cups that slide into each other, each with its rim outside, so it is always exactly as long as it has to be: about 60 units while he stands at the bend, 35 when he comes along. */
+function longArm(k: TrackKit): void {
+  const N = 28, SLEEVE = 7, L = 4.2, FUR = '#c9c2b4', STRIPE = '#8b8272', a = new Vector3(), b = new Vector3(), c1 = new Vector3(), d = new Vector3(), tan = new Vector3(), at = new Vector3(), Q = new Quaternion(), mix = (o: Vector3, x: number, y: number, z: number, w: number): Vector3 => o.set(a.x * x + b.x * y + c1.x * z + d.x * w, a.y * x + b.y * y + c1.y * z + d.y * w, a.z * x + b.z * y + c1.z * z + d.z * w);
+  for (let i = 0; i < N; i++) { const u = i / (N - 1), v = 1 - u, sleeve = i < SLEEVE, r = sleeve ? 3.1 + i * 0.1 : 2.45 - 0.5 * u; k.mover(`long arm ${i}`, { solid: false, castShadow: false, motion: (t, p, q, c) => {
+    if (c.finalT < 0) { p.set(0, -900, 0); q.identity(); return; } himself(t, at, Q, c); const lean = dip(t), sway = Math.sin(t * 1.3);
+    a.set(-4, 23, 0.8).applyQuaternion(Q).add(at); d.set(CROSSING[0] + 2.3, CROSSING[1] + 1.2 * Math.cos(lean), CROSSING[2] + 1.2 * Math.sin(lean)); const far = a.distanceTo(d);
+    b.set(-4 - far * 0.24, 37 + sway, 5).applyQuaternion(Q).add(at); c1.set(d.x + far * 0.2, d.y + 11 + 3.4 * Math.sin(lean) - sway, d.z - 5);
+    mix(p, v * v * v, 3 * v * v * u, 3 * v * u * u, u * u * u); mix(tan, -v * v, v * v - 2 * v * u, 2 * v * u - u * u, u * u); q.setFromUnitVectors(UP, tan.normalize());
+  }, build: () => k.deco(() => {
+    if (sleeve) { k.cyl(r - 0.5, L, { mat: 'gown', at: [0, -L / 2, 0], r2: r, sides: 16, id: 0.42 }); if (i === SLEEVE - 1) k.torus(r, 0.36, { ...matte('#8fb8c0', [0, L / 2, 0]), seg: 18, sides: 6 }); return; }
+    const band = i % 2 ? STRIPE : FUR; k.lathe([[r - 0.55, -L / 2], [r - 0.12, L / 2 - 1.15]], { ...matte(FUR, undefined, { id: 0.47 }), sides: 16 }); k.lathe([[r - 0.12, L / 2 - 1.15], [r, L / 2 - 0.5], [r - 0.14, L / 2 - 0.1], [r - 0.7, L / 2 + 0.1]], { ...matte(band, undefined, { id: 0.47 }), sides: 16 });
+  }) }); }
+}
+/** A level crossing for the last lap: he holds his thermometer over the outer half of the bridge, up and down. The inner half is always free. */
 export function barrier(k: TrackKit): void {
-  const at: V3 = [110, DEEP + 1.6, -114.2]; k.mover('barrier', { solid: false, hazard: { kind: 'spin', radius: 2.9, offset: [0, 10.4, 0], when: (_t, c) => c.finalT >= 0 }, motion: (t, p, q) => { p.set(...at); const u = (t % 4.4) / 4.4; q.setFromAxisAngle(SIDE, 1.55 * (smooth(Math.min(1, Math.max(0, (u - 0.42) / 0.16))) - smooth(Math.min(1, Math.max(0, (u - 0.84) / 0.16)))) + 0.05); }, build: () => { k.group({ at: [0, 7, 0], rot: [180, 0, 0] }, () => thermometer(k, 14)); k.box(2.6, 2.6, 2.6, { ...metal(STEEL_, [0, -2.8, 0]), solid: false }); } });
-  k.group({ at: [at[0], DEEP - 3, at[2]] }, () => k.deco(() => { for (const s of [-1, 1]) k.box(0.8, 6.4, 1.6, { ...gloss(YELLOW, [s * 2, 0, 0]) }); k.box(0.5, 9, 0.5, { ...gloss(YELLOW, [7.4, 0, 0]) }); for (const s of [-1, 1]) k.ball(0.8, { ...lamp(RED, [7.4 + s * 1.1, 8.2, 0.3]), seg: 10 }); }));
-  plate(k, 'HOLD STILL', [at[0] + 7.4, DEEP + 7.6, at[2] + 0.5], 20, [8, 2.4], { fg: RED, bg: WHITE });
+  const at = CROSSING, PAW = '#f0ebe0'; k.mover('barrier', { solid: false, hazard: { kind: 'spin', radius: 2.9, offset: [0, 10.4, 0], when: (_t, c) => c.finalT >= 0 }, motion: (t, p, q) => { p.set(...at); q.setFromAxisAngle(SIDE, dip(t)); }, build: () => {
+    k.group({ at: [0, 7, 0], rot: [180, 0, 0] }, () => thermometer(k, 14));
+    k.deco(() => { k.ball(2.6, { ...matte(PAW, [2.2, 1.2, 0], { id: 0.52 }), scale: [0.84, 1.14, 1], seg: 16 }); for (let i = 0; i < 4; i++) { const y = -1 + i * 1.46, x = i % 3 ? -0.5 : 0; k.tube([[2.4, y, 1.4], [1.1, y, 2.3], [x, y, 2.3]], 0.88, { ...matte(PAW, undefined, { id: 0.52 + (i % 2) * 0.05 }), sides: 10, step: 0.7 }); k.ball(0.98, { ...matte(PAW, [x, y, 2.25], { id: 0.52 + (i % 2) * 0.05 }), seg: 12 }); } k.ball(1.25, { ...matte(PAW, [0.7, 2, -1.9], { id: 0.55 }), scale: [1.3, 0.9, 0.9], seg: 12 }); }); // round toes, and a thumb behind
+  } });
+  k.group({ at: [at[0] - 10, DEEP - 3, at[2]] }, () => k.deco(() => { k.box(0.5, 9, 0.5, { ...gloss(YELLOW, [0, 0, 0]) }); for (const s of [-1, 1]) k.ball(0.8, { ...lamp(RED, [s * 1.1, 8.2, 0.3]), seg: 10 }); }));
+  plate(k, 'HOLD STILL', [at[0] - 10, DEEP + 7.6, at[2] + 0.5], 30, [8, 2.4], { fg: RED, bg: WHITE });
 }
 const SIDE = new Vector3(1, 0, 0);
 const PLEASE = [{ big: 'PLEASE.', small: 'it is behind the left ear' }, { big: 'A BIT HIGHER.', small: 'just a scratch. just one' }, { big: 'PLEASE.', small: 'I cannot reach it with this on' }];

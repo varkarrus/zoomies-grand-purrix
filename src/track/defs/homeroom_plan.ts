@@ -104,6 +104,7 @@ export function paints(k: TrackKit): void {
   k.mat('water', { tex: 'water', shade: 'water', color: '#4fb8e2', color2: '#e2fbff', scale: 14, surf: 'water' });
   k.mat('glass', { color: '#d8f2fa', shade: 'glass', alpha: 0.24, double: true, surf: 'slick' });
   k.mat('hazard', { tex: 'hazard', color: '#ffcf33', color2: '#3a2f55', scale: 4 });
+  k.mat('mesh', { color: '#5f9c94', double: true, ink: 0, scale: 1.5, glsl: 'vec2 q = abs(fract(vec2(uv.x + uv.y, uv.x - uv.y)) - .5); if (min(q.x, q.y) > .07) discard;' });
 }
 
 // ----------------------------------------------------------------------------------------------------------------- shapes
@@ -116,9 +117,16 @@ export const flat = <O extends object = object>(tint: Hex | number, at: V3, o?: 
 export function slab(k: TrackKit, outline: XZ[], y0: number, y1: number, o: Prim): void {
   k.extrude(outline.map(([x, z]): XZ => [x, -z]), y1 - y0, { ...o, rot: [-90, 0, 0], at: [0, (y0 + y1) / 2, 0] });
 }
-/** An invisible fence along points of the ground, for places nobody should get out of. */
-export function fence(k: TrackKit, points: V3[], h = 14, t = 1): void {
-  for (let i = 1; i < points.length; i++) { const [a, b] = [points[i - 1], points[i]], dx = b[0] - a[0], dz = b[2] - a[2]; k.blocker(Math.hypot(dx, dz) + 0.6, h + Math.abs(b[1] - a[1]), t, { at: [(a[0] + b[0]) / 2, Math.min(a[1], b[1]) - 0.5, (a[2] + b[2]) / 2], rot: Math.atan2(-dz, dx) / RAD }); }
+/** A ball net, as every school has some: on posts from point to point, `h` high, and exactly as solid as it looks. A cat leaps 4.3 and hauls herself up another 2.2. */
+export function net(k: TrackKit, points: V3[], h: number, tint: Hex = TEAL): void {
+  const up = ([x, y, z]: V3): V3 => [x, y + h, z]; for (let i = 1; i < points.length; i++) { const [a, b] = [points[i - 1], points[i]], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / 9)); k.quad(a, b, up(b), up(a), { mat: 'mesh', surf: 'slick' });
+    k.deco(() => { for (let j = i > 1 ? 1 : 0; j <= n; j++) k.cyl(0.3, h + 0.4, flat(tint, a.map((v, m) => v + ((b[m] - v) * j) / n) as V3, { sides: 6 })); }); }
 }
+/** The end of the world, along points of the ground: whoever gets as far as this is fetched. */
+export function fence(k: TrackKit, points: V3[], h = 14, t = 1): void {
+  for (let i = 1; i < points.length; i++) { const [a, b] = [points[i - 1], points[i]], dx = b[0] - a[0], dz = b[2] - a[2]; k.blocker(Math.hypot(dx, dz) + 0.6, h + Math.abs(b[1] - a[1]), t, { at: [(a[0] + b[0]) / 2, Math.min(a[1], b[1]) - 0.5, (a[2] + b[2]) / 2], rot: Math.atan2(-dz, dx) / RAD, surf: 'kill' }); }
+}
+/** A sheet high above the gardens, below every way through the air: whoever falls through it is fetched there and then. Down in the streets one ran about between hedges for up to ten seconds. [x0, x1, z0, z1, y, thickness] */
+export function sheets(k: TrackKit, list: [number, number, number, number, number, number?][]): void { for (const [x0, x1, z0, z1, y, h = 0.5] of list) k.blocker(x1 - x0, h, z1 - z0, { at: [(x0 + x1) / 2, y, (z0 + z1) / 2], surf: 'kill' }); }
 /** Route nodes along points, all alike. */
 export const along = (points: V3[], o: Partial<RouteNode> = {}): RouteNode[] => points.map((p) => ({ p, w: W - 0.5, ...o }));

@@ -1,5 +1,6 @@
 // Where somebody is let out of a box (unboxing.ts): a stage the size of a tea table, built for the occasion out of what was lying about. Purple cloth, a sun of
-// painted cardboard that turns on a motor, bunting, a lamp, and in the middle a box with a ribbon. Everything here is as large as it is for a cat.
+// painted cardboard that turns on a motor, bunting, a lamp, and in the middle a box with a ribbon. Everything here is as large as it is for a cat. Whoever is allowed
+// to come out (arrival.ts) gets the same box with something else written on it, and nobody stands by with a slipper.
 import * as THREE from 'three';
 import type { Hex, TrackData, V3 } from '../core/types.ts';
 import { INFO } from '../track/infos.ts';
@@ -20,13 +21,16 @@ export const SIDES = [
   { yaw: Math.PI / 2, out: BOX.w / 2, long: BOX.d, flap: BOX.w * 0.33 }, { yaw: -Math.PI / 2, out: BOX.w / 2, long: BOX.d, flap: BOX.w * 0.33 },
 ] as const;
 
-export const PARTS = ['sun', 'wall0', 'wall1', 'wall2', 'wall3', 'flap0', 'flap1', 'flap2', 'flap3', 'floor', 'band0', 'band1', 'band2', 'band3', 'bow', 'dark0', 'dark1', 'arm0', 'arm1', 'leg', 'shoe', 'tag'] as const;
+export const PARTS = ['sun', 'wall0', 'wall1', 'wall2', 'wall3', 'flap0', 'flap1', 'flap2', 'flap3', 'floor', 'band0', 'band1', 'band2', 'band3', 'bow', 'dark0', 'dark1', 'arm0', 'arm1', 'leg', 'shoe', 'tag', 'paw', 'shine'] as const;
 export type Part = (typeof PARTS)[number];
 export interface BoxSet { data: TrackData; things: Record<Part, Thing> }
 
 const RIBBON: Hex = '#ff4f94', GOLD: Hex = '#ffd23f', ROSE: Hex = '#ff7fbd', SLEEVE: Hex = '#58a89a', SHOE: Hex = '#f08fa8', TAU = Math.PI * 2;
 
-export function boxSet(tag: string): BoxSet {
+/** What is different about a box that may be opened. */
+export interface Parcel { /** What it says it contains. */ label: string; /** A paw that comes out at the top, in this colour. */ paw?: Hex; /** Something in there is shining. */ glow?: Hex }
+
+export function boxSet(tag: string, parcel?: Parcel): BoxSet {
   const things = Object.fromEntries(PARTS.map((n) => [n, { p: new THREE.Vector3(0, AWAY, 0), q: new THREE.Quaternion() }])) as Record<Part, Thing>;
   const k = new TrackKit({ ...INFO.school, id: 'unboxing' }, {
     sky: { top: '#3a2670', mid: '#5a3a92', bottom: '#2c1c58' }, fog: { color: '#3d2a74', near: 12, far: 60, max: 0.5 },
@@ -38,7 +42,7 @@ export function boxSet(tag: string): BoxSet {
   k.mat('wall', { tex: 'wallpaper', color: '#3f7f8c', color2: '#4a8f9b', scale: 1.3 }); k.mat('boards', { tex: 'planks', color: '#9a6244', color2: '#744530', scale: 2.4 });
   k.mat('card', { tex: 'cardboard', color: '#dcaa70', color2: '#8a5433', scale: 1.1 }); k.mat('cardin', { tex: 'cardboard', color: '#b98a58', color2: '#7a4a2e', scale: 1.1 }); k.mat('edge', { color: '#b98551' });
   k.mat('sleeve', { tex: 'knit', color: SLEEVE, color2: '#4a958a', scale: 0.42 }); k.mat('pyjama', { tex: 'stripes', color: '#7fa6dc', color2: '#f4f1e6', scale: 0.34 }); k.mat('skin', { color: '#f0b592' }); k.mat('ribbon', { color: RIBBON, spec: 0.35, double: true });
-  k.mat('dark', { color: '#1d1230', shade: 'unlit', ink: 0 });
+  k.mat('dark', { color: parcel?.glow ?? '#1d1230', shade: 'unlit', ink: 0 });
   k.mat('beam', { color: '#fff0c4', shade: 'holo', alpha: 0.2, double: true, ink: 0, glsl: 'float d = clamp(uv.y, 0., 1.); alpha *= (1.-d)*(1.-d)*.62*smoothstep(0., .12, d + .02);' });
 
   // ---- the corner of the room, and the stage in it
@@ -77,6 +81,7 @@ export function boxSet(tag: string): BoxSet {
     const w = s.long / 2 - (i > 1 ? T : 0), slot = H.roundRect(wide, tall, tall * 0.49, 7).map(([x, y]): [number, number] => [x, y + hole]);
     // a wall turns about its lower edge, a flap about its fold; both lie in x and y and look at +z
     mine(`wall${i}` as Part, () => { k.extrude([[-w, 0], [w, 0], [w, h], [-w, h]], T, { mat: 'card', at: [0, 0, -T / 2], holes: i ? [] : [slot], uvAt: [i * 0.3, 0] });
+      if (parcel) { if (!i) k.sign({ at: [-0.32, 0.852, 0.006], size: [0.7, 0.2], text: parcel.label, font: 'display', fg: '#8a4a2c', bg: '#fff3d6', rot: [0, 0, 1.6] }); return; } // paper: what is painted on a wall flakes by the place it is at, and this box goes places
       if (i === 0) { k.sign({ at: [-0.33, 0.855, 0.004], size: [0.62, 0.18], text: 'CONTENTS: 1 CAT', font: 'display', fg: '#8a4a2c' }); }
       else if (i === 1) return; else k.sign({ at: [0, 0.6, 0.004], size: [0.5, 0.3], text: 'CAT', font: 'display', fg: '#8a4a2c' }); });
     mine(`flap${i}` as Part, () => { const f = s.flap, c = 0.05; k.extrude([[-w + 0.01, 0], [w - 0.01, 0], [w - 0.01 - c, f], [-w + 0.01 + c, f]], T * 0.8, { mat: i > 1 ? 'cardin' : 'card', at: [0, 0, -T / 2], uvAt: [0.5, i * 0.4] }); });
@@ -92,17 +97,25 @@ export function boxSet(tag: string): BoxSet {
     k.ball(0.06, { mat: 'ribbon', at: [0, 0, 0.045], scale: [1, 1.05, 0.8], seg: 14, id: 0.76 });
   });
 
+  if (parcel?.paw) mine('paw', () => { // the elbow at the origin; it beckons the way they do it where fortune comes from, palm to the front
+    const C = parcel.paw!; k.group({ scale: 1.24 }, () => { k.add(H.pipe([[0, -0.3, 0], [0, 0, 0], [0, 0.26, 0.01], [0, 0.37, 0.035]], (t) => 0.1 - 0.012 * t, { sides: 16, step: 0.05 }), H.gloss(C, undefined, { id: 0.3 })); k.ball(0.118, H.gloss(C, [0, 0.42, 0.055], { scale: [1, 0.92, 1.06], seg: 18, id: 0.3 }));
+    k.torus(0.1, 0.026, H.paint('#d62839', [0, 0.14, 0.002], { seg: 22, sides: 8 })); k.ball(0.042, H.gloss('#ffe066', [0, 0.135, 0.125], { seg: 12, id: 0.5 })); for (const x of [-0.052, 0, 0.052]) k.ball(0.021, H.paint('#ff9d8a', [x, 0.468 - 6 * x * x, 0.155 - 5 * x * x], { scale: [1, 1.15, 0.5], seg: 9 })); k.ball(0.036, H.paint('#ff9d8a', [0, 0.405, 0.172], { scale: [1.15, 0.8, 0.4], seg: 10 })); });
+  });
+  if (parcel?.glow) { // light with nowhere to go but up
+    k.mat('shine', { color: '#efe6ff', shade: 'holo', alpha: 0.8, double: true, ink: 0, glsl: 'float d = clamp(uv.y, 0., 1.); alpha *= (1.-d)*(1.-d)*smoothstep(.05, .42, d)*1.7*smoothstep(.85, 1.1, wpos.y);' }); // it begins below the rim, so nobody sees it begin, and on its way up and down it does not shine through the cardboard
+    mine('shine', () => k.add(H.sheet(30, 8, (u, v) => { const a = u * TAU, r = 0.42 + 0.62 * v; return [Math.cos(a) * r, 0.1 + 2.3 * v, Math.sin(a) * r * 0.8]; }), { mat: 'shine', solid: false }));
+  }
   // ---- whoever lives here: two arms (the wrist at the origin, the arm goes off along -z), a leg and what is on it
-  for (const q of [1, -1]) mine(q > 0 ? 'arm0' : 'arm1', () => {
+  if (!parcel) for (const q of [1, -1]) mine(q > 0 ? 'arm0' : 'arm1', () => {
     k.add(H.pipe([[0, 0, -0.15], [0, 0.005, -0.6], [q * 0.03, 0.05, -1.4], [q * 0.12, 0.24, -2.6], [q * 0.3, 0.7, -5.2]], (t) => 0.142 + 0.16 * t ** 0.8, { sides: 22, step: 0.12 }), { mat: 'sleeve', id: 0.44 });
     for (let i = 0; i < 4; i++) k.torus(0.137 + 0.004 * i, 0.03, { mat: 'sleeve', at: [0, 0, -0.13 - i * 0.05], rot: [90, 0, 0], seg: 24, sides: 9, id: 0.46 });
   });
-  mine('leg', () => {
+  if (!parcel) mine('leg', () => {
     k.add(H.warp(H.soft(0.23, 0.14, 0.5, 0.068, 3), (x, y, z) => [x * (0.9 + 0.2 * z), 0.03 + y, z + 0.1]), { mat: 'skin', id: 0.4 }); k.add(H.pipe([[0, 0.1, -0.1], [0, 0.26, -0.13], [0, 0.42, -0.15]], (t) => 0.098 - 0.016 * t, { sides: 14, step: 0.05 }), { mat: 'skin', id: 0.4 });
     k.add(H.pipe([[0, 0.33, -0.15], [0.01, 0.8, -0.24], [0.06, 1.7, -0.62], [0.2, 4.4, -2.0]], (t) => 0.185 + 0.13 * t, { sides: 20, step: 0.1 }), { mat: 'pyjama', id: 0.48 }); k.torus(0.182, 0.026, H.paint('#f4f1e6', [0, 0.34, -0.15], { seg: 22, sides: 8 }));
   });
-  mine('shoe', () => slipper(k));
-  mine('tag', () => { // it has been filled in by somebody who had been told what to write
+  if (!parcel) mine('shoe', () => slipper(k));
+  if (!parcel) mine('tag', () => { // it has been filled in by somebody who had been told what to write
     const W = 0.62, Hh = 0.42; k.add(H.join(H.warp(H.soft(W, Hh, 0.012, 0.005), (x, y, z) => [x, y - Hh / 2, z])), H.paint('#fffaf0', undefined, { id: 0.8 })); k.add(H.flat(H.roundRect(W, Hh, 0.05, 5)), H.paint('#e8443c', [0, 0, 0.0075], { id: 0.8 })); k.add(H.flat(H.roundRect(W - 0.04, 0.225, 0.02, 3)), H.paint('#fffaf0', [0, -0.075, 0.0088], { id: 0.8 }));
     k.sign({ at: [0, 0.135, 0.0105], size: [W * 0.86, 0.105], text: 'HELLO I AM', font: 'display', fg: '#fffaf0' }); k.sign({ at: [0.0, -0.072, 0.0105], size: [W * 0.8, 0.2], text: tag, font: 'hand', fg: '#2a2350', rot: [0, 0, 3] });
   });

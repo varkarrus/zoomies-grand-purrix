@@ -54,6 +54,7 @@ export function garland(k: TrackKit): void {
 export function cheese(k: TrackKit): void {
   const L = 19.5, W = 8.2, T = 2.9, h = 3.4, hole: Hex = '#e79a1c', up = [-90, 0, 0] as V3, turn = (s: number): number => Math.atan2(W - s * T - 0.3, L) / RAD; // cut askew: the side of the road (+z) is the flatter one
   k.extrude([[-L, -T - 0.3], [-L, -T + 0.3], [0, W], [0, -W]], h, matte('#ffc93c', [0, h / 2, 0], { rot: up }));
+  k.extrude([[-L + 5, -T - 0.1], [-0.8, W - 1.4], [-0.8, -W + 1.2]], h - 0.8, { mat: '', only: 'collision', surf: 'kill', at: [0, (h - 0.8) / 2, 0], rot: up }); // at full speed one can run in at the tip
   for (const s of [1, -1]) k.group({ at: [-L / 2, 0, (T + s * (W + 0.3)) / 2], rot: s > 0 ? -turn(1) : 180 + turn(-1) }, () => { for (const [x, y, r] of [[-6.4, 1.5, 0.5], [-3.4, 2.3, 0.75], [-0.6, 1.1, 0.6], [2.6, 1.9, 1.05], [5.8, 0.9, 0.45], [7.6, 2.4, 0.7]]) cut(k, H.oval(r, r * 0.88, 11), 1, hole, [s * x, y, 0.03]); });
   k.group({ at: [0, h + 0.03, 0], rot: up }, () => { for (const [x, y, r] of [[-13, -1.9, 0.8], [-9.4, -3.2, 0.6], [-4.8, 3, 1.1], [-2.6, -4.6, 0.9], [-7, 0.4, 0.5]]) cut(k, H.oval(r, r * 0.9, 11), 1, hole, [x, y, 0]); });
   k.group({ at: [-L / 2, 0, (T + W + 0.3) / 2], rot: -turn(1) }, () => k.deco(() => { k.ball(0.72, matte('#a9a3b8', [2.6, 1.75, 0.05], { seg: 10 })); k.tube([[2.6, 1.75, 0.6], [2.8, 1.2, 1.2], [3.6, 0.7, 1.3], [4.2, 1, 1.1]], (q) => 0.13 - 0.06 * q, matte('#ef9fb0', undefined, { sides: 5, step: 0.4 })); })); // somebody was faster

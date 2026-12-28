@@ -20,11 +20,12 @@ export const BRIDGE: { w: number; from: Pt[]; to: Pt[] } = {
 export const COATS = { r: 65.9, y: 6.3, w: 3.7 } as const;
 /** Last lap: the floor of the tent, behind the hay. */
 export const HAY_Z = -47;
-/** Where the levitation act is still going on: round and round this middle, up onto the western deck. */
+/** Where the levitation act is still going on: the stars go round and round this middle. Whoever is levitated goes up beside them in one half turn, onto the western deck: with one and a half in 2.3 s nobody could follow the picture. */
 export const LIFT = { at: [-84, HAY_Z + 7] as XZ, r: 10 } as const;
 export const levitation = (): V3[] => {
-  const [cx, cz] = LIFT.at, L: V3[] = []; for (let i = 1; i <= 11; i++) { const t = (180 - i * 45) * RAD; L.push([cx + Math.sin(t) * -LIFT.r, 1.5 + i * 3.1, cz + Math.cos(t) * LIFT.r]); }
-  return [...L, [-94, 38.4, -25], [-90, 37, -19], [-82, 34.4, LANE_Z]];
+  const far = LIFT.at[1] - LIFT.r, x = LIFT.at[0] + 2, L: V3[] = [];
+  for (let i = 1; i < 10; i++) { const u = i / 10, a = u * Math.PI, up = Math.min(1, u / 0.6); L.push([x - Math.sin(a) * 16, 2 + 35.8 * up * (0.4 + up * (1.8 - 1.2 * up)) - 3 * Math.max(0, (u - 0.6) / 0.4) ** 2, (far + LANE_Z - Math.cos(a) * (LANE_Z - far)) / 2]); }
+  return [...L, [x, 34.4, LANE_Z]];
 };
 /** The cannon has been put outside, and turned round. It shoots back in through the hole. */
 export const GUN = { x: 203, y: 10, z: 21, deck: 217 } as const;

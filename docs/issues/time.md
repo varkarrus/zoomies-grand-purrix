@@ -12,7 +12,13 @@
 
 ## Delicate
 
+- The hall is a run-up: `runUp` in the track data is where it ends, and until there every corner shows lap 0. It is only shown; the first lap is counted and timed from the start. Longer or shorter hall: `HALL.end`
+  carries it here, the number in `time_back.ts` is written by hand.
+- The long-neck's back hangs 1.3 below his blanket (`neckAndAll`, and `sleeper` on the other side). `longneck` thickens him evenly from point to point although the points are not evenly spaced, so between two of
+  them he is up to 0.9 fatter than the plan says, and at 0.3 he came up through it.
 - The lift (`LIFT`, `LIFT_R`): narrow bend at the bottom, wide bend at the top. With a tighter top cats leave the floor at 200 cc and fly out over the ceiling. The glass behind the deck catches the rest.
+- The end of the lift: over its last 62 units `footing` (`tube_ends.ts`) turns down to where the floor is, and a trough of glass (`trough`) goes on into the deck. Before, whoever ran round the pipe came out of it upside down and
+  was fetched. The pipe's skin has to stay slick there, or cats run along the wall and out at the end of it. The footing runs on 13 beyond the mouth, because the pipe's own gravity reaches about that far.
 - The belly way climbs the cliff at z -97. Nearer to the long-neck's chin the camera jerks. The nest has to stay clear of the top of that climb, or everybody trips over the eggs.
 - Things that stand where they stand because `tools/skips.ts` found a way across there: the glass above Dippy's handrail and the box trees under his belly, the great stones right of the slide road, the glass
   round "Best Human in Show", and the three sitters on the inside of the last bend (`threeSitters`: boulders, hedges, charging posts; higher in the park, where one comes off the tiled wall of the station).
@@ -28,3 +34,5 @@
 - Every age has a look of its own, switched by trigger zones. The flyover touches no zones, so the hands of the clock write the time into `clock.now` and `time_look.ts` takes the look from there.
 - `dev/track.ts` does not know the lap: its pictures of the last lap wear the look of the first one. Put `wear:future` before each view in `tools/look.mjs`; in the game the look is right.
 - The plinth of "THE WINNER (FRESH)" in the museum is empty until the last lap begins.
+- The wall of the park's bowl (`bowl` in `time_park.ts`) is hollow and open at both ends, and from the lawn one can run in underneath. Closing the ends (`caps`) was tried after 1.3.0 and taken out again: on the front it changed nothing, on the Backside whoever came along the lawn ran against the flat end (9, 13 and 20 of 80 stood there at 50, 100 and 200 cc instead of 0, 1 and 10). In seven hours of clumsy driving nobody was held up in there.
+- Whatever is round and comes down to the ground needs something unseen and upright below it (`drags` in `time_beasts.ts`, two cylinders in `catRock`): under an overhang less than about 2.5 above the ground a cat is squeezed through the skin and stands inside. Legs are closed on top for the same reason.

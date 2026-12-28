@@ -87,7 +87,8 @@ export const track: TrackDef = {
     ]);
     for (const f of [27, 50]) k.boostPad(P.at(BANK, f, 0, BANK.y + 0.25), BANK.yaw, { w: 6 }); for (const i of [3, 8, 13, 18]) { const q = P.RAINBOW[i], b = P.RAINBOW[i + 1]; k.boostPad([q.x, q.y + 0.08, q.z], [Math.atan2(q.y - b.y, Math.hypot(b.x - q.x, b.z - q.z)) * 180 / Math.PI, q.yaw, q.bank], { w: 5, l: 5.6 }); }
 
-    for (const u of [end * 0.3, end * 0.7]) { const q = vine.at(u, wound(u), 0.2); k.boostPad(q.at, q.rot, { w: 3.4, l: 6 }); }
+    // not where the vine turns one upside down, nor just before the leaf: at 0.3 and 0.7 every third fast cat flew off. And a little aside, where the cats really run
+    for (const [f, side] of [[0.14, -12], [0.5, 9]]) { const u = end * f, q = vine.at(u, wound(u) + side, 0.2); k.boostPad(q.at, q.rot, { w: 3.4, l: 6 }); }
 
     const L = P.nodes(P.LOST), { wing: W, field: B } = P.DROP, face = { ...TRUNK, yaw: P.PAWS };
     k.alt('lost', { from: 'gate', to: 'bank', weight: 0.3, skill: 0 }, [n(COURT, 52, -7, 120, { w: 4 }), n(COURT, BALCONY - 0.4, -9, 120, { w: 4, air: true }), { p: [100, 72, 5], w: 7 }, ...L.slice(3, -1), { ...L[L.length - 1], jump: 'glide' }]);

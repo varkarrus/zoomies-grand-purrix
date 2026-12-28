@@ -6,12 +6,15 @@
 // On the last lap he has got his cone back, and between the corridor and the car park there is a hole in the wall in the shape of somebody happy.
 import type { MotionContext, V3 } from '../../core/types.ts';
 import * as F from '../feats.ts';
-import { Lane } from './vet_plan.ts';
+import { CAGES, Lane } from './vet_plan.ts';
 
 /** The chute again, but its upper end is at the height of the shelf in front of it, so that one runs out of it and not against it. */
 export const SHAFT_UP: V3[] = [[106, 24.05, 88], [106, 22.6, 98], [108.6, 15.6, 113], [119, 4, 130], [134, -4.6, 141], [148, -7, 145.4], [158, -7, 146]];
 /** Where the floor of it is, in degrees: a pipe that bends turns a little about itself. */
 export const floorOf = (s: number): number => Math.min(30, Math.max(0, (s - 9) * 0.42));
+
+/** Up the mattress and on to the cages. The front's goes under the edge of their top, which nobody minds on the way down; this one lies over it. */
+export const STACK_UP = new Lane([106, CAGES, 26], 0, 11).go(32).go(4, { dy: 0.15 }).go(4, { dy: -0.2, w: 10.4 }).go(4, { dy: -1.5, w: 9.8 }).go(4, { dy: -2.05, w: 9.2 }).go(4, { dy: -2, w: 8.6 }).go(4, { dy: -1.7, w: 8 }).go(4, { dy: -0.6 }).go(4, { dy: -0.1 });
 
 /** The bed whose head end can be cranked up, and what happens to whoever stands on it. */
 export const BED: V3 = [106, 22, 32];

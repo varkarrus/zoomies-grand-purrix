@@ -42,7 +42,7 @@ export const track: TrackDef = {
     const k = new TrackKit(info, ECLIPSE); tombMats(k); D.dressMats(k); curseMats(k);
     haunted(k, () => {
       const hole = { at: B.BREACH.z, w: B.BREACH.w, y: B.BREACH.y, h: B.BREACH.h };
-      O.sphinxProp(k); A.judges(k); O.desert(k); O.horizon(k); O.avenue(k); O.greatSphinx(k, { awake: true, paw: 1 }); O.pyramid(k); O.greatSteps(k); O.lake(k); const dunes = O.duneRoad(k);
+      O.sphinxProp(k); A.judges(k); O.desert(k); O.horizon(k); O.avenue(k); O.greatSphinx(k, { awake: true, paw: 1 }); O.pyramid(k, true); O.greatSteps(k, true); O.lake(k); const dunes = O.duneRoad(k);
       const slide = climb(k); I.bladeHall(k, { back: true, east: [{ at: B.DRAIN.z, w: B.DRAIN.w, h: B.DRAIN.h, frame: 'gold', frameW: 0.9 }] }); const hall = I.pillarHall(k, { east: [hole] });
       const chamber = G.chamber(k, { windows: [{ at: B.SILL, w: 14, y: B.LOFT - F, h: 12, frame: 'gold', frameW: 1.2 }] }), crown = eastWall(k), flap = G.goddess(k, (head) => turningHead(k, head));
       const { way: tre, gallery: spill } = T.treasury(k, { gallery: B.spillPts(), west: [hole] }), well = T.well(k, 0.1), shaft = T.shaft(k); G.screen(k); breach(k); const passage = loft(k);

@@ -1,13 +1,13 @@
-// MIDNIGHT SNACK, part 6: who lives here, and what they are up to at this hour. A hall full of bedrooms and of boards that creak, an owner who is not in his frame, a hill with a night shift, and a chimney with opinions.
+// MIDNIGHT SNACK, part 6: who lives here, and what they are up to at this hour. A hall full of bedrooms and of boards that creak, an owner who is not in his frame, and a hill with a night shift.
 import type { Hex, MotionContext, V3 } from '../../core/types.ts';
 import * as G from '../geo.ts';
 import type { TrackKit } from '../kit.ts';
 import { ease, since } from '../feats.ts';
 import { AFTER_IT, sconce } from './second_back_cheese.ts';
-import { POST, STOREROOM, WINCH } from './second_back_plan.ts';
-import { flat, FLUE, ground, inKitchen, KITCHEN, RAD, yawTo } from './second_plan.ts';
+import { STOREROOM, WINCH } from './second_back_plan.ts';
+import { flat, ground, inKitchen, KITCHEN, RAD, yawTo } from './second_plan.ts';
 import { portrait } from './second_hall.ts';
-import { BRASS, CREAM, DARK, GREEN, INK, OAK, onWall, RED, type Unlit } from './second_parts.ts';
+import { BRASS, CREAM, DARK, gliding, GREEN, INK, OAK, onWall, RED, type Unlit } from './second_parts.ts';
 import type { Roads } from './second_road.ts';
 
 /** A candle in a saucer, at the height of somebody's paw. */
@@ -68,7 +68,7 @@ export function owner(k: TrackKit, r: Roads): void {
 
 /** The cable, its posts, the cheeses that go home on it, and the one who sees to that. */
 export function winch(k: TrackKit): void {
-  const F = G.curve(WINCH.map((p) => ({ p })), { step: 0.5 }), L = F[F.length - 1].s, at = (s: number): G.Frame => F[Math.max(0, Math.min(F.length - 1, Math.round(s / 0.5)))];
+  const F = G.curve(WINCH.map((p) => ({ p })), { step: 0.5 }), L = F[F.length - 1].s, at = gliding(F);
   k.deco(() => { for (const s of [1, 24, 50, 76, 104, L - 1]) { const f = at(s), x = f.pos.x + f.right.x * 2.6, z = f.pos.z + f.right.z * 2.6, y = ground(x, z) - 1; k.cyl(0.42, f.pos.y + 0.6 - y, flat(DARK, [x, y, z], { r2: 0.3, sides: 7 })); k.tube([[x, f.pos.y + 0.1, z], [f.pos.x, f.pos.y - 0.35, f.pos.z]], 0.2, { ...flat(DARK, [0, 0, 0]), sides: 5, straight: true }); k.ball(0.45, { mat: 'glow', tint: '#ffd98a', at: [x, f.pos.y + 1, z], seg: 8 }); } });
   for (const s of [26, 78, L - 1]) { const f = at(s); k.light([f.pos.x + f.right.x * 2.6, f.pos.y + 1.6, f.pos.z + f.right.z * 2.6], '#ffc46a', { intensity: 0.9, radius: 22 }); }
   k.prop('hung cheese', () => k.deco(() => { k.cyl(0.06, 1.5, flat(CREAM, [0, -1.6, 0], { sides: 4 })); k.cyl(0.95, 0.8, { ...flat('#ffc53a', [0, -2.4, 0]), sides: 14 }); k.cyl(0.98, 0.3, { ...flat('#d8412f', [0, -2.2, 0]), sides: 14, open: true }); }));
@@ -83,12 +83,4 @@ export function lost(k: TrackKit): void {
   const { y } = STOREROOM; for (const [x, z, n] of [[-80.6, -7, 9], [-80.4, -3.4, 14], [-80.8, 0.4, 6], [-79.6, 9.4, 11]] as const) for (let i = 0; i < n; i++) k.place('plate', { at: [x + 0.2 * Math.sin(i * 1.7), y + i * 0.42, z + 0.2 * Math.cos(i * 2.3)], rot: i * 40, scale: 1.25 });
   k.place('listener', { at: [-79.4, y, 4.8], rot: 100, scale: 1.3 }); for (const [x, z, r] of [[-60.6, 2.6, 10], [-63.6, 4.4, 70]] as const) k.group({ at: [x, y, z], rot: r }, () => { k.lathe([[0, 0], [1.9, 0], [2.3, 1.2], [1.9, 3], [0.6, 3.6], [1.1, 4.4]], { mat: 'sack', sides: 10, surf: 'slick' }); });
   k.sign({ at: [-82.4, y + 8.4, -1.6], rot: 90, size: [11, 3.4], text: 'LOST PROPERTY\n(dishes only)', font: 'hand', fg: INK, bg: CREAM, border: INK });
-}
-
-/** What the chimney has to say to visitors, outside and, for those who do not listen, inside. */
-export function warnings(k: TrackKit): void {
-  const { x, z, r } = FLUE, out = (yaw: number, y: number, off: number, text: string, bg: Hex, size: [number, number]): void => { const a = yaw * RAD; k.sign({ at: [x - Math.sin(a) * off, y, z - Math.cos(a) * off], rot: yaw + 180, size, text, font: 'hand', fg: INK, bg, border: INK }); };
-  out(POST.yaw + 50, 87, r + 2.3, 'DELIVERIES:\nFRONT DOOR', CREAM, [8, 3]); out(POST.yaw - 50, 87, r + 2.3, 'NOT A\nFRONT DOOR', '#ffe08a', [7, 3]);
-  const s = 116 * RAD; for (const [y, text] of [[78, 'WE SAID\nFRONT DOOR'], [60, 'MIND THE KETTLE\nit is asleep']] as const) k.sign({ at: [x + Math.sin(s) * (r - 1.7), y, z + Math.cos(s) * (r - 1.7)], rot: [-52, 296, 0], size: [9, 3], text, font: 'hand', fg: INK, bg: CREAM, border: INK });
-  for (const y of [84, 68, 54]) k.light([x, y, z], '#ffa85a', { intensity: 1, radius: 20 });
 }

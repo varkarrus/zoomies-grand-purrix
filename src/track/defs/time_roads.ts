@@ -1,5 +1,6 @@
 // TIME FLIES, the roads: what one runs on in every age, and the nodes along it. Scenery is somewhere else (time_stone, time_park, time_future, time_museum).
 import type { RouteNode, V3 } from '../../core/types.ts';
+import { footing, trough } from './tube_ends.ts';
 import * as F from '../feats.ts';
 import type { Road, TrackKit } from '../kit.ts';
 import * as T from './time_plan.ts';
@@ -46,8 +47,10 @@ export function parkRoad(k: TrackKit): RouteNode[] {
 
 /** The day after tomorrow: up the boulevard, between the ears of the cat rock, up the glass lift, across the show, and down again by air, twice. */
 export function futureRoad(k: TrackKit): { nodes: RouteNode[]; lift: F.Pipe } {
-  const L = LAPS.future, ramp = k.road(points(FUTURE, L.ramp), { mat: 'lane', side: 'white', thick: 1.1, step: 3, curb: 'edge', curbH: 0.35, curbW: 0.8 }), lift = F.pipe(k, { along: T.LIFT, r: T.LIFT_R, mat: 'tubeglass', sides: 26 });
+  const L = LAPS.future, ramp = k.road(points(FUTURE, L.ramp), { mat: 'lane', side: 'white', thick: 1.1, step: 3, curb: 'edge', curbH: 0.35, curbW: 0.8 }), lift = F.pipe(k, { along: T.LIFT, r: T.LIFT_R, mat: 'tubeglass', sides: 26, surf: { type: 'slick', foot: 'glass' } });
+  footing(k, lift, { from: lift.length - 62, to: lift.length + 13 });
   const deck = k.road(points(FUTURE, L.deck), { mat: 'lane', side: 'white', thick: 1.1, step: 3, curb: 'edge', curbH: 0.35, curbW: 0.8 }), garden = k.road(points(FUTURE, L.garden), { mat: 'cushion', side: 'white', thick: 2.4, step: 2 }), runway = lay(k, FUTURE, L.runway, { mat: 'runway' }), home = lay(k, FUTURE, [...LAPS.mound, ...LAPS.home.slice(1)]);
+  trough(k, deck.frames, { r: T.LIFT_R, len: 26, mat: 'tubeglass' });
   const nodes = chain(tagged(k, tagged(k, ramp.nodes(14), -51.5, 148.6, 'lane'), -47, -17, 'boulevard'), abroad(k, lift.nodes({ from: 4, to: lift.length - 1, every: 10, w: 5 })), [...deck.nodes(12).slice(0, -1), { ...deck.nodes(12).at(-1)!, jump: 'glide' }, { p: k.toWorld([-66, 105.5, -72]), w: 8, air: true }, { p: k.toWorld([-77, 92, -46]), w: 8, air: true }],
     [...garden.nodes(11).slice(1, -1), { ...garden.nodes(11).at(-1)!, jump: 'glide' }, { p: k.toWorld([20, 74, 58]), w: 9, air: true }, { p: k.toWorld([54, 44, 71]), w: 9, air: true }], runway.nodes(12).slice(5), home.nodes(12));
   return { nodes, lift };

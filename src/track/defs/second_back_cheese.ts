@@ -6,7 +6,7 @@ import type { TrackKit } from '../kit.ts';
 import { since } from '../feats.ts';
 import { BIG } from './second_back_plan.ts';
 import { flat, inKitchen, KITCHEN, RAD } from './second_plan.ts';
-import { CREAM, DARK, INK, onWall, wheel } from './second_parts.ts';
+import { CREAM, DARK, gliding, INK, onWall, wheel } from './second_parts.ts';
 import type { Roads } from './second_road.ts';
 
 /** How long it takes to make up its mind, and how fast it is after that (units a second at 150 cc). */
@@ -24,7 +24,7 @@ const loose = (t: number, c: MotionContext): number => since(t, c, 'loose');
 export function bigOne(k: TrackKit, r: Roads): void {
   const on = (road: Roads['hall'], s: number, off: number): V3 => { const f = road.at(s); return [f.pos.x + f.right.x * off, f.pos.y, f.pos.z + f.right.z * off]; }, H = r.hall.length;
   const way: V3[] = [on(r.pantry, BIG.s, -BIG.off), on(r.pantry, 14, -8.6), on(r.pantry, 4, -3), ...[H - 8, H - 24, H - 40].map((s) => on(r.hall, s, 0)), ...[H - 56, 80, 64, 48, 32, 16, 3].map((s) => on(r.hall, s, ASIDE)), ...[8, 24, 40, 56, 74, 92].map((d) => on(r.lane, r.lane.length - 3 - d, ASIDE)), [64, 0, 123], [84, 0, 122], [100, 0, 118], [109, 0, 110], [114, 0, 101]];
-  const F = G.curve(way.map((p) => ({ p })), { step: 0.5 }), end = F[F.length - 1].s, at = (u: number): G.Frame => F[Math.max(0, Math.min(F.length - 1, Math.round(u / 0.5)))];
+  const F = G.curve(way.map((p) => ({ p })), { step: 0.5 }), end = F[F.length - 1].s, at = gliding(F);
   /** How far it has come: it rocks once, goes, and rolls to a stop on the lawn beyond the line. */
   const gone = (t: number, c: MotionContext): number => { const x = loose(t, c) - WAKE; if (x < 0) return 0; const v = SPEED * (c.pace ?? 1), u = x < 1 ? 0.5 * v * x * x : v * (x - 0.5); return u < end - 24 ? u : end - 24 * Math.exp(-(u - end + 24) / 24); };
   const { r: R, w } = BIG; // it goes when the first cat comes along the honey, so that one sees it leave; and for those who come down with the dishes, when they climb in at the hatch

@@ -76,6 +76,11 @@ const FUJI = `float x = abs(uv.x - .5), top = .8 - 1.25*pow(x, .72)*.86; float m
 /** Bamboo in four strokes. */
 const STEMS = `for (int i = 0; i < 5; i++) { float f = float(i), x = .12 + f*.2 + .03*sin(f*5.) + .03*uv.y; float w = .017 + .008*hash21(vec2(f, 1.)); float seg = smoothstep(.0, .03, abs(fract(uv.y*3.5 + f*.37) - .5) - .015); float s = smoothstep(w, w - .006, abs(uv.x - x))*seg; vec2 q = vec2((uv.x - x)*1.5, uv.y); q = mod(q + vec2(.0, f*.13), vec2(1., .31)) - vec2(.07, .2); float leaf = smoothstep(.02, .0, abs(q.y + q.x*1.3) - .016 + abs(q.x)*.12)*step(0., q.x)*step(q.x, .16)*step(.35, uv.y); float d = max(s, leaf); albedo = mix(albedo, mix(vec3(.12, .3, .26), dark, .25), d); emissive *= 1. - d; }`;
 
+/** Those that hang where people run through them: dojo_paper.ts adds the holes. */
+export const PAINTINGS = { byobuFuji: leafGold(FUJI), stageWave: `uv.y *= 2.06; ${leafGold(WAVE)}`, stageFuji: `uv.y *= 2.06; ${leafGold(FUJI)}`, stageStems: `uv.y *= 2.06; ${leafGold(STEMS)}` } as const;
+/** The five walls of the revolving stage, a fifth of a turn apart. */
+export const STAGE_WALLS = ['stageWave', 'stageFuji', 'stageStems', 'stageWave', 'stageFuji'] as const;
+
 /** The castle's eyes: amber, darker towards the rim, streaked like tiger's eye, with a wet highlight. The pupil is a mover. */
 const IRIS = `
   float r = length(uv), a = atan(uv.y, uv.x); vec3 c = mix(vec3(1., .86, .38), vec3(1., .62, .14), smoothstep(.15, .7, r)); c = mix(c, vec3(.78, .22, .05), smoothstep(.62, .98, r)); c *= .84 + .3*noise(vec2(a*7., r*2.4));
@@ -153,9 +158,9 @@ export function dojoMats(k: TrackKit): void {
   // cloth, paper, rope
   k.mat('shoji', { tex: 'shoji', color: '#ffe3ab', color2: '#5a3230', scale: 10, emissive: 0.75, surf: 'slick' }); k.mat('neighbours', { tex: 'shoji', color: '#ffe0a0', color2: '#5a3230', scale: 9, emissive: 0.95, surf: 'slick', glsl: NEIGHBOURS }); k.mat('shadows', { tex: 'shoji', color: '#ffe0a0', color2: '#5a3230', scale: 12, emissive: 0.95, surf: 'slick', glsl: SHADOWS });
   k.mat('noren', { color: INDIGO, double: true, surf: 'ghost' }); k.mat('blaze', { color: '#f6ead0', double: true, surf: 'ghost', sway: 0.03 }); k.mat('sisal', { tex: 'sisal', color: '#e0b878', color2: '#b98a4c', surf: 'scratch' }); k.mat('wallroad', { tex: 'sisal', color: '#ffd894', color2: '#c98f4c', scale: 4, surf: 'scratch', glsl: WALLROAD }); k.mat('rope', { tex: 'sisal', color: '#ead0a0', color2: '#a87c48', scale: 1.6 });
-  k.mat('byobu', { color: '#e8bf62', scale: 1, glsl: leafGold(STEMS), surf: 'slick' }); k.mat('byobuWave', { color: '#e8bf62', scale: 1, glsl: leafGold(WAVE), surf: 'slick' }); k.mat('byobuFuji', { color: '#e8bf62', scale: 1, glsl: leafGold(FUJI), surf: 'slick' });
+  k.mat('byobu', { color: '#e8bf62', scale: 1, glsl: leafGold(STEMS), surf: 'slick' }); k.mat('byobuWave', { color: '#e8bf62', scale: 1, glsl: leafGold(WAVE), surf: 'slick' }); k.mat('byobuFuji', { color: '#e8bf62', scale: 1, glsl: PAINTINGS.byobuFuji, surf: 'slick' });
   // the same paintings across the walls of the revolving stage, 26 wide and 12.6 high
-  for (const [name, ink] of [['stageWave', WAVE], ['stageFuji', FUJI], ['stageStems', STEMS]]) k.mat(name, { color: '#e8bf62', scale: 26, glsl: `uv.y *= 2.06; ${leafGold(ink)}`, surf: 'ghost' });
+  for (const name of STAGE_WALLS) if (!k.hasMat(name)) k.mat(name, { color: '#e8bf62', scale: 26, glsl: PAINTINGS[name], surf: 'ghost' });
   k.mat('skin', { color: '#f8ead0', emissive: 0.12 });
   // lamps
   k.mat('lamp', { color: '#ffd68a', shade: 'glow', emissive: 1.1 }); k.mat('lampRed', { color: '#ff7a52', shade: 'glow', emissive: 0.8 }); k.mat('lampOff', { color: '#d9c49a' }); k.mat('eye', { color: '#ffd257', shade: 'glow', emissive: 1, double: true, scale: 5, surf: 'ghost', glsl: IRIS }); k.mat('pupil', { color: '#0b0a1c', surf: 'ghost' });

@@ -201,7 +201,7 @@ export function cliffs(k: TrackKit, west = true): void {
     k.cyl(17, 44, { mat: 'milkW', at: [0, 3 - 16, -186], sides: 40, arc: 360, solid: false }); k.cyl(16.2, 0.1, { mat: 'still', at: [0, 31 + 0.02, -186], sides: 40, solid: false });
   });
 }
-/** Drops that fly up with you. */
-export function drops(k: TrackKit): void {
-  k.mover('drops', { solid: false, motion: (t, p, q) => { p.set(-44, -30 + ((t * 26) % 12), -201.6); q.identity(); }, build: () => { for (let i = 0; i < 14; i++) { const r = k.rng.range(0.07, 0.16), x = (i % 2 ? 1 : -1) * k.rng.range(4.6, 7.6), y = k.rng.range(0, 12), z = k.rng.range(-0.8, 1.2); for (const again of [0, 12, 24]) k.ball(r, { mat: 'milkW', at: [x, y + again, z], seg: 14 }); } } });
+/** Drops that fly up with you, or (-1) down. */
+export function drops(k: TrackKit, way: 1 | -1 = 1): void {
+  k.mover('drops', { solid: false, motion: (t, p, q) => { p.set(-44, -24 + way * (((t * 26) % 12) - 6), -201.6); q.identity(); }, build: () => { for (let i = 0; i < 14; i++) { const r = k.rng.range(0.07, 0.16), x = (i % 2 ? 1 : -1) * k.rng.range(4.6, 7.6), y = k.rng.range(0, 12), z = k.rng.range(-0.8, 1.2); for (const again of [0, 12, 24]) k.ball(r, { mat: 'milkW', at: [x, y + again, z], seg: 14 }); } } });
 }

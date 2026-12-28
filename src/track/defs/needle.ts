@@ -6,7 +6,7 @@
 // 'gain' (along the lit meter wall beside the open mixer, half a second quicker), 'arm' (up the tone arm of deck two, narrow, two quicker), 'laser' (a rail up to the second bar, only on the last lap, two and a half quicker).
 // THE LAPS: from the second one on the crowd stands guard of honour over the landing with glow sticks, and the wall of lamps says that the drop is coming.
 // THE LAST LAP is the drop: everything goes from 33 to 45, the light turns orange, the DJ throws an arm up, the scratching gets rougher, the two fader caps move together so that there is no gap left, the laser is on, two fans of lasers sweep over the crowd and confetti falls.
-// THE SONG: each row of pads swaps one part of it (drums, band, tune), each column is a version (`my-music:...` in needle_road.ts). The slab fades to house, the equaliser opens a filter up to the DROP (`fader:...` in needle_life.ts).
+// THE SONG: each row of pads swaps one part of it (drums, band, tune), each column is a version (needle_desk.ts, which also shows what is playing). The slab fades to house, the equaliser opens a filter up to the DROP (`fader:...` in needle_life.ts).
 // The numbers are in needle_plan.ts, the road in needle_road.ts and needle_ways.ts, the light in needle_look.ts, what is odd on purpose and what is delicate in docs/issues/needle.md.
 import type { TrackDef } from '../../core/types.ts';
 import { INFO } from '../infos.ts';
@@ -14,9 +14,10 @@ import { TrackKit } from '../kit.ts';
 import { STYLE, paints } from './needle_look.ts';
 import { crowd, dj, fist, honour, lasers, pawsUp, rig, room, tambourines } from './needle_club.ts';
 import { AMBER, DOZER, GIDDY, HOT, ICE, SUN, cansGear, console_, deskGear, dropSign, mixerGear, monitors, nap, patchBay, paw, speakerGear, tonearm } from './needle_gear.ts';
+import { pads } from './needle_desk.ts';
 import { clutter, early, ears, flyover, goodies, notes } from './needle_life.ts';
 import { ARM_ONE, ARM_TWO, BUTTON, HOOPS, MIXER, ONE, RUNWAY, SLAB, TWO } from './needle_plan.ts';
-import { arm, brush, deck, desk, equaliser, lamps, lowBrush, mainRoute, mixer, pads, runway, skirt, sliders, speaker } from './needle_road.ts';
+import { arm, brush, deck, desk, equaliser, lamps, lowBrush, mainRoute, mixer, runway, skirt, sliders, speaker } from './needle_road.ts';
 import { armTwo, cans, gain, laser, paws } from './needle_ways.ts';
 
 export const track: TrackDef = {

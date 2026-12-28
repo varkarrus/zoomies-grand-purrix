@@ -9,17 +9,17 @@ import type { Step } from './manors_plan.ts';
 const PAD = { color: '#ffcf73', color2: '#fff3c2' };
 /** Where a path is after so many of its steps, `d` to the left of it. */
 const on = (P: readonly Step[], i: number, d = 0): { at: V3; yaw: number } => beside(P, d, 9999, i)[0];
-const row = (k: TrackKit, P: readonly Step[], i: number, count: number, gap: number): void => { const { at, yaw } = on(P, i); k.items(at, yaw, { count, gap }); };
+const row = (k: TrackKit, P: readonly Step[], i: number, count: number, gap: number, lift = 0): void => { const { at, yaw } = on(P, i); k.items([at[0], at[1] + lift, at[2]], yaw, { count, gap }); };
 const trail = (k: TrackKit, P: readonly Step[], d: number, count: number, lift?: number): void => { k.kibble(beside(P, d).map((q) => q.at), count, lift); };
 const along = (k: TrackKit, P: readonly Step[], d: number, every: number, from: number, names: readonly KnockName[]): void => beside(P, d, every, from).forEach(({ at, yaw }, i) => knock(k, names[i % names.length], at, { rot: yaw + i * 40, scale: 1.25 }));
 
 export function goodies(k: TrackKit): void {
   const graves = YARD.part('graves', 'bank'), stair = CLIMB.part('foot', 'high'), green = DOWN.part('landing', 'roots'), nave = DOWN.part('crypt', 'bend'), out = DOWN.part('exit', 'up');
   row(k, graves, 16, 5, 2.7); row(k, DANCE.pts, 6, 5, 2.6); k.items([78, STEPS, ZL], -90, { count: 4, gap: 2.6 }); row(k, green, 9, 5, 2.6); row(k, nave, 12, 5, 2.6);
-  k.items([107, BALL + 8, 145], 180, { count: 3, gap: 2.6 }); row(k, SCENE.pts, 11, 3, 2.4); row(k, PANTRY.pts, 7, 2, 2.4); // for whoever took the trouble
+  k.items([107, BALL + 8, 145], 180, { count: 3, gap: 2.6 }); row(k, SCENE.pts, 11, 3, 2.4); row(k, PANTRY.pts, 7, 2, 2.4, 0.7); // for whoever took the trouble
 
-  const pad = (P: readonly Step[], i: number, w: number, pitch = 0): void => { const { at, yaw } = on(P, i); k.boostPad([at[0], at[1] + 0.09, at[2]], [pitch, yaw, 0], { w, l: 6, ...PAD }); };
-  pad(YARD.pts, YARD.pts.length - 5, 9); pad(PANTRY.pts, 2, 3.4, -4); pad(DOWN.pts, 5, 6); pad(out, 4, 6, -12); k.boostPad([LEAP + 5, LOFT + 0.06, ZL], -90, { w: 6, l: 6, ...PAD }); k.boostPad([107, BALL + 0.09, 40], 180, { w: 6, l: 6, ...PAD });
+  const pad = (P: readonly Step[], i: number, w: number, pitch = 0, lift = 0.09): void => { const { at, yaw } = on(P, i); k.boostPad([at[0], at[1] + lift, at[2]], [pitch, yaw, 0], { w, l: 6, ...PAD }); };
+  pad(YARD.pts, YARD.pts.length - 5, 9); pad(PANTRY.pts, 5, 3.4, -8, 0.4); pad(DOWN.pts, 5, 6); pad(out, 4, 6, -12); k.boostPad([LEAP + 5, LOFT + 0.06, ZL], -90, { w: 6, l: 6, ...PAD }); k.boostPad([107, BALL + 0.09, 40], 180, { w: 6, l: 6, ...PAD });
 
   trail(k, graves.slice(3, 13), 4.2, 4); trail(k, graves.slice(12, 24), -4.2, 4); for (const s of [-1, 1]) k.kibble([[s * 11.8, LAND, 257], [s * 13.4, LAND, 266]], 2);
   trail(k, DANCE.pts.slice(3, 16), -3, 6); k.kibble([[107, TABLE, 108], [107, TABLE, 66]], 5); k.kibble([[104, BALL, 112], [107, BALL, 96], [107, BALL, 60]], 4); trail(k, stair.slice(8, 40), 3.6, 7);

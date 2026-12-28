@@ -21,7 +21,7 @@ async function evening(cup, back) {
   page.on('pageerror', (e) => wrong.push(`page error: ${String(e.stack || e.message).split('\n').slice(0, 3).join(' | ')}`)); page.on('console', (m) => { if (m.type() === 'error') wrong.push(`console: ${m.text().slice(0, 300)}`); });
   const nap = (ms) => page.waitForTimeout(ms), shot = async (what) => { if (opt.out) await page.screenshot({ path: `${opt.out}/${cup}${back ? '-b' : ''}-${String(++shots).padStart(2, '0')}-${what}.jpg`, type: 'jpeg', quality: 82 }); };
   /** Which screen is up: the class of the topmost one, or "" in a race. */
-  const now = () => page.evaluate(() => { const g = window.__game, t = g.ui.top(), c = t ? [...t.el.classList].filter((x) => x !== 'scr' && x !== 'gone')[0] : ''; return { screen: c, reveal: !!g.ui.reveal, idle: !g.busy && !g.ui.iris.busy, phase: g.session?.phase ?? '', scene: g.scene, finale: !!g.finale, box: g.crate?.live ? g.crate.tussle.phase : '' }; });
+  const now = () => page.evaluate(() => { const g = window.__game, t = g.ui.top(), c = t ? [...t.el.classList].filter((x) => x !== 'scr' && x !== 'gone')[0] : ''; return { screen: c, reveal: !!g.ui.reveal, idle: !g.busy && !g.ui.iris.busy, phase: g.session?.phase ?? '', scene: g.scene, finale: !!g.finale, box: g.crate?.live ? (g.crate.tussle?.phase ?? g.crate.phase) : '', her: !!g.crate?.tussle }; });
   const until = async (what, ok, ms = 60000) => { const t = Date.now(); for (;;) { const x = await now(); if (ok(x)) return x; if (Date.now() - t > ms) throw new Error(`waited ${ms / 1000} s for ${what}, but there is "${x.screen}" (${JSON.stringify(x)})`); await nap(60); } };
   const press = async (key) => { await page.keyboard.press(key, { delay: 40 }); await nap(120); };
   if (opt.save) await page.addInitScript((save) => { if (!sessionStorage.getItem('put')) { sessionStorage.setItem('put', '1'); localStorage.setItem('zoomies.save', save); } }, readFileSync(opt.save, 'utf8'));
@@ -34,6 +34,7 @@ async function evening(cup, back) {
     } else await press('Enter');
     await until('the cups', (x) => x.screen === 'tracks' && x.idle, 15000); await nap(500);
     if (people > 1 && !(await page.evaluate(() => window.__game.ui.top().byCup))) await page.evaluate(() => { const g = window.__game; g.ui.splitCup = true; g.ui.top().byCup = true; g.ui.top().build(); g.ui.nav.focus(g.ui.top().first()); });
+    if (back) await page.evaluate(([cup, cc]) => { const { save } = window.__game; if (!save.cupOpen(cup, cc, true)) { save.data.cups[`${cup}|${cc}`] = { trophy: 'gold', stars: 1, points: 40 }; save.touch(); } }, [cup, cc]); // the Backsides are behind a gold trophy
     if (back !== await page.evaluate(() => window.__game.ui.top().over)) { await press('c'); await nap(900); } if (back !== await page.evaluate(() => window.__game.ui.top().over)) throw new Error('the shelf does not turn over');
     for (let i = 0; i < 10 && await page.evaluate(() => window.__game.ui.top().cup) !== cup; i++) { await press('ArrowRight'); await nap(120); } if (await page.evaluate(() => window.__game.ui.top().cup) !== cup) throw new Error('this cup is not on the shelf'); await shot('cup'); await press('Enter');
     for (let race = 1; ; race++) {
@@ -50,11 +51,11 @@ async function evening(cup, back) {
       await press('Enter'); if (people === 1 || about.of > 1) { await until('the standings', (y) => y.screen === 'standings' && y.idle, 20000); await nap(1500); await shot(`${about.id}-5-standings`); await press('Enter'); }
       if (race >= about.of) break;
     }
-    await until('the podium', (x) => x.screen === 'podium' && x.idle, 60000); await nap(2500); await shot('podium'); let last = false, boxed = false;
+    await until('the podium', (x) => x.screen === 'podium' && x.idle, 60000); await nap(2500); await shot('podium'); let last = false, boxed = false, cats = 0, wasIn = '';
     // whatever has been won is shown first, and after the last cup there is the way home
     for (let i = 0; i < 60; i++) {
-      const x = await now(); if (x.screen === 'main' && x.idle && !x.reveal) break; if (x.box) { if (!boxed) say('somebody in a box'); boxed = true; await shot(`box-${x.box}`); for (let k = 0; k < 10; k++) { await page.keyboard.press('Space'); await nap(50); } continue; } // it ends by itself, and always the same way
-      if (x.reveal) await shot(`won-${i}`); if (x.finale && !last) { last = true; for (const s of [6, 14, 14]) { await nap(s * 1000); await shot('way-home'); } } await press(x.finale ? 'Escape' : 'Enter'); await nap(900);
+      const x = await now(); if (x.screen === 'main' && !x.reveal) break; /* also while it is still opening: one more Enter would start the next race */ if (!x.box) wasIn = ''; if (x.box) { const who = x.her ? 'Meowna' : 'a cat'; if (wasIn !== who) { say(`${who} in a box`); wasIn = who; if (!x.her) cats++; } if (x.her) boxed = true; await shot(`box-${x.box}`); for (let k = 0; k < 10; k++) { await page.keyboard.press('Space'); await nap(50); } continue; } // it ends by itself, and always the same way
+      if (x.reveal) await shot(`won-${i}`); if (x.finale && !last) { last = true; for (const s of [6, 14, 14]) { await nap(s * 1000); await shot('way-home'); } } if (x.finale) await press('Escape'); else if (x.reveal || x.screen === 'podium') await press('Enter'); /* never between two screens: that Enter would land on the main menu and start the next race */ await nap(900);
     }
     await until('the main menu again', (x) => x.screen === 'main', 30000); say(`home again${last ? ', after the last scene' : ''}`);
     const her = await page.evaluate((cup) => { const { data } = window.__game.save, won = Object.entries(data.cups).some(([k, c]) => k.startsWith(cup) && c.trophy); return { due: won && ['sunbeam', 'reddot', 'spotlight', 'moonbeam'].includes(cup), there: window.__game.save.catUnlocked('meowna'), boxed: data.boxed }; }, cup); if (her.due !== boxed || her.there !== boxed || her.boxed !== (boxed ? 1 : 0)) wrong.push(`the box: ${JSON.stringify(her)}, seen: ${boxed}`);

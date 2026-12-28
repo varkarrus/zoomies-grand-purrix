@@ -2,7 +2,7 @@
 import type { TrackKit } from '../kit.ts';
 import * as F from '../feats.ts';
 import type { Pipe } from '../feats.ts';
-import { BELTS, LEAP, NURSERY, NURSERY_HALL, PANTRY, PANTRY_HALL, TUBE } from './burrow_plan.ts';
+import { BELTS, LATE_BELT, LEAP, NURSERY, NURSERY_HALL, PANTRY, PANTRY_HALL, TUBE } from './burrow_plan.ts';
 import { bed, gallery, ground, hall, mouth } from './burrow_rock.ts';
 import { nurseryDoor } from './burrow_bones.ts';
 
@@ -18,7 +18,7 @@ export function tube(k: TrackKit): Pipe {
 function collar(k: TrackKit, z: number, y: number, face: 1 | -1): void { k.lathe([[TUBE.r + 22, -3], [TUBE.r + 15, 0.2], [TUBE.r + 8, 1.3], [TUBE.r + 4, 1.7], [TUBE.r + 1.4, 1.5], [TUBE.r + 0.5, 0.2]], { mat: 'amber', at: [TUBE.a[0], y, z], rot: [90 * face, 0, 0], sides: 40, world: true }); }
 /** Belts woven from grass. They are the only thing down here that is in more of a hurry than the ants, and on the last lap they are in a panic. */
 export function belts(k: TrackKit, way: 1 | -1 = 1): void { // -1: they run the other way, and lie on the other side: the right hand of whoever comes from there
-  for (const { on, from, to } of BELTS) {
+  const late = LATE_BELT[way > 0 ? 'front' : 'back']; for (const { on, from, to } of BELTS.map((b) => (b.on === late.on ? late : b))) {
     const side = 4.2 * way, S = on.way(from, to, 5, 3.4, side); k.road((way > 0 ? S : S.reverse()).map(({ p, w }) => ({ p: [p[0], p[1] + 0.12, p[2]], w })), { mat: 'belt', thick: 0.1, curb: 'root', curbH: 0.12, curbW: 0.35 });
     const n = Math.round((to - from) / 14); for (let i = 0; i < n; i++) { const a = from + ((to - from) * i) / n, b = from + ((to - from) * (i + 1)) / n, m = (a + b) / 2, p = on.off(m, side, 1.2); k.zone('current', p, [7.6, 3, (b - a) * 1.12], { rot: on.yaw(m), path: way > 0 ? [on.off(a, side), on.off(m, side), on.off(b, side)] : [on.off(b, side), on.off(m, side), on.off(a, side)], power: (c) => (c.finalT >= 0 ? 17 : 9) }); }
   }

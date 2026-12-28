@@ -19,6 +19,9 @@ import { avenue, cushions, DEEP, drops, endlessStair, pilgrims, turningTower, we
 /** Gravity toward a point as far away as another planet: the same direction everywhere in the box, but a cat turns over at once, and outside the box down is down again. */
 const FAR = 9000, toward = (x: number, y: number, z: number): { at: V3; out: true } => ({ at: [x, y, z], out: true });
 
+/** How fast the water carries a cat along, from the blocks down to the tower: gently, or nobody would stay dry. */
+const STREAM = -6;
+
 export function roads(k: TrackKit, B: Back): void {
   turnRound(true); try { old(k, B); } finally { turnRound(false); }
   terrace(k, B); stairs(k, B); cliff(k, B); ramp(k, B); doubt(k, B); margin(k, B);
@@ -44,10 +47,11 @@ function old(k: TrackKit, B: Back): void {
   const L = B.L;
   way(k, pieces(L.start.spots, 96)[0]); grandStair(k, L); wallTown(k, L, (x, t) => x < -13 && t < 180); fence(k, [[-7.9, 191.5], [-9.6, 186], [-9, 180.5], [-6.6, 173.5]], { guard: 6 }); // whoever takes the last bend on the wall too wide is led onto the stair
   k.prop('ceiling', () => { ceilingGarden(k, L, { hatch: false, edge: false, joins: [B.fold], free: (x, t) => x < -5 && t > 300 }); cityGate(k); }, { shadow: false }); k.place('ceiling', { at: [0, 0, 0] });
-  for (const q of [-1, 1] as const) guard(k, L.start.spots.filter((x) => x.flat![1] > 97 && x.flat![1] < (q > 0 ? 174 : 158)), q, 6); // one comes down into this dip at full speed
+  for (const q of [-1, 1] as const) guard(k, L.start.spots.filter((x) => x.flat![1] > 97 && x.flat![1] < (q > 0 ? 172 : 158)), q, 6); // one comes down into this dip at full speed. On the outside it begins at the end of the fence: any earlier, and the two of them make a pocket
   westHouse(k, L); endlessStair(k, L); yawn(k, false); cushions(k, L, nets(L)); pilgrims(k, L); yarn(k, L); avenue(k, L); turningTower(k, L);
-  way(k, L.pool, { mat: 'pool', edge: 'lip' }); way(k, L.fall, { mat: 'fall', edge: 'lip', joins: [L.lower] });
-  way(k, L.river, { mat: 'river', edge: 'lip', joins: [L.lower, lift(B.ledge, -0.07)] }); drops(k);
+  // this way round the river comes from the blocks, and the fall falls: with whoever runs there
+  way(k, L.pool, { mat: 'pool', edge: 'lip', flow: STREAM }); way(k, L.fall, { mat: 'fall', edge: 'lip', joins: [L.lower], flow: STREAM });
+  way(k, L.river, { mat: 'river', edge: 'lip', joins: [L.lower, lift(B.ledge, -0.07)], flow: STREAM }); drops(k, -1);
   way(k, lift(L.lower, 0.07).map((x) => ({ ...x, w: x.w * (1 - 0.5 * Math.max(0, 1 - (x.s - L.lower[0].s) / 9) ** 2) })), { edge: 'lip', joins: [L.fall, L.river], hue: 'sky' });
   guard(k, L.blocks, 1, 5.6); guard(k, L.blocks.filter((x) => x.s < 64), 1, 13); guard(k, L.river.filter((x) => x.s > L.river[0].s + 6), 1, 18); guard(k, L.hub, -1, 7); guard(k, L.blocks.filter((x) => x.s > 40), -1, 7); guard(k, L.quay, 1, 8); guard(k, L.quay, -1, 8); // no leap from the blocks across to the waterfall
   risingBlocks(k, L); hub(k, L); ribbon(k, L, false); for (const face of [lift(L.ribbon, 0.5), under(lift(L.ribbon, 0.5), 1)]) for (const q of [-1, 1] as const) guard(k, face, q, 4.6); // one comes off a straight with a boost pad: faster than the front ever does
@@ -63,16 +67,16 @@ function terrace(k: TrackKit, B: Back): void {
   fence(k, [[-23, -75.5], [23, -75.5]], { balls: 6, guard: 8.5 }); k.group({ at: [-14, 0, -74.2] }, () => highHedge(k, 18, 4.6, 'leafMint'));
 }
 
-/** A road in materials of its own, for those that come and go; uv.y = the distance along it. */
-function painted(k: TrackKit, S: Spot[], mat: string, lip: string, body: string): void {
+/** A road in materials of its own, for those that come and go; uv.y = the distance along it. `rise` = over so many units its lips grow out of the ground: where a road begins in the middle of a wider one, their ends are posts otherwise. */
+function painted(k: TrackKit, S: Spot[], mat: string, lip: string, body: string, rise = 0): void {
   const F = frames(S), along = (s: G.Shape): G.Shape => { for (let i = 1; i < s.uv.length; i += 2) s.uv[i] += S[0].s; return s; };
   k.add(along(G.sweep(F, (f) => [-1, -0.33, 0.33, 1].map((x): [number, number] => [x * f.w, 0]), { smooth: true })), { mat }); k.add(along(G.sweep(F, (f) => [[f.w - 0.2, -0.06], [f.w - 0.2, -0.8], [0.2 - f.w, -0.8], [0.2 - f.w, -0.06]], { caps: true })), { mat: body });
-  for (const q of [-1, 1]) k.add(along(G.sweep(F, (f) => { const x = q * f.w, r: [number, number][] = [[x - q * 0.6, 0], [x - q * 0.6, 1.1], [x + q * 0.05, 1.1], [x + q * 0.05, -0.4]]; return q > 0 ? r : r.reverse(); }, { caps: true })), { mat: lip });
+  for (const q of [-1, 1]) k.add(along(G.sweep(F, (f) => { const x = q * f.w, h = f.s < rise ? 0.05 + (1.05 * f.s) / rise : 1.1, r: [number, number][] = [[x - q * 0.6, 0], [x - q * 0.6, h], [x + q * 0.05, h], [x + q * 0.05, -0.4]]; return q > 0 ? r : r.reverse(); }, { caps: true })), { mat: lip });
 }
 
 /** Up through the flap: the stair for the left lane, and beside it the trampoline. */
 function stairs(k: TrackKit, B: Back): void {
-  painted(k, B.stair, 'step', 'stepLip', 'stepBody'); // not sticky: paws must let go of it, or they would take its idea of down along beyond the bridge
+  painted(k, B.stair, 'step', 'stepLip', 'stepBody', 12); // not sticky: paws must let go of it, or they would take its idea of down along beyond the bridge
   k.cyl(4.6, 0.16, { mat: 'milk', at: [B.pad[0], 0, B.pad[2]], sides: 32 }); k.bouncePad(B.pad, { r: 3, power: 39 }); k.zone('cannon', [B.pad[0], 1.7, B.pad[2]], [5.6, 3, 5.6], { path: B.toss, power: 1.9 });
   // whoever comes off the stair is under it, and there is no way out: a cushion as wide as the terrace throws them through the left half of the flap
   for (const [c, size] of [[[0, 2.6, -71], [46, 5.4, 13]], [[0, 1.7, -58], [46, 3.6, 13]]] as [V3, V3][]) k.zone('cannon', c, size, { path: [[-1, 6.5, -68], [3.2, 12, -72.5], [5.6, 14.6, -77.5], [9.6, 16.8, -90]], power: 1.8 });
@@ -81,7 +85,7 @@ function stairs(k: TrackKit, B: Back): void {
   for (const [d, len, top] of [[10, 22, 18.4], [29, 18, 20.4], [46, 18, 23.8]] as const) { const at = spotAt(roof, last(roof).s - roof[0].s - d).at; k.zone('gravity', [at[0], (top + 1) / 2, at[2]], [21, top - 1, len], { ...toward(0, -FAR, 0), rot: B.L.outYaw }); }
 }
 
-/** A road that hangs on a cliff like a picture, runs over its left edge and down it. The water beside it falls up; the road does not mind. */
+/** A road that hangs on a cliff like a picture, runs over its left edge and down it. The water beside it takes the short way. */
 function cliff(k: TrackKit, B: Back): void {
   way(k, B.ledge, { edge: 'lip', joins: [B.L.river, B.L.fall], hue: 'mint' }); way(k, B.dive, { edge: 'lip', hue: 'mint' }); way(k, B.strand, { edge: 'lip', hue: 'gold', thick: 2, body: 'sandW' });
   // nobody crosses the cliff from the water to the road

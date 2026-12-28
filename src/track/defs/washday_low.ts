@@ -43,7 +43,7 @@ function steps(k: TrackKit): void {
 
 /** Santa Gatta alle Lische, round as a cheese; the street climbs around her. Up the roses, in through the apse window, out by the door is shorter. */
 export function church(k: TrackKit, back = false): RouteNode[] { // `back`: hollow below (the storm drain), and level where the sea road comes in from outside
-  const [x, z] = CHURCH, P = back ? [...arc(CHURCH, 36, 90, 35, 0.1, 0.1, 8), ...arc(CHURCH, 36, 35, -90, 0.1, 8, 8).slice(1)] : arc(CHURCH, 36, 90, -90, 0.06, 8, 8), top = { p: [86, 8, 38] as V3, w: 8 }; if (back) { k.road(P.slice(0, 6), { mat: 'road', thick: 0, id: ROAD }); street(k, [...P.slice(5), top], { thick: 5.5, parapet: 'L' }); } else street(k, [{ p: [104, 0.085, -34], w: 8 }, ...P, top], { thick: 9, parapet: 'L' }); // meets the square on the straight and a hair below it, so that the joint does not show
+  const [x, z] = CHURCH, P = back ? [...arc(CHURCH, 36, 90, 35, 0.1, 0.1, 8), ...arc(CHURCH, 36, 35, -90, 0.1, 8, 8).slice(1)] : arc(CHURCH, 36, 90, -90, 0.06, 8, 8), top = { p: [86, 8, 38] as V3, w: 8 }; if (back) { k.road(P.slice(0, 6), { mat: 'road', thick: 0, id: ROAD }); street(k, [...P.slice(5), top], { thick: 5.5, parapet: 'L' }); } else { street(k, [{ p: [104, 0.085, -34], w: 8 }, ...P, top], { thick: 9, parapet: 'L' }); corner(k); } // meets the square on the straight and a hair below it, so that the joint does not show
   const skin = { mat: 'wall', tint: CREAM, grad: 0.1 } as const, W = 13, A = 210, D = 330, piece = (a0: number, a1: number, y0: number, y1: number) => { rind(k, CHURCH, 27, 25.8, a0, a1, [y0, y1], skin, { mat: 'wall', tint: '#ffe9c4' }); };
   piece(A + W, D - W, 0, 26); piece(D + W, A + 360 - W, 0, 26); piece(A - W, A + W, 0, 9.2); piece(A - W, A + W, 21, 26); piece(D - W, D + W, 0, 7.9); piece(D - W, D + W, 21, 26);
   for (const [a, y, h] of [[A, 9.2, 11], [D, 8, 12]] as const) arch(k, { at: [x + Math.sin(a * 0.017453) * 26.2, y, z + Math.cos(a * 0.017453) * 26.2], rot: a, w: 12.2, h, f: 1.4, t: 2.2, mat: 'curb' }); // the frame stands round the opening, not in it
@@ -60,6 +60,12 @@ export function church(k: TrackKit, back = false): RouteNode[] { // `back`: holl
   block(k, [62, 109.4], [17, 46], [back ? 0 : -50, 7.95], { top: 'paving' }); // ends where the bend has reached its height, else it lies across the road
   house(k, [56, 83.6], [6, 18], [0, 24], { tint: ROSE, roof: 'x', rise: 4, over: 0.4 }); k.box(4.6, 24, 2.4, { mat: 'wall', tint: ROSE, at: [85.6, 0, 16] }); house(k, [56, 98], [46.4, 62], [0, 26], { tint: OCHRE, mat: 'facadeB', roof: 'x', rise: 4, foot: 2 }); house(k, [48.4, 56.2], [46.05, 62], [-20, 23], { tint: SKY, roof: 'x', rise: 3, foot: 2, over: 0.2 }); house(k, [98, 134], [48.4, 64], [0, 23], { tint: LEMON, roof: 'x', rise: 4, foot: 2 }); house(k, [134, 156], [40, 62], [0, 20], { tint: PEACH, roof: 'z', rise: 4 });
   return P;
+}
+
+/** The promenade ends where the bend begins: a wall leads from the balustrade to the parapet, and back onto the road. Behind that parapet nothing leads anywhere: whoever comes over it is fetched. */
+function corner(k: TrackKit): void {
+  wallAlong(k, [{ p: [88.6, 0, -49.62], w: 0 }, { p: [104.05, 0, -42.1], w: 0 }], -1, 2.2, true); k.blocker(17.2, 6.5, 0.4, { at: [96.8, 2.5, -46.89], rot: -25.95 });
+  k.sweep([{ p: [104.6, 0.15, -34] }, ...arc(CHURCH, 36, 90, -90, 0.15, 0.15, 8)], [[-34, 0], [-10.1, 0]], { mat: '', only: 'collision', surf: { type: 'kill', oneWay: true }, smooth: false });
 }
 
 export function stairs(k: TrackKit): RouteNode[] {

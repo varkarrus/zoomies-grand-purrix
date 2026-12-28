@@ -123,6 +123,11 @@ float band(float x, float steps, float soft){
   return .5*smoothstep(.34 - soft, .34 + soft, x) + .5*smoothstep(.68 - soft, .68 + soft, x);
 }
 ${GLSL_HATCH}
+#ifdef RIDES
+#define PAINTED vObj /* the brushwork along the edge of a shade belongs to the thing: read off the place where it is right now, it would boil on everything that walks by */
+#else
+#define PAINTED wp
+#endif
 #ifdef CEL
 // The animated look (StyleSpec.cel). CEL says what is being painted: 1 the world, 2 fur, 3 cloth, 4 other things that move, 5 what has to be read.
 // One pot of paint for the light, one for the shade, a hard highlight. The shade keeps its colour and gets more of it.
@@ -226,13 +231,13 @@ vec3 toonLight(vec3 albedo, vec3 N, vec3 V, vec3 wp, float spec, float rimAmt, f
 vec3 toonLight(vec3 albedo, vec3 N, vec3 V, vec3 wp, float spec, float rimAmt, float ndlBias){
   float bend = length(fwidth(N))/max(length(fwidth(wp)), 1e-5); // one over the radius of a ball that is as round as this place
   float sh = shadowAt(wp, N);
-  float wob = (texture(uBrush, wp.xz*.043 + wp.y*.031).a - .5) * uShade.z;
+  float wob = (texture(uBrush, PAINTED.xz*.043 + PAINTED.y*.031).a - .5) * uShade.z;
   float ndl = dot(N, uSunDir) * .5 + .5 + ndlBias;
   float t = band(ndl + wob*.5, uShade.x, uShade.y) * smoothstep(.35, .65, sh + wob*.4);
   vec3 hemi = mix(uAmbGround, uAmbSky, N.y*.5+.5);
   vec3 lit = hemi + uSunColor;
   vec3 shade = mix(lit, uShadowColor * luma(lit) * 1.15 + hemi*.25, uShadowStrength);
-  float hat = hatchPattern(gl_FragCoord.xy, clamp(1. - t, 0., 1.)*.55, wp, N) * uHatch.z * (1.-t);
+  float hat = hatchPattern(gl_FragCoord.xy, clamp(1. - t, 0., 1.)*.55, PAINTED, N) * uHatch.z * (1.-t);
   vec3 L = mix(shade, lit, t);
   vec3 col = albedo * L;
   col *= 1. - hat*.55;

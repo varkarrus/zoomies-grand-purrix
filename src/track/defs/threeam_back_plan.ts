@@ -1,7 +1,7 @@
 // 2:59 AM, the numbers: how the night stops, and where everything is that the front does not have. No shapes here.
 import type { MotionContext, RouteNode, V3 } from '../../core/types.ts';
 import { onBed } from './threeam_bed.ts';
-import { DIAL, FRIDGE, Pen, ease, mix, node, outPts, whirl, sinkAt } from './threeam_plan.ts';
+import { DIAL, FRIDGE, Pen, ease, flight, islandSpot, keys, mix, node, outPts, whirl, sinkAt } from './threeam_plan.ts';
 
 // ---------------------------------------------------------------------------------------------------------------- the clock on the wall
 /** Race time until the final lap begins; from then on it runs out within a moment and stands still. `period` / `phase`: it stops the next time a rhythm is at that place. */
@@ -28,18 +28,29 @@ export const toStream: { p: V3; w: number }[] = [[-216, -11.4, -76.2], [-224, -1
 export const JET: { path: V3[]; time: number } = { time: 2.3, path: [[-241.4, -2, -95], [-240.4, 14, -98.4], [-236.5, 30, -103], [-227.5, 40.5, -107], [-215, 43, -106], [-204.6, 38, -99], [-198.4, 30, -88.6], [-196, 23.6, -77.6]] };
 export const door = whirl(0).p;
 
-// ---------------------------------------------------------------------------------------------------------------- the mountain of kibble, the kick, the toaster
+// ---------------------------------------------------------------------------------------------------------------- the mountain of kibble, the blanket, the kick
 /** From the middle of the bowl over its far rim. */
 export const HEAP: { p: V3; w: number }[] = [[-160, 22.55, -9], [-153, 23.4, -9], [-145, 25.8, -9], [-138, 28.4, -9], [-131.4, 31, -9]].map((p, i) => ({ p: p as V3, w: [9, 8.6, 8, 7.4, 7][i] }));
-export const FEET: [number, number] = [-4, 10.6];
-/** Over the toes and into the slot. The other foot kicks higher: past the toaster, to where falling goes up. */
-export const KICK: { at: V3; size: V3; path: V3[]; time: number } = { at: [-81, 32, -14.5], size: [11, 21, 24], time: 1.05, path: [[-75, 32, -10.4], [-69, 39.6, -12], [-62.4, 43.6, -15.6], [-56, 41.4, -18.8], [-53.5, 35.6, -19.5]] };
-export const KICK2: { at: V3; size: V3; path: V3[]; time: number } = { at: [-81, 32, 2.6], size: [11, 21, 10], time: 1.55, path: [[-75, 32, 3], [-70, 40, 7], [-65.6, 46.8, 13.4], [-62.6, 51, 23]] };
-export const POP: { path: V3[]; time: number } = { time: 1.05, path: [[-53.5, 41, -18.6], [-53.5, 46, -15], [-53.5, 47, -9.4], [-53.5, 43, -3.4], [-53.5, 36.4, 1.6]] };
+/** It leans `LEAN` degrees into its bend, and that far it leans already where it reaches the island: from HEM to OVER (x on the island) it goes on over the edge, slower than on the front, and never stands up in between. */
+const RAD = Math.PI / 180, LEAN = 14, HEM = -68, OVER = -30;
+export const spot = (x: number): { p: V3; up: V3 } => islandSpot(x, keys([[HEM, 90 - LEAN], [OVER, 0]], x), OVER, 0);
+export const islandPts = (from: number, to: number, every = 4): { p: V3; w: number; up: V3 }[] => { const n = Math.max(1, Math.round((from - to) / every)); return Array.from({ length: n + 1 }, (_, i) => ({ ...spot(mix(from, to, i / n)), w: mix(5.4, 6.8, ease((mix(from, to, i / n) + 44) / -20)) })); };
+/** The blanket: from the sleeper's knees up, and in one bend to the right round the foot of the bed onto the island. */
+export const KNEES = -104, SUMMIT = 0.83; const J = spot(HEM).p, R = J[2] - onBed(0)[2], RUN = J[0] - R - KNEES, LONG = RUN + (R * Math.PI) / 2;
+const blanketAt = (s: number): { p: V3; w: number; up: V3 } => {
+  const a = Math.max(0, s - RUN) / R, top = SUMMIT * LONG, down = Math.max(0, s - top) / (LONG - top), y1 = J[1] + 0.0525 * (LONG - top), b = LEAN * RAD * ease((s - 8) / 26);
+  return { p: [s < RUN ? KNEES + s : J[0] - R * (1 - Math.sin(a)), mix(onBed(-73 - KNEES)[1] + 0.35, y1, ease(s / top)) - (y1 - J[1]) * down * down, J[2] - R * Math.cos(a)], w: mix(7.2, 6.8, ease(s / 20)), up: [-Math.sin(a) * Math.sin(b), Math.cos(b), Math.cos(a) * Math.sin(b)] };
+};
+export const BLANKET = Array.from({ length: 17 }, (_, i) => (i < 16 ? blanketAt((LONG * i) / 16) : { ...spot(HEM), w: 6.8 }));
+/** The feet stick out on either side of it. */
+export const FEET: [number, number] = [-11.8, 14.6];
+/** Whoever has fallen off the blanket to the left is thrown back onto it. The other foot kicks higher: to where falling goes up. */
+export const KICK: { at: V3; size: V3; path: V3[]; time: number } = { at: [-83, 24.4, -21.4], size: [11, 6.4, 7.4], time: 1.15, path: [[-78, 31, -20.4], [-71, 38, -17], [-64.4, 40.4, -10], [-60, 39, -1.6], [-57.6, 35.4, 5]] };
+export const KICK2: { from: V3; at: V3; size: V3; path: V3[]; time: number } = { from: [-86, 28, 2], at: [-83, 31, 4.8], size: [11, 21, 7.6], time: 1.3, path: flight([-86, 28, 2], [11, 3, 4.6], [-62.6, 51, 23], [0.6, 5, 13], 3) };
 /** On the worktop overhead, in its own coordinates, and where it lets go of us (z). */
 export const UPTHERE: [number, number][] = [[-1, 90], [8, 91.4], [16, 93], [26, 95.2], [34, 97], [43, 99]]; export const LETGO = 62;
 /** There, down is down again: over the edge of the worktop and onto the tray before the bell. */
-export const DOWN: V3[] = [[-61, 49.4, 70], [-60.6, 41, 80], [-59.6, 28.6, 91], [-58.2, 16.4, 102], [-57.2, 9.6, 112]];
+export const OFF: V3 = [-60.9, 54, 60], DOWN: V3[] = [[-61, 49.4, 70], [-60.6, 41, 80], [-59.6, 28.6, 91], [-58.2, 16.4, 102], [-57.2, 9.6, 112]];
 
 // ---------------------------------------------------------------------------------------------------------------- the clock
 /** The second hand: from VI through the middle to XII. On the clock's dial, `a` as in the front (against the clock). */
@@ -53,7 +64,7 @@ export const BOARD: V3[] = [[-77, 12.02, 136], [-72, 12.5, 136], [-67.6, 13.2, 1
 
 // ---------------------------------------------------------------------------------------------------------------- milk
 /** What stands in the air on the last lap: from the threshold of the fridge to the kitchen floor. Each: middle of the top, radius. */
-export const MILK: { at: V3; r: number }[] = [[58.5, 19.2, 101, 9.4], [64.5, 16.2, 79, 8], [70.5, 13.1, 57.5, 8], [76.5, 10, 36, 8], [82.5, 6.9, 14, 8], [88, 3.8, -8, 8]].map(([x, y, z, r]) => ({ at: [x, y, z] as V3, r }));
+export const MILK: { at: V3; r: number }[] = [[58.5, 19.2, 101, 10.6], [64.5, 16.2, 79, 8], [70.5, 13.1, 57.5, 8], [76.5, 10, 36, 8], [82.5, 6.9, 14, 8], [88, 3.8, -8, 8]].map(([x, y, z, r]) => ({ at: [x, y, z] as V3, r }));
 export const PORCH = FRIDGE.y;
 
 export const ringBack = (pts: { p: V3; w: number }[]): RouteNode[] => pts.map((q) => node(q.p, q.w));

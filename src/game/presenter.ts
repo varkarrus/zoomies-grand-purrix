@@ -135,7 +135,7 @@ export class Presenter {
         case 'lap': if (mine) this.sfx('lap', e.cat, 0.8); break;
         case 'final-lap': if (mine) this.sfx('finalLap', e.cat); break;
         case 'finish': if (c.retired) break; /* it has a box now */ fx.burst('confetti', r.body, { up, count: mine ? 1.6 : 0.7, scale: 1.2, vel: c.worldVel(w).multiplyScalar(0.6) }); if (mine) { if (!this.race.playersDone) this.sfx('finish', e.cat); /* the last one home gets a real jingle */ this.sfx('crowd', e.cat, 0.7); r.cheer(e.place <= 3 ? 9 : 1); if (e.place > 4) r.sulk(6); this.say(e.cat, e.place <= 3 ? 'happy' : 'sad', 1, 0); } break;
-        case 'trigger': if (e.name.startsWith('sfx:')) { const n = e.name.slice(4) as SfxName, t = this.race.time; if (t - (this.bells.get(n) ?? -9) > 2.5) { this.bells.set(n, t); this.sfx(n, -1, 0.9, 1, r.pos); } } break;
+        case 'trigger': if (e.name.startsWith('sfx:')) { const n = e.name.slice(4) as SfxName, t = this.race.time, key = mine ? `${n} mine` : n; if (t - (this.bells.get(key) ?? -9) > 2.5) { /* a robot far away must not swallow one's own */ this.bells.set(key, t); this.sfx(n, -1, 0.9, 1, r.pos); } } break;
       }
       for (const o of racers) if (o.local) this.lastPlace[o.cat.index] = this.race.place[o.cat.index];
     } else if (e.t === 'entity-pop') {

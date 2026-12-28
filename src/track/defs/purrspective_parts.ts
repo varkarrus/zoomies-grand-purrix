@@ -6,6 +6,7 @@ import type { Frame } from '../geo.ts';
 import type { TrackKit } from '../kit.ts';
 import { PASTELS } from './purrspective_look.ts';
 import type { Pastel } from './purrspective_look.ts';
+import { arr } from './purrspective_path.ts';
 import type { Sheet, Spot } from './purrspective_path.ts';
 
 export { PAD, PASTELS } from './purrspective_look.ts';
@@ -36,7 +37,7 @@ type Rim = 'line' | 'lip' | 'none';
 /** Colours of the inlay in a road, one per neighbourhood (see `inlay` in purrspective_look.ts). */
 export const HUES = ['apricot', 'lilac', 'mint', 'sky', 'rose', 'gold'] as const;
 export type Hue = (typeof HUES)[number];
-export interface Way { mat?: string; edge?: Rim | [Rim, Rim]; thick?: number; body?: string; both?: boolean; joins?: Spot[][]; hue?: Hue | [Hue, Hue]; /** Draws the upper face this much higher than it is at its beginning and at its end, where two roads share a place. */ rise?: [number, number] }
+export interface Way { mat?: string; edge?: Rim | [Rim, Rim]; thick?: number; body?: string; both?: boolean; joins?: Spot[][]; hue?: Hue | [Hue, Hue]; /** Draws the upper face this much higher than it is at its beginning and at its end, where two roads share a place. */ rise?: [number, number]; /** Water: carries cats along the road at this speed, round its bends too (below 0: back to where it begins). */ flow?: number }
 
 /** One face of a road, cut lengthwise into two borders and a middle. uv.x tells the shader where it is: distance from the middle, or 50 + distance from the edge; 40 = leave plain (two roads share this place); plus 1000 per hue. */
 function face(F: Frame[], y: number, up: 1 | -1, hue: number, joins: Spot[][], s0: number): G.Shape {
@@ -72,7 +73,9 @@ export function way(k: TrackKit, spots: Spot[], o: Way = {}): void {
   const across = [-1, -0.6, -0.2, 0.2, 0.6, 1]; // several strips side by side, or twisted roads get creases
   const [r0, r1] = o.rise ?? [0, 0], drawn = o.rise ? F.map((f, i) => ({ ...f, pos: f.pos.clone().addScaledVector(f.up, r0 + ((r1 - r0) * i) / (F.length - 1)) })) : F;
   const top = G.sweep(F, (f) => across.map((x): [number, number] => [x * f.w, 0]), { smooth: true }); for (let i = 1; i < top.uv.length; i += 2) top.uv[i] += spots[0].s; // water runs on from one piece into the next
-  k.add(top, { mat, only: inlaid ? 'collision' : undefined }); const painted = (E: Frame[], y: number, up: 1 | -1, h: number): G.Shape => (round ? face(frames([...spots].reverse()).map((f, i, all) => ({ ...f, pos: f.pos.clone().addScaledVector(f.up, E === drawn ? r1 + ((r0 - r1) * i) / (all.length - 1) : 0) })), y, up, h, o.joins ?? [], 2000 - spots[spots.length - 1].s) : face(E, y, up, h, o.joins ?? [], spots[0].s));
+  k.add(top, { mat, only: inlaid ? 'collision' : o.flow ? 'visual' : undefined });
+  if (o.flow) for (let i = 0; i < F.length - 1; i += 2) { const P = F.slice(i, i + 3), t = P[P.length - 1].pos.clone().sub(P[0].pos).setLength(o.flow); k.add(G.sweep(P, (f) => across.map((x): [number, number] => [x * f.w, 0]), { smooth: true }), { mat, only: 'collision', surf: { type: 'sticky', push: arr(t).map((x) => Math.round(x * 10) / 10) as V3, foot: 'water' } }); }
+  const painted = (E: Frame[], y: number, up: 1 | -1, h: number): G.Shape => (round ? face(frames([...spots].reverse()).map((f, i, all) => ({ ...f, pos: f.pos.clone().addScaledVector(f.up, E === drawn ? r1 + ((r0 - r1) * i) / (all.length - 1) : 0) })), y, up, h, o.joins ?? [], 2000 - spots[spots.length - 1].s) : face(E, y, up, h, o.joins ?? [], spots[0].s));
   if (inlaid) k.add(painted(drawn, 0, 1, hue(0)), { mat, only: 'visual' });
   if (o.both) { k.add(G.sweep(F, (f) => across.map((x): [number, number] => [-x * f.w, -th]), { smooth: true }), { mat, only: inlaid ? 'collision' : undefined }); if (inlaid) k.add(painted(F, -th, -1, hue(1)), { mat, only: 'visual' }); }
   else if (th > 0) k.add(G.sweep(F, (f) => [[f.w, 0], [f.w, -th], [-f.w, -th], [-f.w, 0]], { caps: true }), { mat: o.body ?? 'body' });

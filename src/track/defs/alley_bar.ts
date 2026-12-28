@@ -35,6 +35,7 @@ export function noodleBar(k: TrackKit): void {
   // the counter: one long L on legs, so that whoever falls off finds a way out below
   const path = [{ p: P(u1 - 1, TOP, 0), w: 10 }, { p: P(-90, TOP, 0), w: 8.5 }, { p: P(-104, TOP, 0), w: 8 }, { p: P(-176, TOP, 0), w: 8 }, ...arc(-176, -22, 22, 360, 270, TOP, 7, 6).slice(1, -1).map((n) => ({ p: n.p, w: 7.2 })), { p: P(-198, TOP, -22), w: 7.2 }, { p: P(-198, TOP, -27), w: 8.6 }, { p: P(-198, TOP, -32), w: 10 }, { p: P(-198, TOP, -50), w: 10 }, { p: P(-198, TOP, v0 - 1.4), w: 10 }];
   k.road(path, { mat: 'counter', side: 'counterEdge', thick: 1.8 });
+  k.sweep(path, (f) => [[0.1 - f.w, -1.6], [f.w - 0.1, -1.6]], { mat: '', only: 'collision', surf: { type: 'kill', oneWay: true } }); // it is hollow: whoever comes round the corner outside it at full speed hits its edge where it widens, and was inside, in the dark, for up to three seconds
   for (const [u, v, w, d] of [[-192, -6, 5, 5], [-206.5, -36, 2.4, 3], [-189.5, -36, 2.4, 3]]) block(k, u - w / 2, u + w / 2, 0.6, TOP - 1.7, v - d / 2, v + d / 2, { mat: 'panel' });
   // its front, down to the floor: nobody gets lost underneath, and whoever landed on the wrong side is led along it to the delivery door
   block(k, -176, u1 - 1, 0.6, TOP - 1.7, -4, -3, { mat: 'panel', world: true, surf: 'slick' }); /* nothing to climb to up there, so nobody clings to it */ block(k, u1 - 3, u1 - 1, 0.6, TOP - 1.7, -4, 6, { mat: 'panel', world: true });
@@ -73,7 +74,7 @@ function interior(k: TrackKit): void {
 }
 
 function bowl(k: TrackKit, u: number, v: number): void {
-  k.lathe([[0, 0], [1.6, 0], [3.1, 2.2], [3.5, 3.1], [3.2, 3.1], [2.7, 2.4]], { mat: 'lacquer', at: P(u, TOP, v), sides: 20 }); k.cyl(2.9, 0.2, { mat: 'broth', at: P(u, TOP + 2.5, v), sides: 20, solid: false });
+  k.lathe([[0, 0], [1.6, 0], [3.1, 2.2], [3.5, 3.1], [3.2, 3.1], [2.7, 2.4]], { mat: 'lacquer', at: P(u, TOP, v), sides: 20 }); k.cyl(2.9, 0.2, { mat: 'broth', at: P(u, TOP + 2.5, v), sides: 20 });
   k.light(P(u, TOP + 7, v * 0.4), '#ffb45c', { radius: 24, intensity: 1.2 });
 }
 

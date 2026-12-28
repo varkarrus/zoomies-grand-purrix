@@ -11,7 +11,7 @@ import { hip, pane } from './homeroom_town.ts';
 export function shopPaints(k: TrackKit, back = false): void {
   k.mat('awnRed', { tex: 'stripes', color: '#f0584e', color2: '#fff8ea', scale: 6, double: true, surf: { type: 'bounce', power: 24, oneWay: true, foot: 'cloth' } });
   k.mat('awnBlue', { tex: 'stripes', color: '#4a90d9', color2: '#fff8ea', scale: 6, double: true, surf: { type: 'bounce', power: 24, oneWay: true, foot: 'cloth' } });
-  k.mat('belt', { color: '#5b5f7c', foot: 'metal', scroll: [0, 0], glsl: `float s = fract((uv.y ${back ? '-' : '+'} time*9.)/2.4); albedo *= .86 + .2*smoothstep(.0, .06, s)*smoothstep(1., .94, s); albedo = mix(albedo, vec3(.95,.93,.98), smoothstep(3.35, 3.4, abs(uv.x)));` });
+  k.mat('belt', { color: '#5b5f7c', foot: 'metal', scroll: [0, 0], glsl: `float s = fract((uv.y ${back ? '+' : '-'} time*9.)/2.4); albedo *= .86 + .2*smoothstep(.0, .06, s)*smoothstep(1., .94, s); albedo = mix(albedo, vec3(.95,.93,.98), smoothstep(3.35, 3.4, abs(uv.x)));` });
   // the light behind the singer: rays that turn, rings that go out on every beat, and a row of bars along the bottom that dance
   k.mat('led', { color: '#ffffff', shade: 'glow', emissive: 0.25, glsl: `vec2 p = uv/vec2(56., 34.) - vec2(.5, 0.); vec2 q = (p - vec2(0., .42))*vec2(1.65, 1.); float r = length(q), a = atan(q.y, q.x), beat = fract(time*2.9), bar = floor((p.x + .5)*24.);
     vec3 c = mix(vec3(.13,.62,.74), vec3(1.,.36,.66), smoothstep(.0, 1., p.y + .25*sin(time*.5))); c = mix(c, vec3(1.,.93,.75), .55*step(.5, fract(a*1.592 + time*.12))*smoothstep(1.1, .1, r));
@@ -97,7 +97,7 @@ function truck(k: TrackKit, c: Hex, striped = false): void {
 }
 /** A small car with ears and a sloping back one can run up. On its roof somebody is moving house: the mattress is as springy as it looks. */
 export function car(k: TrackKit, c: Hex, bed: 'awnRed' | 'awnBlue'): void {
-  const side = (o: [number, number][]): [number, number][] => o.map(([z, y]) => [-z, y]); k.extrude(side([[-4.6, 0.9], [4.7, 0.9], [4.9, 2.7], [2.7, 3.2], [1.6, 4.7], [-1.3, 4.7], [-4.6, 2.2]]), 5, { mat: 'gloss', tint: c, rot: 90, surf: 'ramp' }); k.wedge(4.8, 4.6, 6, { mat: '', only: 'collision', at: [0, 0, -4.3], surf: 'ramp' });
+  const side = (o: [number, number][]): [number, number][] => o.map(([z, y]) => [-z, y]); k.extrude(side([[-4.6, 0.9], [4.7, 0.9], [4.9, 2.7], [2.7, 3.2], [1.6, 4.7], [-1.3, 4.7], [-4.6, 2.2]]), 5, { mat: 'gloss', tint: c, rot: 90, surf: 'ramp' }); k.wedge(4.8, 4.6, 6, { mat: 'hazard', at: [0, 0, -4.3], surf: 'ramp' });
   k.box(4.4, 0.7, 2.7, { mat: bed, at: [0, 4.7, 0.1], round: 0.2 });
   k.deco(() => { k.box(4.4, 1.2, 0.2, { mat: 'gloss', tint: '#9fd8f2', at: [0, 3.35, 2.32], rot: [-36, 0, 0] }); k.box(1.4, 0.5, 0.1, flat(WHITE, [0, 1.3, 4.82])); k.box(1.6, 0.16, 0.2, flat(INK, [0, 2.1, 4.84]));
     for (const q of [-1, 1]) { for (const [z, w] of [[0.9, 1.5], [-1, 1.8]]) k.box(0.2, 1.1, w, { mat: 'gloss', tint: '#9fd8f2', at: [q * 2.46, 3.3, z] }); k.ball(0.62, { mat: 'glow', tint: '#fff6d0', at: [q * 1.7, 2.1, 4.6], seg: 9 }); k.cone(0.7, 1.2, { mat: 'gloss', tint: c, at: [q * 1.7, 4.6, 1.5], sides: 6 }); k.box(0.7, 0.5, 0.2, { mat: 'glow', tint: '#ff5a4a', at: [q * 1.9, 1.5, -4.62] }); for (const z of [2.9, -2.9]) k.cyl(1, 0.6, flat(INK, [q * 2.3, 1, z], { rot: [0, 0, -90 * q], sides: 12 })); } });

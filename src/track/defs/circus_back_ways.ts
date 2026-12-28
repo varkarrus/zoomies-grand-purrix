@@ -40,7 +40,7 @@ export function intoTheNets(k: TrackKit): void {
 /** From the bend to the back door, past the police line, along behind the hay, to the levitation act. */
 export const floorLine = (): Pt[] => [{ p: [250, 0, 9] }, { p: [234, 0, -13] }, { p: [206, 0, -28] }, { p: [174, 0, -42.6] }, { p: [156, 0, -45] }, { p: [130, 0, -43.2] }, { p: [98, 0, -45.8] }, { p: [60, 0, HAY_Z] }, { p: [20, 0, HAY_Z] }, { p: [-20, 0, HAY_Z] }, { p: [-52, 0, HAY_Z] }, { p: [-72, 0, HAY_Z - 1.4] }];
 export function floor(k: TrackKit): void {
-  const L = floorLine().map(({ p }): RouteNode => n(p, 6)), up = levitation(), [cx, cz] = LIFT.at; k.zone('cannon', [cx + 4, 4, cz - LIFT.r + 1], [6, 9, 15], { path: up, power: 2.3, when: (_t, c) => c.finalT >= 0 });
+  const L = floorLine().map(({ p }): RouteNode => n(p, 6)), up = levitation(), [cx, cz] = LIFT.at; k.zone('cannon', [cx + 4, 4, cz - LIFT.r + 1], [6, 9, 15], { path: up, power: 2, when: (_t, c) => c.finalT >= 0 });
   k.alt('hay', { from: 'bend', to: 'hoop', when: 'final', settle: 4, weight: 0.75, skill: 0 }, [...L, n([cx + 5, 0, cz - LIFT.r], 5, { air: true }), ...up.slice(0, -1).map((p) => n(p, 5, { air: true })), n(up[up.length - 1], 5)]);
   // the arms that fetch whoever falls off the show. Behind the hay they are there for two laps only
   const arms = (x0: number, x1: number, z0: number, z1: number): void => { k.blocker(x1 - x0, 1, z1 - z0, { at: [(x0 + x1) / 2, 0.1, (z0 + z1) / 2], surf: 'kill' }); };

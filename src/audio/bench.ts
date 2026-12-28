@@ -5,7 +5,7 @@ import { AudioEngine } from './audio.ts';
 import { PIECES, renderHit, type KitName, type Piece } from './drums.ts';
 import { SR } from './dsp.ts';
 import { loudness } from './fx.ts';
-import { CAT_LOOPS, STEP_TAKES, footstepSound, purrLoop } from './purr.ts';
+import { CAT_LOOPS, STEP_TAKES, footstepSound } from './purr.ts';
 import { mix, readScore, songReport } from './report.ts';
 import { TRACK_COLORS, drawRoll, drawSheet, drawSpectrogram, drawTimeAxis, drawWave, type Panel, type SpectroOpts } from './scope.ts';
 import { renderSong, versionOf, type Score } from './sequencer.ts';
@@ -13,7 +13,7 @@ import { SFX_NAMES, renderSfx, takesOf, type SfxName } from './sfx.ts';
 import { loadSong } from './songs/index.ts';
 import { INSTRUMENTS, renderNote } from './synth.ts';
 import { parseNote } from './theory.ts';
-import { MOODS, TAKES, catVoice, type Mood } from './voice.ts';
+import { MOODS, catVoice, murmur, takesFor, type Mood } from './voice.ts';
 import { ROSTER } from '../cats/roster.ts';
 import type { CatVoice, FootSound } from '../core/types.ts';
 
@@ -50,13 +50,13 @@ export function sfx(which?: Names, o: SheetOptions & { takes?: number[] } = {}):
 const voiceOf = (id: string): CatVoice => { const c = ROSTER.find((x) => x.id === id); if (!c) throw new Error(`Unknown cat ${id}. There is: ${ROSTER.map((x) => x.id).join(' ')}`); return c.voice; };
 export function voice(cats: Names = 'biscuit', moods?: Names, o: SheetOptions & { takes?: number[] } = {}): Row[] {
   const p: Panel[] = [], rows: Row[] = [];
-  for (const c of words(cats)) for (const m of choose<Mood>(MOODS, moods)) for (const k of o.takes ?? [0]) if (k < TAKES[m]) { const x = catVoice(voiceOf(c), m, k + 1); add(p, rows, `${c} ${m}${k ? ' ' + k : ''}`, x, x, { pitch: pitchTrack(x, 0.06, 150, 2000).map((q) => Math.round(q.hz)).join(' ') }); }
+  for (const c of words(cats)) for (const m of choose<Mood>(MOODS, moods)) for (const k of o.takes ?? [0]) if (k < takesFor(voiceOf(c), m)) { const x = catVoice(voiceOf(c), m, k + 1); add(p, rows, `${c} ${m}${k ? ' ' + k : ''}`, x, x, { pitch: pitchTrack(x, 0.06, 150, 2000).map((q) => Math.round(q.hz)).join(' ') }); }
   return sheet(p, rows, { lo: 60, hi: 12000, size: 1024, ...o }, 5, 250);
 }
 /** The purr of a cat, resting and running, and the loops all cats share; `seam` above about 5 would click. */
 export function engine(cat = 'biscuit', o: SheetOptions = {}): Row[] {
   const p: Panel[] = [], rows: Row[] = [], one = (n: string, x: Float32Array): void => add(p, rows, n, x, x, { seam: seam(x, 0, x.length) });
-  one(`${cat} resting`, purrLoop(voiceOf(cat), 0)); one(`${cat} running`, purrLoop(voiceOf(cat), 1));
+  one(`${cat} resting`, murmur(voiceOf(cat), 0)); one(`${cat} running`, murmur(voiceOf(cat), 1));
   for (const [n, make] of Object.entries(CAT_LOOPS)) one(n, make());
   return sheet(p, rows, o, 4, 260);
 }

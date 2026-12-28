@@ -32,9 +32,13 @@ export function post(k: TrackKit): void {
   notice(k, { at: fromPost(-1.6, 0, 13), rot: POST.yaw + 172, w: 9.6, posts: 5.4, tilt: 2, lines: [['NO DOGS', 2, RED, 'display'], ['(he can read this.', 1], ['he sulks.)', 1]] });
 }
 
-/** Seen from this side the cold frames are walls. Somebody has leant a board against each: the slow half of the way up. */
+/** Seen from this side the cold frames are walls. Somebody has leant a board against each: the slow half of the way up. The other half is what he has dug out of them, tipped against the wood: whoever leaps too late runs up that. */
 export function planks(k: TrackKit): void {
-  for (const [s, right] of [[589, 4], [545, -4]] as const) { k.road([{ p: off(s + 31, right, 0.02), w: 3.4 }, { p: off(s + 24, right, 2.1), w: 3.4 }, { p: off(s + 20.2, right, 3.12), w: 3.4 }, { p: off(s + 18, right, 3), w: 3.4 }], { mat: 'deck', side: 'cap', thick: 0.4 }); }
+  for (const [s, right] of [[589, 4], [545, -4]] as const) {
+    k.road([{ p: off(s + 31, right, 0.02), w: 3.4 }, { p: off(s + 24, right, 2.1), w: 3.4 }, { p: off(s + 20.2, right, 3.12), w: 3.4 }, { p: off(s + 18, right, 3), w: 3.4 }], { mat: 'deck', side: 'cap', thick: 0.4 });
+    const H = ([[27.6, -0.25], [25.6, 0.75], [23, 2.1], [21.2, 2.95], [20.3, 3.14], [19.4, 2.9]] as const).map(([d, up]) => ({ p: off(s + d, -right, up) })), low = off(s + 24, 0)[1];
+    k.sweep(H, (f) => { const h = f.pos.y - low + 0.5; return [[-5 - 0.25 * h, -h], [-4.4, -0.32], [-2.2, 0], [2.2, 0], [4.4, -0.32], [5 + 0.25 * h, -h]]; }, { mat: 'soil', step: 1 });
+  }
 }
 
 /** From the deck into the yard in one go. */
@@ -70,7 +74,7 @@ export function lawnRoad(k: TrackKit): void {
   k.road(BLANKET, { mat: 'blanket', thick: 0.3, side: 'blanket' }); k.sign({ at: [-16.4, 0.27, 43], rot: [-90, 338, 0], size: [6.4, 3], text: 'MINE', fg: '#fff3df', font: 'hand' });
   k.road(ROUND, { mat: 'mown', thick: 0.6, curb: 'chalk', curbH: 0.06, curbW: 0.9, step: 2 });
   // whoever comes out of the last bend too fast meets a row of flower boxes and not the paddling pool
-  k.sweep(BOXES, (): [number, number][] => [[-0.9, -0.5], [-0.9, 2.4], [0.9, 2.4], [0.9, -0.5]], { mat: 'wood', surf: 'slick', step: 4 }); k.sweep(BOXES, (): [number, number][] => [[-0.9, 0], [-0.9, 12], [0.95, 12], [0.95, 0]], { mat: '', only: 'collision', surf: 'slick', step: 4 });
+  k.sweep(BOXES, (): [number, number][] => [[-0.9, -0.5], [-0.9, 2.4], [0.9, 2.4], [0.9, -0.5]], { mat: 'wood', surf: 'slick', step: 4 }); k.sweep(BOXES, (): [number, number][] => [[-0.9, 0], [-0.9, 17], [0.95, 17], [0.95, 0]], { mat: '', only: 'collision', surf: 'slick', step: 4 });
   k.deco(() => { for (let i = 0; i < 15; i++) { const x = -35 + i * 3, z = x < -24 ? 12 : x < -6 ? 10.7 : 11.1, tint = ['#ff7f9f', '#ffd45a', '#c58aff'][i % 3]; k.ball(1.1, { ...flat('#3f8a55', [x, 2.7, z]), seg: 7 }); k.ball(0.62, { ...flat(tint, [x + 0.5, 3.6, z + 0.5]), seg: 7 }); k.ball(0.5, { ...flat(tint, [x - 0.6, 3.4, z - 0.2]), seg: 6 }); } });
   // and up there more of them, or one lands among the deck chairs and runs along the house past the finish
   k.sweep(ROW, (): [number, number][] => [[-0.9, -0.2], [-0.9, 1.9], [0.9, 1.9], [0.9, -0.2]], { mat: 'cap', surf: 'slick', step: 4 }); k.sweep(ROW, (): [number, number][] => [[-0.9, 0], [-0.9, 12], [0.95, 12], [0.95, 0]], { mat: '', only: 'collision', surf: 'slick', step: 4 }); k.deco(() => { for (let i = 0; i < 9; i++) { const x = 10 + i * 3, z = 10.7 + i * 0.09; k.ball(1.05, { ...flat('#3f8a55', [x, 7.1, z]), seg: 7 }); k.ball(0.6, { ...flat(['#ffd45a', '#ff7f9f', '#c58aff'][i % 3], [x + 0.4, 8, z + 0.4]), seg: 7 }); } });
@@ -82,6 +86,7 @@ export function torch(k: TrackKit, [x, y, z]: V3): void { k.deco(() => { k.cyl(0
 /** A sun lounger's mattress in front of the patio: five up, no stairs. */
 export function step(k: TrackKit): void {
   const P: Strip = [{ p: [-8.6, 0.1, 22], w: 10.2 }, { p: [-6.4, 0.95, 22], w: 10.4 }, { p: [-2, 1.4, 22], w: 10.4 }, { p: [4, 1.5, 22], w: 10.4 }, { p: [7.6, 1.2, 22], w: 10.2 }]; k.road(P, { mat: 'mattress', thick: 1.2, side: 'mattress', surf: { type: 'bounce', power: 31, foot: 'cloth' } });
+  k.sweep(P, (f) => [[f.w - 0.05, -0.02], [f.w + 2.5, -f.pos.y - 0.5]], { mat: 'mattress', surf: { type: 'bounce', power: 31, foot: 'cloth' } }); // its cover hangs down on the side where one comes off the dog, or that edge would be a step of a cat's height. No harder than the top: with 34 the fast ones came over the flower boxes
   k.deco(() => { k.tube([[-6.4, 1, 11.7], [2, 1.6, 11.7], [7.6, 1.3, 11.7]], 0.3, { ...flat(CREAM), sides: 6 }); k.tube([[-6.4, 1, 32.3], [2, 1.6, 32.3], [7.6, 1.3, 32.3]], 0.3, { ...flat(CREAM), sides: 6 }); });
   k.box(1, 5, 23, { mat: 'sisal', at: [7.6, 0, 22.4] }); N.lantern(k, [9.4, 5, 11.6], { scale: 0.55, kind: 'paper', color: SUNNY }); N.lantern(k, [9.4, 5, 32.4], { scale: 0.55, kind: 'paper', color: SUNNY });
 }

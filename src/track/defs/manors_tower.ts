@@ -7,7 +7,7 @@ import type { TrackKit } from '../kit.ts';
 import { ghost, portrait } from './manors_folk.ts';
 import { runner } from './manors_hall.ts';
 import { AMBER, BONE, BRASS, CREAM, CRIMSON, GOLD, INK, IRON, PALE, STONE, WALNUT, gloss, lamp, matte } from './manors_look.ts';
-import { BALL, BAR, CHIM, CLIMB, LEAP, LOFT, PANTRY, RW, STEPS, TOWER, ZL, beside, pendulum } from './manors_plan.ts';
+import { BALL, BAR, CHIM, CLIMB, LEAP, LOFT, PANTRY, RW, STEPS, TERRACE, TOWER, ZL, beside, pendulum } from './manors_plan.ts';
 import { arc, candles, flat, frame, gothic, loaf, post, sleeper, web } from './manors_things.ts';
 import type { P2 } from './manors_things.ts';
 
@@ -27,10 +27,11 @@ export function drum(k: TrackKit, c: V3, r: number, t: number, y0: number, y1: n
 /** `back`: one comes down. The landing is open where the bell rope comes by, and he winds his wool up again. */
 export function tower(k: TrackKit, back = false): void {
   const [x, , z] = TOWER; k.cyl(RW + 2.4, 20, { mat: 'stone', tint: STONE, top: 'flags', at: [x, BALL - (back ? 20.04 : 20), z], sides: 36 }); k.box(19, 2, 22, { mat: 'flags', at: [107, BALL - 2.01, 13] }); for (const s of [-1, 1]) k.box(1, 14, 26, { mat: 'paper', at: [107 + s * 8, BALL, 11.5 + s * -1.5 + (s < 0 ? 8 : 0)], ...(back ? { surf: 'slick' } : {}) }); // downhill one comes in so fast that one would run up them
+  if (!back) k.group({ at: [0, BALL + 7, 0], rot: [-90, 0, 0] }, () => k.extrude([[98.6, -7.9], [98.6, -24], [90.4, -24]], 14, { mat: 'paper', surf: 'slick' })); // whoever fell into the well made straight for the stair and stood at the back of this wall: now he slides along it to the way in
   drum(k, TOWER, RW, 2.4, BALL, FLOOR2, [[8, 62, BALL, BALL + 12]], 'paper', 'stone'); drum(k, TOWER, RW, 2.4, FLOOR2, 62, [...(back ? [] : [[-32, 22, CHIM.top - 1, CHIM.top + 11] as [number, number, number, number]]), [209, 247, STEPS - 1.5, LOFT + 11]], 'claret', 'stone'); drum(k, TOWER, RW, 2.4, 62, 96, [], 'paper', 'stone');
   const up = CLIMB.part('foot', 'top').slice(4); k.road(up, { mat: 'flags', side: 'stone', thick: 1.4, curb: 'stone', curbH: 0.5, curbW: 0.7 }); k.box(20, 1.4, 14, { mat: 'flags', at: [x - 9.5, STEPS - 1.44, ZL] }); k.box(back ? 9 : 19, 2.8, 0.9, { mat: 'stone', tint: STONE, at: [x - (back ? 4.5 : 9.5), STEPS - 0.4, ZL + 7], surf: 'slick' }); // the landing touches the scratching board, and nobody walks off it into the well
   k.sweep(beside(up, 6.7).map(({ at }) => ({ p: at })), [[-0.35, -0.3], [0.35, -0.3], [0.35, 1.7], [0.55, 1.8], [0.55, 2.2], [-0.55, 2.2], [-0.55, 1.8], [-0.35, 1.7]], { mat: 'stone', tint: PALE, smooth: false, surf: 'slick' }); // a parapet: it is a long way down to the ringer
-  k.road(([[1, 40.8], [-6, 41.3], [-12, 42], [-18, 42.6], [-25, 43.05], [-33, 43.3]] as const).map(([a, h]) => ({ p: [x + 30.4 * Math.cos(a * RAD), h, z + 30.4 * Math.sin(a * RAD)] as V3, w: 1.7 })), { mat: 'flags', side: 'stone', thick: 4.6 }); // where the pantry roof comes in, the sill rises with the stair, or wide ones would slip in underneath
+  k.road(([[1, 40.8], [-6, 41.3], [-12, 42], [-18, 42.4], [-22, 42.5]] as const).map(([a, h]) => ({ p: [x + 30.4 * Math.cos(a * RAD), h, z + 30.4 * Math.sin(a * RAD)] as V3, w: 1.7 })), { mat: 'flags', side: 'stone', thick: 4.6 }); // where the pantry roof comes in, the sill rises with the stair, or wide ones would slip in underneath
   // lanterns on the inside of the bend all the way up, the family on the outside
   beside(up, 6.7, 3, 2).forEach(({ at, yaw }, i) => { if (Math.hypot(at[0] - x, at[2] - z) < 17) post(k, at, { rot: yaw - 90, scale: 0.8 }); if (i % 3 === 1) k.light([at[0], at[1] + 5, at[2]], '#ffb45a', { intensity: 1.2, radius: 20, flicker: 'candle' }); });
   const free = (a: number, y: number): boolean => { const q = mod(a, 360); return !((q > 2 && q < 68 && y < BALL + 14) || ((q > 322 || q < 28) && y > CHIM.top - 9 && y < CHIM.top + 13) || (q > 203 && q < 253 && y > STEPS - 9)); };
@@ -114,13 +115,15 @@ export function blades(k: TrackKit, beat: readonly number[] = [0, 1, 2], radius 
 /** Out of the fire and up: five walls to kick off, soot on every one of them. */
 export function chimney(k: TrackKit): void {
   const { x, back, breast, top } = CHIM; k.box(9, 2, breast - back + 1, { mat: 'planks', tint: '#3a2a3a', at: [x, BALL - 2.04, (back + breast) / 2] });
-  k.box(13, top + 6, 12.7, { mat: 'stone', tint: '#8a7a98', top: 'flags', at: [x, -6.05, back - 6.35] }); k.road(PANTRY.pts.filter(({ p }) => Math.hypot(p[0] - TOWER[0], p[2] - TOWER[2]) > 28.6), { mat: 'flags', side: 'stone', thick: 2 }); // the back of it is the back of a pantry with a flat roof
+  k.box(12.5, top + 6, 12.7, { mat: 'stone', tint: '#8a7a98', top: 'flags', at: [x + 0.25, -6.05, back - 6.35] }); k.road(TERRACE.mid, { mat: 'flags', side: 'stone', thick: 2 }); // the back of it is the back of a pantry with a flat roof
   for (const s of [-1, 1]) k.box(1, top + 5 - BALL, breast - back + 2, { mat: 'stone', tint: '#6a5a78', at: [x + s * 4.5, BALL, (back + breast) / 2], surf: 'slick' });
-  k.box(10, 7, 1, { mat: 'stone', tint: '#6a5a78', at: [x, 58, breast + 1], surf: 'slick' });
+  k.box(10, 7, 1, { mat: 'stone', tint: '#6a5a78', at: [x, 58, breast + 1], surf: 'slick' }); k.box(8, 17, 0.04, { mat: 'stone', tint: '#5a4a68', at: [x, 41, breast - 0.02], surf: 'slick' }); // no kick from higher up than that: it went clean over the roof
+  const E = TERRACE.rim[9].p; k.box(2, 15, 4, { mat: 'stone', tint: '#8a7a98', at: [E[0] + 1.5, 37, E[2] - 1.55], rot: 46, surf: 'slick' }); k.sweep(TERRACE.rim, [[0, -4.6], [0, 7], [-0.25, 7], [-0.25, 7.7], [1.45, 7.7], [1.45, 7], [1.2, 7], [1.2, -4.6], [0, -4.6]], { mat: 'stone', tint: '#8a7a98', surf: 'slick', smooth: false, caps: true }); k.wall([x - 5.5, back - 0.5], [x - 5.5, 5.4], { h: 10.4, y: 37, mat: 'stone', tint: '#8a7a98', surf: 'slick' });
   k.zone('wind', [x, (BALL + top) / 2, (back + breast) / 2], [8, top - BALL, breast - back], { dir: [0, 60, 0], power: 13 }); // warm air: whoever misses a wall comes down slowly
   k.deco(() => { // where one should kick, somebody has already left prints
     const print = (y: number, far: boolean): void => { const z = far ? breast - 0.55 : back + 0.06, s = far ? -1 : 1; k.cyl(0.7, 0.05, lamp('#ffcf73', [x, y, z], { rot: [90, 0, 0], sides: 12 })); for (const [a, b] of [[-0.8, 0.7], [-0.3, 1.1], [0.3, 1.1], [0.8, 0.7]]) k.cyl(0.26, 0.05, lamp('#ffcf73', [x + a, y + b, z + s * 0.01], { rot: [90, 0, 0], sides: 8 })); }; for (const [y, f] of [[19, 0], [24.5, 1], [29, 0], [33.5, 1]]) print(y, !!f);
-    for (let i = 0; i < 9; i++) { const a = i / 8; k.ball(0.55, matte(BONE, [x - 6.4, top + 4.6 - 2.2 * Math.sin(a * Math.PI), back - 1 - a * 9], { seg: 7, squash: 0.9 })); } k.sign({ at: [x + 6, top + 3, back - 6], rot: -90, size: [6, 2.6], text: 'GARLIC. NOT MINE.\nN.', fg: '#3a2410', bg: CREAM, font: 'hand' }); for (const q of [1, 11]) k.cyl(0.2, 5.4, matte(WALNUT, [x - 6.4, top, back - q + 0.6], { sides: 5 }));
+    for (let i = 0; i < 9; i++) { const a = i / 8; k.ball(0.55, matte(BONE, [x - 4.6, top + 6.6 - 1.8 * Math.sin(a * Math.PI), back - 1 - a * 8], { seg: 7, squash: 0.9 })); } k.sign({ at: [x - 4.9, top + 2.9, back - 5], rot: 90, size: [6, 2.6], text: 'GARLIC. NOT MINE.\nN.', fg: '#3a2410', bg: CREAM, font: 'hand' }); const lane = (z: number): number => { const P = PANTRY.pts, i = Math.max(1, P.findIndex(({ p }) => p[2] < z)), a = P[i - 1].p, b = P[i].p; return a[0] + ((b[0] - a[0]) * (a[2] - z)) / (a[2] - b[2]); }; runner(k, k.curve(TERRACE.mid).frames.filter((f) => f.pos.z > 4.6).map((f) => ({ p: [lane(f.pos.z), f.pos.y, f.pos.z] as V3 })), 3.4, 0.08);
+    TERRACE.rim.slice(3, 9).forEach(({ p }) => k.box(1.5, 1.5, 1.5, { mat: 'stone', tint: '#6a5a78', at: [p[0] + 0.5, p[1] - 6, p[2] - 0.3], rot: 30 })); // stones it rests on
   });
   k.bouncePad([x, BALL - 0.04, 18.9], { r: 3.1, power: 34, mat: 'damask', rim: 'oak' }); // a footstool with good springs, for whoever has slipped down to the bottom
   k.light([x, BALL + 12, (back + breast) / 2], '#ffcf8a', { intensity: 1.4, radius: 16 }); k.light([x, top + 6, back - 7], '#ffcf8a', { intensity: 0.9, radius: 16 });

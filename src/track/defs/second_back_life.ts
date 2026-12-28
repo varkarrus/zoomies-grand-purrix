@@ -2,7 +2,7 @@
 import type { V3 } from '../../core/types.ts';
 import type { Road, TrackKit } from '../kit.ts';
 import { knock, knockRow, type KnockName } from '../props/knockables.ts';
-import { BEHIND, LADDER, LINKS, STOREROOM, TERRACES, WINCH } from './second_back_plan.ts';
+import { BEHIND, LADDER, LINK, LINKS, RAMP, STOREROOM, TERRACES, WINCH } from './second_back_plan.ts';
 import { uphill } from './second_back_ways.ts';
 import { beside, FLUE, ground, inKitchen, KITCHEN, RAD } from './second_plan.ts';
 import type { Roads } from './second_road.ts';
@@ -12,11 +12,11 @@ const headOf = (road: Road, s: number): number => { const f = road.at(s); return
 
 export function life(k: TrackKit, r: Roads, things: [string, V3, number][]): void {
   const M = r.meadow.length, C = r.cellar, floor = (s: number, off: number): V3 => { const p = on(C, s, off); return [p[0], LADDER.floor, p[2]]; };
-  // boxes: before the shelves, on the upper path, at the end of the kitchen, in the hall; and two for whoever comes down with the dishes
-  k.items(on(C, 128), headOf(C, 128)); k.items(on(r.meadow, M - 176), headOf(r.meadow, M - 176)); k.items(inKitchen([0, 0, 58]), KITCHEN.yaw); k.items(on(r.hall, 112), headOf(r.hall, 112)); k.items([-60, STOREROOM.y, -9.4], 100, { count: 2, gap: 3 });
+  // boxes: before the shelves, on the upper path, on the planks, at the end of the kitchen, in the hall; and two for whoever comes down with the dishes
+  k.items(on(C, 128), headOf(C, 128)); k.items(on(r.meadow, M - 176), headOf(r.meadow, M - 176)); k.items(RAMP[12], 56); k.items(inKitchen([0, 0, 58]), KITCHEN.yaw); k.items(on(r.hall, 112), headOf(r.hall, 112)); k.items([-60, STOREROOM.y, -9.4], 100, { count: 2, gap: 3 });
   // kibble shows the ways, the other ones above all
   k.kibble([floor(158, 9), floor(150, 12)], 2); for (const i of [2, 1, 0]) k.kibble([tunAt(C, i, 0.5), tunAt(C, i, -0.5)], 2); k.kibble([deckAt(C, 82), deckAt(C, 50)], 4);
-  k.kibble([uphill(r, 8, -4), uphill(r, 16.6, -7.4, TERRACES[0].y)], 2); k.kibble(WINCH.slice(1, -1), 8, 1.2); k.kibble([uphill(r, 34, 2), uphill(r, 41, 0)], 2, 7); k.kibble([on(r.meadow, M - 100, 4), on(r.meadow, M - 128, 5)], 3); k.kibble([on(r.meadow, 40, -4), on(r.meadow, 16, -4)], 3);
+  k.kibble([uphill(r, 8, -4), uphill(r, 16.6, -7.4, TERRACES[0].y)], 2); k.kibble(WINCH.slice(1, -1), 8, 1.2); k.kibble([uphill(r, 34, 2), uphill(r, 41, 0)], 2, 7); k.kibble([on(r.meadow, M - 100, 4), on(r.meadow, M - 128, 5)], 3); k.kibble([LINK[1], LINK[2], LINK[3]], 3); k.kibble([RAMP[5], RAMP[7], RAMP[9]], 3); k.kibble(RAMP.slice(17, 22), 5);
   k.kibble([[FLUE.x, 84, FLUE.z], [FLUE.x, 58, FLUE.z]], 4, 0); k.kibble(LINKS.slice(1, -1), 7, 1.2); k.kibble([inKitchen([9, 0, 34]), inKitchen([14, 0, 21])], 3); k.kibble([on(r.honey, 44, 4), on(r.honey, 20, 4)], 3);
   k.kibble(BEHIND.slice(3, 9), 5); k.kibble([on(r.pantry, 44, 3), on(r.pantry, 28, 2)], 3); k.kibble([on(r.hall, 98, 0), on(r.hall, 86, -4), on(r.hall, 72, -5)], 3); k.kibble([on(r.lane, 100, 4), on(r.lane, 70, 4)], 3);
 

@@ -11,6 +11,7 @@ export function day(k: TrackKit): void {
   const lift = (g: number, tint: string, mix: number): string => ` albedo = mix(pow(max(albedo, vec3(0.)), vec3(${g.toFixed(2)})), vec3(${tint}), ${mix.toFixed(2)});`;
   more('wall', lift(0.74, '.80,.92,.90', 0.10)); more('floor', lift(0.8, '.70,.90,.92', 0.1)); more('polar', lift(0.95, '.80,.92,1.', 0.06));
   more('deep', ' albedo = pow(max(albedo, vec3(0.)), vec3(.60))*vec3(.92,1.12,1.10);'); more('seabed', '', { color: '#cfe0b8', color2: '#8fc0b4' }); more('front', lift(0.8, '1.,1.,1.', 0.1));
+  k.matLike('belt', 'belt', { glsl: k['mats'].belt.glsl!.replace('vec2(wpos.x + 23., -wpos.z)', 'vec2(-wpos.x - 23., wpos.z)') }); // the long herring belt pushes the other way here, and its fish go with it
   // the front's night on the water is a dark wash and a path of moonlight: by day a pale net and white crests
   const crest = '{ vec2 wq2 = wpos.xz; float a = noise(wq2*.13 + vec2(time*.14, time*.09)), b = noise(wq2*.31 - vec2(time*.19, -time*.11)); float net = smoothstep(.06, .012, abs(a - b)); albedo = mix(albedo, albedo*1.25, smoothstep(.3, .7, a)); albedo = mix(albedo, vec3(.80,.97,1.), net*.55); emissive += albedo*.10; }';
   k.matLike('water', 'water', { color: '#2aa7d6', glsl: crest }); k.matLike('beam', 'beam', { color: '#fff3c4', alpha: 0.16, emissive: 0.35 });

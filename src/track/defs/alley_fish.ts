@@ -171,7 +171,7 @@ export function luckyCat(k: TrackKit): void {
   k.mover('arm', { motion: (t, p, q) => { p.set(-eu, ey, ev); q.setFromAxisAngle(FWD, beckon(t)); }, build: () => {
     k.deco(() => { k.tube([[0, 0, 0], [3.4, -12, 0], ARM.wrist], (x) => 2.2 - 0.5 * x, { mat: 'china', sides: 10 }); k.torus(2.1, 0.5, { mat: 'gold', at: [3.9, -21, 0], rot: [0, 0, 8] }); k.ball(2.1, { mat: 'china', at: [5.9, -27.2, 0], scale: [1.2, 0.9, 1] }); });
     k.group({ at: ARM.paw, rot: 90 }, () => { // toes toward the bridge
-      k.lathe([[0, -1.7], [3.6, -1.7], [5.3, -0.6], [5.6, 0.4], [4.9, 1.1], [0, 1.15]], { mat: 'chinaSoft', sides: 22 }); k.deco(() => { k.ball(2.5, { mat: 'coral', at: [0, 1.1, -0.9], scale: [1.15, 0.25, 0.9] }); for (const [x, z] of [[-3.1, 1.5], [-1.1, 3], [1.1, 3], [3.1, 1.5]]) k.ball(1.05, { mat: 'coral', at: [x, 1.05, z], squash: 0.32 }); });
+      k.lathe([[0, -1.7], [3.6, -1.7], [5.3, -0.6], [5.6, 0.4], [4.9, 1.1], [0, 1.15]], { mat: 'chinaSoft', sides: 22 }); k.lathe([[5.5, 0.5], [7.3, -1.7]], { mat: 'chinaSoft', only: 'collision', sides: 16 }); k.deco(() => { k.ball(2.5, { mat: 'coral', at: [0, 1.1, -0.9], scale: [1.15, 0.25, 0.9] }); for (const [x, z] of [[-3.1, 1.5], [-1.1, 3], [1.1, 3], [3.1, 1.5]]) k.ball(1.05, { mat: 'coral', at: [x, 1.05, z], squash: 0.32 }); });
     });
   } });
 }

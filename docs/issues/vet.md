@@ -14,6 +14,8 @@ Nothing in `src/` outside the track's own files was changed. All measures and la
 - **"8 CATS in the duct"**: the ninth hangs from the ceiling.
 - **The toy mouse** on the corridor's shelf trembles when Cone Head is near. The siren over the corridor door is only a drill (for teeth).
 - **The giant** below walks along beside the bridge with the first visitor of the last lap, and goes back again some seconds later. He is only looking.
+  The thermometer that swings over the bridge is in his paw. The arm (`longArm`) is 28 cups on a curve from his sleeve to the paw, worked out from his own motion, so it fits wherever he stands. It bows over the kerb,
+  outside the road, and nothing about it is solid; the thermometer keeps its own beat whatever he does. The sign HOLD STILL stands behind it, or the arm would hide it.
 - During the flyover (`t < -3.79`) the fog is only 40 % there, otherwise the first two shots would show nothing but it.
 
 ## Delicate
@@ -26,7 +28,7 @@ Nothing in `src/` outside the track's own files was changed. All measures and la
 - **The inside of the bend round the washing machines** goes out as far as the front of the last machine. With a pillar there, whoever hugged the bend was caught in the corner behind it.
 - **The beds and the two slick cushions** beside the chute's mouth follow the flight out of the duct. The way over the beds ends at `slope`, before the chute. With the beds two units further from the cages, one cat in two hit them at 100 cc.
 - **The curtain pole** begins 0.35 below the edge of the loft. A rail catches cats that are in the air within half a unit of it: raise it and at 50 and 100 cc everybody falls into the bath.
-- **The pole over the bath, the ducks**: the first duck is solid, the second one throws (47, scaled). Their places follow the flight at 100 to 200 cc.
+- **The pole over the bath, the ducks**: the first duck is solid, the second one throws (48, scaled). Their places follow the flight at 100 to 200 cc. The second one lies 0.6 deeper and wears a rubber ring (`ring`) that throws as well (48 and 50): half of all cats used to hang on its flank. A hem that throws must be flatter than 45 degrees and end below the paws of the lowest cat that comes: steeper, and it is a wall to run along; higher, and it is the next edge to hang on.
 - Bath water on the wrong side is green and the walls are rust, not red. It was red once. It looked like something else.
 
 ## Wishes
@@ -41,6 +43,10 @@ Night shift. The rooms are the front's, run the other way; `vet_back*.ts` adds w
 - **Cone Head** has lost his cone and can see everything. For two laps he looks for it in the corridor (`searcher`), on the second with a traffic cone on. The real one stands in the cellar, under LOST PROPERTY.
 - **The last lap**: the cone is gone from the cellar. When the first cat comes along the corridor (`off he goes`) he runs in front of it, straight on, through the wall. That hole is the road home (`hole`, instead of the front door), and it is morning from the corridor on (`DAYBREAK`).
 - **The chute** is the front's pipe with its upper end three units higher (`SHAFT_UP`), or it could not be left at the top. A pipe that bends turns about itself: `floorOf` says where its floor is. In the cellar the floor bends up into it (`funnel`); without that, cats ran against its rim.
+- **The chute's mouth, Backside** (`footing` in `chute`, `tube_ends.ts`): over the last 46 units down turns to where the floor is. The front's two cushions stood inside that mouth and are left out here (`cages` with a mattress of its own), and the hole in the tiled wall is 0.6 wider (`wide`): its rim stood 0.2 inside the pipe and stopped cats dead.
+- **The edge of the cage table, Backside** (z 64.7) stood 0.9 above the front's mattress, and every cat climbed it at half its speed, on every lap. The Backside has a mattress of its own now, which lies over that edge (`STACK_UP` in `vet_back_plan.ts`; `cages` and the route both read it). A lap is about 0.5 s faster.
+- **The way into the air duct** turns off at `top`, on the edge of the table, and no longer at `ward`: cats come 4 to 7 units/s faster than before, and with the turn begun beside the bed they met the sisal at an angle, ran along it and off its end. It climbs at x 111, nearly straight ahead; further east than 113 one hits the frame of the duct. At 200 cc one clumsy driver in nine still does, or runs past the end of the blind, and drops into the alley behind it, where nobody finds out again: a kill sheet lies there. (A corner on the cupboards and a sheet of tin that lead in were tried: people stuck to the tin.)
+- **The sample pipe** throws for 2.75 s, at every speed (the `power` of a cannon is its seconds). It was 3.1; since the main road has no edge to climb any more, that was no faster than the road at 200 cc.
 
 ## Delicate
 
@@ -52,3 +58,4 @@ Night shift. The rooms are the front's, run the other way; `vet_back*.ts` adds w
 - **The board NIGHT ENTRANCE** has a blocker below and above it, and so has the southern edge of that roof: whoever jumps too far drops into the skylight.
 - **The belts** in the waiting room (`BELTS`) come up together with the red carpet. Without them people took the white road on the last lap and stood in front of the shutter.
 - **He runs at 54** (`DASH`), so that he reaches the wall before a leader at 200 cc does. The trigger in the corridor and his start belong together.
+- **Behind the reception desk** (`counter`, about 130 along): whoever bumps something down there and runs on, 9 from the edge with the desk in between, is now and then fetched although he is getting on (`Overboard.decide`, the third look). One more look for him was tried over all courses: people were neither faster nor slower, so it stayed as it is.

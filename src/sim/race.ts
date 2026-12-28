@@ -5,7 +5,7 @@ import { catById } from '../cats/roster.ts';
 import { clamp, clamp01, damp, lerp } from '../core/math.ts';
 import { Rng } from '../core/rng.ts';
 import { emptyInput } from '../core/types.ts';
-import type { CatInput, EntityKind, HudState, MotionContext, RaceConfig, RacerResult, RailData, SimEvent, TrackData, ZoneData } from '../core/types.ts';
+import type { CatInput, EntityKind, HudState, MotionContext, RaceConfig, RacerResult, RailData, RouteSample, SimEvent, TrackData, ZoneData } from '../core/types.ts';
 import { Bot, later } from './ai.ts';
 import type { BotView } from './ai.ts';
 import { Cat } from './cat.ts';
@@ -13,6 +13,7 @@ import type { CatEnv } from './cat.ts';
 import { ItemSystem } from './items.ts';
 import { floatAt, floodFront } from './flood.ts';
 import { lapAt, lapEnd, Tracker } from './route.ts';
+import { Overboard } from './overboard.ts';
 import { Stuck } from './stuck.ts';
 import { DT, T } from './tuning.ts';
 import { makeHit, World } from './world.ts';
@@ -28,6 +29,7 @@ const BAND: Record<number, [number, number]> = { 50: [0.2, 0.01], 100: [0.12, 0.
 /** Something on a shelf, until a cat happens to it. */
 export interface Knockable { kind: string; pos: Vector3; quat: Quaternion; vel: Vector3; spin: Vector3; r: number; h: number; state: 'rest' | 'moving' | 'gone'; t: number; home: Vector3; homeQ: Quaternion }
 
+const FIRM = new Set(['road', 'ramp', 'rough', 'soft', 'sticky', 'scratch']);
 const a = new Vector3(), b = new Vector3(), c = new Vector3(), d = new Vector3(), q = new Quaternion(), h = makeHit(), DOWN = new Vector3(0, -1, 0), UP = new Vector3(0, 1, 0);
 
 export class RaceSim implements CatEnv, BotView {
@@ -46,7 +48,7 @@ export class RaceSim implements CatEnv, BotView {
   readonly laps: number[]; readonly lapTimes: number[][]; readonly finished: boolean[]; readonly finishTime: number[]; readonly lapStart: number[];
   /** Seconds each cat has been running the wrong way. */
   readonly wrong: number[]; private pressedAt: number[]; private draft: number[]; private draftWait: number[]; private finalStart = NaN; /* race time at which the final lap began */ private done = 0; private ticks = 0; private bumpT = new Map<number, number>();
-  private pocket: (Stuck | null)[] = [];
+  private pocket: (Stuck | null)[] = []; private overboard: Overboard[] = [];
   private rng: Rng; private final: RacerResult['stats'][] = []; // what a cat had done when it crossed the line
 
   constructor(track: TrackData, cfg: RaceConfig) {
@@ -56,7 +58,7 @@ export class RaceSim implements CatEnv, BotView {
     const [lo, hi] = SKILL[cfg.cc]; const ranks = this.rng.shuffle(cfg.cats.map((_, i) => i));
     for (let i = 0; i < n; i++) {
       const cat = new Cat(i, catById(cfg.cats[i]), cfg.cc), g = track.grid[(cfg.grid?.[i] ?? i) % track.grid.length]; a.set(...g.pos); b.copy(a).addScaledVector(UP, 1.5); if (this.world.ray(b, DOWN, 6, h)) a.copy(h.p); cat.place(a, g.yaw);
-      const tr = new Tracker(track, a, this.ctx); tr.stroll = cfg.mode === 'chores'; this.cats.push(cat); this.trackers.push(tr); this.bots.push(cfg.players.includes(i) ? null : new Bot(cat, tr, lerp(lo, hi, n > 1 ? ranks.indexOf(i) / (n - 1) : 0.8), cfg.seed * 31 + i)); this.inputs.push(emptyInput());
+      const tr = new Tracker(track, a, this.ctx); tr.stroll = cfg.mode === 'chores'; tr.firm = this.firm; this.cats.push(cat); this.trackers.push(tr); this.bots.push(cfg.players.includes(i) ? null : new Bot(cat, tr, lerp(lo, hi, n > 1 ? ranks.indexOf(i) / (n - 1) : 0.8), cfg.seed * 31 + i)); this.inputs.push(emptyInput());
     }
     this.items = new ItemSystem(this, n, cfg.seed);
     this.boxes = cfg.items === 'none' ? [] : track.itemBoxes.map((x) => ({ pos: new Vector3(...x.pos), home: new Vector3(...x.pos), mover: x.mover ?? -1, active: true, t: 0 })); this.kibbles = track.kibbles.map((x) => ({ pos: new Vector3(...x.pos), active: true, t: 0 }));
@@ -69,6 +71,12 @@ export class RaceSim implements CatEnv, BotView {
 
   emit(e: SimEvent): void { if (e.t === 'trigger' && this.ctx.finalT >= 0) (this.ctx.fired ??= {})[e.name] ??= this.time; this.events.push(e); }
   respawnPoint(cat: number, pos: Vector3, fwd: Vector3, up: Vector3): void { this.trackers[cat].respawn(pos, fwd, up); }
+  against(cat: number, n: Vector3, out: Vector3, most?: number): boolean { return this.trackers[cat].against(this.cats[cat].pos, this.cats[cat].up, n, out, most); }
+  /** Can the big paw set somebody down on what moves here? It turns or drifts slowly, and is still there when the cat has found its feet. */
+  private firm = (q: RouteSample): boolean => {
+    if (!this.world.ray(a.copy(q.pos).addScaledVector(q.up, 1.5), b.copy(q.up).negate(), 4, h) || h.mover < 0 || h.n.dot(q.up) < 0.85 || !FIRM.has(h.surf.type) || this.world.velocity(h.mover, h.p, b).lengthSq() > 100) return false;
+    for (const t of [0.8, 1.5, 2.5, 4]) if (!this.floor(q.pos, t, q.up.y > 0.95 ? undefined : q.up)) return false; return true;
+  };
   held(cat: number): { item: import('../core/types.ts').ItemId | null; ready: boolean } { const s = this.items.held[cat]; return { item: s.item, ready: s.item !== null }; }
   floor(p: Vector3, delay: number, up?: Vector3): 0 | 1 | 2 { return this.world.floorAt(p, this.time + delay, later(this.ctx, delay), up); }
   get entities() { return this.items.list; }
@@ -97,8 +105,10 @@ export class RaceSim implements CatEnv, BotView {
     for (let i = 0; i < this.cats.length; i++) {
       const cat = this.cats[i]; if (cat.retired) { cat.idle(dt); continue; } const bot = this.bots[i], src = bot ? bot.step(dt, this) : players[i]; const inp = this.inputs[i]; if (src) Object.assign(inp, src);
       if (t < 0) { if (inp.throttle > 0.5) { if (Number.isNaN(this.pressedAt[i])) this.pressedAt[i] = t; } else this.pressedAt[i] = NaN; cat.clock = t; cat.idle(dt); continue; }
-      if (go) this.launch(i); cat.clock = t; cat.step(inp, dt, this); this.trackers[i].update(cat.pos, cat.state === 'ground' || cat.state === 'rail' || cat.state === 'wallrun', dt, cat.state === 'rail');
+      if (go) this.launch(i); cat.clock = t; cat.step(inp, dt, this); if (cat.state !== 'respawn') this.trackers[i].update(cat.pos, cat.state === 'ground' || cat.state === 'rail' || cat.state === 'wallrun', dt, cat.state === 'rail');
       if (cat.state === 'ground' && Math.abs(cat.spd) > 6 && cat.h.dot(this.trackers[i].sample.tan) * Math.sign(cat.spd) < -0.35) this.wrong[i] += dt; else this.wrong[i] = 0;
+      if (cat.trapped) { cat.trapped = false; if (this.cfg.mode !== 'chores') this.rescue(i); }
+      if (this.cfg.mode !== 'chores' && (this.overboard[i] ??= new Overboard()).step(cat, this.trackers[i], this.world, this.zones, this.ctx, dt, inp.throttle > 0.3 || inp.brake > 0.3, this.cfg.mode === 'school')) this.rescue(i);
       if (!bot) { if (cat.state === 'respawn') this.pocket[i] = null; else if (this.trackers[i].lost > 3 || this.trackers[i].cut > 1.2 || (this.pocket[i] ??= new Stuck(this.cfg.mode)).step(cat, inp, this.trackers[i], this.world, dt)) this.rescue(i); }
     }
     if (t < 0) return;

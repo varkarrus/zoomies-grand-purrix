@@ -134,4 +134,8 @@ export function nets(k: TrackKit): void {
   for (let i = 1; i < line.length; i++) { const [a, b] = line[i - 1], [c, d] = line[i]; sheet([a, 0, b], [c, 0, d], [c, H, d], [a, H, b]); if (a > 30) sheet([a, H, 33.5], [c, H, 33.5], [c, H, d], [a, H, b]); }
   lid(-37, ROPES[2][0], -41, 33.5, H); lid(-37, -29, 33.5, 38, 22.6); lid(46, E, 33.5, 54, H); lid(E, 100, -28.5, 2, LOW); lid(100, X1, -28.5, 13, LOW); sheet([E, LOW, -28.5], [E, LOW, 33.5], [E, H, 33.5], [E, H, -28.5]); sheet([E, 0, -28.5], [X1, 0, -28.5], [X1, LOW, -28.5], [E, LOW, -28.5]);
   lid(-64, -53, -41, 41, 22.6); lid(-79, -64, -32, -12, 22.6);
+  // under and behind the stairs, for whoever misses them, or the brass rail that leads up there: nothing down there leads anywhere
+  const F = 28.6, S = -74, wallAt = (x: number, z: number, y: number): void => sheet([x, 0, S], [x, 0, z], [x, y, z], [x, y, S]); wallAt(F, -44, 9.4); sheet([F, 0, -44], [ROPES[1][0], 0, ROPES[1][1]], [ROPES[1][0], 16, ROPES[1][1]], [F, 16, -44]);
+  for (const [[a, b], [c, d]] of [[[F, -44], ROPES[2]], [ROPES[2], ROPES[3]], [ROPES[3], ROPES[4]], [ROPES[4], ROPES[5]], [ROPES[5], [E, -28.5]]] as [number, number][][]) sheet([a, 4, b], [c, 4, d], [c, 4, S], [a, 4, S]); lid(E, X1, S, -28.5, 4);
+  for (const [x, z, y] of [[F, -65.4, 20], [45, -64.6, 22], [62, -57, 22], [80, -41, 20]]) wallAt(x, z, y); sheet([14, 0, -72.6], [F, 0, -72.6], [F, 20, -72.6], [14, 20, -72.6]); // and along the shelves beside them
 }

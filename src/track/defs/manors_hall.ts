@@ -48,10 +48,10 @@ export function landing(k: TrackKit, back = false): void {
   const stand = (s: number, d: number): V3 => [PIVOT[0] + s * (REACH + d) * Math.sin(SWING * RAD), LAND, PIVOT[2] + (REACH + d) * Math.cos(SWING * RAD)];
   k.add(top, { mat: 'flags', world: true }); k.add(face, { mat: 'panel' });
   k.deco(() => { k.tube(Array.from({ length: n + 1 }, (_, i) => at(i, LAND - 0.35, REACH - 0.1)), 0.42, gloss(GOLD, undefined, { sides: 6, step: 2.4 })); for (const i of [2, 22]) candles(k, at(i, LAND, REACH + 2), { scale: 1.3 }); });
-  for (const s of [-1, 1]) { k.box(0.8, 3.6, 12, { mat: 'panel', at: [s * 20.9, LAND, z1 - 6], surf: 'slick' }); k.deco(() => k.box(1.5, 0.5, 12.4, { mat: 'gloss', tint: GOLD, at: [s * 20.9, LAND + 3.6, z1 - 6], round: 0.12 })); } // nobody needs the corners, and whoever misses a picture at full speed ends up in one
+  if (!back) for (const s of [-1, 1]) { k.box(0.8, 3.6, 12, { mat: 'panel', at: [s * 20.9, LAND, z1 - 6], surf: 'slick' }); k.deco(() => k.box(1.5, 0.5, 12.4, { mat: 'gloss', tint: GOLD, at: [s * 20.9, LAND + 3.6, z1 - 6], round: 0.12 })); } // nobody needs the corners, and whoever misses a picture at full speed ends up in one. On the Backside the wide gates in front of the pictures let one out this far to the side: in the middle of the panel
   for (const s of [-1, 1]) runner(k, [stand(s, 0.8), stand(s, 6), stand(s, 11), [s * 13.6, LAND, 268], [s * PORTRAIT, LAND, z1 - 1.2]].map((p) => ({ p: p as V3 }))[back ? 'reverse' : 'slice'](), 8, 0.05); // wherever the stairs arrive, a carpet goes on to a picture
-  // two pictures with a floor behind them. Whoever is a little off slides in: along the panelling on the outside, and past the frame on the side of the portrait
-  for (const s of [-1, 1]) {
+  // two pictures with a floor behind them. Whoever is a little off slides in: along the panelling on the outside, and past the frame on the side of the portrait. On the Backside one comes out of them, and whoever was a little off stood behind the panelling
+  if (!back) for (const s of [-1, 1]) {
     k.group({ at: [s * (PORTRAIT + 5.4), LAND, z1 - 3.3], rot: s * -28 }, () => { k.box(0.6, 2.4, 4.2, { mat: 'panel', surf: 'slick' }); k.deco(() => k.box(1, 0.36, 4.5, { mat: 'gloss', tint: GOLD, at: [0, 2.4, 0], round: 0.1 })); });
     k.group({ at: [s * (PORTRAIT - 6.55), LAND, z1 - 0.33], rot: s * 19 }, () => { k.box(4.9, 2.4, 1, { mat: 'panel', surf: 'slick' }); k.deco(() => k.box(5, 0.36, 1.3, { mat: 'gloss', tint: GOLD, at: [0, 2.4, 0], round: 0.1 })); });
   }
@@ -98,7 +98,7 @@ export function runner(k: TrackKit, P: readonly { p: V3 }[], w: number, lift = 0
 }
 
 /** Inside the picture on the right: noon, for once. Everything is laid on with a knife, the sheep included, and the sky goes all the way round. */
-export function scene(k: TrackKit): void {
+export function scene(k: TrackKit, back = false): void {
   const c = (tint: string, at?: V3, o: object = {}) => ({ mat: 'canvas', tint, at, ...o }) as const, [cx, cz] = [-14, 338], R = 62; k.road([{ p: [-14, LAND, 295.4], w: 6 }, ...SCENE.pts], { mat: 'canvas', tint: '#ffe6a4', thick: 0.5 });
   k.box(130, 2, 130, { ...c('#7ac25a', [cx, LAND - 2.5, cz]), surf: { type: 'rough', foot: 'grass' } });
   const wall = (y0: number, y1: number, tint: string, r1 = R, r2 = R): void => { const s = G.shape(), n = 28; for (let i = 0; i < n; i++) { const p = (j: number, r: number, y: number): V3 => { const a = (j / n) * 2 * Math.PI; return [cx + r * Math.sin(a), y, cz + r * Math.cos(a) * 0.82]; }; G.quad(s, p(i + 1, r1, y0), p(i, r1, y0), p(i, r2, y1), p(i + 1, r2, y1), [((i + 1) / n) * 60, y0 * 0.16, (i / n) * 60, y1 * 0.16]); } k.add(s, { ...c(tint), surf: 'slick' }); }; // solid: whoever leaps over the way out drops down in front of it
@@ -112,6 +112,7 @@ export function scene(k: TrackKit): void {
     k.group({ at: [-48, LAND - 0.6, 336], rot: 80 }, () => { k.box(8, 5, 6, c('#fff0d8')); k.prism(6.8, 4, 9, c('#d8604a', [0, 5, 0], { rot: 90 })); k.box(1.6, 3, 0.2, c('#4a7ab8', [0, 0, 3.05])); for (const x of [-2.6, 2.6]) k.box(1.4, 1.4, 0.2, c('#ffd45a', [x, 2, 3.05])); k.box(1.2, 4, 1.2, c('#b86a4a', [2.4, 6.4, 0], { rot: [0, 0, 8] })); for (let i = 0; i < 4; i++) k.ball(0.8 + i * 0.35, c('#ffffff', [2.4 + i * 1.1, 11 + i * 2, 0], { seg: 7 })); });
     for (const s of [-1, 1]) for (const d of [6.9, 7.8]) beside(SCENE.pts, s * d, 1).forEach(({ at: [x, , z] }, i) => { k.ball(0.42, c(['#ff6a5a', '#ffd45a', '#ff9ac0', '#ffffff'][(i + (s > 0 ? 2 : 0)) % 4], [x, LAND + 0.7, z + d - 7], { seg: 7 })); k.cyl(0.08, 1.1, c('#3f8f4a', [x, LAND - 0.5, z + d - 7], { sides: 4 })); });
   });
+  if (back) for (const s of [-1, 1]) k.group({ at: [-14 + s * 18.2, LAND - 0.6, 302.7], rot: s * 66 }, () => { k.box(1.8, 6.5, 26, { ...c('#3f8f5a', undefined, { round: 0.5 }), surf: 'slick' }); k.deco(() => { for (let i = 0; i < 9; i++) k.ball(0.45, c(['#ff6a5a', '#ffd45a', '#ff9ac0'][i % 3], [-s * 0.95, 1.6 + ((i * 7) % 5) * 0.8, i * 2.8 - 11], { seg: 7 })); }); }); // home by the other end: long ones, because the sky is eight steps behind the frame, and who ran past it ran to and fro along the sky
   const end = SCENE.pts[SCENE.pts.length - 1].p; for (const s of [-1, 1]) k.group({ at: [end[0] + s * 9.2, LAND - 0.6, end[2] - 7], rot: s * -28 }, () => { k.box(1.8, 5, 15, { ...c('#3f8f5a', undefined, { round: 0.5 }), surf: 'slick' }); k.deco(() => { for (let i = 0; i < 6; i++) k.ball(0.45, c(['#ff6a5a', '#ffd45a', '#ff9ac0'][i % 3], [-s * 0.95, 1.6 + ((i * 7) % 5) * 0.6, i * 2.4 - 6], { seg: 7 })); }); }); // two hedges lead to the way out
   frame(k, [end[0], LAND, end[2]], 9.4, 9.4, { rot: 180, t: 1.1 }); k.sign({ at: [end[0] - 10, LAND + 0.8, end[2] - 3], rot: 200, size: [6, 2.4], text: 'N. ’31', fg: '#a02a3a', font: 'brush' }); k.sign({ at: [end[0], LAND + 13.8, end[2] - 0.5], rot: 180, size: [9, 2], text: 'DINNER IS SERVED', fg: '#3a2410', bg: '#f0c04a', font: 'serif', shape: 'arrow' });
 }

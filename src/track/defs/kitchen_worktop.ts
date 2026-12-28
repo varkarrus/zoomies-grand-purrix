@@ -112,6 +112,8 @@ function sink(k: TrackKit, back: boolean): void {
 /** Lands you on the shelf, if you jump on it. Two slices are always in a hurry. `back`: the invitation is on the other side, on the breadboard. */
 export function toaster(k: TrackKit, back = false): void {
   k.box(13, 4.4, 6.4, { ...shiny(TOMATO, [-15, TOP, 87.6]), only: 'collision', surf: 'road' }); k.box(12, 0.3, 5.4, { mat: 'chrome', at: [-15, TOP + 4.35, 87.6], surf: { type: 'bounce', power: 45 } });
+  // a slice of crispbread leans over the gap between breadboard and toaster. It throws as well: whoever jumped late or not at all used to hang on the edge
+  if (back) k.group({ at: [-22.95, SILL + 1, 87.6], rot: [0, 0, 36] }, () => { k.box(4, 0.3, 6, matte('#dca25c', [0, -0.3, 0], { surf: { type: 'bounce', power: 47 } })); k.deco(() => { for (let i = 0; i < 4; i++) for (let j = 0; j < 7; j++) k.cyl(0.15, 0.03, matte('#a86a34', [-1.35 + i * 0.9, 0, -2.52 + j * 0.84], { sides: 7 })); }); });
   k.deco(() => {
     k.box(13, 4.3, 6.4, shiny(TOMATO, [-15, TOP + 0.3, 87.6], { round: 1.3 })); k.box(13.4, 0.7, 6.8, steel(STEEL, [-15, TOP + 0.3, 87.6], { round: 0.3 })); for (const z of [-1.35, 1.35]) { k.box(9.6, 0.1, 1.5, matte(INK, [-15, TOP + 4.62, 87.6 + z])); k.box(9.2, 0.06, 0.9, lamp('#ff8a3a', [-15, TOP + 4.7, 87.6 + z])); }
     // its good side: the lever makes a fine nose

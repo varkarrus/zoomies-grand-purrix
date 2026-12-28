@@ -3,9 +3,10 @@
 import * as THREE from 'three';
 import type { InputHub } from '../core/input.ts';
 import type { SaveStore } from '../core/save.ts';
-import type { CatInput, RaceConfig, RacerResult, SimEvent, TrackData } from '../core/types.ts';
+import type { CatInput, HudState, RaceConfig, RacerResult, SimEvent, TrackData } from '../core/types.ts';
 import { emptyInput } from '../core/types.ts';
 import { clamp, clamp01, damp, lerp, smooth } from '../core/math.ts';
+import type { SfxName } from '../audio/sfx.ts';
 import type { FxSystem } from '../gfx/fx.ts';
 import type { GfxRenderer, RenderView, ViewFx } from '../gfx/renderer.ts';
 import { G } from '../gfx/toon.ts';
@@ -187,8 +188,33 @@ export class Session implements Feel {
   /** Slow motion where a track asks for it, for people playing alone. */
   private dream(): number { if (this.eyes.length !== 1) return 1; const c = this.race.cats[this.eyes[0].cat]; for (const z of this.track.zones) if (z.kind === 'slowmo' && inZone(z, c.pos)) return powerOf(z, this.race.ctx, 0.5); return 1; }
 
-  /** Zones that are faders of the music: how far the first player has come through one is how far it is pushed. */
-  private faders(): void { const c = this.race.cats[this.eyes[0].cat]; for (const z of this.track.zones) if (z.kind === 'trigger' && z.name?.startsWith('fader:') && inZone(z, c.pos)) this.p.audio.music.cue(z.name, alongZone(z, c.pos)); }
+  /** Does somebody who sits here steer this cat? Once it is home a robot takes over, and robots keep their paws off the music. */
+  private played(cat: number): boolean { return this.o.cfg.players.includes(cat) && !this.race.finished[cat]; }
+
+  /** For every fader of the music who came into it, the last one last. */
+  private hands = new Map<string, number[]>();
+  /** Zones that are faders of the music: how far somebody has come through one is how far it is pushed. If there are several people in it, the last one to come has it. */
+  private faders(film: boolean): void {
+    const { race, track } = this;
+    for (const [name, hands] of this.hands) for (let i = hands.length - 1; i >= 0; i--) {
+      const p = race.cats[hands[i]].pos, z = this.played(hands[i]) && track.zones.find((q) => q.name === name && inZone(q, p)); if (!z) continue;
+      const x = alongZone(z, p), f = (race.ctx.fired ??= {}); f[`by people:${name}`] = race.time; f[`at:${name}`] = x; if (!film) this.p.audio.music.cue(name, x); break;
+    }
+  }
+  /**
+   * Somebody ran into something that the music listens to: 'music:drums:next', 'my-music:all:synth', 'fader:filter'. The song belongs to whoever sits here, all of them, and the last press counts.
+   * What was done stays in ctx.fired, for tracks that show it (needle_desk.ts), in the repeat as well; a light must not flash more than twice a second, and so there is a time for that too.
+   */
+  private pressed(name: string, cat: number, film: boolean): void {
+    if (!/^(my-|music:|fader:)/.test(name)) return; const f = (this.race.ctx.fired ??= {}), t = this.race.time;
+    if (!this.played(cat)) { f[`by robots:${name}`] = t; return; }
+    f[`by people:${name}`] = t; if (t - (f[`flash:${name}`] ?? -9) >= 0.5) f[`flash:${name}`] = t;
+    if (name.startsWith('fader:')) this.hands.set(name, [...(this.hands.get(name) ?? []).filter((c) => c !== cat), cat]);
+    else if (name.startsWith('my-sfx:')) this.presenter.sfx(name.slice(7) as SfxName, cat, 0.9);
+    else if (!film) this.p.audio.music.cue(name);
+  }
+  /** A robot on one of the buttons of the music: one sees it bounce and hardly hears it. */
+  private onButton(cat: number): boolean { const p = this.race.cats[cat].pos; return !this.o.cfg.players.includes(cat) && this.track.zones.some((z) => !!z.name?.startsWith('my-music:') && inZone(z, p)); }
 
   /** Has one of the players found a tin? */
   private hunt(dt: number): void {
@@ -234,12 +260,15 @@ export class Session implements Feel {
     if (!film && this.eyes[0].part && this.phase === 'race' && (this.late !== race.ctx.finalT >= 0 || this.eyes.some((e) => { const s = race.trackers[e.cat].s; return s < e.part![0] || s >= e.part![1]; }))) this.map();
     if (this.sardines && !film) this.hunt(dt); if (!film) for (const e of this.eyes) this.look(e, dt, real);
     if (this.tv && (film || this.eyes.length === 3)) this.tv.update(Math.max(real, dt), this.live, this.aspect(this.tvView));
-    this.dress(dt); p.fx.update(dt, this.views.map((v) => v.camera)); if (this.phase === 'after') p.audio.setListeners([ear(this.tv!.camera)]);
+    if (race.time > 0) this.faders(film); this.dress(dt); p.fx.update(dt, this.views.map((v) => v.camera)); if (this.phase === 'after') p.audio.setListeners([ear(this.tv!.camera)]);
     if (!film) {
       p.audio.setListeners(this.phase === 'flyover' ? [ear(this.fly.camera)] : this.eyes.map((e) => ear(e.cam.camera))); this.presenter.update(real, this.o.cfg.players);
-      if (this.phase !== 'flyover') { this.eyes.forEach((e) => e.hud?.update(race.hud(e.cat), real)); this.words?.update(); if (this.pace || this.ghost) this.eyes[0].hud?.phantoms([this.pace, this.ghost].map((g) => { const who = g instanceof Pace ? g.ghost : g; return who?.visual.root.visible ? { x: who.pos.x, z: who.pos.z, color: g instanceof Pace ? METAL[g.medal].main : '#cfc4ff' } : null; })); if (race.time > 0) this.faders(); if (race.time > 0) p.audio.music.intensity(Math.max(...this.eyes.map((e) => Presenter.heat(race, e.cat)))); }
+      if (this.phase !== 'flyover') { this.eyes.forEach((e) => e.hud?.update(this.corner(e.cat), real)); this.words?.update(); if (this.pace || this.ghost) this.eyes[0].hud?.phantoms([this.pace, this.ghost].map((g) => { const who = g instanceof Pace ? g.ghost : g; return who?.visual.root.visible ? { x: who.pos.x, z: who.pos.z, color: g instanceof Pace ? METAL[g.medal].main : '#cfc4ff' } : null; })); if (race.time > 0) p.audio.music.intensity(Math.max(...this.eyes.map((e) => Presenter.heat(race, e.cat)))); }
     }
   }
+
+  /** What a corner shows: on a track with a run-up nobody is on a lap before the end of it. */
+  private corner(cat: number): HudState { const h = this.race.hud(cat); if (this.race.trackers[cat].dist < (this.track.runUp ?? -Infinity)) h.lap = 0; return h; }
 
   /** Every view wears the look of its own lap, and whoever runs through the fog parts it. */
   private dress(dt: number): void {
@@ -277,12 +306,12 @@ export class Session implements Feel {
     if (e.t === 'respawn') for (const y of this.eyes) if (y.cat === e.cat) y.cam.snap();
     if (e.t === 'portal') { for (const y of this.eyes) if (y.sees === e.cat) y.cam.shift(e.from, e.to, e.turn); this.tv?.shift(e.cat, e.from, e.to, e.turn); }
     if (e.t === 'land' && this.silly.has('party') && e.impact > 0.12) { const r = this.racers[e.cat]; this.p.fx.burst('confetti', r.pos, { up: r.cat.up, count: 0.5, scale: 0.8 }); }
-    this.presenter.handle(e); if (film) return; this.tape?.note(e, this.race);
+    if (e.t === 'bounce' && this.onButton(e.cat)) { const c = this.race.cats[e.cat]; this.p.fx.burst('bounce', c.pos, { up: c.nrm, count: 0.5 }); this.presenter.sfx('bounce', e.cat, 0.15); } else this.presenter.handle(e);
+    if (e.t === 'trigger') this.pressed(e.name, e.cat, film); if (film) return; this.tape?.note(e, this.race);
     if (e.t === 'countdown') { ui.countdown(e.n); audio.sfx('count'); } else if (e.t === 'go') { ui.countdown('go'); audio.sfx('go'); audio.music.play(this.track.info.music, { fade: 0.05 }); if (this.eyes.length) for (const j of ['jingle_win', 'jingle_lose']) void audio.music.prepare(j); }
     else if (e.t === 'final-lap' && this.o.cfg.players.includes(e.cat) && !this.lapsUp) { this.lapsUp = true; audio.music.finalLap(); }
     else if (e.t === 'finish' && this.o.cfg.players.includes(e.cat)) { if (this.eyes.length === 1) this.slow = 0.22; if (this.race.playersDone && !this.home) { this.home = true; this.homeAt = this.race.time; this.o.onHome?.(Math.min(...this.o.cfg.players.map((i) => this.race.place[i]))); } }
     else if (e.t === 'trigger' && e.name.startsWith('lesson:') && !this.race.finished[e.cat] && this.o.cfg.players.includes(e.cat)) this.o.tutor?.show(e.name.slice(7)); if (this.o.tutor && 'cat' in e && e.cat === this.o.cfg.players[0]) this.o.tutor.event(e, this.racers[e.cat]);
-    if (e.t === 'trigger' && (e.cat === this.o.cfg.players[0] || !e.name.startsWith('my-'))) audio.music.cue(e.name); // launch pads and holes in time: 'music:drums:next', 'my-music:all:synth'
     for (const y of this.eyes) y.hud?.event(e, 'cat' in e && e.cat === y.cat);
   }
   private lapsUp = false; private home = false;
@@ -296,7 +325,7 @@ export class Session implements Feel {
   broadcast(): void { this.phase = 'after'; this.o.tutor?.dispose(); for (const e of this.eyes) { e.hud = null; e.ring.dispose(); } this.p.ui.hud(0); for (const r of this.racers) r.local = false; this.sardines?.dispose(); this.sardines = null; this.homeAt ||= this.race.time; /* somebody who never came home gets to see all of it too, not five seconds */ this.rewind(); }
 
   private rewind(): void {
-    this.boxes?.rewind(this.racers);
+    this.boxes?.rewind(this.racers); this.hands.clear();
     const { cfg, robots } = this.o, { fx, audio } = this.p, tape = this.tape!; this.race = new RaceSim(this.track, cfg); if (robots !== undefined) for (const c of cfg.players) this.race.autopilot(c, robots);
     this.racers.forEach((r, i) => r.rebind(this.race.cats[i])); this.presenter = new Presenter({ fx, audio, race: this.race, racers: this.racers, feel: this });
     this.tv = new Television(this.race, cfg.seed + Math.round(this.homeAt * 10), cfg.players, tape.best()); this.tv.only = this.star; this.tvView.camera = this.tv.camera; this.tvView.fx = this.tvFx;

@@ -48,8 +48,10 @@ export const ofCity = (x: number, z: number): boolean => {
 
 /** Under the throne: in through the wall of the terrace, out through the flap in the front of the temple. [out to sea, left] in the frame of the pier. */
 export const CELLAR: [number, number][] = [[270, -58], [265, -44], [256, -30], [244, -16], [228, -6], [212, -1.5], [199, 0]];
-/** Jellyfish that throw: place in the frame of the edge, height of the bell, and how hard. */
-export const JELLIES: { at: [number, number]; y: number; r: number; power: number; color: Hex }[] = [{ at: [124, 16], y: -52.2, r: 5.8, power: 28.6, color: '#ff8fcb' }, { at: [90, 14], y: -38, r: 6, power: 24.5, color: '#b993ff' }, { at: [48, 13], y: -28, r: 6.6, power: 31, color: '#6fd0ff' }];
+/** Jellyfish that throw: place in the frame of the edge, height of the bell, and how hard. The second and the third hang where a flight from the one before is at its top: there it is nearly level, and cats at 50 cc and at 200 meet the same bell. */
+export const JELLIES: { at: [number, number]; y: number; r: number; power: number; color: Hex }[] = [{ at: [112, 16], y: -52.2, r: 5.8, power: 28.3, color: '#ff8fcb' }, { at: [71, 14.6], y: -38.5, r: 7, power: 28.3, color: '#b993ff' }, { at: [27, 12], y: -24.6, r: 7.2, power: 22.5, color: '#6fd0ff' }];
+/** Rings of pearls from under the wand to the tail of the fishbone, in the middle between a glide at 50 cc and one at 200: [x, y, z, how far they lean]. */
+export const RINGS: [number, number, number, number][] = [[-238.4, -8, 157, 20], [-236.4, -13.4, 176, 18], [-233.4, -19, 194, 18]];
 /** The beam over the court, from its broken end to the roof. */
 export const BEAM: [number, number][] = [[263, -44], [263, -30], [262, -18], [256.5, -8], [248, -1.6], [236, 0]];
 /** Parasols from the pier to the promenade. */

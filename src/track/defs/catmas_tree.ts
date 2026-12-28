@@ -120,9 +120,10 @@ const netted = (a: number): boolean => a > 96 && a < 1000, STREETS: [number, num
 export function rims(k: TrackKit, P: Pt[]): void {
   const F = k.curve(P.map((p) => ({ ...p, bank: 5 }))).frames, s = G.shape(), cone = (p: Vector3): number => Math.atan2(-p.x, p.z) / RAD; let last = cone(F[0].pos), a = last;
   const edge = F.map((f) => { const c = cone(f.pos); a += wrap(c - last); last = c; return [a, f] as const; });
+  const first = edge.findIndex(([, f]) => !mouth(1, [f.pos.x + f.right.x * f.w, 0, f.pos.z + f.right.z * f.w])), wide = (j: number, q: number): number => (q > 0 && j - first < 3 ? 1.8 - (j - first) * 0.6 : 0); // the right rope opens like a funnel behind the ball on its end: whoever cuts the corner there is led in and not stopped dead
   for (let i = 0; i < edge.length - 1; i++) for (const q of [-1, 1]) { // right of the road (1) is the side of the trunk, left (-1) the drop
-    const at = (j: number, x: number, y: number): V3 => { const f = edge[j][1]; return [f.pos.x + f.right.x * q * (f.w + x) + f.up.x * y, f.pos.y + f.right.y * q * (f.w + x) + f.up.y * y, f.pos.z + f.right.z * q * (f.w + x) + f.up.z * y]; }, A = edge[i][0];
-    if (mouth(q, at(i, 0, 0))) continue; const h = A < 2 ? 1.9 : q < 0 || netted(A) ? 11 : 3.2, face = (x0: number, y0: number, x1: number, y1: number): void => { const p = [at(i, x0, y0), at(i + 1, x0, y0), at(i + 1, x1, y1), at(i, x1, y1)]; if (q > 0) G.quad(s, p[1], p[0], p[3], p[2]); else G.quad(s, p[0], p[1], p[2], p[3]); };
+    const at = (j: number, x: number, y: number): V3 => { const f = edge[j][1]; x += wide(j, q); return [f.pos.x + f.right.x * q * (f.w + x) + f.up.x * y, f.pos.y + f.right.y * q * (f.w + x) + f.up.y * y, f.pos.z + f.right.z * q * (f.w + x) + f.up.z * y]; }, A = edge[i][0];
+    if (q > 0 ? i < first : mouth(q, at(i, 0, 0))) continue; const h = A < 2 ? 2.7 /* lower, and whoever drifts against it hauls himself up on it */ : q < 0 || netted(A) ? 11 : 3.2, face = (x0: number, y0: number, x1: number, y1: number): void => { const p = [at(i, x0, y0), at(i + 1, x0, y0), at(i + 1, x1, y1), at(i, x1, y1)]; if (q > 0) G.quad(s, p[1], p[0], p[3], p[2]); else G.quad(s, p[0], p[1], p[2], p[3]); };
     face(0, -0.3, 0.2, h); face(0.2, h, 1.2, h); face(1.2, h, 1.2, -0.9);
   }
   k.add(s, { mat: 'gold', surf: 'slick', only: 'collision' });

@@ -132,7 +132,7 @@ export function bridge(k: TrackKit): void {
   for (const [name, text, awake] of [['hush', 'SHHH.\nHE IS ASLEEP.', false], ['heard', 'HE HEARD THAT.\nRUN NICELY.', true]] as const) k.mover(name, { build: () => k.group({ at: [0, -Y.hall, 0] }, () => board(k, [0, Y.hall, 0], -112, text, { w: 11, h: 4.4, y: 6.4, font: 'serif', bg: awake ? C.coral : '#2f5f86', fg: '#fff3da' })), motion: (_t, pos, quat, c) => { const on = (c.leaderLap >= 2) === awake; pos.set(-38, on ? Y.hall + height(c.finalT) : -400, 401); quat.identity(); } });
   // what is shut on the last lap: the cellar and the lower town, because they are busy being an island
   const shut = (name: string, at: V3, rot: number, w: number, h: number, words: string): void => void k.mover(name, { build: () => { k.box(w, h, 1, { mat: 'canvas', at: [0, 0, 0], tint: '#ff8f7a' }); k.sign({ at: [0, h * 0.56, 0.6], size: [w * 0.8, 2.6], text: words, font: 'display', fg: C.navy, bg: '#fff3da', shape: 'round' }); }, motion: (_t, pos, quat, c) => { pos.set(at[0], c.finalT < 0 ? -400 : at[1] + height(c.finalT), at[2]); quat.set(0, Math.sin((rot * Math.PI) / 360), 0, Math.cos((rot * Math.PI) / 360)); } });
-  shut('shutter', d(0.6, 0, Y.bed), EDGE.yaw, 18.4, 11, 'CLOSED FOR RISING'); const s = P.from(STREET[STREET.length - 5], 0); shut('fence', [s.x, Y.bed - 0.4, s.z], s.yaw, 22, 9, 'MARKET DAY: NEXT TIDE');
+  shut('shutter', d(0.6, 0, Y.bed - 0.2), EDGE.yaw, 18.4, 11.2, 'CLOSED FOR RISING'); const s = P.from(STREET[STREET.length - 5], 0); shut('fence', [s.x, Y.bed - 0.4, s.z], s.yaw, 22, 9, 'MARKET DAY: NEXT TIDE');
 }
 
 /** Jellyfish that do not mind, and the fishmonger's cushion at the end of the street. */

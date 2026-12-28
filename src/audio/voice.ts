@@ -6,13 +6,16 @@
 // two resonances wander between 400..1300 and 1100..3000 Hz, and a meow lasts between half a second and a second.
 import { SR, Noise, Svf, ad, curve, db, fades, filt, peak, scale, secs, wander } from './dsp.ts';
 import { loudness } from './fx.ts';
+import { linesOf, lineOf, MOTOR, REST, spoken } from './pretender.ts';
 import { purrLoop } from './purr.ts';
 import type { CatVoice } from '../core/types.ts';
 
 export type Mood = 'meow' | 'chirp' | 'trill' | 'hiss' | 'yowl' | 'angry' | 'happy' | 'sad' | 'purr' | 'mrrp';
 export const MOODS: Mood[] = ['meow', 'chirp', 'trill', 'hiss', 'yowl', 'angry', 'happy', 'sad', 'purr', 'mrrp'];
 /** How many different takes of each mood are worth keeping. */
-export const TAKES: Record<Mood, number> = { meow: 3, chirp: 3, trill: 2, hiss: 2, yowl: 2, angry: 2, happy: 3, sad: 2, purr: 1, mrrp: 3 };
+const TAKES: Record<Mood, number> = { meow: 3, chirp: 3, trill: 2, hiss: 2, yowl: 2, angry: 2, happy: 3, sad: 2, purr: 1, mrrp: 3 };
+const human = (cat: CatVoice): boolean => 'human' in cat;
+export const takesFor = (cat: CatVoice, mood: Mood): number => (human(cat) ? linesOf(mood) : TAKES[mood]);
 /** How loud each mood is (loudest 400 ms, LUFS): a purr is a secret, a yowl is for the whole street. */
 const LOUD: Record<Mood, number> = { meow: -14, chirp: -15, trill: -16, hiss: -15, yowl: -13, angry: -13.5, happy: -14.5, sad: -15, purr: -21, mrrp: -17 };
 
@@ -27,9 +30,11 @@ export interface Utterance {
   open: Path; // 0 closed (hummed through the nose) .. 1 wide open
   bright?: number; // spectral tilt: 0.8 pressed and loud .. 1.6 soft
   lift?: number; // 0 = a big animal, whose mouth lets the bass out .. 0.75 = a cat
+  top?: number; // Hz: nothing above this from the vocal folds. A low voice has many harmonics up there, and nobody hears them
   breath?: Path; // air in the voice, 0..1
   rough?: Path; // 0..1: every other pulse stumbles, which is what makes a voice growl
   flutter?: { rate: Path; depth: Path }; // the rolled "rrr" of a trill
+  teeth?: { level: Path; hz: Path }; // hiss that is made in front of the voice and not by it: h, s, the puff of a p. Cats have no use for it
 }
 
 const WAVE_BITS = 13, WAVE = 1 << WAVE_BITS, SIN = new Float32Array(WAVE);
@@ -37,7 +42,7 @@ for (let i = 0; i < WAVE; i++) SIN[i] = Math.sin((2 * Math.PI * i) / WAVE);
 
 /** Sings one utterance with a given throat. */
 export function utter(u: Utterance, cat: { formant: number; rasp: number }, seed: number): Float32Array {
-  const n = secs(u.dur), out = new Float32Array(n), B = 48, N = new Noise(seed), jitter = wander(seed + 3, 42), shimmer = wander(seed + 4, 23), sway = wander(seed + 5, 4);
+  const n = secs(u.dur), out = new Float32Array(n), B = 48, N = new Noise(seed), jitter = wander(seed + 3, 42), shimmer = wander(seed + 4, 23), sway = wander(seed + 5, 4), sharp = u.teeth && new Svf(), spit = new Noise(seed + 6);
   const amp = new Float64Array(80), phase = new Float32Array(B), formants = [new Svf(), new Svf(), new Svf()], hiss = new Svf();
   const tilt = u.bright ?? 1.15, lift = u.lift ?? 0.75, F = [0, 0, 0, 0], BW = [170, 260, 380, 520];
   let p = 0; // position in the glottal cycle, in cycles; kept whole over two cycles so that alternate pulses can differ
@@ -48,7 +53,7 @@ export function utter(u: Utterance, cat: { formant: number; rasp: number }, seed
     if (u.flutter) { const d = u.flutter.depth(t), x = Math.sin(Math.PI * 2 * phaseOf(u.flutter.rate, t)); level *= 1 - d * (0.5 + 0.5 * x) ** 1.4; }
     for (let k = 0; k < 4; k++) F[k] = u.mouth[k](t) * cat.formant;
     // how loud each harmonic leaves the mouth
-    const count = Math.min(70, Math.floor(14000 / f0));
+    const count = Math.min(70, Math.floor((u.top ?? 14000) / f0));
     let energy = 1e-9;
     const target = goal;
     for (let k = 1; k <= count; k++) {
@@ -80,6 +85,7 @@ export function utter(u: Utterance, cat: { formant: number; rasp: number }, seed
       const w = N.next(), puff = 0.55 + 0.45 * SIN[((phase[j] * WAVE) | 0) & (WAVE - 1)];
       out[at + j] += g * puff * (formants[0].bp(w) * 0.9 + formants[1].bp(w) * 1.1 + formants[2].bp(w) * 0.8 + hiss.hp(w) * 0.22);
     }
+    if (sharp) { const h = u.teeth!.level(t); if (h > 1e-3) { sharp.set(u.teeth!.hz(t), 0.8); for (let j = 0; j < m; j++) out[at + j] += h * sharp.bp(spit.next()); } }
   }
   fades(out, 0.004, 0.012);
   return out;
@@ -105,6 +111,7 @@ function say(o: { dur: number; base: number; f0: Shape; level: Shape; f1: Shape;
 
 /** One take of a mood in one cat's voice, at the loudness that suits the mood. The same seed always gives the same take. */
 export function catVoice(cat: CatVoice, mood: Mood, seed: number): Float32Array {
+  if (human(cat)) return measured(utter(spoken(lineOf(mood, seed - 1), 208 * cat.pitch), cat, seed), mood);
   const N = new Noise(seed * 7919 + mood.length * 131 + mood.charCodeAt(0));
   const v = (spread: number): number => 1 + spread * N.next(); // a little different every time
   // small throats are also quick throats
@@ -206,8 +213,15 @@ export function catVoice(cat: CatVoice, mood: Mood, seed: number): Float32Array 
     }
   }
   if (mood === 'hiss') filt(x, 'lp', 9500, 0.7);
-  scale(x, Math.min(db(LOUD[mood] - loudness(x).momentary), 0.7 / Math.max(1e-6, peak(x))));
-  return x;
+  return measured(x, mood);
+}
+/** At the loudness that suits the mood. */
+const measured = (x: Float32Array, mood: Mood): Float32Array => { scale(x, Math.min(db(LOUD[mood] - loudness(x).momentary), 0.7 / Math.max(1e-6, peak(x)))); return x; };
+
+/** The loop that goes on in a cat while it stands (0) or runs (1). One of them does it with her tongue, as loud as the rest. */
+export function murmur(cat: CatVoice, effort: number): Float32Array {
+  if (!human(cat)) return purrLoop(cat, effort); const x = utter(spoken((effort ? MOTOR : REST)[0], 176 * cat.pitch), cat, 3);
+  scale(x, Math.min(db((effort ? -10 : -15) - loudness(x).momentary), 0.9 / peak(x))); return x;
 }
 
 /** Air forced past the teeth: a spit, then a long sharp breath that loses pressure. */

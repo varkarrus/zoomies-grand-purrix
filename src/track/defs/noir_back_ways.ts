@@ -30,7 +30,7 @@ export function ways(k: TrackKit, D: Record<keyof typeof DRAIN, Pipe>): void {
 
   const lane = along(EAST), first = FLOATS[0].s, last = FLOATS[FLOATS.length - 1], R = k.curve(EAST), sAt = (q: RouteNode): number => { let b = 0, d = Infinity; for (let s = 0; s < R.length; s += 2) { const f = R.at(s).pos, e = Math.hypot(f.x - q.p[0], f.z - q.p[2]); if (e < d) { d = e; b = s; } } return b; };
   const rafts = FLOATS.flatMap((r, i): RouteNode[] => { const m = berth(k, r), w = r.w - 1; return [{ p: m.on(2.4), w }, ...(r.l > 28 ? [{ p: m.on(r.l / 2), w }] : []), { p: m.on(r.l - 1.2), w, ...(i < FLOATS.length - 1 ? { jump: 'tap' as const } : {}) }]; });
-  k.alt('lane', { from: 'top', to: 'gate', when: 'early', instead: true }, [...lane.slice(1).filter((q) => sAt(q) < first - 4), ...rafts, ...lane.filter((q) => sAt(q) > last.s + last.l + 5).slice(0, -1)]);
+  k.alt('lane', { from: 'top', to: 'gate', when: 'early', instead: true, ebb: 6 }, [...lane.slice(1).filter((q) => sAt(q) < first - 4), ...rafts, ...lane.filter((q) => sAt(q) > last.s + last.l + 5).slice(0, -1)]);
 
   // along the washing, over the roof, and in between the walls from above
   k.alt('washing', { from: 'roof', to: 'landing', weight: 0.35, skill: 0.45 }, [{ p: [CORNER.x1 - 4, NEXT.y, CORNER.z0 - 5.6], w: 3 }, { p: [CORNER.x1 - 8, NEXT.y, CORNER.z0 - 2.6], w: 2.4, jump: 'tap' }, ...[...WIRE, ...CHUTE].map((p, i, L): RouteNode => ({ p, w: 2, ...(i < L.length - 1 ? { rail: true } : { air: true }) }))]);

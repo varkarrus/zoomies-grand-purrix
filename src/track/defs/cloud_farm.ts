@@ -1,4 +1,5 @@
 // The bean farm: one hill that looks out of the sea of clouds, rows of beans, a farmer who has just made the deal of his life, and what came of it.
+import { smooth } from '../../core/math.ts';
 import type { V3 } from '../../core/types.ts';
 import type { TrackKit } from '../kit.ts';
 import type { Pipe } from '../feats.ts';
@@ -92,10 +93,10 @@ function embank(k: TrackKit, up: boolean): void { // `up` = one runs up it, and 
   const F = k.curve(P.RAINBOW.slice(-8).map((q) => ({ p: P.p3(q), w: q.w, bank: q.bank })), { step: 3 }).frames;
   for (const side of [-1, 1]) { const s = G.shape(); F.forEach((f, i) => { const e = f.pos.clone().addScaledVector(f.right, side * f.w).addScaledVector(f.up, -0.45), h = Math.max(0.1, e.y - Y), d = Math.hypot(f.right.x, f.right.z), x = (f.right.x / d) * side, z = (f.right.z / d) * side, w = h * 1.7 + 0.6, m = Math.hypot(w, h); for (const [q, y] of [[-0.4, e.y], [w, Y - 0.2]] as const) G.vert(s, e.x + x * q, y, e.z + z * q, (x * h) / m, w / m, (z * h) / m, q, i); if (i) { const a = i * 2 - 2, b = i * 2; if (side > 0) s.i.push(a, a + 1, b + 1, a, b + 1, b); else s.i.push(a, b + 1, a + 1, a, b, b + 1); } }); k.add(s, { mat: 'meadow' }); }
   // clouds lie along the outside of both bends, and along the inside of the first: the fast ones fly over the brows here, and without something to lean on they landed on the grass below
-  const edge: Puff[] = []; for (const [side, i0, i1, size] of [[1, 4, up ? P.RAINBOW.length - 2 : 27, 1], [-1, 5, up ? P.RAINBOW.length - 3 : 17, 0.8]]) P.RAINBOW.slice(i0, i1).forEach((q, i) => {
-    const y = q.y + side * q.w * Math.sin(q.bank! * Math.PI / 180), tip = size * (Math.min(i, i1 - i0 - 1 - i) < 2 ? 0.6 : 1); k.blocker(1.4, 9, 7, { at: P.at(q, 0, side * (q.w + 1.2), y - 2), rot: q.yaw, surf: 'slick' });
+  const edge: Puff[] = []; for (const [side, i0, i1, size] of [[1, 4, up ? P.RAINBOW.length - 2 : 27, 1], [-1, 5, up ? P.RAINBOW.length - 3 : 17, 0.8]]) { const hem: { p: V3 }[] = []; P.RAINBOW.slice(i0, i1).forEach((q, i) => {
+    const y = q.y + side * q.w * Math.sin(q.bank! * Math.PI / 180), tip = size * (Math.min(i, i1 - i0 - 1 - i) < 2 ? 0.6 : 1); hem.push(...(i ? [0] : [-3.5, 0]).concat(i === i1 - i0 - 1 ? [3.5] : []).map((f) => ({ p: P.at(q, f, side * (q.w + 0.1), y) })));
     for (const f of [-1.6, 1.6]) { const r = k.rng.range(1.9, 2.7) * tip; edge.push([...P.at(q, f, side * (q.w + r * 0.75), y + r * 0.25), r]); }
-  });
+  }); for (const [y0, y1] of [[-2, 7], [7, -2]]) k.sweep(hem, [[0, y0], [0, y1]], { mat: '', only: 'collision', surf: 'slick', straight: true }); } // one sheet: a row of boxes had seams, and every twentieth cat that leant on it ran on inside
   k.add(cumulus(edge), { mat: 'cloud', solid: false });
   // the hollow under the higher part is full of cloud, and whoever falls off the bend and runs into it is brought back up: there is no other way out of there
   const puffs: Puff[] = [], R = k.rng;
@@ -113,7 +114,9 @@ function stalk(k: TrackKit, bare: boolean): void {
   // the crown: one leaf for those who came round the outside, one for those who came straight up
   const top = Y + up, on = (p: V3, w: number): { x: number; y: number; z: number; w: number } => ({ x: p[0], y: p[1], z: p[2], w });
   /* its root lies round the vine like a collar and rises: whoever runs on the vine's flank used to end up under the leaf */ lane(k, [on(P.at(CROWN, -1, 0, top - 6.4), 7), on(P.at(CROWN, 5, 0, top - 3.4), 7.4), on(P.at(CROWN, 11, 0, top - 1), 7.2), on(P.at(CROWN, 16, 0, top), 7), on(P.at(CROWN, 28, 0, top), 8.6), on(P.at(CROWN, 38, 0, top + 0.35), 8), on(P.at(CROWN, P.LEAF, 0, top + 1.5), 6.6)], { mat: 'leaf', thick: 0.7, under: 'vine' });
-  lane(k, [on([208, top, 279], 7), ...P.TOP.map((p, i) => on(p, [8, 11.5, 11.5, 9.6, 8][i]))], { mat: 'leaf', thick: 0.7, under: 'vine' }); k.cyl(8.4, 0.9, { mat: 'leaf', at: [T.x, top - 0.98, T.z], sides: 26 });
+  const upper = lane(k, [on([208, top, 279], 7), ...P.TOP.map((p, i) => on(p, [8, 11.5, 11.5, 9.6, 8][i]))], { mat: 'leaf', thick: 0.7, under: 'vine' }); k.cyl(8.4, 0.9, { mat: 'leaf', at: [T.x, top - 0.98, T.z], sides: 26 });
+  // its far edge is rolled up: the rope spits the cats out straight across it, and the fast ones ran on into the sky
+  if (!bare) k.add(G.sweep(upper.frames.filter((f) => f.s > 10 && f.s < 62), (f): [number, number][] => { const t = smooth(Math.min(f.s - 10, 62 - f.s) / 9), h = 1.8 * t, w = -f.w; return [[w - 0.1, -0.95], [w - 0.75, 0.35 * h - 0.6 * (1 - t)], [w - 0.45, h - 0.2], [w - 0.2, h - 0.2], [w - 0.3, 0.35 * h - 0.1], [w + 0.5, -0.22]]; }, { caps: true }), { mat: 'leaf', surf: 'slick' });
   for (const [f, s, y, r, z] of [[22, -13, -3, -150, 2.2], [40, -10, -4, -120, 1.7], [30, 12, -4, -70, 2], [12, 9, -5, -40, 1.6]] as const) k.place('leaf', { at: P.at(CROWN, f - 6, s * 0.4, top + y), rot: [-8, r, 0], scale: z, solid: false });
   curl(k, [T.x + 5, top, T.z + 7], 30, 3.4); curl(k, [T.x + 9, top, T.z + 2], 120, 2.4); k.star('sleeper', pilot('bean', C.sun, 'propeller'), { at: [T.x + 3.4, top, T.z + 5], rot: -110, act: 'sleep', scale: 1.7, mood: 'sleepy' }); k.sign({ at: [T.x + 1, top + 2.2, T.z + 8.2], rot: -140, size: [5, 2], fg: C.ink, bg: C.paper, border: C.leaf, shape: 'round', text: 'GIANT: UP.\nCOW: GONE.', font: 'hand' });
   // the night has left some drops on the edge of the leaf, and there is a sign for whoever has come this far

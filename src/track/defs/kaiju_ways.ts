@@ -58,11 +58,11 @@ export function roofs(k: TrackKit, house: (w: number, h: number, d: number, i: n
 // --------------------------------------------------------------------------------------------------- post and cable
 
 export function postTop(k: TrackKit): void {
-  k.group({ at: [POST.x, POST.top, POST.z], rot: -57 }, () => k.box(11, 1.2, 9, { mat: 'landing', at: [0, -1.25, 11] }));
-  k.box(12.6, 1.2, 22, { mat: 'landing', at: [-144.2, POST.top - 1.3, -57] }); // down to the edge of the runway: everybody cuts this corner
+  k.group({ at: [POST.x, POST.top, POST.z], rot: -57 }, () => k.box(11, 1.2, 9, { mat: 'landing', at: [0, -1.25, 11], uvRot: 180 }));
+  k.box(12.6, 1.2, 22, { mat: 'landing', uvRot: 180, at: [-144.2, POST.top - 1.3, -57] }); // down to the edge of the runway: everybody cuts this corner
 }
 export const CABLE: V3[] = [[-134, 41.4, 36], [-133.4, 36.5, 52], [-131.5, 27.5, 82], [-127, 18.5, 112], [-119, 11, 138], [-106, 6.2, 160], [-90, 3.6, 173], [-76, 2.6, 178]];
-export function cable(k: TrackKit): void { k.box(13, 1.2, 18, { mat: 'landing', at: [-134, 39.8, 28] }); k.box(4, 44, 4, { mat: 'steel', at: [-134, -5, 28] }); k.rail(CABLE, { mat: 'rope', r: 0.3 }); }
+export function cable(k: TrackKit): void { k.box(13, 1.2, 18, { mat: 'landing', at: [-134, 39.8, 28], uvRot: 180 }); k.box(4, 44, 4, { mat: 'steel', at: [-134, -5, 28] }); k.rail(CABLE, { mat: 'rope', r: 0.3 }); }
 
 // ------------------------------------------------------------------------------------------------- home through the sky
 

@@ -93,6 +93,7 @@ export function goodies(k: DarkKit): void {
 /** Whoever falls off the counter finds, at the end of the aisle, a stack of tea chests with a mat on it, and at the top of that the counter again. */
 export function rescue(k: DarkKit): void {
   block(k, -107.4, -92, 0.6, TOP - 0.05, -11.9, -7.7, { mat: 'boards', world: true }); block(k, -107.7, -107.4, 0.6, TOP - 0.1, -11.7, -7.9, { mat: 'sisal' });
+  k.box(9.6, 6, 0.6, { mat: 'panel', surf: 'slick', at: P(-112, 0.6, -6.3), rot: -28 }); /* no higher: whoever flies off the counter at the mat would meet it */ // the mat ends under the edge of the counter on that side: whoever ran along below it clawed his way up to the underside, again and again. This board leads him round the edge
   block(k, -77.4, -77, 0.6, 18.9, -20, -9.2, { mat: 'sisal' }); // and for whoever lands behind the chests, a mat up to the window sill, where the fish takes over
   block(k, -107.4, -92, 0.6, TOP - 2.4, -7.7, -4.1, { mat: 'boards', world: true }); block(k, -92, -79.1, 0.6, TOP - 2.4, -8.6, -4.1, { mat: 'boards', world: true }); block(k, -88, -77.5, 0.6, TOP - 0.1, -9.2, -8.6, { mat: 'sisal' }); // no hollow under the counter to run into: more chests, and a mat on those as well
   k.alt('floor', { from: 'bar0', to: 'window', weight: 0 }, [node(-160.4, TOP, 0.6, 3), node(-146, TOP, 1, 3), node(-139, TOP, -2.4, 3), node(-130, TOP, -6.6, 2, { air: true }), node(-121, 0.6, -9, 4), node(-114, 0.6, -9.2, 3), node(-108.3, 3, -9.8, 3, { climb: true }), node(-105, TOP, -9.8, 3), node(-98.4, TOP, -9.2, 3), node(-95.4, TOP, -4.4, 3)]);

@@ -86,17 +86,23 @@ export function bath(k: TrackKit, o: { pole?: boolean } = {}): RouteNode[] {
   if (o.pole !== false) { k.rail(RAIL, { mat: 'metal', tint: '#f0f4ee', r: 0.34 }); k.deco(() => { for (const i of [1, 3, 5, 7]) { const [x, y, z] = RAIL[i]; k.cyl(0.24, TREAT.h - y, { ...metal(STEEL_, [x, y, z]), sides: 6 }); } for (const [x, y, z] of RAIL.slice(2, 7)) k.torus(0.9, 0.16, { ...metal('#e8d8a0', [x, y - 0.2, z]), rot: [90, 53, 0], seg: 10, sides: 4 }); }); }
   // the taps, and who left them on
   k.deco(() => { k.tube([[-94, 10, -124.6], [-94, 13, -124], [-94, 13.4, -120], [-94, 11.4, -118.8]], 1, { ...metal('#f0d890'), sides: 10 }); k.cyl(0.55, 4, { mat: 'suds', at: [-94, 7.4, -118.8], sides: 8 }); });
-  for (const [i, { at: [x, y, z], rot }] of DUCKS.entries()) F.float(k, `duck${i}`, { at: [x, y - 1, z], level: () => y, draft: 0, bob: 0.3, phase: i * 2, rot, build: () => duck(k, i) });
+  for (const [i, { at: [x, y, z], rot }] of DUCKS.entries()) F.float(k, `duck${i}`, { at: [x, y - 2, z], level: () => y, draft: 0.6 * i, bob: 0.3, phase: i * 2, rot, build: () => duck(k, i) });
   // round and round goes the fin
   k.mover('fin', { solid: false, motion: (t, p, q) => { const a = t * 0.42; p.set(-30 + 22 * Math.cos(a), BATH - 0.2 + 0.3 * Math.sin(t * 2), -70 + 17 * Math.sin(a)); q.setFromAxisAngle(UP, -a); }, build: () => { k.extrude([[-3.2, -1], [3.4, -1], [2.6, 1.8], [2.9, 5.2], [0.6, 4.4], [-1.6, 2]], 0.7, { ...matte('#5a6f7c', [0, 0, -0.35]), rot: 90 }); k.ball(1, { ...matte(YELLOW, [0, -0.9, -3.6]), scale: [2.2, 1.4, 1.5], seg: 12 }); } });
   plate(k, 'NO DIVING.\nTHERE IS SOMETHING IN HERE\n(soap)', [-8, 9, -39.05 + 0.6], 180, [22, 7], { fg: RED, bg: '#f4ecd6' }); plate(k, 'YOU’RE GOING TO NEED\nA BIGGER TOWEL', [-30, 12, -37.95], 180, [22, 5], { fg: BOTTLE, bg: MINT }); return kick.nodes;
 }
 /** A rubber duck to stand on, looking the way it lies. */
 function duck(k: TrackKit, i: number): void {
-  k.group({ scale: i ? [1.3, 1.1, 1.5] : [1.2, 1, 1.3] }, () => duckShape(k, i));
+  k.group({ scale: i ? [1.3, 1.1, 1.5] : [1.2, 1, 1.3] }, () => duckShape(k, i)); if (i) ring(k);
+}
+/** The one that throws cannot swim. Her rubber ring throws as well: the first duck bobs, and whoever comes off it low used to run into this one's side. A little harder than her back, because it begins further down. */
+function ring(k: TrackKit): void {
+  const at = (a: number, x: number, z: number, y: number): V3 => [Math.sin(a) * x, y, Math.cos(a) * z], n = 28, band = (x0: number, z0: number, y0: number, x1: number, z1: number, y1: number, power: number): void => { for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, b = ((i + 1) / n) * Math.PI * 2; k.quad(at(a, x1, z1, y1), at(b, x1, z1, y1), at(b, x0, z0, y0), at(a, x0, z0, y0), { mat: '', only: 'collision', surf: { type: 'bounce', power, foot: 'cloth' } }); } };
+  band(6.1, 10.55, 3.74, 7.1, 12, 3.3, 48); band(7.1, 12, 3.3, 8.6, 13.5, 2, 50);
+  for (let i = 0; i < 10; i++) k.tube(Array.from({ length: 5 }, (_, j) => at(((i + j / 4) / 10) * Math.PI * 2, 6.95, 11.95, 2.42)), 1.35, { ...gloss(i % 2 ? WHITE : RED, [0, 0, 0]), sides: 12, step: 1.2, solid: false });
 }
 function duckShape(k: TrackKit, i: number): void {
-  const y = i ? '#ffcf3a' : '#ffd95a'; k.ball(1, { ...gloss(y, [0, 0.6, 0]), scale: [5.6, 3, 8.4], seg: 20, surf: { type: 'road', foot: 'cloth' }, solid: false }); k.cyl(5.2, 1.4, { ...gloss(y, [0, 2, 0]), scale: [1, 1, 1.5], sides: 18, only: 'collision', surf: i ? { type: 'bounce', power: 47, foot: 'cloth' } : { type: 'road', foot: 'cloth' } }); if (i) k.torus(2.6, 0.5, { ...lamp(RED, [0, 3.45, 0]), seg: 20, sides: 6, solid: false }); k.cyl(4.4, 0.24, { ...gloss('#fff0b0', [0, 3.3, 0]), scale: [1, 1, 1.5], sides: 18, solid: false });
+  const y = i ? '#ffcf3a' : '#ffd95a'; k.ball(1, { ...gloss(y, [0, 0.6, 0]), scale: [5.6, 3, 8.4], seg: 20, surf: { type: 'road', foot: 'cloth' }, solid: false }); k.cyl(i ? 4.7 : 5.2, 1.4, { ...gloss(y, [0, 2, 0]), scale: [1, 1, 1.5], sides: 18, only: 'collision', surf: i ? { type: 'bounce', power: 48, foot: 'cloth' } : { type: 'road', foot: 'cloth' } }); if (i) k.torus(2.6, 0.5, { ...lamp(RED, [0, 3.45, 0]), seg: 20, sides: 6, solid: false }); k.cyl(4.4, 0.24, { ...gloss('#fff0b0', [0, 3.3, 0]), scale: [1, 1, 1.5], sides: 18, solid: false });
   k.deco(() => { k.ball(2.5, { ...gloss(y, [-6.4, 4.4, 4.4]), seg: 14 }); k.cone(1, 1.9, { ...gloss('#ff8a3a', [-6.8, 4.1, 6.6]), rot: [90, 0, 0], sides: 8, scale: [1.3, 1, 0.6] }); for (const s of [-1, 1]) k.ball(0.42, { ...matte(INK, [-6.4 + s * 1.15, 5.1, 6.4]), seg: 7 }); k.cone(1.6, 3, { ...gloss(y, [0, 1.6, -7.6]), rot: [-58, 0, 0], sides: 8 }); });
 }
 const UP = new Vector3(0, 1, 0);
@@ -112,7 +118,7 @@ export function pills(k: TrackKit, at: V3, h: number, tint: Hex, text: string, o
 export function cabinet(k: TrackKit, o: { popped?: boolean } = {}): void {
   k.mat('shelf', { color: '#ffffff', scale: 1, foot: 'tile', spec: 0.4, glsl: `vec2 q = wpos.xz; vec2 g = q/3.2, c = floor(g), f = fract(g) - .5, wf = fwidth(g) + .001; float ch = mod(c.x + c.y, 2.), d = length(f*vec2(1., 1.15) + vec2(0., .10)) - .15; for (int i = 0; i < 3; i++) d = min(d, length(f - vec2((float(i) - 1.)*.20, .15 + .06*(1. - abs(float(i) - 1.)))) - .075); albedo = mix(${vec('#f6ecc8')}, ${vec('#ecdca6')}, ch)*(.92 + .10*noise(q*.4)); albedo = mix(albedo, ${vec('#d9b86c')}, ch*smoothstep(wf.x, -wf.x, d)*.8); emissive += albedo*mix(vec3(.15), vec3(.30,.14,.08), uWear.x); albedo = mix(albedo, albedo*${vec('#e09a70')}, uWear.x*.8);` }); k.matLike('cabside', 'gloss', { color: '#7fb39c', surf: 'slick' });
   // first shelf: along the west wall, round the corner, along the south wall
-  k.box(29, SHELF1 - 1, 41.4, { mat: 'cabside', at: [-115.5, -0.1, -40.7], top: 'cabside' }); k.box(39, SHELF1 - 1, 17, { mat: 'cabside', at: [-81.5, -0.1, -29.5] });
+  k.box(29, SHELF1 - 1, 40.9, { mat: 'cabside', at: [-115.5, -0.1, -40.95], top: 'cabside' }); k.box(39, SHELF1 - 1, 17, { mat: 'cabside', at: [-81.5, -0.1, -29.5] });
   k.box(29.8, 1.1, 41.4, { mat: 'shelf', at: [-115.1, SHELF1 - 1.1, -40.8] }); k.box(38.7, 1.1, 17.8, { mat: 'shelf', at: [-80.85, SHELF1 - 1.1, -29.9] }); k.box(27, SHELF1 - TABLE - 1, 0.9, { mat: 'gloss', tint: '#ffcf7a', at: [-114.6, TABLE - 0.1, -61.7] }); // the step up: it has to be climbable, unlike all the rest
   // the last corner of it, cut round, so that nobody ends up in it
   for (const [x, z, r] of [[-124, -27, 135]] as const) k.box(16, 24, 8, { mat: 'cabside', at: [x, SHELF1, z], rot: r });

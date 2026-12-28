@@ -26,7 +26,7 @@ function row(k: TrackKit, road: Road, s: number, count: number, gap: number, lif
 
 export function ways(k: TrackKit, r: Roads): void {
   const main: RouteNode[] = [n(0, 0, 0, 8.5), ...back(r.dunes, 12), ...[0.85, 0.6, 0.35, 0.12].map((t) => n(EAST, TOP * (1 - t), P.mix(STAIR[0], STAIR[1], t), 8)), n(EAST, TOP, STAIR[0] + 1, 8), ...back(r.shaft, 5), ...back(r.well, 6).slice(1), ...back(r.tre, 8).slice(1), ...back(r.chamber, 10).slice(1), ...back(r.hall, 9).slice(1), n(-2, F, 290, 7.5), n(-2, F, 268, 7.5), n(-2, F, 246, 7.5), ...back(r.slide, 10, { w: 7.5 }).map((q) => { const s = where(r.slide, ...q.p), f = r.slide.at(s), d = 1.3 * P.smooth((158 - s) / 30) + P.smooth((26 - s) / 16); return { ...q, p: [q.p[0] + f.right.x * d, q.p[1] + f.right.y * d, q.p[2] + f.right.z * d] as V3, w: q.p[2] < 104 ? 5.4 : 6.4 }; }) /* yarn keeps to the east side */, n(-2.6, 0, 76, 5), n(-1.6, 0, 63, 5.2), n(1.8, 0, 46, 6.4), n(0, 0, 24, 8.5)];
-  for (const [name, x, y, z] of [['pier', -10, 0, -62], ['shore', -75, 0.8, 66], ['steps', EAST, 6, 104], ['sky', EAST, TOP, 176], ['wall', EAST, F, 215], ['sill', EAST, F + 4, 303], ['door', EAST, F + 0.5, 416], ['behind', EAST, F, 440], ['goddess', 0, F, 466], ['front', 0, F, 442], ['blades', -2, F, 268], ['arch', -1.6, F, 306], ['pillars', -4, F, 379], ['foot', -2, F, 238], ['sand', -0.6, -44.3, 219], ['trough', -31.2, -26, 165], ['side', -31, -23, 156], ['out', 0, -0.3, 90]] as const) tag(main, name, x, y, z);
+  for (const [name, x, y, z] of [['pier', -10, 0, -62], ['bend', -84, 2.5, 45], ['shore', -75, 0.8, 66], ['steps', EAST, 6, 104], ['sky', EAST, TOP, 176], ['wall', EAST, F, 215], ['sill', EAST, F + 4, 303], ['door', EAST, F + 0.5, 416], ['behind', EAST, F, 440], ['goddess', 0, F, 466], ['front', 0, F, 442], ['blades', -2, F, 268], ['arch', -1.6, F, 306], ['pillars', -4, F, 379], ['foot', -2, F, 238], ['sand', -0.6, -44.3, 219], ['trough', -31.2, -26, 165], ['side', -31, -23, 156], ['out', 0, -0.3, 90]] as const) tag(main, name, x, y, z);
   k.main(main);
 
   // 1. the boat of the sun, from the other end
@@ -44,7 +44,7 @@ export function ways(k: TrackKit, r: Roads): void {
 
   // 2. up the banister: gold is gold, uphill as well
   const rail = (z: number, o: Partial<RouteNode> = { rail: true }): RouteNode => n(EAST - 12, 2.3 + ((z - STAIR[1] - 1) / (STAIR[0] - STAIR[1] - 2)) * TOP, z, 1, o);
-  k.alt('banister', { from: 'shore', to: 'sky', weight: 0.35, skill: 0.3 }, [n(EAST - 11.6, 0.5, 71, 2.4), n(EAST - 12, 0.1, 81.4, 2, { jump: 'hold' }), ...[97, 111, 128, 145].map((z) => rail(z)), rail(163.4, { air: true }), n(EAST - 9.4, TOP, 172, 2.6)]);
+  k.alt('banister', { from: 'bend', to: 'sky', weight: 0.35, skill: 0.3 }, [n(EAST - 13, 1.5, 58, 2.8), n(EAST - 12.1, 0.5, 70, 2.4), n(EAST - 12, 0.1, 80, 2, { jump: 'hold' }), ...[97, 111, 128, 145].map((z) => rail(z)), rail(163.4, { air: true }), n(EAST - 9.4, TOP, 172, 2.6)]);
   // a canopy over its end, or the hop off the gold carries over the edge of the terrace and into the far wall of the shaft
   k.sweep([[166.4, 37.6], [181, 35.4]].map(([z, y]) => ({ p: [EAST - 11.6, y, z] as V3 })), () => [[-2.6, 0], [-2.6, 0.4], [0, 1.1], [2.6, 0.4], [2.6, 0], [-2.6, 0]], { mat: 'gold', surf: 'slick', step: 9, caps: true });
   // and nothing for the claws on the side wall behind it: a wall-run there ends in the same corner

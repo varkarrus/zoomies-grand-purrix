@@ -4,6 +4,7 @@ import type { Motion, V3 } from '../../core/types.ts';
 import { Rng } from '../../core/rng.ts';
 import { basis } from '../../sim/cat.ts';
 import * as F from '../feats.ts';
+import { gliding } from '../geo.ts';
 import type { TrackKit } from '../kit.ts';
 import * as N from '../props/nature.ts';
 import * as T from './time_plan.ts';
@@ -24,8 +25,8 @@ export function stoneAge(k: TrackKit, neck: F.Pipe): void {
 
 /** He has been standing here since breakfast. A blanket lies on him, because somebody small thought he might be cold. */
 function neckAndAll(k: TrackKit, pipe: F.Pipe): void {
-  const r = [1.6, 3, 4.6, 7, 9.8, 11.4, 9.6], spine: V3[] = LAPS.stone.tail.map(([x, z, y], i) => [x, (y ?? 0) - r[i] - 0.3, z] as V3); spine[0][1] = -0.6;
-  longneck(k, { spine: [...spine, [-44, 23, -114]], r: [...r, 6.8], hide: { mat: 'hide' }, belly: { mat: 'hide', tint: '#fff0c0' }, legs: [[-86, 14, -101.5], [-86, 14, -121.5], [-55, 16, -102.6], [-55, 16, -125.4]], head: [4, 51.4, -111], headRot: [0, 88, 0], size: 1.18 });
+  const r = [1.6, 3, 4.6, 7, 9.8, 11.4, 9.6], spine: V3[] = LAPS.stone.tail.map(([x, z, y], i) => [x, (y ?? 0) - r[i] - 1.3, z] as V3); spine[0][1] = -1.9; // that far below the blanket, or his back comes up through it between two points
+  longneck(k, { spine: [...spine, [-44, 23, -114]], r: [...r, 6.8], hide: { mat: 'hide' }, belly: { mat: 'hide', tint: '#fff0c0' }, legs: [[-86, 14, -101.5], [-86, 14, -121.5], [-55, 16, -102.6], [-55, 16, -125.4]], head: [4, 51.4, -111], headRot: [0, 88, 0], size: 1.18, drags: true });
   // the blanket goes on up his neck, so that everybody knows where to run
   const pts = Array.from({ length: 24 }, (_, i) => { const q = pipe.at(1 + (pipe.length - 9) * (i / 23), 0, 0.16); return { p: q.at, up: q.up, w: 3.6 }; });
   k.deco(() => k.road(pts, { mat: 'blanket', thick: 0.12, step: 1.6 }));
@@ -55,9 +56,9 @@ export function volcano(k: TrackKit, slabs: V3[] = SLABS): void {
 
 /** "Invented the wheel. Knocked it off a cliff." They come down the cooled lava one after the other, with holes in the middle and nobody behind them. */
 export function wheels(k: TrackKit, list: T.P[] = LAPS.stone.slide.slice(0, 9)): void {
-  const lead = 30, way = k.curve(points(E, [[151, -88.4, 35], [142, -86.6, 44], [132, -83.2, 45], ...list]), { step: 1 }).frames, L = way.length - 1 - lead, /* they come up over the edge of the hill, so nobody meets one that was not there a moment ago */ m = new Quaternion(), roll = new Quaternion(), X = new Vector3(1, 0, 0);
+  const lead = 30, way = k.curve(points(E, [[151, -88.4, 35], [142, -86.6, 44], [132, -83.2, 45], ...list]), { step: 1 }).frames, at = gliding(way), L = way.length - 1 - lead, /* they come up over the edge of the hill, so nobody meets one that was not there a moment ago */ m = new Quaternion(), roll = new Quaternion(), X = new Vector3(1, 0, 0);
   for (let i = 0; i < 3; i++) k.mover(`wheel${i}`, {
-    motion: here(E, (t, p, q) => { const s = (((t + 42) * 15 + i * 75) % 225) - lead, f = way[Math.min(L, Math.floor(s)) + lead]; if (s >= L) { p.set(0, -300, 0); q.identity(); return; } p.copy(f.pos).addScaledVector(f.right, (i - 1) * 3.4 * Math.min(1 + s / 40, 1 - s / L) + (i === 2 ? 5.6 : -5.6) * s / L + 1.6 * (1 - s / L) * Math.sin(s * 0.06 + i)); p.y += 2.55 + 0.5 * Math.abs(Math.sin(s * 0.5)); q.copy(basis(f.tan, f.up, m)).multiply(roll.setFromAxisAngle(X, s / 2.5)); }),
+    motion: here(E, (t, p, q) => { const s = (((t + 42) * 15 + i * 75) % 225) - lead, f = at(s + lead); if (s >= L) { p.set(0, -300, 0); q.identity(); return; } p.copy(f.pos).addScaledVector(f.right, (i - 1) * 3.4 * Math.min(1 + s / 40, 1 - s / L) + (i === 2 ? 5.6 : -5.6) * s / L + 1.6 * (1 - s / L) * Math.sin(s * 0.06 + i)); p.y += 2.55 + 0.5 * Math.abs(Math.sin(s * 0.5)); q.copy(basis(f.tan, f.up, m)).multiply(roll.setFromAxisAngle(X, s / 2.5)); }),
     hazard: { kind: 'spin', radius: 2.4 }, solid: false, build: () => k.deco(() => { k.cyl(2.5, 1.5, { ...stone('#d8c0a8', [0.75, 0, 0], { sides: 13, rot: [0, 0, 90] }) }); for (const q of [-1, 1]) { k.cyl(0.7, 0.12, flat(INK, [q > 0 ? 0.84 : -0.72, 0, 0], { sides: 9, rot: [0, 0, 90] })); for (let j = 0; j < 4; j++) k.box(0.1, 0.4, 1.1, flat('#8a6a5a', [q * 0.79, Math.sin(j * 1.57) * 1.7 - 0.2, Math.cos(j * 1.57) * 1.7])); } }),
   });
   k.group({ at: [135, 44.8, -78], rot: -110 }, () => { person(k, [0, 0, 0], { ...FUR, pose: 'cheer' }); for (let i = 0; i < 3; i++) k.cyl(2.5, 1.5, { ...stone('#d8c0a8', [3.6 + i * 1.7, 2.4, -1], { sides: 13, rot: [0, 0, 82] }) }); });

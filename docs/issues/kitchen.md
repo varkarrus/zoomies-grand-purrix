@@ -41,3 +41,16 @@ Suggestion: do not start a drift that would be ended at once: `&& tr.side * sgn 
 
 ---
 **Engine answer (17:50):** 3. fixed as suggested: no drift starts that would be ended at once.
+
+---
+
+## The toaster (after 1.3.0)
+
+- It is 4.65 high and a cat jumps 4.3: from the worktop most jumps end with a short scramble over the edge (a tenth of a second, no speed lost) and then the bounce. Lower is worse: at 4.1 and at 3.5 the fast cats sail over it and miss the shelf. Tried and taken back.
+- In the evening one comes from the breadboard, 2.15 below its top. There a slice of crispbread leans over the gap and throws as well.
+
+## Hollow things one ran into (after 1.3.0)
+
+- The cheese (`cheese` in `kitchen_edges.ts`) is a hollow wedge. At full speed a cat moves more than half a unit between two steps, and near the tip that is thicker than the wedge: three in nine hundred ended up inside, in the dark, for up to eight seconds. The `kill` filling ends 0.8 under the rind and five from the tip; nobody on top or beside can touch it.
+- The rolling pin beside the plate's ramp on the Backside is for the eyes only; what one feels is a smooth slab in its middle. As a round thing lying free it had two open ends, and whoever ran along its flank came in there.
+- **The hop on to the ironing board on the Backside is a `hold`** (`ironing` in `kitchen_back.ts`). With `tap`, robots at 50 and 100 cc fell short, came down on the floor and met the leg of the board at [80.4, 0.2, 67]; in 1.3.0 they climbed that leg, but thin posts are not climbed any more.

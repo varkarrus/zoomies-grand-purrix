@@ -25,9 +25,17 @@ export function pier(k: TrackKit): void {
 }
 
 export function net(k: TrackKit): void {
-  k.box(NET.w, 0.4, NET.l, { mat: 'net', at: [NET.at[0], NET.at[1] - 0.2, NET.at[2]], rot: [-NET.tilt, 0, 0], surf: { type: 'bounce', power: NET.power, foot: 'cloth' } });
   const a = -NET.tilt * RAD, at = (x: number, z: number, up = 0): V3 => [NET.at[0] + x, NET.at[1] - Math.sin(a) * z + up, NET.at[2] + Math.cos(a) * z], w = NET.w / 2, l = NET.l / 2;
+  // one sheet: the chute still leans into its bend where the net begins, more than a step below it on the inside, so it hangs down to the ice in front and on both sides, and wherever one comes from, it throws. Harder down there, or a slow cat would fall short
+  const sheet = (more: number, ...P: V3[]): void => { k.quad(P[0], P[1], P[2], P[3] ?? P[2], { mat: 'net', surf: { type: 'bounce', power: NET.power + more, foot: 'cloth' } }); }, T = 0.2, D = T - 2.1, L = -l - 3.2, W = w + 1.9, E = T - 1.2;
+  sheet(0, at(w, -l, T), at(-w, -l, T), at(-w, l, T), at(w, l, T)); sheet(3, at(-w, -l, T), at(w, -l, T), at(w, L, D), at(-w, L, D)); for (const q of [-1, 1]) { sheet(3, at(q * w, l, T), at(q * w, -l, T), at(q * W, -l, E), at(q * W, l, E)); sheet(3, at(q * w, -l, T), at(q * w, L, D), at(q * W, L, D), at(q * W, -l, E)); }
   k.tube([at(-w, -l, 0.1), at(w, -l, 0.1), at(w, l, 0.1), at(-w, l, 0.1)], 0.2, { ...flat(C.red), closed: true, straight: true, sides: 6, solid: false }); for (let i = 0; i < 6; i++) for (const q of [-1, 1]) k.ball(0.62, { ...flat(i % 2 ? C.gold : C.coral, at(q * (w + 0.1), -l + 1.4 + (i * (NET.l - 2.8)) / 5, 0.2)), seg: 9, solid: false });
+}
+
+/** Under the net, the whale and the bones, high above the start: whoever falls off up there is caught in the air and put back where the fall began. From below nobody notices anything. */
+export function catcher(k: TrackKit): void {
+  const y = 12, sheet = (w: number, z0: number, z1: number): void => { k.quad([-w, y, z1], [w, y, z1], [w, y, z0], [-w, y, z0], { mat: '', only: 'collision', surf: { type: 'kill', oneWay: true } }); };
+  sheet(18, -64.2, 22); sheet(12.6, 22, 64);
 }
 
 export function bones(k: TrackKit): void {

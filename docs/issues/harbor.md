@@ -75,3 +75,15 @@ Fix: put `if (track.routes[bot.force].when === 'final') R.finalLapNow(60);` on a
 
 ---
 **Engine answer (20:22):** #5 fixed: `tools/trace.ts` starts the final lap again for `when: 'final'` routes (the call had slipped into a comment). You can drop your copy of the tool.
+
+## The belts have two colours
+- Teal carries you on, red runs at you, on both sides. On the Backside the lift (main 550) and the lane by the stamps come at you and are red, the long belt between them carries you on (12 units/s, main 620) and is teal: nobody at 50 cc can get past it, so it may not hold anybody back. `node tools/flows.ts harbor-b` compares push, picture and road.
+- The pads in the ice hall come from the front; `aboutFace` in `harbor_back_face.ts` turns their arrows round. A pad pushes the way the cat looks, whatever is painted on it.
+
+## The steel plate at the end of the walk
+- The walk from under the pier ends beside the quay, not on it, and half of the run-up to the first fender led into the hole between them. A plate lies there now (`yard`, only where the fenders are).
+- Its top has to stay above the yellow kerb of the walk below (0.12 against 0.07): at the same height the paint came through in stripes.
+
+## The trawler sits in the mud (Backside)
+- She is built open at the bottom, because on the front the water hides that. At low tide one walks up to her: `keel: -10` in `trawler` draws her red belly down into the sand, with plumb sides. Up to 1.3.0 cats walked in underneath and ran about inside, unseen, for up to 13 seconds.
+- **Plumb is what counts.** A side that leans out over the ground lets cats in, on every track: the probe that looks for the floor starts at chest height, so under an overhang it starts inside the body, finds the far side of it and lifts the cat up there. The lowest 2.5 of anything one can run against should stand upright, or have something upright in front of it.

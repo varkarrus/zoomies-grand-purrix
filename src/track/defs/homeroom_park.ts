@@ -3,14 +3,14 @@ import type { V3 } from '../../core/types.ts';
 import type { TrackKit } from '../kit.ts';
 import * as N from '../props/nature.ts';
 import * as S from '../props/street.ts';
-import { BENDS, flat, GREY, INK, LAND_X, LINE_Z, PINK, RED, ROSE, SHOP_X, SKY, slab, TEAL, W, WHITE, YELLOW, type XZ } from './homeroom_plan.ts';
+import { BENDS, flat, GREY, INK, LAND_X, LINE_Z, net, PINK, RED, ROSE, SHOP_X, SKY, slab, TEAL, W, WHITE, YELLOW, type XZ } from './homeroom_plan.ts';
 import { sakura } from './homeroom_river.ts';
 import { WALL } from './homeroom_ways.ts';
 
 /** A dense hedge right behind the wall: from there nobody gets over into the street one lands in. */
 function behindTheWall(k: TrackKit): void {
   const back = WALL.map(([x, z], i): V3 => { const a = WALL[Math.max(0, i - 1)], b = WALL[Math.min(WALL.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); return [x - (dz / l) * 2.7, 0, z + (dx / l) * 2.7]; }), line = [[12.6, 0, 80] as V3, [13.4, 0, 66] as V3, ...back, [58.4, 0, 16.6] as V3].map((p) => ({ p }));
-  k.sweep(line, [[-1.5, 0], [-1.6, 6], [-0.6, 7.4], [0.6, 7.4], [1.6, 6], [1.5, 0]], { mat: 'hedge', surf: 'slick', caps: true }); k.sweep(line, [[0, 6], [0, 10.5]], { mat: '', only: 'collision', surf: 'slick' }); k.sweep(line, [[0, 10.5], [0, 6]], { mat: '', only: 'collision', surf: 'slick' });
+  k.sweep(line, [[-1.5, 0], [-1.6, 6], [-0.6, 7.4], [0.6, 7.4], [1.6, 6], [1.5, 0]], { mat: 'hedge', surf: 'slick', caps: true }); net(k, line.map(({ p: [x, , z] }): V3 => [x, 7.2, z]), 3.3);
 }
 
 function verge(k: TrackKit): void { // the inside of the toast corner: a tree, tulips, a box for letters

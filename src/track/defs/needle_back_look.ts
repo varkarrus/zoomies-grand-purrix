@@ -2,7 +2,7 @@
 import type { DeepPartial, Hex, Motion, StyleSpec } from '../../core/types.ts';
 import { INFO } from '../infos.ts';
 import { TrackKit, type Prim } from '../kit.ts';
-import { STYLE as DAY, paints as day } from './needle_look.ts';
+import { LIVE, STYLE as DAY, paints as day } from './needle_look.ts';
 import { SLOW, slowed } from './needle_back_plan.ts';
 
 /** One hue of the A-side as the B-Side has it. Warm colours stay what they are: fur, brass, carrots. */
@@ -40,8 +40,12 @@ export const STYLE: DeepPartial<StyleSpec> = {
   // on the last lap it rains dinner
   ambientFx: [{ kind: 'dust', amount: 0.5, color: '#ffc9a0' }, { kind: 'confetti', amount: 0.8, color: '#c98240', look: 'drop' }, { kind: 'confetti', amount: 0.8, color: '#c98240', look: 'dropbeat' }],
 };
+/** Big arrows on a wall, 4.4 high, that go where one has to go. */
+const ARROWS = `{ float s = uv.y/8. - time*.8 + abs(uv.x - 2.2)*.13, z = fwidth(s) + .015, f = fract(s), on = smoothstep(.36, .36 + z, f)*smoothstep(.86 + z, .86, f)*smoothstep(2.14, 2.04, abs(uv.x - 2.2)); albedo = mix(vec3(.26,.04,.07), vec3(1.,.82,.30), on)*mix(1., 1.25, on); }`;
+/** Lights along an edge: heads with long tails, slowly enough not to flicker, and brighter on the last lap. */
+const AHEAD = `{ ${LIVE} float f = fract(uv.y/16. - time*1.25), z = fwidth(uv.y)/16. + .03, head = f*f*smoothstep(1., 1. - z, f); albedo = mix(vec3(.42,.12,.08), vec3(.56,1.,.80), head)*(.55 + .45*D + head*(.35 + .35*D)); }`;
 export function paints(k: BackKit): void {
-  day(k); k.plain(() => {
-    k.mat('gum', { tex: 'leather', color: '#e2506a', scale: 7, surf: 'slick' }); k.mat('coral', { color: '#ff6a5c', spec: 0.35, surf: 'slick' }); k.mat('belt', { tex: 'arrows', color: '#5a2028', color2: '#ffb347', scale: 5, scroll: [0, -2.4], shade: 'glow', emissive: 0.35 }); k.mat('steel', { color: '#a89a94', spec: 0.8 });
+  day(k, true); k.plain(() => {
+    k.mat('gum', { tex: 'leather', color: '#e2506a', scale: 7, surf: 'slick' }); k.mat('coral', { color: '#ff6a5c', spec: 0.35, surf: 'slick' }); k.mat('belt', { tex: 'arrows', color: '#5a2028', color2: '#ffb347', scale: 5, scroll: [0, -2.4], shade: 'glow', emissive: 0.35 }); k.mat('this way', { color: '#ffffff', shade: 'glow', emissive: 0.5, scale: 1, ink: 0, glsl: ARROWS }); k.mat('homeward', { color: '#ffffff', shade: 'glow', emissive: 0.5, scale: 1, ink: 0, glsl: AHEAD }); k.mat('steel', { color: '#a89a94', spec: 0.8 });
   });
 }

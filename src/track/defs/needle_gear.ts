@@ -2,7 +2,8 @@
 import type { CatLook, StarPose, V3 } from '../../core/types.ts';
 import * as F from '../feats.ts';
 import type { TrackKit } from '../kit.ts';
-import { CANS, CAP, DESK, GAP, MIXER, ONE, PADS, SPEAKER, beats, hit, turn, type Deck } from './needle_plan.ts';
+import { houseOn } from './needle_desk.ts';
+import { CAP, DESK, GAP, MIXER, ONE, SPEAKER, beats, hit, turn, type Deck } from './needle_plan.ts';
 import { scratch } from './needle_road.ts';
 
 export const HOT = '#ff3dc4', ICE = '#27d3d9', SUN = '#ffcf33', AMBER = '#ff8a2b', CREAM = '#fff0da', NIGHT = '#2a2058', LILAC = '#8f7cf0';
@@ -50,9 +51,8 @@ const dial = (k: TrackKit, name: string, x: number, y: number, z: number, on: nu
 };
 
 /** Knobs by the row, the crossfader, the dials, and what is written on the pads. */
-/** `back`: written for those who come from the other side, with other words on the pads (first row = drums). */
-export function mixerGear(k: TrackKit, o: { back?: boolean; words?: string[][] } = {}): void {
-  const back = o.back ? 180 : 0;
+/** `back`: written for those who come from the other side. */
+export function mixerGear(k: TrackKit, o: { back?: boolean } = {}): void {
   const M = MIXER.y, C = [HOT, ICE, SUN, '#ff4565'];
   for (let i = 0; i < 5; i++) knob(k, [23.6, M, -76 + i * 9.5], 2.7, -60 + i * 37, C[i % 4]); for (let i = 0; i < 4; i++) knob(k, [-27.5, M, -20 + i * 8.5], 2.1, 40 - i * 31, C[(i + 1) % 4]);
   for (let i = 0; i < 4; i++) { knob(k, (o.back ? [[-28.6, M, 71], [-28.6, M, 78.5], [-26.6, M, 86.5], [-20.5, M, 95.5]] : [[-2, M, 71.5], [5.5, M, 77.5], [6, M, 69.5], [14.5, M, 72]])[i] as V3, 2.4, 70 - i * 44, C[(i + 2) % 4]); }
@@ -60,9 +60,8 @@ export function mixerGear(k: TrackKit, o: { back?: boolean; words?: string[][] }
   k.mover('crossfader', { motion: (t, p, q, c) => { p.set(20 * Math.sin((beats(t, c) / 16) * Math.PI * 2), M, 108.6); q.identity(); }, build: () => { k.box(4.6, 3, 5.6, { mat: 'gloss', tint: AMBER, round: 0.6 }); k.box(0.5, 0.2, 5.4, { mat: 'lamp', at: [0, 3, 0], solid: false }); } });
   k.sign({ at: [-24, M + 0.1, 104.6], rot: [-90, 0, 0], size: [8, 2.6], text: 'NAP', font: 'display', fg: '#c9beff' }); k.sign({ at: [16, M + 0.1, 104.9], rot: [-90, 0, 0], size: [12, 2.6], text: 'ZOOMIES', font: 'display', fg: HOT, glow: 1.2 });
   // painted on the road, one after the other: what running round this corner does to the song
-  for (const [text, x, z, yaw, w] of o.back ? ([['FADE', 17, 96.2, 86, 10], ['TO', -1.4, 92.4, 66, 5.5], ['HOUSE', -13.4, 82.6, 39, 11]] as const) : ([['FADE', -13.2, 83, -141, 9], ['TO', -1.4, 92.4, -114, 5.5], ['HOUSE', 15.5, 96.2, -94, 12]] as const)) k.sign({ at: [x, M + 0.14, z], rot: [-90, yaw, 0], size: [w, 5.4], text, font: 'display', fg: '#ffffff' });
+  for (const [text, x, z, yaw, w] of o.back ? ([['FADE', 17, 96.2, 86, 10], ['TO', -1.4, 92.4, 66, 5.5], ['HOUSE', -13.4, 82.6, 39, 11]] as const) : ([['FADE', -13.2, 83, -141, 9], ['TO', -1.4, 92.4, -114, 5.5], ['HOUSE', 15.5, 96.2, -94, 12]] as const)) { const p = { at: [x, M + 0.14, z] as V3, rot: [-90, yaw, 0] as V3, size: [w, 5.4] as [number, number] }; k.sign({ ...p, text, font: 'display', fg: text === 'HOUSE' ? '#a08fc4' : '#ffffff' }); if (text === 'HOUSE') houseOn(k, p); }
   dial(k, 'dial left', -17, -3, MIXER.z1 + 0.4, 0); dial(k, 'dial right', 17, -3, MIXER.z1 + 0.4, 0.5);
-  const words = o.words ?? [['KICK', 'MEOW', '8 BIT'], ['BASS', 'CHOIR', 'CHIP'], ['SAX', 'PURR', 'BLIP']]; words.forEach((w, r) => w.forEach((text, c) => k.sign({ at: [PADS.x + (1 - c) * PADS.size, M + PADS.y + 0.06, PADS.z0 + (r + 0.5) * PADS.size + (o.back ? -2.4 : 2.4)], rot: [-90, 180 + back, 0], size: [11, 5], text, font: 'display', fg: '#2a1048' })));
   for (const z of [GAP.z0 - 0.6, GAP.z1 + 0.6]) k.box(MIXER.x * 2 - 4, 0.3, 0.8, { mat: 'lamp', tint: SUN, at: [-1, M - 0.18, z], solid: false }); // where the table ends
   for (const x of [CAP.a, CAP.b]) k.box(1.3, 0.3, GAP.z1 - GAP.z0, { mat: 'metal', at: [x, MIXER.y - 3.2, (GAP.z0 + GAP.z1) / 2], solid: false });
 }
@@ -87,7 +86,6 @@ export function cansGear(k: TrackKit, band = true): void {
   const cup = (p: V3, r: number, q: number) => k.group({ at: p, rot: [0, 0, 90] }, () => { k.cyl(r, 6, { mat: 'gloss', tint: ICE, at: [0, -3, 0], sides: 28 }); k.cyl(r * 0.92, 5, { mat: 'cushion', tint: HOT, at: [0, q > 0 ? -8 : 3, 0], sides: 28 }); k.cyl(r * 0.55, 0.5, { mat: 'lamp', tint: SUN, at: [0, q > 0 ? 3 : -3.5, 0], sides: 20, solid: false }); });
   cup([-139, 7.6, -96], 8.6, -1); cup([-52, 8.4, -87], 8.4, 1);
   for (const [x, z, y] of [[-116, -92, 29.4], [-92, -87.6, 32]] as const) k.group({ at: [x, y - 1.2, z - 7.4], rot: [-16, 0, 0] }, () => { k.extrude([[-6.5, 0], [6.5, 0], [0, 12]], 1.6, { mat: 'gloss', tint: ICE, solid: false }); k.extrude([[-3.6, 1], [3.6, 1], [0, 8]], 0.4, { mat: 'lamp', tint: HOT, at: [0, 0, 1.1], solid: false }); }); // even their headphones have ears
-  for (const q of [-1, 1]) k.tube(CANS.slice(4, 10).map((p) => [p[0], p[1] + 0.1, p[2] + q * 5.4] as V3), 0.8, { mat: 'cushion', tint: HOT, sides: 8, step: 4, solid: false });
 }
 
 /** One very large loudspeaker with a carpet, and the stack beside it. */

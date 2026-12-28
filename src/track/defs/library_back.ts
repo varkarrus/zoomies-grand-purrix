@@ -53,7 +53,7 @@ export const track: TrackDef = {
     pile(k); lesson(k); stairs(k); west(k); gangway(k); map(k); carpets(k); nets(k);
     dictionary(k); plank(k); belt(k); trolleys(k); banister(k, [120, GAL + 6, -15.4]); stamp(k, 38, 20, 0.46); chandelier(k); ladder(k, 'ladderB', { x: -101, z: 91.5, side: -1, reach: 13, period: 14, phase: 2 }); ropes(k);
     bookcases(k); portraits(k); fireside(k); quietRoom(k, false); arrivals(k, [-76, 0, 27], 112, 'LATE ARRIVALS');
-    ladder(k, 'ladderC', { x: 98, z: 84, side: -1, reach: 7.5, period: 8 }); shoes(k, [-66, 0, 45], 35); notices(k); treats(k); tops(k, false); subjects(k); hangings(k); terrace(k); clockDress(k); floorDress(k, false);
+    ladder(k, 'ladderC', { x: 98, z: 84, side: -1, reach: 7.5, period: 8, net: 18 }); shoes(k, [-66, 0, 45], 35); notices(k); treats(k); tops(k, false); subjects(k); hangings(k); terrace(k); clockDress(k); floorDress(k, false);
     k.start([-45, 0, 0], 270, { width: 12 }); k.main(lap(k)); ways(k);
     return k.killBelow(-20).finish();
   },

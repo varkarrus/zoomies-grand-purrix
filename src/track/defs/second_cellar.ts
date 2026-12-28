@@ -18,6 +18,7 @@ function tun(k: TrackKit, at: V3, yaw: number, name: string, tint: Hex): void {
     k.group({ at: [0, r + 0.7, 0] }, () => k.lathe([[0, -len / 2], [r * 0.86, -len / 2], [r, -len * 0.2], [r, len * 0.2], [r * 0.86, len / 2], [0, len / 2]], { mat: 'oak', tint, rot: [90, 0, 0], sides: 22, surf: 'slick' }));
     k.box(5.8, 0.9, len, { mat: 'boards', at: [0, 2 * r, 0] }); k.deco(() => { for (const z of [-0.36, -0.12, 0.12, 0.36]) k.torus(r * (Math.abs(z) > 0.3 ? 0.93 : 1.0), 0.2, { ...flat('#4a4452', [0, r + 0.7, z * len]), rot: [90, 0, 0], seg: 24, sides: 5 }); });
     for (const z of [-0.3, 0.3]) k.box(2 * r, 2, 1.2, flat(OAK, [0, 0, z * len], { surf: 'slick' }));
+    k.blocker(2.4, 2 * r - 2.4, len - 4, { at: [0, 1.9, 0], surf: 'kill' }); // whoever climbs its round side can end up in the gravy
     k.sign({ at: [r + 0.12, r + 0.9, 0], rot: 90, size: [6.4, 2.4], text: name, font: 'hand', fg: CREAM }); // towards the road
   });
 }
@@ -57,8 +58,13 @@ export function cellar(k: TrackKit, road: Road, o: { back?: { bare: readonly [nu
   // and a loading deck, which comes down more slowly than the stairs beside it
   for (const s of turn ? [78] : [54, 78]) { const [a, p, b] = [s - 2, s, s + 2].map((q) => deckAt(passage, q)), dx = b[0] - a[0], dz = b[2] - a[2]; k.boostPad([p[0], p[1] + 0.12, p[2]], [Math.atan2(a[1] - b[1], Math.hypot(dx, dz)) / RAD * (turn ? -1 : 1), Math.atan2(dx, dz) / RAD + turn, 0], { w: 4, l: 5 }); }
   if (!turn) { const f = passage.at(147), at: V3 = [f.pos.x + f.right.x * 7, f.pos.y + 0.12, f.pos.z + f.right.z * 7]; k.boostPad(at, Math.atan2(f.tan.x, f.tan.z) / RAD, { w: 4, l: 5 }); } // where one lands
-  const d = passage.frames.filter((f) => f.s >= TUNS.deck[0] && f.s <= TUNS.deck[1] + 1.6).map((f) => ({ ...f, pos: f.pos.clone().setY(deckY(passage, f.s)) }));
-  k.add(G.sweep(d, () => [[11.2, -0.05], [21, 0]], { smooth: true }), { mat: 'boards' }); k.add(G.sweep(d, () => [[11.2, -12], [11.2, -0.05]], { smooth: true }), { mat: 'oak', surf: 'slick' });
+  const d = [...passage.frames.filter((f) => f.s >= TUNS.deck[0] && f.s <= TUNS.deck[1]), passage.at(TUNS.deck[1] + 0.7)].map((f) => ({ ...f, pos: f.pos.clone().setY(deckY(passage, f.s)) }));
+  k.add(G.sweep(d, (f) => [[11.2, -0.05], [Math.max(21, cellarRight(f.s) + 3.4), 0]], { smooth: true }), { mat: 'boards' }); /* up to the wall one sees: beside it there was a slit into the hollow */ k.add(G.sweep(d, () => [[11.2, -12], [11.2, -0.05]], { smooth: true }), { mat: 'oak', surf: 'slick' });
+  if (!turn) { const f = passage.at(TUNS.deck[1] + 0.4), y = f.pos.y - 0.8, w = 16.2; k.box(w, deckAt(passage, TUNS.deck[1])[1] - y - 0.1, 1, { mat: 'oak', at: [f.pos.x + f.right.x * (11.2 + w / 2), y, f.pos.z + f.right.z * (11.2 + w / 2)], rot: Math.atan2(f.tan.x, f.tan.z) / RAD, surf: 'slick' }); } // and its end: nobody gets in underneath
+  { // behind the tuns there is a bench up to the wall: there used to be a slit as deep as a tun, and whoever dropped into it was a while getting out
+    const y = -15.3, b = passage.frames.filter((f) => f.s > 85 && f.s < 131).map((f) => ({ ...f, pos: f.pos.clone().setY(y) })), e = b[b.length - 1]; k.add(G.sweep(b, () => [[18.6, -9.4], [18.6, 0], [25.4, 0]], { smooth: false }), { mat: 'boards' });
+    k.box(6.9, 9.35, 0.6, { mat: 'oak', at: [e.pos.x + e.right.x * 22, y - 9.4, e.pos.z + e.right.z * 22], rot: Math.atan2(e.tan.x, e.tan.z) / RAD, surf: 'slick' });
+  }
   for (const s of [22, 60, 92, 122, 150, 184]) { const { at } = onWall(passage, s, 'L', 9.4, 9.5); lamp(k, [at[0], at[1] + 3, at[2]], 2.4, { light: 20 }); }
 
   // the cave, from here to the hole in the garden

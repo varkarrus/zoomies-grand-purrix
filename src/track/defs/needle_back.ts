@@ -18,11 +18,13 @@ import { INFO } from '../infos.ts';
 import { crowd, dj, fist, honour, lasers, pawsUp, rig, room, tambourines } from './needle_club.ts';
 import { AMBER, DOZER, HOT, ICE, SUN, cansGear, console_, deskGear, dropSign, mixerGear, monitors, nap, patchBay, paw, speakerGear } from './needle_gear.ts';
 import { BUTTON, HOOPS, MIXER, ONE, RUNWAY, SLAB } from './needle_plan.ts';
-import { deck, equaliser, lamps, lowBrush, mixer, pads, runway, sliders, speaker } from './needle_road.ts';
+import { pads } from './needle_desk.ts';
+import { deck, equaliser, lamps, lowBrush, mixer, runway, sliders, speaker } from './needle_road.ts';
 import { BackKit, paints } from './needle_back_look.ts';
-import { BAND, ONE_ARM, PAVEMENT, TWO_ARM } from './needle_back_plan.ts';
+import { BAND, ONE_ARM, PAVEMENT, SLOW, TWO_ARM } from './needle_back_plan.ts';
 import { clutter } from './needle_life.ts';
 import { MESSAGE, NIGHT, ears, flyover, goodies, guests, notes, placemat } from './needle_back_life.ts';
+import { corner, home } from './needle_back_home.ts';
 import { mainRoute, ways } from './needle_back_road.ts';
 import { arm, barrier, railing, belly, brushOne, gnawed, headband, label, inUse, ledge, lock, table, woofers } from './needle_back_set.ts';
 
@@ -30,11 +32,11 @@ export const track: TrackDef = {
   info: INFO['needle-b'],
   build() {
     const k = new BackKit(); paints(k);
-    table(k); const run = runway(k); deck(k, 'one', ONE, () => nap(k, ONE, '#ff5fa2', SUN, ['dozer', DOZER, 'sleep']), true); gnawed(k); label(k); const throat = belly(k); woofers(k); mixer(k, { back: true, wallEnd: 56 }); k.box(3, MIXER.y - 0.05, 9.95, { mat: 'paint', tint: '#5b4fc4', surf: 'slick', at: [30.56, 0, 60.97] }); k.box(3.1, 13.2, 0.5, { mat: 'lamp', tint: SUN, surf: 'slick', at: [30.56, 12, 56.2] }); pads(k); sliders(k); speaker(k, { plain: true }); equaliser(k, -1, 14); ledge(k); const R = headband(k); barrier(k); railing(k);
-    arm(k, 'arm one', ONE_ARM, AMBER, 4); arm(k, 'arm two', TWO_ARM, '#ff4565', 10); lock(k); inUse(k); brushOne(k); lowBrush(k, ONE, -112);
-    lamps(k, [[22, 26, -113], [30, 26, -116], [40, 26, -119], [50, 26, -120]], 5); lamps(k, [[68, 0, -118.6], [86, 0, -116], [97, 0, -106], [103.5, 0, -92], [105, 0, -78], [105, 0, -72]], 7.4); lamps(k, [...SLAB].reverse(), 7.4); lamps(k, [[-6, 12, -37.5], [-8, 12, -46], [-15, 12, -55], [-26, 12, -61], [-38, 12, -62.4]], 8); lamps(k, [[-99, 0, 72.6], [-90, 0, 78.4], [-79, 0, 87], [-68, 0, 97], [-56, 0, 107.5]], 8.4);
+    table(k); const run = runway(k, 'runway back'); deck(k, 'one', ONE, () => nap(k, ONE, '#ff5fa2', SUN, ['dozer', DOZER, 'sleep']), true); gnawed(k); label(k); const throat = belly(k); woofers(k); mixer(k, { back: true, wallEnd: 56 }); k.box(3, MIXER.y - 0.05, 9.95, { mat: 'paint', tint: '#5b4fc4', surf: 'slick', at: [30.56, 0, 60.97] }); k.box(3.1, 13.2, 0.5, { mat: 'lamp', tint: SUN, surf: 'slick', at: [30.56, 12, 56.2] }); pads(k, { back: true, pace: SLOW, colours: ['#ffb02e', '#ff4f6d', '#41e07a'], words: [['BOWL', 'MEOW', 'BIP'], ['TIN', 'HUM', 'BOP'], ['SPOON', 'NOW', 'BEEP']] }); sliders(k, true); speaker(k, { plain: true }); equaliser(k, -1, 14); ledge(k); const R = headband(k); barrier(k); railing(k);
+    arm(k, 'arm one', ONE_ARM, AMBER, 4, true); arm(k, 'arm two', TWO_ARM, '#ff4565', 10); lock(k); inUse(k); brushOne(k); lowBrush(k, ONE, -112);
+    lamps(k, [[22, 26, -113], [30, 26, -116], [40, 26, -119], [50, 26, -120]], 5); lamps(k, [[68, 0, -118.6], [86, 0, -116], [97, 0, -106], [103.5, 0, -92], [105, 0, -78], [105, 0, -72]], 7.4); lamps(k, [...SLAB].reverse(), 7.4); home(k, run); corner(k); lamps(k, [[-99, 0, 72.6], [-90, 0, 78.4], [-79, 0, 87], [-68, 0, 97], [-56, 0, 107.5]], 8.4);
     lamps(k, [BAND[11], ...PAVEMENT], 6); lamps(k, [[93, 0, 74.5], [85, 0, 81], [75, 0, 87], [63, 0, 89.6]], 5); lamps(k, [[23, 12, 72], [14, 12, 76.4], [4, 12, 78.6]], 5); k.start([0, RUNWAY.y, RUNWAY.line], 0, { width: 11 }); mainRoute(k, run, throat); ways(k, R);
-    console_(k, { name: 'one', button: [-168, 0, 97], pitch: [-124, 0, 104], color: HOT }); console_(k, { name: 'two', button: [168, 0, 97], pitch: [120, 0, 104], color: ICE }); mixerGear(k, { back: true, words: [['BOWL', 'MEOW', 'BIP'], ['TIN', 'HUM', 'BOP'], ['SPOON', 'NOW', 'BEEP']] }); patchBay(k, MIXER.x + 0.1, -72, 11.6); cansGear(k, false); speakerGear(k, false); deskGear(k); monitors(k); paw(k); dropSign(k, [BUTTON.x, BUTTON.y, BUTTON.z], 'PORD'); clutter(k, true); goodies(k); placemat(k); guests(k); ears(k); notes(k); flyover(k);
+    console_(k, { name: 'one', button: [-168, 0, 97], pitch: [-124, 0, 104], color: HOT }); console_(k, { name: 'two', button: [168, 0, 97], pitch: [120, 0, 104], color: ICE }); mixerGear(k, { back: true }); patchBay(k, MIXER.x + 0.1, -72, 11.6); cansGear(k, false); speakerGear(k, false); deskGear(k); monitors(k); paw(k); dropSign(k, [BUTTON.x, BUTTON.y, BUTTON.z], 'PORD'); clutter(k, true); goodies(k); placemat(k); guests(k); ears(k); notes(k); flyover(k);
     dj(k); fist(k); crowd(k, true); pawsUp(k); honour(k, true); rig(k, MESSAGE); room(k, NIGHT); lasers(k); tambourines(k, HOOPS);
     k.killBelow(-24); return k.finish();
   },

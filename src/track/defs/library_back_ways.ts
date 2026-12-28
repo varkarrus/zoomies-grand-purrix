@@ -23,7 +23,7 @@ export function dictionary(k: TrackKit): void {
     let y = 0.7; for (let i = 0; i < 4; i++) { tome(k, [6.2 + (i % 2) * 0.3, y, 0], 4 - i * 0.3, w - 1 - i * 0.7, 1.1, BINDINGS[(i * 3 + 3) % BINDINGS.length], { solid: false, rot: i * 7 - 8 }); y += 1.1; }
   } });
   k.box(4, 5.4, w - 1, { mat: 'paint', only: 'collision', at: [x + 10.4, 0, z], surf: 'slick' }); k.deco(() => k.cyl(1.2, w + 1, matte('#cfc7b8', [x + 4, 1, z - (w + 1) / 2], { rot: [90, 0, 0], sides: 14 })));
-  k.zone('cannon', [x - 1.4, h + 1.4, z], [7.6, 3.2, w + 1.6], { path: FLING, power: 1.2 });
+  k.zone('cannon', [x - 1.4, h + 1.4, z], [7.6, 3.2, w + 1.6], { path: FLING, power: 1.2 }); k.zone('cannon', [x - 5.6, 2.2, z], [2.4, 5.4, w + 0.6], { path: [[x - 5.4, h + 1.8, z], ...FLING], power: 1.2 }); // who pounces late and gets hold of the edge only, goes as well
   notice(k, [x - 14.6, 8, z - 3], -42, 'DO NOT POUNCE\nON A', [7, 3.8], { post: 5.7, back: 'NOR ON Z' });
 }
 
