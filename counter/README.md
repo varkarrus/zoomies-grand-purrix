@@ -15,6 +15,8 @@ This part is for whoever puts the game online. The counter runs on Cloudflare's 
 
    [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/varkarrus/zoomies-grand-purrix/tree/main/counter)
 
+   The page that opens should already show the name `zoomies-counter`. If it shows a list of your repositories instead, do not choose one, or Cloudflare builds the whole game and not the counter. Press the button again: now that GitHub is connected, the right page comes up.
+
    Cloudflare makes the database and shows you an address like `https://zoomies-counter.your-name.workers.dev`. That is where the results are. It also puts a copy of this folder into your GitHub account, as a small repository of its own. The counter runs from that copy, so leave it there.
 3. In the GitHub repository of the game, under **Settings > Secrets and variables > Actions > Variables**, add a variable called `COUNT_URL` with this address. From the next version on, the game asks its players.
 

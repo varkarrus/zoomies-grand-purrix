@@ -152,6 +152,18 @@ jobs:
           VERSION: ${{ steps.lay.outputs.version }}
         run: |
           game="$(echo "$ITCH_GAME" | sed -E 's|^https?://([^./]+)[.]itch[.]io/([^/?]+).*$|\1/\2|')"
-          tool/butler push web "$game:html5" --userversion "$VERSION" --if-changed
-          tool/butler push ZOOMIES-Grand-Purrix-Windows.zip "$game:windows" --userversion "$VERSION" --if-changed
-          tool/butler push one-file "$game:one-file" --userversion "$VERSION" --if-changed
+          set -o pipefail
+          missing=""
+          # itch.io has a bad moment now and then: three tries each, and an upload that fails does not hold up the others
+          send() {
+            for try in 1 2 3; do
+              if tool/butler push "$1" "$game:$2" --userversion "$VERSION" --if-changed 2>&1 | tee butler.log; then return 0; fi
+              echo "::warning title=itch.io did not take $2, try $try of 3::$(tail -n 4 butler.log | sed -E 's|https?://[^ ]+|(address)|g' | tr '\n' ' ')"
+              if [ "$try" -lt 3 ]; then sleep $((try * 20)); fi
+            done
+            missing="$missing $2"
+          }
+          send web html5
+          send ZOOMIES-Grand-Purrix-Windows.zip windows
+          send one-file one-file
+          if [ -n "$missing" ]; then echo "::error title=itch.io is not up to date::Not sent:$missing. Re-run failed jobs tries again."; exit 1; fi
