@@ -1,7 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 
-const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
+const { version, repository } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string; repository: string };
+/** The game's page on itch.io, if somebody says where that is: https://somebody.itch.io/game, or somebody/game. The workflow does (.github/workflows/publish.yml). */
+const at = /^(?:https?:\/\/)?([\w-]+)(?:\.itch\.io)?\/([\w-]+)/.exec(process.env.ITCH_GAME ?? ''), pages = { github: repository, itch: at ? `https://${at[1]}.itch.io/${at[2]}` : '' };
 
 /** Tracks that somebody is still working on (`draft: true` in their TrackDef). A build knows nothing about them, and their code stays at home. */
 const DEFS = new URL('./src/track/defs/', import.meta.url), drafts = readdirSync(DEFS).filter((f) => /^[a-z]+(_back)?\.ts$/.test(f) && /\bdraft: true\b/.test(readFileSync(new URL(f, DEFS), 'utf8')));
@@ -33,7 +35,7 @@ function oneFile(): Plugin {
 // concurrently and must never be reloaded underneath by an unrelated file edit.
 export default defineConfig(({ mode, command }) => ({
   base: './',
-  define: { __VERSION__: JSON.stringify(version), ...(command === 'build' ? { __DRAFTS__: JSON.stringify(drafts) } : {}) },
+  define: { __VERSION__: JSON.stringify(version), __PAGES__: JSON.stringify(pages), ...(command === 'build' ? { __DRAFTS__: JSON.stringify(drafts) } : {}) },
   plugins: [leaveOut(), ...(mode === 'single' ? [oneFile()] : [])],
   resolve: { dedupe: ['three'] },
   server: {

@@ -2,6 +2,8 @@
 import type { Shell } from '../game/game.ts';
 
 const shell = (window as unknown as { zoomies?: Shell }).zoomies;
+/** The downloaded program, not a browser. */
+export const program = !!shell;
 
 /** "Biscuit, Breakfast Dash.png": something one can find again, and that every system accepts. */
 export const fileName = (cat: string, track: string, ext: 'png' | 'jpg' = 'png'): string => `${`${cat}, ${track}`.replace(/:/g, '.').replace(/[\\/*?"<>|]/g, '').replace(/[. ]+$/, '')}.${ext}`;
@@ -12,10 +14,20 @@ type Frame = { use?(what: 'downloads'): Promise<{ save(file: { filename: string;
 /** Saves a picture and tells what became of it. The desktop app has a folder of its own, a browser downloads. */
 export async function save(blob: Blob, name: string): Promise<string> {
   if (shell?.picture) { await shell.picture(name, await blob.arrayBuffer()); return 'Saved. It is in Pictures, in the folder Zoomies.'; }
-  const frame = (window as unknown as { claude?: Frame }).claude;
-  if (frame?.use) { const out = await frame.use('downloads'); if (!out) throw new Error('No way out of this frame'); await out.save({ filename: name, data: blob }); return 'Saved. It is with your other downloads now.'; }
-  const a = document.createElement('a'), url = URL.createObjectURL(blob); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 30000); return 'Saved. It is with your other downloads now.';
+  await hand(blob, name); return 'Saved. It is with your other downloads now.';
 }
+/** Hands over any file. A browser puts it with the other downloads, the program asks for a place. */
+export async function hand(blob: Blob, name: string): Promise<void> {
+  const frame = (window as unknown as { claude?: Frame }).claude;
+  if (frame?.use) { const out = await frame.use('downloads'); if (!out) throw new Error('No way out of this frame'); await out.save({ filename: name, data: blob }); return; }
+  const a = document.createElement('a'), url = URL.createObjectURL(blob); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+/** Asks for a file. Null if none was chosen. Works only in answer to a key or a click. */
+export const choose = (ending: string): Promise<File | null> => new Promise((ok) => {
+  const i = document.createElement('input'), done = (): void => { i.remove(); ok(i.files?.[0] ?? null); }; i.type = 'file'; i.hidden = true;
+  if (!matchMedia('(pointer: coarse)').matches) i.accept = ending; // telephones grey out what they do not know
+  i.onchange = i.oncancel = done; document.body.append(i); i.click();
+});
 
 /** Old browsers, and pages that did not come over a safe connection, have no clipboard for pictures. */
 export const canCopy = isSecureContext && typeof ClipboardItem !== 'undefined' && !!navigator.clipboard?.write;

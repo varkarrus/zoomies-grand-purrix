@@ -1,13 +1,14 @@
 // Options, key bindings, and the illustrated guide to being a cat.
 import { catById } from '../cats/roster.ts';
 import { canFill, fill, filled } from '../core/fill.ts';
-import { ACTIONS, type Action } from '../core/save.ts';
+import { ACTIONS, today, unpack, type Action, type Luggage, type SaveData } from '../core/save.ts';
 import { updates, VERSION, type UpdateState } from '../core/updates.ts';
 import { ITEM_LINES } from './copy.ts';
-import { el, pic } from './dom.ts';
+import { el, pic, thousands } from './dom.ts';
 import { padDiagram } from './gamepad.ts';
 import { keyCap, type PadBrand } from './glyphs.ts';
-import { INK, ITEM_IDS, ITEM_NAMES, itemIcon, sign } from './icons.ts';
+import { INK, ITEM_IDS, ITEM_NAMES, itemIcon, sign, type SignName } from './icons.ts';
+import { choose, hand, program } from './keep.ts';
 import { backdrop, button, deed, footer, glyph, heading, hint, Screen } from './kit.ts';
 import { focusable, type NavEvent } from './nav.ts';
 import { plate } from './plate.ts';
@@ -18,6 +19,8 @@ import type { UI } from './ui.ts';
 type Flag = 'autoAccelerate' | 'steerAssist' | 'flashes' | 'outlines' | 'showTimer' | 'singAlong';
 type Volume = 'master' | 'music' | 'sfx' | 'shake';
 const PAW_KNOB = sign('paw');
+/** Files and pages open in answer to a hand, not to a gamepad: browsers are careful with those. */
+export const ASK = 'This has to be asked for with a key or a click.';
 
 /** How the downloaded game is doing: a word for the button, and a line about it. */
 const DOING: Record<UpdateState['status'], [string, (v: string) => string]> = {
@@ -63,8 +66,8 @@ abstract class Rows extends Screen {
     return this.row(label, line, el('div.val', null, t), flip, (d, rep) => { if (!rep && is() !== d > 0) flip(); });
   }
 
-  protected link(label: string, line: string, run: (row: HTMLElement) => void): HTMLElement {
-    const r: HTMLElement = this.row(label, line, el('div.val', null, pic(sign('right'))), () => { this.ui.host.sfx('uiSelect'); run(r); });
+  protected link(label: string, line: string, run: (row: HTMLElement) => void, icon: SignName = 'right'): HTMLElement {
+    const r: HTMLElement = this.row(label, line, el('div.val', null, pic(sign(icon))), () => { this.ui.host.sfx('uiSelect'); run(r); });
     return r;
   }
 
@@ -74,7 +77,6 @@ abstract class Rows extends Screen {
 
 export class Options extends Rows {
   private inRace: boolean;
-  private asked: HTMLElement | null = null; // the row waiting for a second "yes"
 
   constructor(ui: UI, inRace = false) {
     super(ui, 'options');
@@ -93,7 +95,7 @@ export class Options extends Rows {
             this.choice('Quality', () => ({ auto: 'Auto', low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' })[s.quality], (d) => { s.quality = quality[(quality.indexOf(s.quality) + d + 5) % 5]; }, () => ({ auto: 'The game keeps an eye on your computer and adjusts.', low: 'For computers that would rather be napping.', medium: 'Sensible. Very unlike a cat.', high: 'Every whisker.', ultra: 'Every whisker, twice. Your computer may purr.' })[s.quality]),
             this.slider('Camera shake', 'shake', 'How much the world wobbles when you land.'), this.toggle('Screen flashes', 'flashes', 'Turn off if bright flashes bother you.'), this.toggle('Bright outlines', 'outlines', 'Strong coloured outlines round the racers: easier to tell apart in any light.'),
             this.choice('Two players sit', () => (s.split === 'columns' ? 'Side by side' : 'Stacked'), () => { s.split = s.split === 'columns' ? 'rows' : 'columns'; }, () => 'How two players share the screen. Sofas are beyond our control.')),
-          inRace ? el('span') : group('Paperwork', 403, ...(updates.now ? [this.link(`Version ${updates.now.version}`, 'Whether there is a newer one, and what is new in it.', () => ui.push(new Version(ui)))] : []), this.link('Who made this', 'Names, as far as they were given.', () => ui.push(new Thanks(ui))), this.link('Forget everything', 'Erases trophies, records, sardines, unlocked cats. Settings, photographs and adopted cats stay.', (row) => this.erase(row)), ui.save.persistent ? el('span') : el('div.note', null, 'This browser does not let us save. Everything is forgotten when you close the page, as cats prefer.')))),
+          inRace ? el('span') : group('Paperwork', 403, ...(updates.now ? [this.link(`Version ${updates.now.version}`, 'Whether there is a newer one, and what is new in it.', () => ui.push(new Version(ui)))] : []), this.link('Who made this', 'Names, as far as they were given.', () => ui.push(new Thanks(ui))), this.link('Your save', 'Take it to another computer or browser, bring one in, or forget it all.', () => ui.push(new Keeping(ui))), ui.save.persistent ? el('span') : el('div.note', null, 'This browser does not let us save. Everything is forgotten when you close the page, as cats prefer. Put it into a file first, under Your save.')))),
       updates.now || !VERSION ? el('span') : el('div.version', null, `Version ${VERSION}`),
       this.foot.root);
   }
@@ -136,16 +138,6 @@ export class Options extends Rows {
     return this.row(label, line, el('div.val', null, pic(sign('left')), v, pic(sign('right'))), () => go(1), (d) => go(d));
   }
 
-  private erase(row: HTMLElement): void {
-    const label = row.querySelector('span');
-    if (!this.asked) { this.asked = label; if (label) label.textContent = 'Press again to forget'; queueMicrotask(() => this.foot.say('Really? Trophies, records, all of it? Your own cats stay.')); return; }
-    this.unask();
-    this.ui.save.eraseProgress();
-    this.ui.toast('Forgotten. What trophies?', 'tick');
-  }
-  protected moved(): void { this.unask(); }
-  private unask(): void { if (this.asked) this.asked.textContent = 'Forget everything'; this.asked = null; }
-
   shown(): void { if (!this.inRace) { this.ui.host.backdrop({ kind: 'none' }); this.ui.host.music('menu'); } }
 }
 
@@ -162,6 +154,72 @@ class Version extends Rows {
       this.group(`Version ${updates.now!.version}`, 404, ask, this.lever('Keeps itself up to date', 'Looks for a newer version on GitHub at every start. Your save stays where it is.', () => updates.now!.auto, (on) => { updates.now!.auto = on; updates.ask('auto', on); }),
         this.link('What is new', 'Opens the page of this version on GitHub, in your browser.', () => updates.page(updates.now!.version)))), this.foot.root);
   }
+}
+
+// ------------------------------------------------------------------------------------------------- the save
+
+/** What a save is worth, for putting two of them side by side. */
+const WORTH: [string, (d: SaveData) => number][] = [
+  ['Trophies', (d) => Object.values(d.cups).filter((c) => c.trophy).length], ['Gold ones', (d) => Object.values(d.cups).filter((c) => c.trophy === 'gold').length],
+  ['Golden sardines', (d) => Object.values(d.sardines).reduce((n, l) => n + l.length, 0)], ['Chores done', (d) => Object.values(d.chores).reduce((n, l) => n + l.length, 0)],
+  ['Best times', (d) => Object.keys(d.records).length], ['Races run', (d) => d.stats.races], ['Adopted cats', (d) => d.cats.length],
+];
+
+/** Everything that can happen to a save apart from playing: it goes into a file, comes out of one, or is forgotten. */
+class Keeping extends Rows {
+  private asked: HTMLElement | null = null; // the row waiting for a second "yes"
+  private old: Luggage | null = null; private sofa: HTMLElement;
+
+  constructor(ui: UI) {
+    super(ui, 'about');
+    const rows = [this.link('Export to a file', 'Trophies, records, ghosts, sardines, settings and your own cats. Not the photographs.', () => void this.pack(), 'down'),
+      this.link('Import from a file', 'From another computer or browser. You see what is in it before anything changes.', () => void this.open(), 'up'),
+      (this.sofa = this.link('Get the old one back', 'The save from before the last move is still behind the sofa. You see what is in it first.', () => { if (this.old) ui.push(new Moving(ui, this.old, 'Behind the sofa')); })),
+      this.link('Forget everything', 'Erases trophies, records, sardines, unlocked cats. Settings, photographs and adopted cats stay.', (row) => this.erase(row))];
+    this.el.append(backdrop('#ffb52e', '#ffa51c', '#ff9310'), el('div', { style: 'position:absolute;left:3rem;top:2rem' }, heading('Paperwork')),
+      el('div.one', { 'data-order': '' }, el('div.sits', { html: itemIcon('box') }), this.group('Your save', 406, ...rows)), this.foot.root);
+  }
+
+  private async pack(): Promise<void> {
+    const { ui } = this;
+    try { await hand(new Blob([ui.save.pack()], { type: 'application/json' }), `ZOOMIES save ${today()}.json`); ui.toast(program ? 'Packed. Now find a place for it.' : 'Packed. It is with your other downloads now.', 'tick'); }
+    catch { ui.toast('That did not work. This page may not hand out files.', 'alert'); }
+  }
+
+  private async open(): Promise<void> {
+    const { ui } = this; if (navigator.userActivation && !navigator.userActivation.isActive) { ui.toast(ASK, 'alert'); return; }
+    const f = await choose('.json'); if (!f || ui.top() !== this) return;
+    try { ui.push(new Moving(ui, unpack(f.size < 3e7 ? await f.text() : ''), 'In the file')); } catch (e) { ui.toast(e instanceof Error ? e.message : String(e), 'alert'); }
+  }
+
+  private erase(row: HTMLElement): void {
+    const label = row.querySelector('span');
+    if (!this.asked) { this.asked = label; if (label) label.textContent = 'Press again to forget'; queueMicrotask(() => this.foot.say('Really? Trophies, records, all of it? Your own cats stay.')); return; }
+    this.unask();
+    this.ui.save.eraseProgress();
+    this.ui.toast('Forgotten. What trophies?', 'tick');
+  }
+  protected moved(): void { this.unask(); }
+  private unask(): void { if (this.asked) this.asked.textContent = 'Forget everything'; this.asked = null; }
+
+  shown(): void { this.old = this.ui.save.before; this.sofa.style.display = this.old ? '' : 'none'; }
+}
+
+/** Two saves side by side: the one that lives here and the one that would like to. Nothing changes before somebody has said so. */
+class Moving extends Screen {
+  private yes: HTMLElement;
+  constructor(ui: UI, box: Luggage, where: string) {
+    super(ui, 'moving'); const foot = footer(ui, '', hint(ui, 'ok', 'Choose'), hint(ui, 'back', 'Back')), [y, m, d] = box.packed.split('-').map(Number);
+    const choice = (text: string, line: string, c: string, seed: number, ok: () => void): HTMLElement => { const b = button('opt-btn', { ok, sound: null, focus: () => foot.say(line) }, { seed, cut: 0.3 }, el('span.d', null, text)); b.style.setProperty('--c', c); return b; };
+    this.yes = choice('Take this one', 'The one from here goes behind the sofa, in case you want it back. Photographs stay.', '#41cf69', 62, () => {
+      ui.save.bring(box); ui.host.applySettings(); ui.host.sfx('uiSelect'); ui.toast('Moved in. The old one is behind the sofa.', 'tick'); ui.back();
+    });
+    this.el.append(backdrop('#ffb52e', '#ffa51c', '#ff9310'), el('div', { style: 'position:absolute;left:3rem;top:2rem' }, heading('Which one?')), plate(el('div.paper.a', null, el('span'), el('h3', null, 'Here'),
+      el('h3', null, where, y ? el('small', null, new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })) : null),
+      ...WORTH.flatMap(([word, of]) => { const a = of(ui.save.data), b = of(box.save); return [el('span', null, word), el(`b.num${a > b ? '.more' : ''}`, null, thousands(a)), el(`b.num${b > a ? '.more' : ''}`, null, thousands(b))]; })), { seed: 407, cut: 0.4, r: 1, ink: 0.36 }),
+      el('div.choice.a', { style: '--i:4' }, this.yes, choice('Leave it', 'Nothing has changed yet, and nothing will.', '#8f7fd0', 63, () => { ui.host.sfx('uiBack'); ui.back(); })), foot.root);
+  }
+  first(): HTMLElement { return this.yes; }
 }
 
 // ------------------------------------------------------------------------------------------------- who made this

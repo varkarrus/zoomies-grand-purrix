@@ -4,8 +4,9 @@ import type { SfxName } from '../audio/sfx.ts';
 import { patchOf } from '../cats/adopted.ts';
 import { catById } from '../cats/roster.ts';
 import type { CC, CatLook, RaceMode, TrackInfo } from '../core/types.ts';
+import { PAGES, visit } from '../core/pages.ts';
 import { updates, VERSION } from '../core/updates.ts';
-import { MENU, PAUSED, raceOf, TIPS, UNLOCK_TEXT, type Tip } from './copy.ts';
+import { HOMES, MENU, PAUSED, raceOf, type Tip, TIPS, UNLOCK_TEXT } from './copy.ts';
 import { el, pic, replay, thousands } from './dom.ts';
 import { CUP_LOOK, cupEmblem, INK, itemIcon, lastOfAll, sign, trophy } from './icons.ts';
 import { big, button, footer, hint, Screen, tape } from './kit.ts';
@@ -18,7 +19,7 @@ import { cat, poster } from './posters.ts';
 import type { UI } from './ui.ts';
 import { CatSelect, PLAYER_COLORS } from './catselect.ts';
 import { Scrapbook } from './scrapbook.ts';
-import { HowTo, Options, renew, waiting } from './options.ts';
+import { ASK, HowTo, Options, renew, waiting } from './options.ts';
 import { Slip, slipIcon, type SlipState } from './slip.ts';
 
 /** For telephones held upright. Said twice, before anybody starts a race. */
@@ -104,6 +105,8 @@ const LOOKS: Record<string, { c: string; r: number; x: number; art: () => string
   scrapbook: { c: '#ff7eb6', r: 1.2, x: 0, art: () => sign('camera') },
   options: { c: '#ffb52e', r: -1.4, x: 0, art: () => itemIcon('yarn') },
   quit: { c: '#8f7fd0', r: 1.8, x: 0, art: () => sign('door') },
+  github: { c: '#7b5cff', r: -1.6, x: 0, art: () => sign('github') },
+  itch: { c: '#ff4565', r: 1.5, x: 0, art: () => sign('itch') },
 };
 
 export class MainMenu extends Screen {
@@ -114,6 +117,7 @@ export class MainMenu extends Screen {
   private tally = el('span.d.num');
   private newHere = el('div.mm-new', null, tape('New here?', 26));
   private fresh: HTMLElement; private freshWord = el('span.d'); private freshLine = el('small'); // a newer version of the downloaded game is waiting
+  private homes: HTMLElement[]; // where else the game can be found
   private foot: ReturnType<typeof footer>;
 
   constructor(ui: UI) {
@@ -132,7 +136,11 @@ export class MainMenu extends Screen {
     this.foot = footer(ui, '', hint(ui, 'ok', 'Choose'), hint(ui, 'back', 'Title'));
     this.paw = el('div.mm-paw', null, this.arm);
     this.fresh = button('mm-fresh.ar', { ok: () => renew(ui), focus: () => this.foot.say(waiting()) }, { seed: 43, cut: 0.3 }, pic(sign('starInk')), this.freshLine, this.freshWord);
-    this.el.append(el('div.shade'), this.gaze.logo.root, el('nav.mm-list', { 'data-wrap': 'y' }, ...rows, el('div.mm-row', { 'data-wrap': 'both' }, ...small)), this.paw,
+    this.homes = HOMES.filter((h) => PAGES[h.id]).map((h, i) => {
+      const k = LOOKS[h.id], b = button('mm-item', { ok: () => { if (!visit(PAGES[h.id])) this.foot.say(ASK); }, focus: () => this.foot.say(h.line) },
+        { seed: 44 + i, cut: 0.3, r: 0.8, ink: 0.24 }, el('span.d', null, h.label), pic(k.art())); b.setAttribute('style', `--c:${k.c};--r:${k.r}deg`); return b;
+    });
+    this.el.append(el('div.shade'), this.gaze.logo.root, el('div.mm-row.mm-homes.ar', { style: '--i:3' }, ...this.homes), el('nav.mm-list', { 'data-wrap': 'y' }, ...rows, el('div.mm-row', { 'data-wrap': 'both' }, ...small)), this.paw,
       plate(el('div.mm-tally.ar', { style: '--i:6' }, pic(sign('mug')), el('small', null, 'Knocked over so far'), this.tally), { seed: 41, cut: 0.3 }), this.fresh, turnMe(), this.foot.root); this.news();
   }
 
@@ -192,11 +200,15 @@ export class MainMenu extends Screen {
     }
   }
 
-  /** The note about a newer version hangs apart from the list: right goes there, every other way leads back. */
+  /** What hangs on the right (the pages under the logo, and below them the note about a newer version) is apart from the list: right goes there, left leads back. */
   event(e: NavEvent): boolean {
-    const { nav } = this.ui, { fresh } = this, on = nav.focused; if (fresh.style.display === 'none' || !['up', 'down', 'left', 'right'].includes(e.key)) return false;
-    if (on === fresh) { if (e.key !== 'right') nav.focus(this.from ?? this.first()); } else if (e.key === 'right' && !on?.closest('.mm-row')) { this.from = on; nav.focus(fresh); }
-    else { fresh.dataset.off = ''; try { nav.handle(e); } finally { delete fresh.dataset.off; } }
+    if (!['up', 'down', 'left', 'right'].includes(e.key)) return false;
+    const { nav } = this.ui, { homes } = this, on = nav.focused, note = this.fresh.style.display === 'none' ? null : this.fresh, side = note ? [...homes, note] : homes, doors = side.filter((b) => b === homes[0] || b === note), at = on ? homes.indexOf(on) : -1;
+    const top = (b: HTMLElement): number => b.getBoundingClientRect().top, high = (b: HTMLElement): number => Math.abs(top(b) - (on ? top(on) : 0)), back = this.from ?? this.first();
+    if (at >= 0) nav.focus((e.key === 'left' ? homes[at - 1] : e.key === 'right' ? homes[at + 1] ?? on : note) ?? back);
+    else if (on && on === note) { if (e.key !== 'right') nav.focus((e.key === 'left' ? null : homes[homes.length - 1]) ?? back); }
+    else if (e.key === 'right' && doors.length && !on?.closest('.mm-row')) { this.from = on; nav.focus(doors.reduce((a, b) => (high(b) < high(a) ? b : a))); }
+    else { for (const b of side) b.dataset.off = ''; try { nav.handle(e); } finally { for (const b of side) delete b.dataset.off; } }
     return true;
   }
   private from: HTMLElement | null = null;

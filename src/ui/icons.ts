@@ -244,6 +244,8 @@ export function medal(kind: Trophy | null): string {
 // ------------------------------------------------------------------------------------------- small signs and symbols
 
 const star = 'M50 6L62 36 95 38 70 59 79 92 50 73 21 92 30 59 5 38 38 36Z';
+/** A cat's head where other people draw a dot. */
+const knot = (x: number, y: number): string => `<path transform="translate(${x} ${y})" d="M-15 -19L-5 -12H5L15 -19L16 1A16 15 0 0 1 -16 1Z" fill="currentColor" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>`;
 const SIGNS = {
   paw: pawBody('currentColor'),
   pawInk: `<g stroke="${INK}" stroke-width="22" stroke-linejoin="round">${pawBody(INK)}</g>${pawBody('#ffd23f')}`,
@@ -273,6 +275,9 @@ const SIGNS = {
   alert: `<path d="M50 6Q58 6 97 82Q98 92 88 92H12Q2 92 3 82Q42 6 50 6Z" fill="#ffd23f" ${O} stroke-width="9"/><path d="M50 34V60" ${O} stroke-width="12"/><circle cx="50" cy="77" r="6.500" fill="${INK}"/>`,
   turn: `<path d="M22 86V48Q22 22 48 22T74 48V62" fill="none" stroke="currentColor" stroke-width="17" stroke-linecap="round"/><path d="M50 58L74 90 98 58Z" fill="currentColor" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/>`,
   note: `<path d="M34 78V18L82 8V66" fill="none" stroke="currentColor" stroke-width="12" stroke-linejoin="round"/><ellipse cx="24" cy="80" rx="16" ry="12" fill="currentColor"/><ellipse cx="72" cy="68" rx="16" ry="12" fill="currentColor"/>`,
+  // The pages under the logo: where the yarn divides, and where it itches.
+  github: `<path d="M27 34V72M27 64C27 46 74 60 74 36" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round"/>${knot(27, 23)}${knot(27, 80)}${knot(74, 26)}`,
+  itch: `<path d="M18 10Q10 50 28 92Q42 48 18 10ZM47 4Q38 50 57 98Q73 48 47 4ZM76 8Q68 46 84 90Q99 46 76 8Z" fill="currentColor"/>`,
   speaker: `<path d="M8 36H28L54 12V88L28 64H8Z" fill="currentColor" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/><path d="M68 34Q80 50 68 66M80 20Q102 50 80 80" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>`,
   tape: `<path d="M4 34L10 40 4 46 10 52 4 58 10 64 4 70H96L90 64 96 58 90 52 96 46 90 40 96 34Z" fill="#fff1b0" opacity=".85"/>`,
 } as const;

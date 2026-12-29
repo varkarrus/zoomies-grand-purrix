@@ -3,6 +3,7 @@ name: Publish
 # Every push to main puts the game and its trailer on GitHub Pages.
 # If the version in package.json has no release yet, it also builds the downloads and makes that release.
 # Pages has to be switched on once by hand: Settings > Pages > Source: GitHub Actions. The first run waits half an hour for it.
+# The same builds can go to itch.io as well. That is off until the last job here is told where to; how is written above it.
 
 on:
   push:
@@ -29,6 +30,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node tools/build.mjs --site
+        env:
+          ITCH_GAME: ${{ vars.ITCH_GAME }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist/web
@@ -78,6 +81,7 @@ jobs:
         shell: bash
     env:
       GH_TOKEN: ${{ github.token }}
+      ITCH_GAME: ${{ vars.ITCH_GAME }}
     steps:
       - uses: actions/checkout@v7
       - name: Is this version new?
@@ -99,3 +103,53 @@ jobs:
         env:
           NEW: ${{ steps.version.outputs.new }}
         run: gh release create "$NEW" --target "$GITHUB_SHA" --title "ZOOMIES! Grand Purrix ${NEW#v}" --notes-file .github/release.md release/ZOOMIES-Grand-Purrix-Windows.zip dist/zoomies.html dist/update.json
+
+  # To switch this on: make the game's page on itch.io (it may stay a draft), then add two things here under Settings > Secrets and variables > Actions:
+  #   a variable  ITCH_GAME       the address of that page, for example https://somebody.itch.io/zoomies-grand-purrix
+  #   a secret    BUTLER_API_KEY  a key from https://itch.io/user/settings/api-keys
+  # and press "Run workflow" once. After that every push brings itch.io up to date by itself; what has not changed is not sent again.
+  # The builds above know the address as well: from then on the main menu has a link to that page.
+  itch:
+    name: Bring itch.io up to date
+    if: vars.ITCH_GAME != ''
+    needs: [web, download]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+      ITCH_GAME: ${{ vars.ITCH_GAME }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Is there a key?
+        run: |
+          if [ -z "$BUTLER_API_KEY" ]; then echo "::error title=No key for itch.io::Add the secret BUTLER_API_KEY under Settings > Secrets and variables > Actions."; exit 1; fi
+      - name: Fetch the web version that has just been built
+        uses: actions/download-artifact@v8
+        with:
+          name: github-pages
+          path: pages
+      - name: Lay out what itch.io gets
+        id: lay
+        run: |
+          mkdir web one-file
+          tar -xf pages/artifact.tar -C web --exclude=trailer
+          test -f web/index.html
+          version="$(gh release view --json tagName --jq .tagName)"
+          gh release download "$version" --pattern 'ZOOMIES-Grand-Purrix-Windows.zip' --pattern 'zoomies.html'
+          mv zoomies.html one-file/
+          echo "version=${version#v}" >> "$GITHUB_OUTPUT"
+      - name: Fetch butler, itch.io's own tool for uploads
+        run: |
+          curl -fsSL --retry 3 -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d tool
+          chmod +x tool/butler
+          tool/butler version
+      - name: Send what has changed
+        env:
+          VERSION: ${{ steps.lay.outputs.version }}
+        run: |
+          game="$(echo "$ITCH_GAME" | sed -E 's|^https?://([^./]+)[.]itch[.]io/([^/?]+).*$|\1/\2|')"
+          tool/butler push web "$game:html5" --userversion "$VERSION" --if-changed
+          tool/butler push ZOOMIES-Grand-Purrix-Windows.zip "$game:windows" --userversion "$VERSION" --if-changed
+          tool/butler push one-file "$game:one-file" --userversion "$VERSION" --if-changed

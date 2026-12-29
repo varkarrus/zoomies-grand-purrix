@@ -1,11 +1,9 @@
-**Rails that hold on to you.** A small update with one big difference: whoever hops on a rail stays on it.
+**Your save can travel.** A small update for everybody who plays in more than one place.
 
-- **Rails:** jump while you are on a rail and you come down on that rail again, round bends, uphill and down. Lean to one side and you land on the next rail over there. You only leave it sideways where there is a floor or a wall to land on that leads on. Jumping on to a rail from somewhere else is easier as well. All this goes for every track with rails, and for the robots too.
-- **Golden sardines:** whoever is on their side way catches them from about three times as far away, and they leap at you.
-- **Fishbone Harbour:** the song starts with a slightly different riff.
-- **Medals:** a few times on tracks with rails have become a little easier. None has become harder.
+- **Your save**, under Options: puts everything into a file (trophies, medals, records with their ghosts, golden sardines, stamps, settings and adopted cats; photographs stay where they are), and takes it back out of one. That way it gets from the browser into the downloaded game, on to another computer, or back again. You see both saves side by side before anything changes, and the old one stays behind the sofa in case you want it back. "Forget everything" has moved there, too.
+- **Main menu:** the pages of the game are under the logo now.
 
-Your trophies, medals, best times, ghosts and stamps are all still there. What came before this is written up [with 1.3.1](https://github.com/varkarrus/zoomies-grand-purrix/releases/tag/v1.3.1) and [with 1.3.0](https://github.com/varkarrus/zoomies-grand-purrix/releases/tag/v1.3.0).
+The races are exactly the same as before, so every time and every ghost still counts. What came before this is written up [with 1.3.2](https://github.com/varkarrus/zoomies-grand-purrix/releases/tag/v1.3.2), [with 1.3.1](https://github.com/varkarrus/zoomies-grand-purrix/releases/tag/v1.3.1) and [with 1.3.0](https://github.com/varkarrus/zoomies-grand-purrix/releases/tag/v1.3.0).
 
 **You already have the downloaded game (1.2.0 or newer)?** It has fetched this by itself. Close it and open it again.
 

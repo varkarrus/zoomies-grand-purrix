@@ -35,7 +35,7 @@ climb the curtains, trot along the washing line, glide off the roof spread-eagle
 | Windows 10 or 11 | [Download the zip][windows] (162 MB), extract all of it, start `ZOOMIES.exe`. Smoothest, starts quickest, works offline, and keeps itself up to date. Windows may warn you about an unknown publisher, because this is a homemade game without a paid signature: "More info", then "Run anyway" |
 | Anything else, offline | [Download `zoomies.html`][onefile] (10 MB) and open it in a browser: the whole game is that one file |
 
-Everything is saved on your computer (in the browser, or with the desktop app). F11 is full screen.
+Everything is saved on your computer (in the browser, or with the desktop app). To take it from one to the other, or to another computer, there is *Your save* under Options: it puts everything into a file and takes it back out of one. F11 is full screen.
 
 The desktop app asks GitHub for a newer version when it starts, and puts it on the next time (or at once, if you like). It never installs anything, and there is a switch for it under Options. Version 1.1.0 and older cannot do this yet: download the zip once more.
 

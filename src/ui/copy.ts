@@ -13,6 +13,12 @@ export const MENU: { id: string; label: string; line: string }[] = [
   { id: 'quit', label: 'Quit', line: 'You will be back. This is where the food is.' },
 ];
 
+/** The two pages under the logo. */
+export const HOMES: { id: 'github' | 'itch'; label: string; line: string }[] = [
+  { id: 'github', label: 'GitHub', line: 'Every version there has been, and the yarn it is knitted from.' },
+  { id: 'itch', label: 'itch.io', line: 'It is called itch. We know what to do about that.' },
+];
+
 export interface Tip { head: 'Cat fact' | 'Hot tip' | 'Advice' | 'Overheard' | 'Notice'; text: string }
 export const TIPS: Tip[] = [
   { head: 'Hot tip', text: 'Keep holding a drift. Blue sparks are good, orange are better, pink are none of your rivals\u2019 business.' },

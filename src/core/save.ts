@@ -379,6 +379,8 @@ export function applyCup(before: SaveData, c: FinishedCup): CupOutcome {
 
 const KEY = 'zoomies.save';
 const GHOST = 'zoomies.ghost.';
+/** The save that lived here before another one moved in. */
+const BEFORE = KEY + '.before';
 
 interface Shelf { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
 
@@ -397,6 +399,25 @@ function realShelf(): Shelf | null {
     const ls = globalThis.localStorage;
     return ls && (writable(ls) || ls.getItem(KEY) !== null) ? ls : null;
   } catch { return null; }
+}
+
+// ------------------------------------------------------------------------------------------- moving house
+
+/** A save on its way to another browser or computer, with the ghosts that belong to its records and the day it was packed. */
+export interface Luggage { save: SaveData; ghosts: Record<string, string>; packed: string }
+/** What a ghost looks like when it is written down (game/ghost.ts), and behind it the layout it ran on. Nobody is on the road for longer than five minutes. */
+const GHOSTLY = /^\d+\|[\w-]{1,40}\|\d+(\.\d+)?\|[\w+/=]{96,150000}\|\d+$/;
+/** Today, the way it can be sorted: 2026-12-29. */
+export const today = (d = new Date()): string => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+
+/** Opens what somebody has brought along. If that is no save, or one from a later version, the error says so in words for the player. */
+export function unpack(text: string): Luggage {
+  let box: unknown = null; try { box = JSON.parse(text); } catch { /* something else entirely */ }
+  const raw = isObj(box) ? (isObj(box.save) ? box.save : box) : {}, left = isObj(box) && isObj(box.ghosts) ? box.ghosts : {}, day = isObj(box) ? String(box.packed) : '';
+  if (!isObj(raw.settings) || !isObj(raw.stats)) throw new Error('There is no save in that file. Ours are called \u201cZOOMIES save\u201d, with a date.');
+  if ((num(raw.version) ?? 0) > SAVE_VERSION) throw new Error('That save comes from a newer version of the game. This one has to catch up first.');
+  const save = reviveSave(raw), ghosts: Record<string, string> = {}; for (const k of Object.keys(save.records)) { const g = left[k]; if (typeof g === 'string' && GHOSTLY.test(g)) ghosts[k] = g; }
+  return { save, ghosts, packed: /^\d{4}-\d\d-\d\d$/.test(day) ? day : '' };
 }
 
 export class SaveStore {
@@ -455,11 +476,29 @@ export class SaveStore {
     const text = JSON.stringify(this.data);
     if (this.put(KEY, text)) return;
     // The shelf is full, and ghosts take up most of it. They can be raced again; trophies cannot be won twice for the first time.
-    for (const k of Object.keys(this.data.records)) { this.drop(GHOST + k); if (this.put(KEY, text)) return; }
+    for (const k of [BEFORE, ...Object.keys(this.data.records).map((r) => GHOST + r)]) { this.drop(k); if (this.put(KEY, text)) return; }
   }
+
+  /** Everything that is worth taking along, as text for a file. */
+  pack(ghosts = true): string {
+    const d = this.data, left: Record<string, string> = {}; if (ghosts) for (const k of Object.keys(d.records)) { const g = this.read(GHOST + k); if (g) left[k] = g; }
+    return JSON.stringify({ zoomies: 'save', packed: today(), save: d, ghosts: left });
+  }
+  /** Another save moves in, and the one that lives here goes behind the sofa. How good the picture is stays a matter of this computer. */
+  bring(box: Luggage): void {
+    const old = this.pack(), bare = this.pack(false), { quality } = this.settings;
+    for (const k of Object.keys(this.data.records)) this.drop(GHOST + k); this.drop(BEFORE);
+    this.take(box.save); this.settings.quality = quality; collectUnlocks(this.data); this.flush();
+    for (const [k, g] of Object.entries(box.ghosts)) this.put(GHOST + k, g);
+    this.sofa = old; if (!this.put(BEFORE, old)) this.put(BEFORE, bare);
+  }
+  /** What is behind the sofa: the save from before the last move. */
+  get before(): Luggage | null { const text = this.sofa ?? this.read(BEFORE); try { return text ? unpack(text) : null; } catch { return null; } }
+  private sofa: string | null = null; // with all its ghosts as long as the page is open, even if the shelf is too small for two
 
   /** False when the shelf is full or forbidden. The game goes on regardless. */
   private put(key: string, text: string): boolean { try { this.shelf.setItem(key, text); return true; } catch { return false; } }
+  private read(key: string): string | null { try { return this.shelf.getItem(key); } catch { return null; } }
   private drop(key: string): void { try { this.shelf.removeItem(key); } catch { /* nothing to remove */ } }
 
   finishRace(race: FinishedRace): RaceOutcome {
@@ -504,7 +543,9 @@ export class SaveStore {
   ghost(trackId: string, cc: CC, mirror = false): string | null {
     try { const g = this.shelf.getItem(GHOST + recordKey(trackId, cc, mirror)); return g && Number(g.split('|')[4] ?? 0) === (infoOf(trackId)?.rev ?? 0) ? g : null; } catch { return null; }
   }
-  setGhost(trackId: string, cc: CC, encoded: string, mirror = false): boolean { return this.put(GHOST + recordKey(trackId, cc, mirror), `${encoded}|${infoOf(trackId)?.rev ?? 0}`); }
+  setGhost(trackId: string, cc: CC, encoded: string, mirror = false): boolean {
+    const k = GHOST + recordKey(trackId, cc, mirror), text = `${encoded}|${infoOf(trackId)?.rev ?? 0}`; if (this.put(k, text)) return true; this.drop(BEFORE); return this.put(k, text); // the living go first
+  }
 
   resetKeys(): void { this.data.settings.keys = cloneKeys(DEFAULT_KEYS); this.touch(); }
 
