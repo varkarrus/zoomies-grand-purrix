@@ -81,6 +81,17 @@ export class Tracker {
     return fair ? wrapTo(s - this.mainS(this.spotR, this.spotI), this.L) : -Infinity;
   }
 
+  /** Would somebody who comes down at `p` get on from there about as soon as the paw could help him? There must be a road near by, on about the same level, and nothing in between (`clear`). `Overboard` looks more closely, but only at those who are down already. */
+  leads(p: Vector3, top: number, clear: (from: Vector3, to: Vector3) => boolean): boolean {
+    if (this.stroll) return true; this.aim();
+    for (let k = 0; k < this.routes.length; k++) {
+      const r = this.routes[k], S = r.samples; let best = 12, to: RouteSample | null = null, high = 0;
+      for (let i = 0; i < S.length; i += 3) { const q = S[i]; if (q.flags & RF.AIR) continue; t.copy(q.pos).sub(p); let up = t.dot(q.up); const far = Math.max(0, t.addScaledVector(q.up, -up).length() - q.halfWidth); up -= sunk(r, -up); if (far < best && up < (q.flags & RF.RAIL ? 2.6 : 3) && up > -10 && 1 + this.worth(k, i, far) / top > far / (top * 0.9)) { best = far; to = q; high = Math.max(0, up); if (far === 0) break; } }
+      if (to && (best < 1 || clear(t.copy(p).addScaledVector(to.up, high + 1.6), u.copy(to.pos).addScaledVector(to.up, 1.6)))) return true;
+    }
+    return false;
+  }
+
   /** Does `n` point back to where one came from, for every way that passes here? `out`: which way the course goes on. Side ways that turn round at a wall, and shafts one kicks one's way up, lead towards `n`. And whoever has dropped off his road by more than ten sees another one, or none. */
   against(pos: Vector3, up: Vector3, n: Vector3, out: Vector3, most = -0.3): boolean {
     if (this.stroll) return false; let best = Infinity;

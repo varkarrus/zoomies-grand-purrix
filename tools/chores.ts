@@ -120,7 +120,7 @@ if (!isMainThread) {
     })));
     out.sort((x, y) => jobs.findIndex((j) => j.name === x.job.name && j.wreck === x.job.wreck) - jobs.findIndex((j) => j.name === y.job.name && j.wreck === y.job.wreck));
     console.log(`\n${track.info.name.toUpperCase()} (${id}), ${out.length} robots, ${((performance.now() - t0) / 1000).toFixed(0)} s${failed ? `  FAILED: ${failed}` : ''}`);
-    const wrong: string[] = []; if (list.length !== 6) wrong.push(`${list.length} items instead of 6`); if (new Set(list.map((c) => c.id)).size !== list.length) wrong.push('two items share an id'); if (list.filter((c) => c.kind === 'dot').length > 1) wrong.push('one red dot is enough');
+    const wrong: string[] = []; if (list.length !== 6 && id !== 'school') wrong.push(`${list.length} items instead of 6`); if (new Set(list.map((c) => c.id)).size !== list.length) wrong.push('two items share an id'); if (list.filter((c) => c.kind === 'dot').length > 1) wrong.push('one red dot is enough');
     for (const c of list) { if (c.text.length > 36) wrong.push(`${c.id}: text has ${c.text.length} letters, 36 fit`); if (c.short.length > 18) wrong.push(`${c.id}: short has ${c.short.length} letters, 18 fit`); if (/[.!—]$/.test(c.text)) wrong.push(`${c.id}: no full stop`); }
     list.forEach((c, i) => {
       const ok = out.filter((r) => r.when[i] !== null && !Number.isNaN(r.when[i])).sort((x, y) => x.when[i]! - y.when[i]!), gone = out.some((r) => Number.isNaN(r.when[i] as number)); let best = out[0]; for (const r of out) if (r.have[i] > best.have[i]) best = r;

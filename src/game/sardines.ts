@@ -6,10 +6,9 @@ import { clamp01, smooth } from '../core/math.ts';
 import type { StyleSpec, TrackData } from '../core/types.ts';
 import type { FxSystem } from '../gfx/fx.ts';
 import { createToonMaterial, madeFor, SHADOW_LAYER } from '../gfx/toon.ts';
-import { hidingPlaces, type HidingPlace } from './hiding.ts';
+import { caught, hidingPlaces, type HidingPlace } from './hiding.ts';
 
-const a = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), tip = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.55);
-const REACH = 2.7;
+const a = new THREE.Vector3(), b = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), tip = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.55);
 
 /** A tin, opened by somebody in a hurry: gold, a red paper band, three tails looking out. */
 function tinShape(): THREE.BufferGeometry {
@@ -38,10 +37,10 @@ let hat: THREE.BufferGeometry | null = null; const hats = new Map<boolean, THREE
 /** An empty tin to put on somebody's head, on a track with this style. */
 export function tinHat(style: StyleSpec): THREE.Mesh { hat ??= tinShape(); const cel = !!style.cel; let mat = hats.get(cel); if (!mat) hats.set(cel, mat = madeFor(style, () => createToonMaterial({ name: 'sardine', color: '#ffffff', tint: true, ids: true, spec: 1, rim: 0.7, uniforms: { uGone: { value: 0 } }, fragmentPars: 'uniform float uGone;', surfaceHook: SURFACE }))); const m = new THREE.Mesh(hat, mat); m.layers.enable(SHADOW_LAYER); return m; }
 
-interface Tin { place: HidingPlace; mesh: THREE.Mesh; twinkle: number; old: boolean; gone: number }
+interface Tin { place: HidingPlace; mesh: THREE.Mesh; twinkle: number; old: boolean; gone: number; /** The cat it leaps at. */ to: THREE.Vector3 | null }
 
 export class Sardines {
-  readonly tins: Tin[]; private fx: FxSystem; private geo = tinShape(); private t = 0;
+  readonly tins: Tin[]; private last: (THREE.Vector3 | undefined)[] = []; private fx: FxSystem; private geo = tinShape(); private t = 0;
   // the same shader twice: shining for those still to be found, a pale memory for the others
   private gold = createToonMaterial({ name: 'sardine', color: '#ffffff', tint: true, ids: true, spec: 1, rim: 0.7, uniforms: { uGone: { value: 0 } }, fragmentPars: 'uniform float uGone;', surfaceHook: SURFACE });
   private tin = createToonMaterial({ name: 'sardine', color: '#ffffff', tint: true, ids: true, spec: 1, rim: 0.7, uniforms: { uGone: { value: 1 } }, fragmentPars: 'uniform float uGone;', surfaceHook: SURFACE });
@@ -49,13 +48,14 @@ export class Sardines {
   /** `found`: the names of the routes whose tin has been taken before. */
   constructor(track: TrackData, found: readonly string[], fx: FxSystem, parent: THREE.Object3D) {
     this.fx = fx;
-    this.tins = hidingPlaces(track).map((place) => { const old = found.includes(place.id), mesh = new THREE.Mesh(this.geo, old ? this.tin : this.gold); mesh.name = `sardine ${place.id}`; mesh.layers.enable(SHADOW_LAYER); mesh.position.copy(place.pos); parent.add(mesh); return { place, mesh, twinkle: 0, old, gone: -1 }; });
+    this.tins = hidingPlaces(track).map((place) => { const old = found.includes(place.id), mesh = new THREE.Mesh(this.geo, old ? this.tin : this.gold); mesh.name = `sardine ${place.id}`; mesh.layers.enable(SHADOW_LAYER); mesh.position.copy(place.pos); parent.add(mesh); return { place, mesh, twinkle: 0, old, gone: -1, to: null }; });
   }
   get total(): number { return this.tins.length; }
 
-  /** Is this cat at one of them? Returns the name of its route, once. `finalT` = seconds into the final lap, or -1. */
-  touch(cat: THREE.Vector3, up: THREE.Vector3, finalT: number): { id: string; fresh: boolean; pos: THREE.Vector3 } | null {
-    a.copy(cat).addScaledVector(up, 0.9); for (const s of this.tins) if (s.gone < 0 && open(s, finalT) && a.distanceToSquared(s.mesh.position) < REACH * REACH) { s.gone = 0; const fresh = !s.old; s.old = true; return { id: s.place.id, fresh, pos: s.mesh.position }; }
+  /** Has this cat (number `who`, on way number `way`) come past one of them since it was last asked? Returns the name of its route, once. `finalT` = seconds into the final lap, or -1. */
+  touch(who: number, way: number, cat: THREE.Vector3, up: THREE.Vector3, finalT: number): { id: string; fresh: boolean; pos: THREE.Vector3 } | null {
+    a.copy(cat).addScaledVector(up, 0.9); const before = (this.last[who] ??= a.clone()); b.copy(before); before.copy(a);
+    for (const s of this.tins) if (s.gone < 0 && open(s, finalT) && caught(s.place, way, b, a)) { s.gone = 0; s.to = cat; const fresh = !s.old; s.old = true; return { id: s.place.id, fresh, pos: s.mesh.position }; }
     return null;
   }
 
@@ -63,7 +63,7 @@ export class Sardines {
     this.t += dt;
     this.tins.forEach((s, i) => {
       const { mesh, place } = s, there = open(s, finalT); if (s.gone >= 0) s.gone += dt; const k = s.gone < 0 ? 1 : 1 - smooth(clamp01(s.gone / 0.45)); let near = Infinity; for (const e of eyes) near = Math.min(near, e.distanceTo(place.pos)); mesh.visible = there && k > 0.01 && near < 170;
-      if (mesh.visible) { q.setFromUnitVectors(UP, place.up); mesh.quaternion.copy(q).multiply(q.setFromAxisAngle(UP, this.t * 1.9 + i * 1.7 + (s.gone > 0 ? s.gone * 22 : 0))).multiply(tip); mesh.position.copy(place.pos).addScaledVector(place.up, Math.sin(this.t * 2.6 + i) * 0.16 + (s.gone > 0 ? s.gone * 5 : 0)); mesh.scale.setScalar((s.old && s.gone < 0 ? 1.1 : 1.6) * k); }
+      if (mesh.visible) { q.setFromUnitVectors(UP, place.up); mesh.quaternion.copy(q).multiply(q.setFromAxisAngle(UP, this.t * 1.9 + i * 1.7 + (s.gone > 0 ? s.gone * 22 : 0))).multiply(tip); mesh.position.copy(place.pos).addScaledVector(place.up, Math.sin(this.t * 2.6 + i) * 0.16); if (s.to) mesh.position.lerp(a.copy(s.to).addScaledVector(place.up, 1.2 + s.gone * 5), smooth(clamp01(s.gone / 0.2))) /* a tin that is found comes along */; mesh.scale.setScalar((s.old && s.gone < 0 ? 1.1 : 1.6) * k); }
       if (mesh.visible && !s.old && near < 90 && (s.twinkle -= dt) < 0) { s.twinkle = 0.7; this.fx.burst('stars', mesh.position, { up: place.up, count: 0.3, scale: 0.6 }); }
     });
   }

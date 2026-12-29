@@ -25,7 +25,7 @@ import { ALLEY } from './chores/alley.ts';
 import { CATNIP } from './chores/catnip.ts';
 import { NINELIVES } from './chores/ninelives.ts';
 import { SAUCER } from './chores/saucer.ts';
-import { hidingPlaces } from './hiding.ts';
+import { caught, hidingPlaces, type HidingPlace } from './hiding.ts';
 
 export type Chore = { id: string; text: string; short: string } & (
   /** Took the side route with this id, from (nearly) one end to (nearly) the other, in either direction. Falling off and being put back is allowed. */
@@ -219,7 +219,7 @@ export class ChoreWatch {
 
   /** For items about a side route: how far along it the cat has been. For `knockAll`: what has been knocked over already. */
   readonly trails: readonly (Trail | null)[]; readonly counted: readonly (ReadonlySet<number> | null)[];
-  private readonly me: number; private readonly spots: (Vector3 | null)[];
+  private readonly me: number; private readonly spots: (HidingPlace | null)[];
   private readonly shown: number[]; private tick = 0; private flight = 0; private wall = 0; private wall0 = 0; private still = 0; private knocks = 0; private lineAt = 0; private best = Infinity;
   private readonly counts = { claws: 0, tricks: 0, bounce: 0, splash: 0 };
 
@@ -227,7 +227,7 @@ export class ChoreWatch {
     this.list = list; this.me = me; this.again = list.length > 0 && list.every((c) => ticked.includes(c.id));
     const route = (id: string): number => track.routes.findIndex((r) => r.id === id && r.when !== 'final'); const props = (word: string): number => track.knockables.filter((k) => k.kind.includes(word)).length;
     this.trails = list.map((c) => { const id = 'route' in c ? c.route : undefined; if (id === undefined) return null; const k = route(id); return k > 0 ? new Trail(track, k) : null; });
-    this.spots = list.map((c) => (c.kind === 'sardine' ? hidingPlaces(track).find((h) => h.id === c.route && h.when !== 'final')?.pos ?? null : null));
+    this.spots = list.map((c) => (c.kind === 'sardine' ? hidingPlaces(track).find((h) => h.id === c.route && h.when !== 'final') ?? null : null));
     this.counted = list.map((c) => (c.kind === 'knockAll' ? new Set<number>() : null));
     this.need = list.map((c) => (c.kind === 'knockAll' ? props(c.prop) : 'n' in c ? c.n : 'cats' in c ? c.cats : 'seconds' in c ? c.seconds : 1));
     // Tracks get rebuilt. Whatever can no longer be done has been done, or nobody would ever finish this slip.
@@ -262,7 +262,7 @@ export class ChoreWatch {
       switch (c.kind) {
         case 'route': if (look) { const t = this.trails[i]!; t.step(race, this.me, dt * 4); this.part[i] = t.part; if (t.walked) this.finish(i); } break;
         case 'nap': { const t = this.trails[i]; if (t && look) t.step(race, this.me, dt * 4); this.set(i, t && t.away > 0.4 ? 0 : this.still); break; }
-        case 'sardine': if (look) this.trails[i]?.step(race, this.me, dt * 4); if (look && st !== 'respawn') { const at = this.spots[i]!, away = d.copy(cat.pos).addScaledVector(cat.up, 0.9).distanceTo(at); this.part[i] = away < 60 ? clamp01(1 - away / 60) * 0.9 : 0; if (away < 2.7) this.finish(i); } break;
+        case 'sardine': if (look) this.trails[i]?.step(race, this.me, dt * 4); if (look && st !== 'respawn') { const at = this.spots[i]!, away = d.copy(cat.pos).addScaledVector(cat.up, 0.9).distanceTo(at.pos); this.part[i] = away < 60 ? clamp01(1 - away / 60) * 0.9 : 0; if (caught(at, race.trackers[this.me].route, d, d)) this.finish(i); } break;
         case 'purrfect': this.set(i, s.purrfect); break;
         case 'zoomies': this.set(i, s.zoomies); break;
         case 'claws': case 'tricks': case 'bounce': case 'splash': this.set(i, this.counts[c.kind]); break;

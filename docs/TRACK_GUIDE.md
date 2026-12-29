@@ -34,6 +34,12 @@ read it before the first box stands, and again before a course is called finishe
 - [ ] Everything that moves, runs or points has been turned round: trains, belts, water, wind, paint, chevrons, lights along the road, flying beasts (Return Ticket, Vanishing Point). A belt that holds people back looks like it: red, never the colour of the ones that help (Low Tide).
 - [ ] What funnels in stands on the side one comes in from, and never on the side one comes out of (Good Mourning). What was a ramp down is a lip now, and what was a back, an underside or an open end is what one runs at: go round every body once from the new side.
 
+**No lap feels like a row of the same thing**
+- [ ] Write the lap down as a list of stretches before drawing it: what do the paws do there that they did not do just before? No two neighbours ask for the same thing, no bend of the same size comes more than twice.
+- [ ] One straight long enough to run flat out, one bend long enough to drift all the way round, one place where one sees the others above, below or coming towards one.
+- [ ] Music that changes with the places follows the cat, never the clock: versions that run in step, and zones on the road that move the faders (as on Needle Drop). Try it slow, fast, and on the Backside.
+- [ ] A road that draws a picture from above is a treat for a few courses, and only where the picture does something in the race. A picture that repeats itself (the teeth of a gear) makes a road that repeats itself.
+
 **One always knows which way is on**
 - [ ] The picture never turns far in a moment. On to a ball or a planet one goes over the top, never along its belly, so that left stays left (Planet Mewton). A flight begins the way the ramp points and ends the way the road runs.
 - [ ] If something has to turn people round, the thing they land on does it, in that moment, and the bounce already goes the right way (the cherry on Purrmafrost).
@@ -60,6 +66,8 @@ read it before the first box stands, and again before a course is called finishe
 - [ ] A jump off a wall lands on a floor that leads on, not on a roof that slopes into the soup. The boost pad comes after the bend, not before it (Bad Manors).
 - [ ] A tube whose ceiling can be run on ends slick, with a `footing` or an awning that brings people down on their paws (Ant Misbehavin').
 - [ ] Rails, glass and kerbs are higher than a jump (4.4) or low and sloped. Anything lower than 2.15 is climbed over.
+- [ ] Nothing hangs over a rail: 5.5 free above it all the way, and for 8 beyond a bend, or a hop ends on that shelf, beam or floor instead of on the rail. The post a rail rests on, the board it lies on and the hole it runs through do no harm. Where people are meant to get off to the side,
+      a floor lies there that leads on; if there is none, the rail keeps them (Low Tide).
 
 **Toys answer**
 - [ ] Whatever people can press, tear or push over shows at once that they have, and keeps showing it: torn paper stays torn (Getaway Cat), the button that is playing is lit (Needle Drop).
@@ -87,7 +95,7 @@ read it before the first box stands, and again before a course is called finishe
 | Wall to wall | wall-jump crosses a corridor 6-12 wide, 10-20 units further on |
 | Chimney | two facing walls 5-8 apart: kick up as high as you like, about 9 units/s |
 | Jump off a single wall | outwards, as long as the road does not run straight at that wall: there it is a push up the wall and an early vault (brake and jump = back all the same). A place meant for a jump back needs a second wall within 14, a kick wall, or a route that turns back there |
-| Rail | 36 units/s. Catch by landing within 1.1 sideways |
+| Rail | 36 units/s. Caught by whoever lands within 1.1 sideways, and by whoever comes falling along it (up to 20 degrees or so askew) within 2.2: the last third of a second draws him in. A hop comes down on the same rail, round bends, uphill and down. With the stick to one side it goes to the next rail there: 1 to 3.4 beside it is a lane, up to 5.5 can be reached, but never through a wall that stands in between. With no rail on that side it lets go if there is a floor or a wall to come down on from where the race goes on; if not, it comes down on the same rail |
 | Bounce pad | power 24 / 30 / 36 / 42 lifts 5 / 8 / 12 / 16 and carries 27 / 34 / 41 / 48 |
 | Headroom | keep 2.5 free above every road, 5.5 where cats leap |
 | Cat | 1.7 long, 1.35 high, 0.75 wide |
@@ -383,6 +391,7 @@ Costs 1.2 ms at 1080p, 0.2 at low quality, nothing with `density: 0`. A look can
    Then `node tools/cam.ts <id>`: can a player follow the picture? It lists turns that are too fast (most of all in flights nobody steers) and flights of more than three seconds in a curve. Make a road of it, or a wider bend.
    Then `node tools/edges.ts <id>`: edges nearly everybody hangs on to or runs into. Lay the road up to the same height, or mark the place as a climb if it is meant to be one (`--more` lists the rare ones).
    Then `node tools/tubes.ts <id>`: whoever comes out of a tube along its ceiling must land on their feet. The cure is a `footing` (`src/track/defs/tube_ends.ts`); what stays as it is on purpose goes into the tool's list `KNOWN`, with the reason.
+   Then `node tools/rails.ts <id>`: whoever hops on a rail must come down on a rail, on this one or on the one beside it. It also names the places where something above a rail gets in the way of a hop.
    Then `node tools/skips.ts <id>` (or `all`; Backsides as `<id>-b`; under a minute a track): a stubborn driver with real physics tries to leave the road everywhere and come back further on, at 50, 100 and 150 cc.
    It lists every cut that the race would count and that beats a good cat on the designed ways by more than 0.7 s, worst first (slipping into the middle of a side way is none, as long as those who took it from its start are there no later); the exit code is 1 as long as there is one. Put something big and natural in the way, or make it a `k.alt`.
    "Open doors" are gaps under 50 units across which the rule refuses: no fault, but nobody likes to be fetched, so close them where people are tempted (the middle of a hairpin, a spiral, the last bend).

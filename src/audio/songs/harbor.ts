@@ -40,8 +40,8 @@ export default song({
   sections: {
     // Cast off: a wave, a bell, and the guitar on its lowest string.
     I: { bars: 4, play: {
-      twang: ['E3!:8 E3 G3 E3 A3 E3 B3 A3', 'G3:8 A3 G3 E3 D3 E3 -:8 r', 'E3!:8 E3 G3 E3 A3 E3 B3 D4', 'E4!:4 >E3{vib}:4. r:8 r:8 B3'],
-      bass: 'E2 E2 G2 E2 A2 E2 B2 A2 | G2 A2 G2 E2 D2 E2 - r | E2 E2 G2 E2 A2 E2 B2 D3 | E3 - E2 - E2 r r r',
+      twang: ['E3!:8 E3 B3 E3 G3 E3 A3 B3', 'G3:8 A3 G3 E3 D3 E3 -:8 r', 'E3!:8 E3 B3 E3 G3 E3 B3 D4', 'E4!:4 >E3{vib}:4. r:8 r:8 B3'],
+      bass: 'E2 E2 B2 E2 G2 E2 A2 B2 | G2 A2 G2 E2 D2 E2 - r | E2 E2 B2 E2 G2 E2 B2 D3 | E3 - E2 - E2 r r r',
       chug: chug('Em | Em | Em | Em'), bell: ['E4:2 E4:2', '.', 'E4:2 E4:2', '.'],
       lips: ['.', '.', 'B5:8 D6 E6:4 B5:8 D6 G6:4', 'F#6:8 E6 D6:4 B5:4. r:8'],
       kit: { kick: 'x.x.x.x. | x.x.x.x. | x.x.x.x. | x..x....', snare: '..x...x. | ..x...x. | ..x...x. | ..x.....', crash: 'x....... | . | x....... | .', tomH: '. | . | . | .... xXxx .... ....', tomM: '. | . | . | .... .... xXxx ....', tomL: '. | . | . | .... .... .... XxXx' },

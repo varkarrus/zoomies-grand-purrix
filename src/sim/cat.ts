@@ -27,11 +27,17 @@ export interface CatEnv {
   respawnPoint(cat: number, pos: Vector3, fwd: Vector3, up: Vector3): void;
   /** Would a jump off a wall that faces `n` throw this cat back to where it came from? Then `out` says which way the course goes. */
   against?(cat: number, n: Vector3, out: Vector3, most?: number): boolean;
+  /** Does the course go on from here, for this cat? Or would the big paw have to fetch it? */
+  leads?(cat: number, p: Vector3): boolean;
 }
 
 const WORLD_UP = new Vector3(0, 1, 0);
 const a = new Vector3(), b = new Vector3(), c = new Vector3(), d = new Vector3(), e = new Vector3(), f = new Vector3(), g = new Vector3(), saved = new Vector3(), lp = new Vector3(), rp = new Vector3(), rt = new Vector3(), from2 = new Vector3(), from3 = new Vector3();
 const q1 = new Quaternion(), qp = new Quaternion();
+/** What `railAt` finds: a point of a rail, its direction, how fast it moves itself; that direction laid flat, what is right of it; and up, as the rail sees it. */
+const rAt = new Vector3(), rTan = new Vector3(), rVel = new Vector3(), rFwd = new Vector3(), rOut = new Vector3(), rUp = new Vector3(), rH = new Vector3();
+/** What `gauge` finds: where along a rail the cat is and which way it goes there; how far right of it, how fast across and along; seconds until it is down there, and how steeply the rail climbs at that place; and how hard the cat would have to be pulled. */
+const G = { s: 0, way: 1, x: 0, v: 0, va: 0, t: 0, rise: 0, need: 0 }; const GRIPS = [1, 0.5, 0];
 const hit: Hit = makeHit(), hit2: Hit = makeHit(), hit3: Hit = makeHit(), wallHit: Hit = makeHit();
 
 /** Removes the component along a unit vector. */
@@ -67,6 +73,11 @@ export class Cat {
   // rails
   private liftT = 0; // > 0: in rising air
   rail: RailData | null = null; railS = 0; railDir = 1; private railLock = 0; private lastRail: RailData | null = null;
+  /** The rail this flight is for, or drawn to: where along it the cat is, which way it goes there, and how hard that may pull. */
+  private aim: RailData | null = null; private aimS = 0; private aimDir = 1; private pull = 0;
+  /** To which side the stick is over (-1, 0, 1), and for how long. */ private lean = 0; private leanT = 0;
+  /** The rail this flight has hopped off, as long as it may come back to it; seconds until it looks again, and seconds spread out. Is the hop still to get its sideways speed, and how much of it is on its way? */
+  private hop: RailData | null = null; private lookT = 0; private seekT = 0; private spread = 0; private due = false; private veer = 0; /** How much of the stick still turns a hop that has let go, so that it does not miss what it let go for; was the button down when it last chose? */ private grip = 1; private pressed = false; private meetS = 0; private meetT = 0;
   // boosts & conditions
   boostT = 0; boostMul = 1; boostKind: BoostKind = 'pad'; slip = 0;
   zoom = 0; zoomT = 0; tunaT = 0; coneT = 0; boxed = false; invul = 0; kibble = 0; crunch = 0; // seconds of push left from the last piece
@@ -100,7 +111,7 @@ export class Cat {
   retired = false;
   retire(): void { this.endState(); this.boostT = this.zoomT = this.coneT = this.tunaT = this.invul = this.zoom = this.crunch = this.spd = this.steer = 0; this.braking = this.boxed = false; this.vel.set(0, 0, 0); this.push.set(0, 0, 0); this.set('ground'); this.retired = true; }
 
-  private set(s: CatState): void { this.state = s; this.stateT = 0; }
+  private set(s: CatState): void { this.state = s; this.stateT = 0; this.aim = this.hop = null; }
 
   /** Current speed limit on the surface underfoot, including everything that speeds a cat up or slows it down. */
   maxSpeed(onGround: boolean): number {
@@ -188,6 +199,7 @@ export class Cat {
     // steering: digital input becomes a smooth lean
     const want = clamp(inp.steer, -1, 1), rate = Math.abs(want) > Math.abs(this.steer) && want * this.steer >= 0 ? T.steerIn : T.steerOut;
     this.steer = approach(this.steer, want, rate * dt); this.braking = inp.brake > 0.1 && this.spd > 3 && this.state === 'ground';
+    const lean = Math.abs(this.steer) > T.railLean ? Math.sign(this.steer) : 0; this.leanT = lean === this.lean ? this.leanT + dt : 0; this.lean = lean;
 
     if (this.push.lengthSq() > 0.04 && (this.state === 'ground' || this.state === 'air' || this.state === 'stun')) { this.pos.addScaledVector(this.push, dt); this.push.multiplyScalar(1 - damp(6, dt)); } else this.push.set(0, 0, 0);
     switch (this.state) {
@@ -289,7 +301,7 @@ export class Cat {
     this.startAir('fall'); this.coyote = T.coyote;
   }
 
-  private startAir(kind: Cat['jumpKind']): void { this.jumpKind = kind; this.airT = 0; this.gliding = false; this.trick = 0; this.tricks = 0; this.high = this.highT = 0; this.ledgeEta = -1; this.cueSent = false; this.stickAir = this.clings ? 1.6 : 0; this.overT = 0; this.nrm.copy(this.up); this.rail = null; this.coyote = 0; this.set('air'); }
+  private startAir(kind: Cat['jumpKind']): void { this.jumpKind = kind; this.airT = 0; this.gliding = false; this.trick = 0; this.tricks = 0; this.high = this.highT = 0; this.ledgeEta = -1; this.cueSent = false; this.stickAir = this.clings ? 1.6 : 0; this.overT = 0; this.nrm.copy(this.up); this.rail = null; this.coyote = 0; this.lookT = this.seekT = this.spread = this.veer = 0; this.grip = 1; this.due = false; this.set('air'); }
 
   private leap(env: CatEnv): void {
     const sup = this.surf.type === 'ramp', from = this.state; this.jumpUsed = true; if (this.drift !== 0) this.endDrift(true, env);
@@ -399,7 +411,9 @@ export class Cat {
     const max = this.maxSpeed(this.surf.type === 'rough' && this.jumpKind === 'leap' && this.airT < 0.85 /* hopping across the grass is still off-road */) * (this.gliding ? T.glideSpeed : 1);
     if (inp.brake > 0.1) sp = Math.max(0, sp - 24 * inp.brake * dt); else if (inp.throttle > 0.05 && sp < max) sp = Math.min(max, sp + (this.boostT > 0 ? 40 : T.airAccel) * dt); else if (sp > max) sp = approach(sp, max, T.airDrag * 1.6 * dt); else if (inp.throttle <= 0.05) sp = Math.max(0, sp - T.airDrag * dt);
     if (sp > 2) { vh.normalize(); this.h.copy(vh); }
-    this.turn(-this.steer * (this.gliding ? T.glideTurn : T.airTurn) * (this.trick > 0 && !this.free ? T.trickSteer : 1) * this.par.turn * dt); this.vel.copy(this.h).multiplyScalar(sp).addScaledVector(this.up, vu);
+    this.vel.copy(this.h).multiplyScalar(sp).addScaledVector(this.up, vu); this.spread = this.gliding ? this.spread + dt : 0; if (this.hop) sp = this.choose(dt, env, sp, vu); if (!this.aim) this.seek(dt, env, sp, vu); // is there a rail to come down on?
+    if (this.veer) { const k = clamp(this.veer, -T.railPull * dt, T.railPull * dt); this.veer -= k; sp = this.nudge(k, sp, vu); }
+    if (!this.held) { this.turn(-this.steer * this.grip * (this.gliding ? T.glideTurn : T.airTurn) * (this.trick > 0 && !this.free ? T.trickSteer : 1) * this.par.turn * dt); this.vel.copy(this.h).multiplyScalar(sp).addScaledVector(this.up, vu); }
 
     // tricks (unless a ledge is coming: then the press is a vault)
     this.lookForLedge(sp, vu, env);
@@ -407,8 +421,8 @@ export class Cat {
     if (this.trick > 0) { this.trick += dt / T.trickTime; if (this.trick >= 1) { this.trick = 0; this.tricks++; this.stats.tricks++; } }
     if ((this.trick > 0 || this.tricks > 0) && this.high < T.bigDrop && (this.highT -= dt) <= 0) { this.highT = 0.05; c.copy(this.pos).addScaledVector(this.up, 1); d.copy(this.up).negate(); this.high = Math.max(this.high, W.ray(c, d, 1 + T.bigDrop, hit) && hit.surf.type !== 'water' && hit.surf.type !== 'kill' ? hit.t - 1 : T.bigDrop); }
 
-    this.pos.addScaledVector(this.vel, dt);
-    if (this.railLock <= 0 && vu < 6 && this.catchRail(env)) return;
+    if (this.aim) this.follow(dt, env, vu); this.pos.addScaledVector(this.vel, dt);
+    if (this.aim && this.touch(env, vu)) return; if (!this.held && this.railLock <= 0 && vu < 6 && this.catchRail(env)) return;
     if (this.airWalls(inp, dt, env, sp, vu)) return;
 
     // ceiling
@@ -419,7 +433,7 @@ export class Cat {
     // landing
     const rising = vu > 0.5; c.copy(this.pos).addScaledVector(this.up, 1); d.copy(this.up).negate(); // also on the way up: a ramp may rise faster than the leap
     if (W.ray(c, d, rising ? 1 : 1.02 + Math.max(0, -vu * dt), hit) && hit.n.dot(this.up) > 0.45) {
-      if (!rising) { this.land(vu, env); return; }
+      if (!rising) { if (this.aim && this.touch(env, vu, T.railSnap)) return; /* a rail that lies on a board, like on top of a fence: it has him first */ this.land(vu, env); return; }
       const lift = hit.mover < 0 ? 0 : W.velocity(hit.mover, hit.p, b).dot(hit.n); if (!hit.back && this.vel.dot(hit.n) < lift) { this.land(vu - lift, env); return; } // who hops in a lift comes down on its floor, although both of them are still going up
     }
     if (!rising) {
@@ -462,9 +476,9 @@ export class Cat {
   /** Walls while airborne: grab the ledge, run along, run up, or bounce off. */
   private airWalls(inp: CatInput, dt: number, env: CatEnv, sp: number, vu: number): boolean {
     const W = env.world; c.copy(this.pos).addScaledVector(this.up, T.chest);
-    const wild = this.zoomT > 0; let touch = W.sphere(c, T.body, this.up, -0.5, 0.6, wallHit, false, this.chest0); if (touch && wallHit.t < 0) { this.pos.addScaledVector(wallHit.dir, T.body - wallHit.t); c.copy(this.pos).addScaledVector(this.up, T.chest); wallHit.t = T.body; }
+    const wild = this.zoomT > 0; let touch = W.sphere(c, T.body, this.up, -0.5, 0.6, wallHit, false, this.chest0); if (touch && this.held && this.passes(env)) return false; if (touch && wallHit.t < 0) { this.pos.addScaledVector(wallHit.dir, T.body - wallHit.t); c.copy(this.pos).addScaledVector(this.up, T.chest); wallHit.t = T.body; }
     if (!touch) { // feel a little further for something to run along
-      if (sp < T.wallMinSpeed || !W.sphere(c, T.body + T.scratchReach, this.up, -0.35, 0.35, wallHit, true)) return false;
+      if (this.held || sp < T.wallMinSpeed || !W.sphere(c, T.body + T.scratchReach, this.up, -0.35, 0.35, wallHit, true)) return false;
       if (wallHit.t > T.body + (wallHit.surf.type === 'scratch' ? T.scratchReach : T.wallReach)) return false;
     }
     const s = wallHit.surf; if (touch && (s.type === 'kill' || s.type === 'water')) { this.onSurface(s, env); return true; }
@@ -473,6 +487,7 @@ export class Cat {
     const n = d.copy(wallHit.dir); flatten(n, this.up); if (n.lengthSq() < 1e-6) return false; n.normalize(); const into = -this.h.dot(n), side = b.crossVectors(this.h, this.up).dot(n) < 0 ? 1 : -1; const steerIn = this.steer * side;
     const slick = s.type === 'slick', scratch = s.type === 'scratch', same = this.wallLock > 0 && this.lastWall.dot(n) > 0.8;
 
+    if (this.held && this.under(n, env)) return this.halt(n, env); if (this.held && into < 0.5) return this.scrape(n, env); // on its way back to a rail a wall beside that is only in the way
     // ledge within reach?
     if (touch && into > 0.3) {
       const L = this.findLedge(e.copy(n).negate(), Math.max(0, wallHit.t), T.reach, env);
@@ -491,7 +506,10 @@ export class Cat {
       this.pos.addScaledVector(wallHit.dir, T.body - wallHit.t + 1e-4); if (into > 0.85) this.pos.addScaledVector(b.crossVectors(n, this.up), this.round * sp * 0.7 * dt); // met head on: past its nearer side
       if (this.clock > this.brushed) { this.vel.addScaledVector(this.h, -sp * 0.1 * into); env.emit({ t: 'bonk', cat: this.index, force: 0.35 * into }); } this.brushed = this.clock + 0.3; return false;
     }
-    // just a wall
+    return this.scrape(n, env);
+  }
+  /** Just a wall. */
+  private scrape(n: Vector3, env: CatEnv): false {
     this.pos.addScaledVector(wallHit.dir, T.body - wallHit.t + 1e-4); const vn = this.vel.dot(n); if (vn < 0) { if (-vn > Math.max(16, this.vel.length() * 0.32)) env.emit({ t: 'bonk', cat: this.index, force: clamp01(-vn / 32) }); /* scraping along is not a collision */ this.vel.addScaledVector(n, -vn * (-vn > 16 ? 1.25 : 1)); }
     return false;
   }
@@ -644,29 +662,177 @@ export class Cat {
 
   // ----------------------------------------------------------------------------------------------- rails
 
+  /** The point of a rail nearest to the cat (its number), or -1 if it is further off than about `most`. */
+  private nearest(r: RailData, env: CatEnv, most: number): number {
+    const P = r.points, step = 6; let best = Infinity, n = -1; lp.copy(this.pos); if (r.mover !== undefined) { const mv = env.world.movers[r.mover]; lp.sub(mv.pos).applyQuaternion(mv.inv); } // where the cat is, as the rail sees it
+    for (let i = 0; i < P.length; i += step) { const dd = P[i].distanceToSquared(lp); if (dd < best) { best = dd; n = i; } }
+    if (best > (step * r.spacing + most) ** 2) return -1; const lo = Math.max(0, n - step), hi = Math.min(P.length - 1, n + step); best = Infinity; for (let i = lo; i <= hi; i++) { const dd = P[i].distanceToSquared(lp); if (dd < best) { best = dd; n = i; } } return n;
+  }
+
   private catchRail(env: CatEnv): boolean {
     for (const r of env.rails) {
-      const P = r.points, step = 6; let best = Infinity, bi = -1; const mv = r.mover !== undefined ? env.world.movers[r.mover] : null; lp.copy(this.pos); if (mv) lp.sub(mv.pos).applyQuaternion(mv.inv); // where the cat is, as the rail sees it
-      for (let i = 0; i < P.length; i += step) { const dd = P[i].distanceToSquared(lp); if (dd < best) { best = dd; bi = i; } }
-      if (best > (step * r.spacing + 2) ** 2) continue; const lo = Math.max(0, bi - step), hi = Math.min(P.length - 1, bi + step); best = Infinity; for (let i = lo; i <= hi; i++) { const dd = P[i].distanceToSquared(lp); if (dd < best) { best = dd; bi = i; } }
-      rp.copy(P[bi]); rt.copy(r.tangents[bi]); f.copy(this.vel); if (mv) { rp.applyQuaternion(mv.quat).add(mv.pos); rt.applyQuaternion(mv.quat); f.sub(env.world.velocity(r.mover!, rp, b)); }
-      if (r === this.lastRail && this.railLock > -0.35 && (this.vel.dot(this.up) - Math.max(0, this.vel.dot(rt) * rt.dot(this.up)) /* a rope that climbs comes up to meet the paws */ > -2 || Math.abs(this.steer) > 0.3)) continue; // a little hop comes down on the same rail, unless one leaned away from it
+      const i = this.nearest(r, env, 2); if (i < 0) continue; const mv = r.mover !== undefined ? env.world.movers[r.mover] : null;
+      rp.copy(r.points[i]); rt.copy(r.tangents[i]); f.copy(this.vel); if (mv) { rp.applyQuaternion(mv.quat).add(mv.pos); rt.applyQuaternion(mv.quat); f.sub(env.world.velocity(r.mover!, rp, b)); }
+      if (r === this.lastRail && this.railLock > -0.35 && (this.vel.dot(this.up) - Math.max(0, this.vel.dot(rt) * rt.dot(this.up)) /* a rope that climbs comes up to meet the paws */ > -2 || Math.abs(this.steer) > T.railLean)) continue; // whoever has let go of it with the stick over does not want it back
       a.copy(this.pos).sub(rp); const vert = a.dot(this.up); flatten(a, this.up); if (vert < -0.55 || vert > 0.9 || a.length() > T.railSnap) continue;
       const along = f.dot(rt), sp = b.copy(f).addScaledVector(this.up, -f.dot(this.up)).length(); if (sp > 4 && Math.abs(along) < sp * 0.45) continue;
-      this.rail = r; this.railS = bi * r.spacing; this.railDir = along >= 0 ? 1 : -1; this.spd = Math.max(Math.abs(along), sp * 0.9); this.gliding = false; const n = this.bigAir || r !== this.lastRail ? this.tricks : 0 /* up and down on the same rail is flat road */, mid = this.trick > 0.06; if (this.trick > 0) this.jumpUsed = true; /* that press was for the trick, not for hopping off */ this.trick = 0; this.tricks = 0; this.stepOff += this.pos.distanceTo(rp) * 0.2; this.set('rail'); env.emit({ t: 'rail-on', cat: this.index }); if (n > 0 && !mid) { const [m, t] = T.boost.trick[Math.min(n, 3) - 1]; this.boost('trick', m, t, Math.min(n, 3), env); } return true;
+      this.board(r, i * r.spacing, along >= 0 ? 1 : -1, env); return true;
+    }
+    return false;
+  }
+  /** On to rail `r` at `s`, that `way`: `rt` is its direction, `f` how fast the cat comes along, seen from there. */
+  private board(r: RailData, s: number, way: number, env: CatEnv): void {
+    const along = f.dot(rt), sp = b.copy(f).addScaledVector(this.up, -f.dot(this.up)).length();
+    this.rail = r; this.railS = s; this.railDir = way; this.spd = Math.max(Math.abs(along), sp * 0.9, this.held ? this.par.top * T.mantleExit : 0 /* something was in the way */); this.gliding = false; const n = this.bigAir || r !== this.lastRail ? this.tricks : 0 /* up and down on the same rail is flat road */, mid = this.trick > 0.06; if (this.trick > 0) this.jumpUsed = true; /* that press was for the trick, not for hopping off */ this.trick = 0; this.tricks = 0; this.set('rail'); env.emit({ t: 'rail-on', cat: this.index }); if (n > 0 && !mid) { const [m, t] = T.boost.trick[Math.min(n, 3) - 1]; this.boost('trick', m, t, Math.min(n, 3), env); }
+  }
+
+  // Whoever hops on a rail means to come down on a rail. So the rail holds the hop that is for it: that is as high and as long as any other leap, but it turns where the rail turns, and drifts over it in time. `choose` says which rail that is, and when a
+  // hop lets go. Whoever comes falling from elsewhere, more or less along a rail, is drawn to it a little in the last moments (`seek`).
+
+  /** Held by a rail: the stick does not turn this flight, and no wall or ledge catches it. */
+  private get held(): boolean { return this.aim !== null && this.pull >= T.railPull; }
+  private take(r: RailData, s: number, way: number, pull: number): void { this.aim = r; this.aimS = s; this.aimDir = way; this.pull = pull; }
+
+  /** Rail `r` at `s` for a cat that goes `way` along it, as the world sees it. Beyond its ends it goes on straight. Returns how much of its direction is level (1 = all of it). */
+  private railAt(r: RailData, s: number, way: number, env: CatEnv): number {
+    const n = r.points.length, on = r.closed ? ((s % r.length) + r.length) % r.length : clamp(s, 0, r.length), x = on / r.spacing, i = Math.min(n - 1, Math.floor(x)), j = r.closed ? (i + 1) % n : Math.min(n - 1, i + 1);
+    rAt.copy(r.points[i]).lerp(r.points[j], x - i); rTan.copy(r.tangents[i]).lerp(r.tangents[j], x - i).normalize(); if (!r.closed) rAt.addScaledVector(rTan, s - on); rTan.multiplyScalar(way); rVel.set(0, 0, 0);
+    if (r.mover !== undefined) { const m = env.world.movers[r.mover]; rAt.applyQuaternion(m.quat).add(m.pos); rTan.applyQuaternion(m.quat); env.world.velocity(r.mover, rAt, rVel); }
+    const flat = flatten(rFwd.copy(rTan), this.up).length(); if (flat > 0.2) rFwd.divideScalar(flat); else flatten(rFwd.copy(this.h), this.up).normalize(); /* straight up or down */ rOut.crossVectors(rFwd, this.up); return Math.max(0.25, flat);
+  }
+  /** How high rail `r` is at `s`, and how steep, for whom `rUp` is up. */
+  private highAt(r: RailData, s: number): number { const n = r.points.length, on = r.closed ? ((s % r.length) + r.length) % r.length : clamp(s, 0, r.length), x = on / r.spacing, i = Math.min(n - 1, Math.floor(x)), y = r.points[i].dot(rUp); return y + (r.points[r.closed ? (i + 1) % n : Math.min(n - 1, i + 1)].dot(rUp) - y) * (x - i) + (r.closed ? 0 : (s - on) * r.tangents[i].dot(rUp)); }
+  private steepAt(r: RailData, s: number): number { const n = r.points.length, i = Math.round(s / r.spacing); return r.tangents[r.closed ? ((i % n) + n) % n : clamp(i, 0, n - 1)].dot(rUp); }
+
+  /** Seconds until a flight that starts `z` above rail `r` at `s` and keeps over it, `va` fast, has come down to it (at `meetS`), or -1: it ends before that (after `meetT`), or is too high. Ask `railAt` first. */
+  private meets(r: RailData, s: number, way: number, z: number, va: number, vu: number, env: CatEnv, cut = !this.pJump): number {
+    rUp.copy(this.up); if (r.mover !== undefined) rUp.applyQuaternion(env.world.movers[r.mover].inv); const lift = rVel.dot(this.up), step = 0.04, g0 = T.gravity * this.heft; let y = this.highAt(r, s);
+    for (let k = 1; k < 64; k++) {
+      const v = vu, was = z; vu = Math.max(vu - g0 * (vu > 0 && cut ? T.jumpCut : this.gliding ? T.glideGravity : 1) * step, this.gliding ? -T.glideFall : -T.terminal); s += (way * va * step) / Math.sqrt(Math.max(0.06, 1 - this.steepAt(r, s) ** 2));
+      const high = this.highAt(r, s); z += ((v + vu) / 2 - lift) * step - (high - y); y = high; this.meetS = s; this.meetT = k * step;
+      if (z <= 0 && z < was) { if (was < -0.3) return -1; this.meetT = Math.max(0, this.meetT - (step * z) / (z - was)); return !r.closed && (s < 0 || s > r.length) ? -1 : this.meetT; }
+      if (!r.closed && (way > 0 ? s > r.length : s < 0)) return -1;
+    }
+    return -1;
+  }
+
+  /** How is this flight placed for rail `r`, with the button let go now (`cut`) or not? False: it does not come down there. */
+  private gauge(r: RailData, env: CatEnv, vu: number, cut = !this.pJump): boolean {
+    const i = this.nearest(r, env, 12); if (i < 0) return false; this.railAt(r, i * r.spacing, 1, env); const way = b.copy(this.vel).sub(rVel).dot(rFwd) >= 0 ? 1 : -1; let flat = this.railAt(r, i * r.spacing, way, env);
+    const s = i * r.spacing + (way * a.copy(this.pos).sub(rAt).dot(rFwd)) / flat; flat = this.railAt(r, s, way, env); a.copy(this.pos).sub(rAt); b.copy(this.vel).sub(rVel); G.s = s; G.way = way; G.x = a.dot(rOut); G.v = b.dot(rOut); G.va = b.dot(rFwd);
+    G.t = this.meets(r, s, way, a.dot(this.up), G.va, vu, env, cut); if (G.t < 0 || (!r.closed && (way > 0 ? r.length - this.meetS : this.meetS) < 2)) return false; const t = Math.max(0.1, G.t), x = (6 * G.x) / (t * t); G.need = Math.max(Math.abs(x + (4 * G.v) / t), Math.abs(x + (2 * G.v) / t)); G.rise = way * this.steepAt(r, this.meetS); return true;
+  }
+
+  /** The next rail on that side, if this flight can get there. */
+  private beside(side: number, most: number, env: CatEnv, sp: number, vu: number): boolean {
+    let found: RailData | null = null, s = 0, way = 1, to = 0; for (let late = this.pJump && vu > 0 ? 0 : 1; late < 2 && !found; late++) for (const r of env.rails) { if (!this.gauge(r, env, vu, late > 0) || (G.need > T.railPull * (most > T.railLane ? 1 : 1.6) && G.rise < 0.3 /* a rope that climbs takes him along, see `follow` */) || G.va < sp * 0.75 || -G.x * side < 0.5 || -G.x * side > most) continue; most = -G.x * side; found = r; s = G.s; way = G.way; to = this.meetS; }
+    if (!found) return false; this.railAt(found, to, way, env); if (env.world.blocked(a.copy(this.pos).addScaledVector(this.up, 1.6), b.copy(rAt).addScaledVector(this.up, 1.6), hit)) return false; /* there is a wall in between */ this.take(found, s, way, T.railPull); return true;
+  }
+
+  /** Which rail is this hop for? Its own, as long as nobody steers. With the stick to one side the next one there. And if there is none it lets go, provided that there is something to come down on, however long the button stays down, and also if the stick
+   *  is let go again at once: nobody hops into the sea on purpose. Until that is certain it stays with its rail. Asked when the hop begins, whenever stick or button change their mind, and now and then. Returns how fast it goes on. */
+  private choose(dt: number, env: CatEnv, sp: number, vu: number): number {
+    const calm = this.leanT > 0 && this.pressed === this.pJump, home = this.hop!; if ((this.lookT -= dt) > 0 && calm) return sp;
+    if (calm && !this.aim) { this.lookT = T.railLook; if (this.gauge(home, env, vu) && Math.abs(this.beyond(home, env, sp) + this.veer * G.t) < T.railSnap) this.back(home); return sp; } // it has let go; but if something in the way sends it back over its rail, the rail has it again
+    const lean = this.lean, first = this.airT < 0.02, was = sp; this.pressed = this.pJump; this.grip = 1; this.lookT = lean !== 0 && this.leanT < T.railMean ? T.railMean - this.leanT + dt / 2 /* by then it is no mere touch */ : T.railLook;
+    if (lean !== 0) {
+      if (this.aim && this.aim !== home && this.leanT > 0) return sp; // on its way to the next one
+      rH.copy(this.h); let side = this.due ? T.railSide * this.steer : 0; if (first) sp = this.nudge(side, sp, vu); if (this.beside(lean, T.railLane, env, sp, vu)) { this.due = false; return sp; }
+      if (!first && side) sp = this.nudge(side, sp, vu); const more = this.short(lean, first ? 0 : 0.05, env, sp, vu); if (more > 0 && more < T.railOver) { side += more * lean; sp = this.nudge(more * lean, sp, vu); }
+      const off = more < T.railOver && this.leaves(env, sp, vu); if (off) { this.due = false; this.lookT = T.railLook; } else { this.h.copy(rH); sp = was; if (first) sp = this.nudge(T.railSide * this.steer, sp, vu); }
+      if (first) { if (off) return sp; if (this.beside(lean, T.railReach, env, sp, vu)) { this.due = false; return sp; } }
+      this.h.copy(rH); sp = was; this.vel.copy(this.h).multiplyScalar(sp).addScaledVector(this.up, vu); if (off) { this.veer = side; return sp; } if (!first && this.beside(lean, T.railReach, env, sp, vu)) return sp;
+    } else if (this.aim === home) { if (this.sails(env, sp, vu)) this.aim = null; return sp; }
+    else if (this.aim || this.sure(env, sp, vu, 0)) return sp;
+    if (this.aim !== home) { this.aim = null; if (this.gauge(home, env, vu)) this.back(home); }
+    return sp;
+  }
+  private back(r: RailData): void { if (G.need < T.railPull * 1.6) { this.take(r, G.s, G.way, T.railPull); this.veer = 0; } }
+  /** Sideways speed. */
+  private nudge(k: number, sp: number, vu: number): number { b.crossVectors(this.h, this.up); this.h.multiplyScalar(sp).addScaledVector(b, k); sp = this.h.length(); this.h.divideScalar(sp || 1); this.vel.copy(this.h).multiplyScalar(sp).addScaledVector(this.up, vu); return sp; }
+  /** How much faster sideways has it to go if it is to come down past its own rail? Nobody falls through a rail. */
+  private short(lean: number, late: number, env: CatEnv, sp: number, vu: number): number { return this.gauge(this.hop!, env, vu) ? Math.max(0, T.railWide * 0.7 - this.beyond(this.hop!, env, sp) * lean) / Math.max(0.1, G.t - late) : 0; }
+  /** How far right of rail `r` will this flight be by the time it is down there, the stick as it is and the rail as it bends? Ask `gauge` first. */
+  private beyond(r: RailData, env: CatEnv, sp: number): number { this.railAt(r, this.meetS, G.way, env); return a.copy(this.pos).addScaledVector(this.h, sp * G.t).addScaledVector(b.crossVectors(this.h, this.up), 0.5 * sp * T.airTurn * this.par.turn * this.steer * G.t * G.t).addScaledVector(rVel, -G.t).sub(rAt).dot(rOut); }
+  /** Lets go of the rail if there is something to come down on. The stick then turns the hop only as far as that is so. */
+  private leaves(env: CatEnv, sp: number, vu: number): boolean {
+    if (this.leanT < T.railMean && !this.sure(env, sp, vu, 0)) return false; for (const grip of GRIPS) if (this.sure(env, sp, vu, this.steer * grip)) { this.aim = null; this.grip = grip; return true; } return false;
+  }
+  private sure(env: CatEnv, sp: number, vu: number, stick: number): boolean { return this.finds(env, sp, vu, stick, !this.pJump) && (vu <= 0 || !this.pJump || this.gliding || this.finds(env, sp, vu, stick, true)); }
+  /** Spread out for a good while, over a rail that turns off, and there is something to glide to straight ahead: that is meant. */
+  private sails(env: CatEnv, sp: number, vu: number): boolean {
+    if (this.spread < T.railSail) return false; this.railAt(this.aim!, this.aimS, this.aimDir, env); a.copy(this.pos).sub(rAt); const t = this.meets(this.aim!, this.aimS, this.aimDir, a.dot(this.up), sp, vu, env); if (t < 0) return false;
+    this.railAt(this.aim!, this.meetS, this.aimDir, env); a.copy(this.pos).addScaledVector(this.h, sp * t).sub(rAt); return flatten(a, this.up).length() > T.railWide && this.finds(env, sp, vu, 0, false);
+  }
+
+  /** Does this flight, with the stick held like that and the button let go now (`cut`) or not, come down on something to stand on, to run along or to climb? A post is nothing of the kind, nor is a place from where nobody gets on. */
+  private finds(env: CatEnv, sp: number, vu: number, stick: number, cut: boolean): boolean {
+    const step = 0.1, g0 = T.gravity * this.heft, turn = -stick * (this.gliding ? T.glideTurn : T.airTurn) * this.par.turn * step, flip = this.trick > 0 && !this.free ? (1 - this.trick) * T.trickTime : 0; c.copy(this.pos).addScaledVector(this.up, 0.6); e.copy(this.h);
+    for (let k = 0; k < 26; k++) {
+      const v = vu; vu = Math.max(vu - g0 * (vu > 0 && cut ? T.jumpCut : this.gliding ? T.glideGravity : 1) * step, this.gliding ? -T.glideFall : -T.terminal); e.applyQuaternion(q1.setFromAxisAngle(this.up, k * step < flip ? turn * T.trickSteer : turn)); d.copy(e).multiplyScalar(sp).addScaledVector(this.up, (v + vu) / 2); const far = d.length() || 1; d.divideScalar(far);
+      if (!env.world.ray(c, d, far * step, hit)) { c.addScaledVector(d, far * step); if (c.y < env.killY) return false; continue; }
+      const s = hit.surf.type, n = hit.n.dot(this.up); if (s === 'water' || s === 'kill') return false; if (n > 0.45) return this.roomy(sp, env) && (env.leads ? env.leads(this.index, hit.p) : true); c.copy(hit.p).addScaledVector(hit.n, 0.6);
+      if (n > -0.45 && s !== 'slick' && (vu > -30 || hit.n.dot(e) < -0.8)) { if (s === 'scratch' || hit.surf.kick || !this.slim(c, flatten(b.copy(hit.n), this.up).normalize(), env)) return env.leads ? env.leads(this.index, hit.p) : true; c.copy(hit.p).addScaledVector(d, 2); continue; }
+      if (n < -0.45) vu = Math.min(vu, 0); else { flatten(e.addScaledVector(hit.n, -e.dot(hit.n)), this.up); if (e.lengthSq() > 0.02) e.normalize(); else sp = 0; } // along it, or down from under it
     }
     return false;
   }
 
+  /** Is the floor at `hit` big enough: does a flight not come down just beside it after all, and does the cat still have something under its paws (or a wall in front of it) a moment later? `e` = which way it goes. */
+  private roomy(sp: number, env: CatEnv): boolean {
+    const W = env.world; g.crossVectors(e, this.up); f.copy(hit.p).addScaledVector(this.up, 1.2); const on = Math.max(1.2, sp * (this.leanT < T.railMean * 2 ? T.railRoom : 0.1)) /* whoever keeps the stick over right through a hop surely means it */, wall = W.ray(f, e, on, hit3); d.copy(this.up).negate();
+    for (let k = wall ? 1 : 0; k < 4; k++) if (!W.ray(f.copy(hit.p).addScaledVector(this.up, 1.2).addScaledVector(k < 2 ? e : g, k === 0 ? on : k === 2 ? 1.2 : -1.2), d, k ? 2.6 : 5, hit3) || hit3.surf.type === 'water' || hit3.surf.type === 'kill') return false; return true;
+  }
+
+  /** Somebody who comes falling, more or less along a rail and not much beside it: it draws him in. Not where there is a floor close under it, unless he steers that way: then he may just as well mean the floor. */
+  private seek(dt: number, env: CatEnv, sp: number, vu: number): void {
+    if ((this.seekT -= dt) > 0) return; this.seekT = T.railLook / 2; if (sp < 8) return; let least: number = T.railWide, found: RailData | null = null, s = 0, way = 1;
+    for (const r of env.rails) {
+      if (r === this.hop || (r === this.lastRail && this.railLock > -0.35) || !this.gauge(r, env, vu) || G.t > T.railSoon * 2 || G.va < sp * 0.8) continue;
+      const miss = this.beyond(r, env, sp), by = Math.abs(miss), to = -this.steer * Math.sign(miss); if (by >= least || to < -T.railLean || by - T.railNear > 0.5 * T.railDraw * (G.t + 0.06) ** 2 /* too late for that */) continue; if (G.t > T.railSoon) { least = by; found = null; continue; } // that one is further down, but it is the one he is on his way to
+      if (to < T.railLean) { this.railAt(r, this.meetS, G.way, env); d.copy(this.up).negate(); if (env.world.ray(rAt.addScaledVector(this.up, 0.3), d, 3.8, hit) && hit.surf.type !== 'water' && hit.surf.type !== 'kill') continue; const gs = G.s, gw = G.way; if (by > T.railNear && this.finds(env, sp, vu, this.steer, !this.pJump)) continue; G.s = gs; G.way = gw; }
+      least = by; found = r; s = G.s; way = G.way;
+    }
+    if (found) this.take(found, s, way, T.railDraw);
+  }
+
+  /** The post a rail rests on does not stop anybody who rides on it, so it does not stop him in the middle of a hop either. */
+  private passes(env: CatEnv): boolean { for (const on of [0, 1.2]) { this.railAt(this.aim!, this.aimS + this.aimDir * on, this.aimDir, env); if (env.world.sphere(a.copy(rAt).addScaledVector(this.up, T.chest), T.body, this.up, -0.5, 0.6, hit2) && hit2.n.dot(wallHit.n) > 0.5) return true; } return false; }
+  /** Does the rail go through this wall here, by a hole that the hop has missed? A wall it only runs along behind is no such thing. */
+  private under(n: Vector3, env: CatEnv): boolean { const r = this.aim!, s = this.aimS + this.aimDir * 3; if (!r.closed && (s < 0 || s > r.length)) return false; this.railAt(r, s, this.aimDir, env); if (rAt.sub(wallHit.p).dot(n) >= 0) return false; this.railAt(r, s - this.aimDir * 6, this.aimDir, env); return rAt.sub(wallHit.p).dot(n) > 0; }
+  /** Then it ends there and drops on to the rail. */
+  private halt(n: Vector3, env: CatEnv): false {
+    this.railAt(this.aim!, this.aimS, this.aimDir, env); this.pos.addScaledVector(rFwd, -(T.body - wallHit.t + 1e-4) / Math.max(0.3, Math.abs(n.dot(rFwd)))); const vu = this.vel.dot(this.up), sp = this.vel.dot(rFwd); if (sp > 16) env.emit({ t: 'bonk', cat: this.index, force: clamp01(sp / 48) });
+    this.vel.copy(flatten(rVel, this.up)).addScaledVector(this.up, vu); return false;
+  }
+
+  /** One tick of a flight that a rail holds or draws: along it as it runs, and over it by the time it comes down. */
+  private follow(dt: number, env: CatEnv, vu: number): void {
+    const r = this.aim!, held = this.held; let flat = this.railAt(r, this.aimS, this.aimDir, env); a.copy(this.vel).sub(rVel); const va = a.dot(rFwd), v = a.dot(rOut); // along it and across it, as things were a tick ago
+    this.aimS += (this.aimDir * clamp(a.copy(this.pos).sub(rAt).dot(rFwd), -4, 4)) / flat; g.copy(rFwd); flat = this.railAt(r, this.aimS, this.aimDir, env); a.copy(this.pos).sub(rAt); const x = a.dot(rOut), z = a.dot(this.up), across = held && r !== this.hop && Math.abs(x) > 0.9 && z < 0.05; if (across) vu = Math.max(vu, rVel.dot(this.up) + (va * rTan.dot(this.up)) / flat); // not over the next one yet: as long as that takes it keeps up with a rope that climbs faster than cats leap
+    if ((!r.closed && (this.aimDir > 0 ? this.aimS >= r.length : this.aimS <= 0)) || rFwd.dot(g) < 0.9) { if (r === this.hop) this.hop = null; this.aim = null; return; } // here it ends, and the cat flies on
+    if (!held && this.steer * Math.sign(x) > T.railLean && Math.abs(x) > 0.4) { this.aim = null; return; } // no, thank you
+    const t = this.meets(r, this.aimS, this.aimDir, z, va, vu, env), left = across ? 0.25 : clamp(t < 0 ? Math.max(0.25, this.meetT) : t, 0.07, 0.6), out = v + clamp((-6 * x) / (left * left) - (4 * v) / left, -this.pull, this.pull) * dt;
+    b.copy(rFwd).multiplyScalar(va).addScaledVector(rOut, out).add(flatten(rVel, this.up)); if (!held) { b.sub(flatten(a.copy(this.vel), this.up)); const k = b.length(), most = this.pull * dt; if (k > most) b.multiplyScalar(most / k); b.add(a); }
+    this.vel.copy(b).addScaledVector(this.up, vu); if (va > 2) this.h.copy(b).normalize();
+  }
+  /** Is it down there, no more than `low` above the rail? */
+  private touch(env: CatEnv, vu: number, low = 0.1): boolean {
+    const r = this.aim!; let flat = this.railAt(r, this.aimS, this.aimDir, env); const s = this.aimS + (this.aimDir * a.copy(this.pos).sub(rAt).dot(rFwd)) / flat; if (!r.closed && (s < 0 || s > r.length)) return false; flat = this.railAt(r, s, this.aimDir, env);
+    a.copy(this.pos).sub(rAt); f.copy(this.vel).sub(rVel); const z = a.dot(this.up); if (z > low || f.dot(this.up) > (f.dot(rFwd) * rTan.dot(this.up)) / flat) return false; if (flatten(a, this.up).length() > (!this.held ? T.railNear : r === this.hop ? T.railWide : 0.9)) { if (z < -0.9) { this.aim = null; if (r === this.hop) this.hop = null; } return false; }
+    rt.copy(rTan).multiplyScalar(this.aimDir); this.board(r, s, this.aimDir, env); return true;
+  }
+
   private onRail(inp: CatInput, dt: number, env: CatEnv): void {
     const r = this.rail!; const max = this.maxSpeed(false) * T.railSpeed; if (inp.brake > 0.1) this.spd = Math.max(5, this.spd - 34 * dt); else this.spd = this.spd < max ? Math.min(max, this.spd + (this.boostT > 0 ? T.boostAccel : 20) * dt) : approach(this.spd, max, T.overspeedDrag * dt);
+    const fresh = this.stateT < 0.12; if (fresh) { this.railAt(r, this.railS, this.railDir, env); e.copy(this.pos).addScaledVector(rVel, dt).sub(rAt); } // just caught: how far beside it he still is
     this.railS += this.spd * this.railDir * dt; this.stats.rail += this.spd * dt; this.style(dt * 0.085, env); let end = false;
     if (r.closed) this.railS = ((this.railS % r.length) + r.length) % r.length; else if (this.railS <= 0 || this.railS >= r.length) { end = true; this.railS = clamp(this.railS, 0, r.length); }
     const x = this.railS / r.spacing, n = r.points.length, i = Math.min(n - 1, Math.floor(x)), j = r.closed ? (i + 1) % n : Math.min(n - 1, i + 1), k = x - i; a.copy(r.points[i]).lerp(r.points[j], k); c.copy(r.tangents[i]).lerp(r.tangents[j], k).normalize().multiplyScalar(this.railDir);
-    const mv = r.mover !== undefined ? env.world.movers[r.mover] : null; f.set(0, 0, 0); if (mv) { a.applyQuaternion(mv.quat).add(mv.pos); c.applyQuaternion(mv.quat); env.world.velocity(r.mover!, a, f); this.pos.addScaledVector(f, dt); } // f = how fast the rail itself is going
-    this.pos.lerp(a, this.stateT < 0.12 ? damp(28, dt) : 1); this.h.copy(c); // on rails the heading may point up or down
-    if (this.jumpAge < T.buffer && !this.jumpUsed) { // hop off, sideways if steering
-      this.jumpUsed = true; this.vel.copy(c).multiplyScalar(this.spd); const vu = Math.max(0, this.vel.dot(this.up)); flatten(this.vel, this.up); flatten(this.h, this.up).normalize(); b.crossVectors(this.h, this.up); this.vel.addScaledVector(b, this.steer * 9).addScaledVector(this.up, this.par.jump * 0.95 + vu * 0.4).add(f); this.lastRail = r; this.railLock = this.spd * c.dot(this.up) > 6 ? 0.18 : 0.25 /* a steep one is there again sooner */; this.startAir('rail'); env.emit({ t: 'rail-off', cat: this.index }); env.emit({ t: 'jump', cat: this.index, kind: 'rail' }); return;
+    const mv = r.mover !== undefined ? env.world.movers[r.mover] : null; f.set(0, 0, 0); if (mv) { a.applyQuaternion(mv.quat).add(mv.pos); c.applyQuaternion(mv.quat); env.world.velocity(r.mover!, a, f); } // f = how fast the rail itself is going
+    this.pos.copy(a); if (fresh) this.pos.addScaledVector(e, 1 - damp(28, dt) * Math.min(1, T.railNear / e.length()) /* from further off it slides over, it does not jump */); this.h.copy(c); // on rails the heading may point up or down
+    if (this.jumpAge < T.buffer && !this.jumpUsed) { // hop off (see `choose`)
+      this.jumpUsed = true; this.vel.copy(c).multiplyScalar(this.spd); const vu = Math.max(0, this.vel.dot(this.up)); flatten(this.vel, this.up); flatten(this.h, this.up).normalize(); this.vel.addScaledVector(this.up, this.par.jump * 0.95 + vu * 0.4).add(f); this.lastRail = r; this.railLock = this.spd * c.dot(this.up) > 6 ? 0.18 : 0.25 /* a steep one is there again sooner */; this.startAir('rail'); this.hop = r; this.due = true; this.take(r, this.railS, this.railDir, T.railPull); env.emit({ t: 'rail-off', cat: this.index }); env.emit({ t: 'jump', cat: this.index, kind: 'rail' }); return;
     }
     if (end) { this.vel.copy(c).multiplyScalar(this.spd).addScaledVector(this.up, 3).add(f); flatten(this.h, this.up).normalize(); this.lastRail = r; this.railLock = 0.4; this.startAir('fall'); this.coyote = T.coyote; env.emit({ t: 'rail-off', cat: this.index }); }
   }
@@ -735,7 +901,7 @@ export class Cat {
 
   /** In here, out there, at the same speed and on the same paws. The drawn pose goes along, so that nobody sees a cat cross the map. */
   teleport(z: ZoneData, env: CatEnv): void {
-    const q = turnOf(z, qp), from = this.pos.clone(), was = this.state; this.rail = null; if (was === 'rail' || was === 'climb' || was === 'wallrun') this.worldVel(this.vel);
+    const q = turnOf(z, qp), from = this.pos.clone(), was = this.state; this.rail = this.aim = this.hop = null; if (was === 'rail' || was === 'climb' || was === 'wallrun') this.worldVel(this.vel);
     through(z, q, this.pos); for (const v of [this.h, this.up, this.nrm, this.gravUp, this.vel, this.push, this.wallN, this.lastWall, this.visOff]) v.applyQuaternion(q);
     for (const p of [this.visPos, this.prevPos]) through(z, q, p); this.visQ.premultiply(q); this.prevQ.premultiply(q); this.mover = -1; if (!this.clings) this.gravUp.copy(this.zoneUp(env));
     if (was === 'rail' || was === 'climb' || was === 'wallrun') { flatten(this.h, this.up).normalize(); this.wallSide = 0; this.startAir('fall'); }

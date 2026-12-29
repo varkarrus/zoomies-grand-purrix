@@ -53,7 +53,7 @@ node tools/updates.mjs [--app <ZOOMIES.exe>]                                    
 More of them, for testing the whole game rather than one part:
 
 ```
-node tools/ready.mjs <all|old|new|back|a,b>      is a course ready? Runs sim, human, monkey, cam, edges, tubes, flows, traps, flicker, laps, skips and chores on it and says only what is wrong; before it complains, a lap that went wrong is repeated, and so is a test that crashed; keeps what they printed in node_modules/.cache/ready
+node tools/ready.mjs <all|old|new|back|a,b>      is a course ready? Runs sim, human, monkey, cam, edges, tubes, rails, flows, traps, flicker, laps, skips and chores on it and says only what is wrong; before it complains, a lap that went wrong is repeated, and so is a test that crashed; keeps what they printed in node_modules/.cache/ready
 node tools/sweep.mjs [--cc 100] [--only a,b] [--mirror]     every track at once: solo laps of a good and a poor bot, every side route, an eight-cat race. About a minute
 node tools/versus.ts all 2 50,100,150            whole races against the field: is it close, does the catch-up help or cheat?
 node tools/human.ts all 100 6 1.5                a player with thumbs: full left or full right, late, early, sometimes missing a leap altogether. Lists the places where that hurts
@@ -61,6 +61,7 @@ node tools/monkey.ts all 2 150 60                random button mashing: nobody m
 node tools/bumps.ts [all|a,b] [races] [cc]          where do cats keep running into the same post, sill or corner? Eight bots, whole races, the worst places first
 node tools/edges.ts <track|all|a,b> [--runs 4]        which edges does nearly everybody hang on to or run into, although the way is not marked as a climb there? At every speed
 node tools/tubes.ts <track|all|a,b>                  does whoever runs along the ceiling of a tube come out of its end on their feet, or fly off upside down?
+node tools/rails.ts <track|all|a,b>                  does whoever hops on a rail come down on a rail again, or on the one beside it? Every rail, both ways round, every speed, short and long presses, flips, boosts; about a minute for all of them
 node tools/flicker.ts <track|all>                   where do two surfaces share a plane and flicker as the camera moves? Worst first, with file and line of what made them
 node tools/flows.ts <track|all|a,b> [--mirror]      does everything that pushes (belts, currents, wind, water, boost pads) push the way its picture runs and its arrows point? --all: what is right as well
 node tools/skips.ts <track|all> [--cc 100]       can the road be cut short? A stubborn driver tries; exit code 1 if a cut pays and counts
@@ -212,6 +213,8 @@ Bots drive the same controller as players, through the same `CatInput`.
 - `world.ts`: a tree of triangles for everything that stands still and one per moving thing. Two questions: `ray` and `sphere`. Thin sheets are safe: `sphere` takes the centre of one tick ago
   and pushes whoever came through a face back out.
 - `cat.ts`: one state machine (ground, air, wallrun, climb, mantle, rail, launch, ride, stun, respawn). All its numbers live in `tuning.ts`.
+  Rails: a hop is as high and as long as any other leap, but it belongs to a rail (`aim`), which carries it round its bends and over its line in time (`follow`; sideways only, never harder than `railPull`). `choose` says which rail that is: its own; with the stick over the next one on that side;
+  and none if there is something to come down on (`leaves` follows the flight ahead with a few rays, and `leads` in `race.ts` asks whether the race goes on from there). It asks when the hop begins, when stick or button change, and eight times a second at most. Whoever comes falling along a rail is drawn to it at the very end (`seek`), unless it is too late to get there or a rail further down is the one he is on his way to. Bots get the same.
 - `route.ts`: `Tracker` knows where on the lap a cat is, `Guide` what comes next. The main way is a closed line, side ways branch off and come back; progress, places, respawning, the map, bots and the replay cameras all use them.
 - `ai.ts`: bots follow the line, look for gaps in the traffic, leap where the track's author says so and judge flights by themselves. `sloppy` turns one into a person with a keyboard (tests).
 - `race.ts`: order, laps, items, bumps, catching up, knocking things over. The same seed and the same presses always give the same race: ghosts and replays are nothing but recorded presses.
@@ -280,7 +283,7 @@ one eye per player with camera and HUD, and a `Presenter` that turns events into
   spreads the turn over the time there is. Whoever kicks from wall to wall (less than 8 apart) is seen from the side, if there is more than 4.4 of room beside (with less, the cat runs out of the picture at either wall); in a narrow shaft closed all round it stays close behind the cat. A corner that
   brushes past pushes the camera and what it looks at aside together. After a change: `tools/cam.ts` over every track, before and after.
 - **Replay**: `tape.ts` records presses, `Television` in `camera.ts` films a second run of the same race from cameras along the track and cuts to the moments that were worth seeing.
-- **Golden sardines**: `hiding.ts` puts one tin on every side way and three in odd corners (`ways.ts` is generated). What they buy is in `pantry.ts`, and `silly.ts` bends the bones.
+- **Golden sardines**: `hiding.ts` puts one tin on every side way and three in odd corners (`ways.ts` is generated). Whoever is on that way gets its tin from 8.5 away, in the air from 12 (`caught`: it looks at the whole stretch between two pictures, so a slow computer misses nothing); whoever is on another road only from close by, and never from its edge. The tin leaps at the cat. What they buy is in `pantry.ts`, and `silly.ts` bends the bones.
 - **Musical boxes** (quick races, `RaceConfig.boxes`): every so often whoever is last is out. The rules are in `sim/boxes.ts` (`Cat.retired`, event `out`), the box that hangs over the last cat and the cats who sit in one in
   `game/boxview.ts`. Laps are counted but do not matter; when two are left the final lap of the track begins.
 - **Cats behind things** (`hidden.ts`) show through as a dotted silhouette, one per player.

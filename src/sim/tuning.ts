@@ -47,6 +47,13 @@ export const T = {
   vaultTime: 0.15, vaultWindow: 0.15,
 
   railSpeed: 1.12, railSnap: 1.15,
+  railSide: 9, railOver: 6, // sideways speed of a hop off a rail with the stick over; and so much more, if that gets it past a rail that bends the same way
+  railLean: 0.3, railMean: 0.15, railLook: 0.12, // the stick further over than this means "that way", and for so long it is no mere touch; a hop looks again so often what it is for
+  railRoom: 0.3, // a floor to come down on goes on for so many seconds
+  railPull: 90, railDraw: 48, // how hard a rail may pull sideways: at a hop that is for it, at somebody who comes falling
+  railLane: 3.4, railReach: 5.5, // the next rail so near is a lane; one so far off is better than nothing
+  railNear: 1.5, railWide: 2.5, railSoon: 0.32, // who comes falling: so far beside a rail he is drawn in anyway, so far if there is nothing else or he steers that way; and so many seconds before he is down
+  railSail: 0.35, // spread out for so long, somebody means to glide somewhere
 
   boost: { // multiplier on top speed, seconds
     pad: [1.42, 1.1], drift: [[1.24, 0.6], [1.28, 1.1], [1.33, 1.75]], wall: [[1.22, 0.45], [1.27, 0.8], [1.32, 1.3]],

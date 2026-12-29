@@ -220,7 +220,7 @@ export class Session implements Feel {
   private hunt(dt: number): void {
     const S = this.sardines!, { race, p } = this, id = this.o.cfg.trackId; S.update(dt, race.ctx.finalT, this.views.map((v) => v.camera.position)); if (this.phase !== 'race' || race.time < 0) return;
     for (const e of this.eyes) {
-      const c = race.cats[e.cat]; if (c.state === 'respawn') continue; const got = S.touch(c.pos, c.up, race.ctx.finalT); if (!got) continue; const r = this.racers[e.cat];
+      const c = race.cats[e.cat]; if (c.state === 'respawn') continue; const got = S.touch(e.cat, race.trackers[e.cat].route, c.pos, c.up, race.ctx.finalT); if (!got) continue; const r = this.racers[e.cat];
       p.fx.burst('confetti', got.pos, { up: c.up, count: got.fresh ? 1 : 0.3, follow: r.body }); p.fx.burst('purrfect', got.pos, { up: c.up, follow: r.body }); r.cheer(got.fresh ? 3 : 1); this.rumble(e.cat, 0.3, 0.12);
       if (!got.fresh) { p.audio.sfx('kibble', { vol: 0.7 }); continue; }
       const who = this.eyes.length > 1 ? `P${this.eyes.indexOf(e) + 1} found a golden sardine` : ''; p.save.foundSardine(id, got.id); p.audio.sfx('unlock'); if (this.o.cfg.mode === 'timetrial') this.map(); const n = p.save.sardines(id).length, gift = bought(p.save.sardineCount()); if (gift) setTimeout(() => p.ui.toast(`That bought you ${gift.name}. It is waiting in the scrapbook.`, 'star'), 2600); p.ui.toast(n >= S.total ? `Golden sardines: all ${S.total}. This place has no secrets left.` : n === 1 && p.save.sardineCount() === 1 ? `${who || 'A golden sardine'}! One waits on every side route.` : `${who || 'Golden sardine'}: ${n} of ${S.total} here.`, 'star');

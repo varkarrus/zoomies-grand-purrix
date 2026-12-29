@@ -72,6 +72,8 @@ export class RaceSim implements CatEnv, BotView {
   emit(e: SimEvent): void { if (e.t === 'trigger' && this.ctx.finalT >= 0) (this.ctx.fired ??= {})[e.name] ??= this.time; this.events.push(e); }
   respawnPoint(cat: number, pos: Vector3, fwd: Vector3, up: Vector3): void { this.trackers[cat].respawn(pos, fwd, up); }
   against(cat: number, n: Vector3, out: Vector3, most?: number): boolean { return this.trackers[cat].against(this.cats[cat].pos, this.cats[cat].up, n, out, most); }
+  leads(cat: number, p: Vector3): boolean { return this.trackers[cat].leads(p, this.cats[cat].par.top, this.clear); }
+  private clear = (from: Vector3, to: Vector3): boolean => !this.world.blocked(from, to, h);
   /** Can the big paw set somebody down on what moves here? It turns or drifts slowly, and is still there when the cat has found its feet. */
   private firm = (q: RouteSample): boolean => {
     if (!this.world.ray(a.copy(q.pos).addScaledVector(q.up, 1.5), b.copy(q.up).negate(), 4, h) || h.mover < 0 || h.n.dot(q.up) < 0.85 || !FIRM.has(h.surf.type) || this.world.velocity(h.mover, h.p, b).lengthSq() > 100) return false;
