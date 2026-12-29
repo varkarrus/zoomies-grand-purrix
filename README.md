@@ -39,6 +39,8 @@ Everything is saved on your computer (in the browser, or with the desktop app). 
 
 The desktop app asks GitHub for a newer version when it starts, and puts it on the next time (or at once, if you like). It never installs anything, and there is a switch for it under Options. Version 1.1.0 and older cannot do this yet: download the zip once more.
 
+The game sends nothing about you or your races anywhere, unless you say yes to it. After your first race it may ask whether it may count your races, so that the tracks can be balanced: which shortcuts are traps, which medals nobody reaches. There is no name in it and nothing that says whose race it was, and you can change your mind under Options. [What exactly is counted](counter/README.md).
+
 | | Keyboard | Second player, same keyboard | Gamepad |
 |---|---|---|---|
 | Run / brake | W S or the arrows | up / down | right / left trigger |
@@ -86,7 +88,14 @@ Every push to `main` puts the current game online (`.github/workflows/publish.ym
 
 ## Make it yours
 
-The game is open source under the [MIT licence](LICENSE), and forks are welcome: add a track, a cat, or a worse idea than ours. `docs/TRACK_GUIDE.md` is a good place to start.
+Forks are welcome: add a track, a cat, or a worse idea than ours. `docs/TRACK_GUIDE.md` is a good place to start.
+
+From version 1.3.4 on, the game is under the [PolyForm Noncommercial License](LICENSE). You may play it, share it, take it apart, change it and pass on what you made of it, for any purpose that is not commercial. Making money with it is reserved for varkarrus. Version 1.3.3 and everything before it came out under the MIT licence, and those versions stay under it.
+
+Videos and streams are always welcome, monetized or not, and so are the songs in videos of your own, whatever those are about. No need to ask; the exact words are at the end of the [license](LICENSE).
+
+If you send something in for this repository, a pull request for example, it stays yours, and you allow varkarrus to use it, change it and pass it on under any terms, commercial ones included.
+
 To put your own version online, allow workflows in your fork's **Actions** tab, choose **GitHub Actions** as the source under **Settings > Pages**, and push something. A desktop app that your fork has built looks for newer versions in your fork; for one that you build at home, change `repository` in `package.json`.
 
 three.js (MIT) and the two typefaces (SIL Open Font License) belong to other people and keep their own licences.

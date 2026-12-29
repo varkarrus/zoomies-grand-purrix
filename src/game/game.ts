@@ -9,6 +9,7 @@ import { catById, guests, ROSTER } from '../cats/roster.ts';
 import { CatVisual } from '../cats/visual.ts';
 import { InputHub } from '../core/input.ts';
 import { BOXED, type SaveStore } from '../core/save.ts';
+import { COUNTER, line, send, type Outcome } from '../core/count.ts';
 import type { CatVoice, CC, CupId, LightData, RaceConfig, RacerResult, TrackData, TrackInfo } from '../core/types.ts';
 import { FxSystem } from '../gfx/fx.ts';
 import { GfxRenderer, type QualityLevel, type RenderView } from '../gfx/renderer.ts';
@@ -64,7 +65,7 @@ export class Game implements UiHost, Parts {
   constructor(canvas: HTMLCanvasElement, root: HTMLElement, save: SaveStore, audio: Sound, shell: Shell | null) {
     this.save = save; this.audio = audio; this.shell = shell; this.canQuitApp = !!shell;
     const q = save.settings.quality; this.quality = q === 'auto' ? 'high' : q; this.gfx = new GfxRenderer(canvas, this.quality); this.fx = new FxSystem(this.gfx); this.ui = new UI(root, this);
-    const fit = (): void => { this.gfx.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2)); this.session?.layout(); }; fit(); addEventListener('resize', fit);
+    const fit = (): void => { this.gfx.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2)); this.session?.layout(); }; fit(); addEventListener('resize', fit); addEventListener('pagehide', () => this.count('shut'));
     this.blackout = new Blackout(this.gfx, {
       tracks: () => [this.loaded?.view, this.stage?.['view'], this.finale?.['view'], (this.crate as Unboxing | null)?.['view']], view: () => (this.finale ?? this.crate ?? (this.scene === 'stage' ? this.stage : this.session))?.views[0],
       freeze: () => { this.save.flush(); this.pause(true); }, say: (text) => this.ui.notice(text), leave: () => { this.save.flush(); this.input.racing = false; },
@@ -251,7 +252,7 @@ export class Game implements UiHost, Parts {
   // --------------------------------------------------------------------------------------------- after the race
 
   private finished(results: RacerResult[]): void {
-    const s = this.session!, { cfg } = s.o, C = this.cup, info = s.track.info; if (s.outing) { this.back(s, s.outing); return; } const o = this.save.finishRace({ mode: cfg.mode, trackId: cfg.trackId, cc: cfg.cc, laps: cfg.laps, mirror: cfg.mirror, results, players: cfg.players, distance: lapEnd(s.track, cfg.laps), standardLaps: info.laps ?? 3 }); this.news.push(...o.unlocks);
+    const s = this.session!, { cfg } = s.o, C = this.cup, info = s.track.info; if (s.outing) { this.back(s, s.outing); return; } this.count('done', results); const o = this.save.finishRace({ mode: cfg.mode, trackId: cfg.trackId, cc: cfg.cc, laps: cfg.laps, mirror: cfg.mirror, results, players: cfg.players, distance: lapEnd(s.track, cfg.laps), standardLaps: info.laps ?? 3 }); this.news.push(...o.unlocks);
     // the ghost is the best run without items; the record may well be a Grand Prix with catnip in it
     if (s.recorder) { const r = results.find((x) => x.cat === cfg.players[0]), old = this.save.ghost(cfg.trackId, cfg.cc, cfg.mirror), best = old ? Number(old.split('|')[2]) : Infinity; if (r && !r.dnf && !(r.time >= best)) this.save.setGhost(cfg.trackId, cfg.cc, s.recorder.encode(r.time), cfg.mirror); }
     if (C) { C.seen = 'results'; for (const r of results) { C.gained[r.cat] = r.points; C.points[r.cat] += r.points; if (cfg.players.includes(r.cat) && r.place === 1) C.wins++; } }
@@ -263,6 +264,14 @@ export class Game implements UiHost, Parts {
     const { cfg } = s.o, c = s.race.cats[cfg.players[0]], me: RacerResult = { cat: c.index, catId: cfg.cats[c.index], place: 1, time: s.race.time, lapTimes: [], dnf: false, points: 0, stats: { ...c.stats } };
     this.news.push(...this.save.finishRace({ mode: cfg.mode, trackId: cfg.trackId, cc: cfg.cc, laps: cfg.laps, mirror: cfg.mirror, results: [me], players: cfg.players, distance: watch.distance }).unlocks);
     s.broadcast(); this.ui.show('slip', { track: s.track.info, cat: me.catId, slip: watch });
+  }
+
+  /** One line for every player about the race that is ending, if they have said yes to that (core/count.ts). Each race is told once, and none that had hardly begun. */
+  private count(ending: Outcome, results?: RacerResult[]): void {
+    const s = this.session; if (!COUNTER || !s || s.counted || s.phase === 'after' || s.outing || this.robots !== undefined || !(s.race.time > 5)) return; s.counted = true;
+    const { cfg, players } = s.o, S = this.save.settings, { device } = this.ui.nav; if (S.count === '' && results && cfg.mode !== 'school') this.ui.asking = true; if (S.count !== 'yes') return;
+    const o = { ending, results, races: this.save.data.stats.races, help: (S.autoAccelerate ? 1 : 0) + (S.steerAssist ? 2 : 0), goal: this.medalTimes(cfg.trackId, cfg.cc), slack: ON_THE_DOT };
+    players.forEach((p, i) => { const { kind } = players.length > 1 ? p.device : device; send(line(cfg, s.runner(i, kind === 'gamepad' ? 'pad' : kind === 'touch' ? 'touch' : 'keys'), o)); });
   }
 
   next(): void {
@@ -280,8 +289,8 @@ export class Game implements UiHost, Parts {
 
   /** From the pause menu: somebody is behind a pillow and wants to be put back on the road. */
   carry(who: number): void { const s = this.session, i = s?.o.cfg.players[Math.max(0, who)]; if (s && i !== undefined && s.race.time > 0 && !s.race.finished[i] && !s.race.cats[i].retired) s.race.rescue(i); }
-  restart(): void { if (this.busy || !this.req) return; void this.celebrate().then(() => this.go(true)); }
-  quit(): void { if (this.busy) return; const last = this.bow; this.bow = null; void this.celebrate().then(() => (last ? this.ending(last.cats, last.cup, last.place) : undefined)).then(() => this.home()); }
+  restart(): void { if (this.busy || !this.req) return; this.count('again'); void this.celebrate().then(() => this.go(true)); }
+  quit(): void { if (this.busy) return; this.count('left'); const last = this.bow; this.bow = null; void this.celebrate().then(() => (last ? this.ending(last.cats, last.cup, last.place) : undefined)).then(() => this.home()); }
   private async celebrate(): Promise<void> {
     this.news.push(...this.save.overdue()); const { unlocks, seen } = this.save.data; for (const id of this.news.splice(0)) if (id !== BOXED) await (UNLOCK_TEXT[id]?.cat ? this.deliver(id) : this.ui.unlocks([id]));
     if (unlocks.includes(BOXED) && !seen.includes(BOXED)) await this.open(true); // also if somebody closed the page on her the last time

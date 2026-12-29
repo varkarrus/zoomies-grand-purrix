@@ -1,0 +1,17 @@
+{
+	"name": "zoomies-counter",
+	"description": "Counts races of ZOOMIES! Grand Purrix, without knowing whose they were.",
+	"private": true,
+	"type": "module",
+	"license": "PolyForm-Noncommercial-1.0.0",
+	"scripts": { "deploy": "wrangler deploy" },
+	"devDependencies": { "wrangler": "^4.136.1" },
+	"cloudflare": {
+		"label": "ZOOMIES! race counter",
+		"products": ["Workers", "D1"],
+		"bindings": {
+			"PASSWORD": { "description": "Think of a password for the page with your results. Only somebody who knows it can see the numbers." },
+			"DB": { "description": "The database for the races. It is made for you." }
+		}
+	}
+}

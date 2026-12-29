@@ -1,5 +1,6 @@
 // Options, key bindings, and the illustrated guide to being a cat.
 import { catById } from '../cats/roster.ts';
+import { COUNTER, last } from '../core/count.ts';
 import { canFill, fill, filled } from '../core/fill.ts';
 import { ACTIONS, today, unpack, type Action, type Luggage, type SaveData } from '../core/save.ts';
 import { updates, VERSION, type UpdateState } from '../core/updates.ts';
@@ -95,12 +96,17 @@ export class Options extends Rows {
             this.choice('Quality', () => ({ auto: 'Auto', low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' })[s.quality], (d) => { s.quality = quality[(quality.indexOf(s.quality) + d + 5) % 5]; }, () => ({ auto: 'The game keeps an eye on your computer and adjusts.', low: 'For computers that would rather be napping.', medium: 'Sensible. Very unlike a cat.', high: 'Every whisker.', ultra: 'Every whisker, twice. Your computer may purr.' })[s.quality]),
             this.slider('Camera shake', 'shake', 'How much the world wobbles when you land.'), this.toggle('Screen flashes', 'flashes', 'Turn off if bright flashes bother you.'), this.toggle('Bright outlines', 'outlines', 'Strong coloured outlines round the racers: easier to tell apart in any light.'),
             this.choice('Two players sit', () => (s.split === 'columns' ? 'Side by side' : 'Stacked'), () => { s.split = s.split === 'columns' ? 'rows' : 'columns'; }, () => 'How two players share the screen. Sofas are beyond our control.')),
-          inRace ? el('span') : group('Paperwork', 403, ...(updates.now ? [this.link(`Version ${updates.now.version}`, 'Whether there is a newer one, and what is new in it.', () => ui.push(new Version(ui)))] : []), this.link('Who made this', 'Names, as far as they were given.', () => ui.push(new Thanks(ui))), this.link('Your save', 'Take it to another computer or browser, bring one in, or forget it all.', () => ui.push(new Keeping(ui))), ui.save.persistent ? el('span') : el('div.note', null, 'This browser does not let us save. Everything is forgotten when you close the page, as cats prefer. Put it into a file first, under Your save.')))),
+          inRace ? el('span') : group('Paperwork', 403, ...(updates.now ? [this.link(`Version ${updates.now.version}`, 'Whether there is a newer one, and what is new in it.', () => ui.push(new Version(ui)))] : []), this.link('Who made this', 'Names, as far as they were given.', () => ui.push(new Thanks(ui))), this.link('Your save', 'Take it to another computer or browser, bring one in, or forget it all.', () => ui.push(new Keeping(ui))), ...(COUNTER ? [this.counting()] : []), ui.save.persistent ? el('span') : el('div.note', null, 'This browser does not let us save. Everything is forgotten when you close the page, as cats prefer. Put it into a file first, under Your save.')))),
       updates.now || !VERSION ? el('span') : el('div.version', null, `Version ${VERSION}`),
       this.foot.root);
   }
 
   private changed(): void { this.ui.save.touch(); this.ui.host.applySettings(); }
+
+  private counting(): HTMLElement {
+    const v = el('span.d'), draw = (): void => { const t = this.ui.save.settings.count === 'yes' ? 'On' : 'Off'; if (v.textContent !== t) v.textContent = t; }; this.follow.push(draw); draw();
+    return this.row('Race counting', 'What it is good for, what is in it, and whether you want it.', el('div.val', null, v, pic(sign('right'))), () => { this.ui.host.sfx('uiSelect'); this.ui.push(new Counting(this.ui)); });
+  }
 
   private slider(label: string, key: Volume, line: string): HTMLElement {
     const s = this.ui.save.settings, fill = el('div.fill'), knob = el('div.knob', { html: itemIcon('yarn') }), box = el('div.slider', null, el('div.rail'), fill, knob);
@@ -229,9 +235,32 @@ export class Thanks extends Screen {
     super(ui, 'thanks'); const who = (what: string, name: string): HTMLElement => el('div.who', null, what, el('i'), el('b', null, name));
     const cat = (id: string, line: string): HTMLElement => el('div', null, el('div', { html: catHead(id, { bust: true, cut: true, mood: id === 'meowna' ? 'neutral' : 'happy' }) }), el('span.d', null, catById(id).name), line);
     this.el.append(backdrop('#ffb52e', '#ffa51c', '#ff9310'), plate(el('div.paper.a', null, el('h3.d', null, 'Who made this'), who('Idea, tracks and testing', 'varkarrus'), who('Tracks, testing and the best ideas', 'my sister ShayYay'),
-      el('div.stars4', null, cat('bilbo', 'as himself, he thinks'), cat('sashimi', 'as herself, if you can catch her'), cat('ceviche', 'as the princess'), cat('meowna', 'as a cat'))), { seed: 405, cut: 0.4, r: 1, ink: 0.36, torn: ['b'] }),
+      el('div.stars4', null, cat('bilbo', 'as himself, he thinks'), cat('sashimi', 'as herself, if you can catch her'), cat('ceviche', 'as the princess'), cat('meowna', 'as a cat')), el('p', null, 'Free to play, to share and to change. Only making money with it is reserved for varkarrus.')), { seed: 405, cut: 0.4, r: 1, ink: 0.36, torn: ['b'] }),
       footer(ui, 'Everybody else was asleep on it.', hint(ui, 'back', 'Back')).root);
   }
+}
+
+// --------------------------------------------------------------------------------------------- counting races
+
+/** May the races be counted (core/count.ts)? Asked once, after the first one, and a page of the options from then on. Neither answer is lit up on arrival: a button that is being mashed is none. */
+export class Counting extends Screen {
+  constructor(ui: UI, once = false) {
+    super(ui, 'counting'); const s = ui.save.settings, foot = footer(ui, once ? 'One question, and only this once.' : '', hint(ui, 'ok', 'Choose'), hint(ui, 'back', once ? 'No, thank you' : 'Back')), now = s.count === 'yes';
+    const answer = (text: string, line: string, c: string, seed: number, yes: boolean): HTMLElement => { const b = button('opt-btn', { ok: () => { ui.host.sfx('uiSelect'); this.settle(yes); ui.toast(yes ? 'Thank you. Races count from now on.' : 'Nothing will be counted.', 'tick'); ui.back(); }, sound: null, focus: () => foot.say(line) }, { seed, cut: 0.3 }, el('span.d', null, text)); b.style.setProperty('--c', c); return b; };
+    this.once = once; this.el.append(backdrop('#ffb52e', '#ffa51c', '#ff9310'), el('div', { style: 'position:absolute;left:3rem;top:2rem' }, heading(once ? 'One question' : 'Race counting')),
+      plate(el('div.paper.a', null, el('h3', null, 'May the game count your races?'), el('p', null, 'Then varkarrus can see which tracks are too hard, which shortcuts are traps, which medals nobody reaches, and put it right.'),
+        el('div.two', null, el('div', null, el('h4', null, 'In every race it counts'), el('p', null, 'How it went: track, settings, cat, places, times, hits, shortcuts, falls and crashes, or that it was left early. How it was played: keys, gamepad or touch, driving help, and roughly how many races so far.')),
+          el('div', null, el('h4', null, 'Never'), el('p', null, 'A name, yours or your cat\u2019s. Anything that says who you are, where you are, or which races were run by the same player.'))),
+        once ? el('p.small', null, 'Not sure? Ask a grown-up, or say no. The game stays the same, and you can change your mind under Options.')
+          : el(last ? 'p.small.last' : 'p.small', null, `Counting is ${now ? 'on' : 'off'}. `, last ? `The last race that was sent, word for word: ${Object.entries(last).map(([k, v]) => `${k.replace('_', ' ')} ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join(', ')}.` : 'Nothing has been sent since the game was opened.')), { seed: 408, cut: 0.4, r: 1, ink: 0.36 }),
+      el('div.choice.a', { style: '--i:4' }, ...(this.answers = [answer('Yes, count them', 'One short line after every race, and nothing in it says that it was yours.', '#41cf69', 64, true), answer('No, thank you', 'Then nothing is sent. Not even that you said no.', '#4cb6ff', 65, false)])), foot.root);
+  }
+  private once: boolean; private answers: HTMLElement[];
+  event(e: NavEvent): boolean { if (this.ui.nav.focused || (e.key !== 'left' && e.key !== 'right')) return false; this.ui.nav.focus(this.answers[e.key === 'left' ? 0 : 1]); return true; }
+  private settle(yes: boolean): void { this.ui.save.settings.count = yes ? 'yes' : 'no'; this.ui.save.touch(); }
+  /** Walking away from the question is an answer, too. */
+  back(): void { if (this.once) this.settle(false); this.ui.back(); }
+  shown(): void { this.ui.host.backdrop({ kind: 'none' }); this.ui.host.music('menu'); }
 }
 
 // -------------------------------------------------------------------------------------------- keys and buttons

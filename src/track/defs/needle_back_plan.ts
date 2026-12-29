@@ -4,7 +4,7 @@ import type { MotionContext, V3 } from '../../core/types.ts';
 import * as F from '../feats.ts';
 import { ARM_ONE, ARM_TWO, FLIGHT, MIXER, ONE, RAD, TWO, at } from './needle_plan.ts';
 
-/** This side is played slower (`tempo` in src/audio/songs/needle-b.ts), and everything that moves on the beat with it: `slowed` hands the front's motions a clock that runs like that. */
+/** This side is played slower (`bpm` in src/audio/songs/needle-b.ts), and everything that moves on the beat with it: `slowed` hands the front's motions a clock that runs like that. */
 export const SLOW = 0.87;
 const ctx: MotionContext = { leaderLap: 1, finalT: -1 };
 export const slowed = (c: MotionContext): MotionContext => { ctx.leaderLap = c.leaderLap; ctx.fired = c.fired; ctx.finalT = c.finalT < 0 ? c.finalT : c.finalT * SLOW; return ctx; };

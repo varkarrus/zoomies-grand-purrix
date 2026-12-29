@@ -1,0 +1,9 @@
+{
+	"name": "zoomies-counter",
+	"main": "src/index.js",
+	"compatibility_date": "2026-12-01",
+	// The table makes itself (src/index.js), and the id is replaced by the one of your own database when you set it up.
+	"d1_databases": [{ "binding": "DB", "database_name": "zoomies-races", "database_id": "00000000-0000-0000-0000-000000000000" }],
+	// Must stay off. A log of the requests would keep the internet addresses of the players, and the game promises them that nobody does.
+	"observability": { "enabled": false, "logs": { "enabled": false }, "traces": { "enabled": false } }
+}

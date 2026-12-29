@@ -47,7 +47,7 @@ export class Tracker {
   stroll = false;
   /** The way that took the place of the road while this cat was on it, or on a side road of it. For this one the old road counts until it has left it. */
   late = 0; /** Nothing stood in for the road here a tick ago. */ private free = true;
-  private safeR = 0; private safeI = 0; private tick = 0; /** The last bit of its road that was under this cat, also while flying. */ private overR = 0; private overI = 0; /** Where the paw would put it (see `aim`). */ private spotR = 0; private spotI = 0;
+  private safeR = 0; private safeI = 0; private tick = 0; /** The last bit of its road that was under this cat, also while flying. */ overR = 0; overI = 0; /** Where the paw would put it (see `aim`). */ private spotR = 0; private spotI = 0;
   /** Where on the lap somebody last had the road under them, and how far they have come since then without it. */
   private on = 0; private way = 0; /** Units of the lap for each unit of a route: a side way half as long as the main road counts double. */ private rate: number[]; private was = new Vector3();
   /** The places where a lap ends, on the main road and on alternatives that cross the line there, and which of them this cat has gone through forwards a moment ago (-1: none, or backwards since). */

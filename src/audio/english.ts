@@ -58,6 +58,7 @@ const SAYS: Record<string, string> = Object.fromEntries(`
   red: r e d; lights: l ay t s; gate: g ey t; comes: k u m z; come: k u m; here: h i r; hear: h i r; stand: s t a n d; ding: d i ng; dong: d aw ng; bo: b o; dy: d ii; move: m uu v; breathe: b r ii dh; nose: n ow z; row: r ow; read: r e d; y: ii
   race: r ey s; theres: dh e z; there: dh e r; patch: p a t ch; saved: s ey v d; num: n u m; ber: b er; box: b o k s; keep: k ii p; cup: k u p; crown: k r au n; let: l e t; lie: l ay; cant: k a n t; catch: k a ch
   lis: l i s; en: x n; can: k a n; could: k oo d; walk: w aw k; sky: s k ay; gold: g ow l d; hold: h ow l d; side: s ay d; way: w ey; round: r au n d; inch: i n ch; room: r uu m; ly: l ii; shuts: sh u t s; own: ow n; door: d oh r; tuck: t u k; your: y oh r; wait: w ey t; whys: w ay z; spot: s p o t; run: r u n; ins: i n z
+  hid: h i d; den: d x n; mes: m e s; sage: s i j; feed: f ii d; us: u s
 `.split(/[;\n]/).filter((x) => x.trim()).map((x) => x.split(':').map((y) => y.trim())));
 
 export interface Spoken { on: string[]; v: string; off: string[]; /** 0..1: how much of the voice such a small word gets. */ weight: number }

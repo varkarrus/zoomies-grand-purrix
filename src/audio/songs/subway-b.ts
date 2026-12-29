@@ -3,11 +3,11 @@
 // It still says "MIND ... the CAT!", an octave lower, and leans on the MIND because it is something to lean on. The wheels go da-dum as in the
 // morning, but there is a brush on them now. On the opposite seat somebody yawns. Nothing travels faster on the underground: first a
 // trombone, then a muted trumpet, then the whole carriage, and in the end the saxophone gets it in the middle of a line (A2). In the tunnel its
-// head sinks onto its chest, a tone deeper with every lamp (N). Ding, dong: that was his stop! He is on his feet and halfway through the
+// head sinks onto its chest, a tone deeper with every lamp (N). Three notes down: that was his stop! He is on his feet and halfway through the
 // chorus before he notices that it is the wrong key, the wrong platform and the wrong hat (W). Sorry. From the top.
 //   last lap: the last train. It does not stop anywhere, the lamps fly past in sixteenths, and two gentlemen by the door snore in harmony.
 import { afterDark, rep, song } from '../sequencer.ts';
-import { chorus, hook } from './subway.ts';
+import { CHIME, chorus, hook } from './subway.ts';
 
 const wheels = { tomM: 'x..x .... x..x ....', tomL: '.x.. x... .x.. x...' }, points = { tomM: [rep(3, wheels.tomM), 'x..x ..x. .x.. x.x.'].join(' | '), tomL: [rep(3, wheels.tomL), '.x.. x..x ..x. .x..'].join(' | ') };
 /** Two chords a bar at most, on an electric piano that would rather sit down: on the beat, and once more when it remembers. */
@@ -42,7 +42,7 @@ export default afterDark(song({
   sections: {
     // Please stand clear. Please sit down, if you must.
     I: { bars: 4, play: {
-      doors: 'A5:4 D5:2. | . | . | .', air: 'r:2 C7?:2 | . | . | .',
+      doors: 'G5:4 E5:4 C5:2 | . | . | .', air: 'r:2 C7?:2 | . | . | .',
       sax: ['.', 'r:2 E5{scoop}:4. D5:8', 'A4{vib}:2. r:4', 'r:2 r:8 G5:8 E5:8 D5:8'],
       wheels: { tomM: '. | x... .... x... .... | x..x .... x..x .... | x..x .... x..x ....', tomL: '. | .x.. .... .x.. .... | .x.. x... .x.. x... | .x.. x... .x.. x...' },
       kit: { swish: '. | . | x... x... x... x... | x... x... x... x...', snare: '. | . | .... x... .... x... | .... x..o .o.. x.xx' },
@@ -66,14 +66,14 @@ export default afterDark(song({
       kit: { ride: 'x.x. x.xx x.x. x.xx', snare: '.... x..o .o.. x..o | .... x..o .o.. x.oo', kick: 'x... ..o. ..x. .... | x..x ..o. ..x. ...o', phat: '.... x... .... x...' },
     } },
 
-    // The way home, in the key of the doors.
+    // The way home. The doors open in the key of the station.
     B: { bars: 8, play: {
       sax: chorus, keys: slump(far), hum: { notes: two(thin), vol: 0.9 },
       bass: [
         'D2 - - D3 . . A2 . D2 - . C2 . D2 Eb2 .', 'E2 - - E2 . . G2 . C2 - . E2 . G2 E2 .', 'F2 - - F2 . . C2 . F2 - . E2 . C2 A1 .', 'Bb1 - - Bb2 . . F2 . D2 - . Bb1 . A1 Ab1 .',
         'G1 - - G2 . . D2 . G2 - . F2 . D2 C#2 .', 'D2 - - D3 . . A2 . F2 - . D2 . C2 A1 .', 'B1 - - B2 . . F2 . E2 - - E2 . . G#1 B1', 'A1 - - . A2 . G2 . E2 . D2 . C2 . B1 .',
       ],
-      doors: ['.', 'r:2 G5:8 E5 C5:4', '.', 'r:2 F5:8 D5 Bb4:4', '.', 'r:2 A5:8 F5 D5:4', '.', 'r:2 A5!:4 D5!:4'],
+      doors: ['.', 'r:2 G5:8 E5 C5:4', '.', 'r:2 F5:8 D5 Bb4:4', '.', 'r:2 A5:8 F5 D5:4', '.', CHIME],
       kit: { ride: 'x.x. x.xx x.x. x.xx', snare: '.... x..o .o.. x..o | .... x..o .o.. x.oo', kick: 'x... ..x. ..x. .... | x..x ..o. ..x. ...o', phat: '.... x... .... x...', crash: 'x | . | . | . | x | . | . | .' }, wheels: points, straps: { cow: '. | .... .... .... ..o.', tomH: '.... ..o. .... ..o.' },
       lamps: two(far), express: { hat: 'xoxx xoxx xoxx xoxx', tamb: '.... x... .... x...', tomL: 'x..x x..x x..x x..x' }, snore: 'r:4 D2{shake}:2. | . | r:4 F2{shake}:2. | . | r:4 G1{shake}:2. | . | r:4 B1{shake}:4 E2{shake}:2 | .', snore2: 'r:4 A2{shake}:2. | . | r:4 C3{shake}:2. | . | r:4 D3{shake}:2. | . | . | .',
     } },
@@ -89,9 +89,9 @@ export default afterDark(song({
       lamps: { notes: two('Am | Am | G | G | F | F | E7 | E7'), cut: [5000, 900, 900, 6000] }, express: { hat: 'xoxx xoxx xoxx xoxx', tomL: 'x..x x..x x..x x..x' }, snore: 'r:4 A1{shake}:2. | . | r:4 G1{shake}:2. | . | r:4 F1{shake}:2. | . | r:4 E2{shake}:2. | .', snore2: 'r:4 E3{shake}:2. | . | r:4 D3{shake}:2. | . | r:4 C3{shake}:2. | . | r:4 B2{shake}:2. | .',
     } },
 
-    // DING. Dong. Wrong key. Wrong hat. Excuse me. Thank you.
+    // Stand clear of the doors, please. Wrong key. Wrong hat. Excuse me. Thank you.
     W: { bars: 4, play: {
-      doors: 'A5!:4 D5!:4 r:2 | . | r:2. A5?:4 | .', air: 'r:2 C7:2 | . | . | .',
+      doors: 'G5!:4t E5!:4t C5!:4t r:2 | . | r:2. G5?:4 | .', air: 'r:2 C7:2 | . | . | .',
       sax: ['r:2 r:8 E5!^:8 E5!^:8 r:8', 'A#4:8 C#5:8 D#5!:4 A#4:8 C#5:8 F#5!{fall}:4', 'r:4 F#4^:8 r:8 F4^:8 r:8 r:4', 'r:8 A4:8 C5:8 E5:8 G#5!{scoop}:4 E5:4'],
       keys: '. | *Dm7^:4 r:4 *Dm7^:4 r:4 | . | *E7!^:8 r:8 *E7^:8 r:8 *E7!:4. r:8', everyone: { notes: '. | . | r:2. E4+A4+C5{fall}:4 | .', vol: 1.2 },
       bass: 'A1:4 r:2. | D2^:4 r:4 D2^:4 r:4 | A1? . A1? . A1? . A1? . | E2 . E2 . G#2 . B2 .', wheels, kit: { snare: '.... .... .... ..xx | .... x... .... X... | .... o... .... o... | x.x. x.x. x.xx XxXX', kick: '. | x... .... x... .... | o... .... o... .... | x... x... x... x...', hat: '. | ..x. ..x. ..x. .... | ..o. ..o. ..o. ..o. | .' }, straps: { cow: '. | . | .... .... X... .... | .' },
@@ -108,7 +108,7 @@ export default afterDark(song({
 
     // His stop. Somebody holds the door.
     T: { bars: 4, play: {
-      sax: ['E5{scoop}:4. D5:8 A4:4 r:4', '.', 'E5{scoop}:4. D5:8 A4{vib}:2', 'r:2 r:8 G4:8 G#4:8 B4:8'], doors: ['.', 'r:2 A5:4 D5:4', '.', '.'], air: '. | r:2 C7?:2 | . | .',
+      sax: ['E5{scoop}:4. D5:8 A4:4 r:4', '.', 'E5{scoop}:4. D5:8 A4{vib}:2', 'r:2 r:8 G4:8 G#4:8 B4:8'], doors: ['.', 'r:2 A5:4t F#5:4t D5:4t', '.', '.'], air: '. | r:2 C7?:2 | . | .',
       keys: slump('Am7 | D9 | Am7 | E7'), hum: { notes: two('Am7 | D9 | Am7 | E7'), vol: 0.8 }, bass: ['A1 - - A2 . . G2 . E2 - . C2 . D2 E2 .', 'D2 - - D3 . . C3 . A2 - . F#2 . G#2 A2 .', 'A1 - - A2 . . G2 . E2 - . C2 . D2 E2 .', 'E2 - - E2 . . B1 . G#1 . B1 . E2 . G#1 .'],
       wheels, kit: { swish: 'x... x... x... x...', snare: '.... x..o .o.. x... | .... x..o .o.. x.oo', kick: 'x... ..o. ..x. ....' }, lamps: two('Am7 | D9 | Am7 | E7'), express: { hat: 'xoxx xoxx xoxx xoxx', tomL: 'x..x x..x x..x x..x' }, snore: 'r:4 A1{shake}:2. | . | r:4 A1{shake}:2. | .', snore2: 'r:4 E3{shake}:2. | . | r:4 E3{shake}:2. | .',
     } },

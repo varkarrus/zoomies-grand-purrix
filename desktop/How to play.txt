@@ -49,6 +49,20 @@ Options, Your save: puts everything you have won into a file, and takes it back 
 computer, or into the version in the browser and back. You see what is in a file before anything changes.
 
 
+COUNTING RACES
+
+After your first race the game may ask whether it may count your races. That shows which tracks are too hard and which
+shortcuts are traps. Nothing is sent before you say yes, and there is no name in it and nothing that says it was you.
+You can change your mind under Options, Race counting.
+
+
+PASSING IT ON
+
+Give it to whoever you like, and change it if you like. Only making money with it is reserved for varkarrus.
+Videos and streams are welcome, monetized or not, and so are the songs in videos of your own.
+The exact words are at the top of licences.txt.
+
+
 REMOVING IT
 
 Delete this folder. Your save (and newer versions of the game) are in %APPDATA%\ZOOMIES, photos you take are in Pictures\Zoomies.

@@ -188,7 +188,7 @@ export const AMBIENCES: Record<Place, Ambience> = {
     bed: () => { const L = new Loop(12, 8); L.noise({ a: mul(1.6, gusts(0.45, 1, 2, 5)), lp: 95, q: 0.9 }); L.noise({ a: mul(0.3, gusts(0.25)), bp: 420, q: 0.5 }); for (const [f, a] of [[60, 0.2], [120, 0.3], [180, 0.12], [240, 0.09], [367, 0.04]]) L.tone(f, mul(a, breathe(5, 0.12, f / 90)), { pan: f % 7 ? 0.3 : -0.3 }); L.noise({ a: 0.03, bp: 5200, q: 0.5 }); return L; },
     events: {
       squeal: { every: [9, 24], over: 1, wet: 0.8, takes: 2, make: (k) => { const s = new Sound(2.4, 81 + k); for (const f of [2100, 2650, 3320]) s.tone(0, 2.2, { f: (t) => f * (1 + 0.02 * sin1((3 + k) * t) - 0.05 * t), a: curve([0, 0], [0.8, 0.25], [1.4, 0.12], [2.1, 0]) }); s.all({ lp: 3600 }); return s.out(); } },
-      chime: { every: [18, 45], over: 4, wet: 0.7, takes: 1, make: () => { const s = new Sound(3, 83); s.add(0, note('vibraphone', 81, 0.6, 0.7), 0.8); s.add(0.5, note('vibraphone', 74, 1.2, 0.7), 0.8); s.all({ lp: 2600, hp: 300 }); return s.out(); } },
+      chime: { every: [18, 45], over: 4, wet: 0.7, takes: 1, make: () => { const s = new Sound(3, 83); for (const [t, m, d] of [[0, 79, 0.6], [0.45, 76, 0.6], [0.9, 72, 1.2]]) s.add(t, note('vibraphone', m, d, 0.7), 0.8); s.all({ lp: 2600, hp: 300 }); return s.out(); } },
       train: { every: [25, 60], over: 5, wet: 0.6, takes: 1, make: () => distant('train', 0, 350) },
       drip: { every: [2, 8], over: -2, wet: 0.7, takes: 3, make: (k) => drip(k + 20, 0.9) },
     },

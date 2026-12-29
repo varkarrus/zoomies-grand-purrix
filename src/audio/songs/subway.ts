@@ -2,9 +2,12 @@
 //
 // Idea: the hook says its own name. "MIND ... the CAT!" is E, D, A, as the voice on the platform says it, and like everybody on a platform the
 // band minds the gap: there is a real one, a beat of nothing, at the end of every other phrase. The wheels go da-dum, da-dum (the first of
-// each pair light, the second heavy, the last one on the backbeat), and the two-note door chime, A D, is the dominant and the tonic of the
-// chorus: whenever the doors go ding-dong, the Zoomies motif gets on.
+// each pair light, the second heavy, the last one on the backbeat), and the doors have their three notes down, G E C, which some passengers
+// will know by heart. They are a machine and do not care what key anybody is in, or what beat: whenever they ring, the Zoomies motif gets on.
 import { rep, song } from '../sequencer.ts';
+
+/** Three over two: nobody on the platform is in step with the doors. */
+export const CHIME = 'r:2 G5!:4t E5!:4t C5!:4t';
 
 export const hook = [
   'E5!{scoop}:4. D5:8 A4!:4 r:4', 'r:8 A4:16 C5:16 D5:8 C5:16 D5:16 r:8 C5:8 A4:4',
@@ -52,7 +55,7 @@ export default song({
   },
   sections: {
     // Mind the doors. The wheels start to turn: each bar is faster than the one before.
-    I: { bars: 1, bpm: 84, play: { doors: 'A5:4 D5:2.', wheels: { tomM: '.... .... x... ....', tomL: '.... .... .x.. ....' }, air: 'r:2. C7?:4', rumble: 'A1?:1' } },
+    I: { bars: 1, bpm: 84, play: { doors: 'G5:4t E5:4t C5:4t+2', wheels: { tomM: '.... .... x... ....', tomL: '.... .... .x.. ....' }, air: 'r:2. C7?:4', rumble: 'A1?:1' } },
     J: { bars: 1, bpm: 100, play: { wheels: { tomM: 'x... .... x... ....', tomL: '.X.. .... .X.. ....' }, rumble: 'A1:1', train: { notes: 'A2+E3:1', vol: [0.3, 0.6] } } },
     K: { bars: 1, bpm: 118, play: { wheels: { tomM: 'x..x .... x..x ....', tomL: '.X.. X... .X.. X...', hat: '..o. ..o. ..o. ..o.' }, rumble: 'A1:2 G1:4 A1:4', train: { notes: 'A2+E3+C4:1', vol: [0.6, 1] } } },
     L: { bars: 1, play: { wheels: { ...daDum, hat: 'o.o. o.o. o.o. oooo' }, brk: { snare: '.... x..o .oxx xXXX', kick: 'x... ..x. x... ....' }, rumble: 'A1 - . A1 . . G1 . G#1 - . G#1 . . G1 G#1', train: { notes: 'A2+E3+F#4:2 G#2+D4+E4:2', vol: [1, 1.4] }, wind: 'E7:1' } },
@@ -87,12 +90,12 @@ export default song({
         tomH: ['x..o ..x. o.x. ..o.', '..x. o..x ..o. x.xo'], tomM: ['..x. .o.. x..o .x..', 'x..o .x.. o.x. .o..'], tomL: ['X... x... ..x. x...', '.x.. ..x. x... ..x.'], cow: [rep(3, '.'), '.... ..x. .... ....'],
         snare: [rep(7, '.... x... .... x...'), '.... x... x... ....'],
       },
-      // the doors: ding-dong
-      doors: [rep(7, '.'), 'r:2 A5!:4 D5!:4'],
+      // the doors: stand clear
+      doors: [rep(7, '.'), CHIME],
       train: { notes: [rep(6, '.'), 'A3+C4+E4:2 A3+C4+Eb4:2', 'G#3+D4+E4:2 r:2'], vol: [1, 1, 0.2, 1.6] },
     } },
 
-    // Everybody on. The motif in the key the doors were chiming in.
+    // Everybody on. The motif, and it has found a seat.
     B: { bars: 8, play: {
       busker: chorus,
       choir: [hold('Dm9'), lift('C6'), hold('Fmaj7'), lift('Bbmaj7'), hold('Gm9'), lift('Dm7'), '*Bm7b5:2 *E7b9:4. *E7b9?^:8', '*Am7!^:8 r:8 r:2.'],
@@ -150,7 +153,7 @@ export default song({
       wheels: { hat: [rep(7, '..x. ..x. ..x. ..x.'), '.'], clap: [rep(6, '.... x... .... x...'), rep(2, '.')], tomM: [rep(4, '.'), daDum.tomM, daDum.tomM, daDum.tomM, '.'], tomL: [rep(4, '.'), daDum.tomL, daDum.tomL, daDum.tomL, '.'], rim: [rep(4, '.'), daDum.rim, daDum.rim, daDum.rim, '.'] },
       brk: { kick: ['X... ..x. .xx. ....', 'X...', 'X... ..x. .xx. ....', 'X...', 'X... ..x. .xx. ....', 'x..x ..x. ..x. ....', 'x... x... x... x...', '.'], snare: [rep(4, '.'), '.... X..o .o.. X..o', '.... X..o .o.. X.oo', 'x.x. x.x. xxxx XXXX', '.'], hat: [rep(4, '.'), hats, hats, hats, '.'] },
       wind: [rep(6, '.'), 'A7:1', '.'],
-      doors: [rep(7, '.'), 'A5!:4 D5!:2.'], air: [rep(7, '.'), 'r:2 C7:2'],
+      doors: [rep(7, '.'), 'G5!:4 E5!:4 C5!:2'], air: [rep(7, '.'), 'r:2 C7:2'],
       whistle: ['.', '. . . . . . . . . . . . E6!{trill} - - -', '.', '. . . . . . . . . . . . E6!{trill} - - -', '.', '.', 'A5 C#6 E6 G6 A5 C#6 E6 G6 A5 C#6 E6 G6 A6 - - -', '.'],
       crowd: { hat: [rep(7, 'xoxx xoxx xoxx xoxx'), '.'], congaH: [rep(7, '..x. .x.. ..x. .xx.'), '.'] },
     } },
@@ -161,7 +164,7 @@ export default song({
       choir: [lift('Dm7'), hold('C6'), lift('Fmaj7'), hold('Bbmaj7'), lift('Gm7'), hold('Dm7'), '*Bm7b5:4. *Bm7b5:8 *E7b9:4. *E7b9?^:8', '*Am7!^:8 r:8 r:2.'],
       train: { notes: ['F4+A4+C5:1', 'E4+G4+C5:1', 'A4+C5:1', 'D4+A4+D5:1', 'F4+Bb4+D5:1', 'F4+A4+D5:1', 'F4+A4+D5:2 G#4+B4+D5:2', 'C4+E4+A4:4 r:2.'], vol: [0.7, 1.2] },
       busker: [...chorus.slice(0, 7), 'A5!{fall}:4 r:2.'],
-      doors: [rep(7, '.'), 'r:2 A5!:4 D5!:4'],
+      doors: [rep(7, '.'), CHIME],
     } },
   },
   intro: 'I J K L',

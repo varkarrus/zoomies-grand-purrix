@@ -68,6 +68,7 @@ export interface Settings {
   showTimer: boolean;
   singAlong: boolean; // the words of a sung song at the bottom of the race
   split: 'columns' | 'rows'; // how two players share the screen
+  count: '' | 'yes' | 'no'; // whether races may be counted (core/count.ts); empty until somebody has been asked
   keys: [KeyMap, KeyMap];
 }
 
@@ -131,7 +132,7 @@ const cloneKeys = (k: readonly [KeyMap, KeyMap]): [KeyMap, KeyMap] => {
 
 export const defaultSettings = (): Settings => ({
   master: 0.8, music: 0.7, sfx: 0.9, quality: 'auto', shake: 1,
-  autoAccelerate: false, steerAssist: false, flashes: true, outlines: false, showTimer: true, singAlong: true, split: 'columns',
+  autoAccelerate: false, steerAssist: false, flashes: true, outlines: false, showTimer: true, singAlong: true, split: 'columns', count: '',
   keys: cloneKeys(DEFAULT_KEYS),
 });
 
@@ -198,6 +199,7 @@ export function reviveSave(raw: unknown): SaveData {
   const s = out.settings;
   s.quality = oneOf(s.quality, ['auto', 'low', 'medium', 'high', 'ultra'], 'auto');
   s.split = oneOf(s.split, ['columns', 'rows'], 'columns');
+  s.count = oneOf(s.count, ['', 'yes', 'no'], '');
   for (const k of ['master', 'music', 'sfx', 'shake'] as const) s[k] = Math.min(1, Math.max(0, s[k]));
   const l = out.last;
   l.cc = oneOf(l.cc, [50, 100, 150, 200], 100);
@@ -484,11 +486,11 @@ export class SaveStore {
     const d = this.data, left: Record<string, string> = {}; if (ghosts) for (const k of Object.keys(d.records)) { const g = this.read(GHOST + k); if (g) left[k] = g; }
     return JSON.stringify({ zoomies: 'save', packed: today(), save: d, ghosts: left });
   }
-  /** Another save moves in, and the one that lives here goes behind the sofa. How good the picture is stays a matter of this computer. */
+  /** Another save moves in, and the one that lives here goes behind the sofa. How good the picture is stays a matter of this computer, and whether races are counted one of whoever was asked here. */
   bring(box: Luggage): void {
-    const old = this.pack(), bare = this.pack(false), { quality } = this.settings;
+    const old = this.pack(), bare = this.pack(false), { quality, count: may } = this.settings;
     for (const k of Object.keys(this.data.records)) this.drop(GHOST + k); this.drop(BEFORE);
-    this.take(box.save); this.settings.quality = quality; collectUnlocks(this.data); this.flush();
+    this.take(box.save); this.settings.quality = quality; this.settings.count = may; collectUnlocks(this.data); this.flush();
     for (const [k, g] of Object.entries(box.ghosts)) this.put(GHOST + k, g);
     this.sofa = old; if (!this.put(BEFORE, old)) this.put(BEFORE, bare);
   }

@@ -26,6 +26,7 @@ import { warmPictures } from './posters.ts';
 import { TouchPad } from './touch.ts';
 import css from './ui.css?inline';
 import { Loading, MainMenu, Pause, Title, type LoadingData, type PauseData } from './menus.ts';
+import { Counting } from './options.ts';
 import { CatSelect } from './catselect.ts';
 import { TrackSelect } from './trackselect.ts';
 import { Podium, Results, Standings, type PodiumData, type ResultsData, type StandingsData } from './after.ts';
@@ -127,6 +128,8 @@ export class UI {
   splitCup = true;
   /** Where show('main') leads after a race: straight back to the cats or tracks if that is what was asked for. */
   goingTo: 'main' | 'cats' | 'tracks' | 'scrapbook' = 'main';
+  /** There is a question to put first: whether races may be counted. */
+  asking = false;
 
   private screensEl = el('div.screens');
   private hudsEl = el('div.huds');
@@ -291,7 +294,7 @@ export class UI {
     const list: Screen[] = [new MainMenu(this)];
     if (this.goingTo === 'scrapbook') list.push(new Scrapbook(this)); else if (this.goingTo !== 'main') list.push(new CatSelect(this));
     if (this.goingTo === 'tracks') list.push(new TrackSelect(this));
-    this.goingTo = 'main';
+    this.goingTo = 'main'; if (this.asking) { this.asking = false; list.push(new Counting(this, true)); }
     this.set(list);
   }
 

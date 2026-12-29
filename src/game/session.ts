@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import type { InputHub } from '../core/input.ts';
 import type { SaveStore } from '../core/save.ts';
+import { COUNTER, type Hands, type Runner } from '../core/count.ts';
 import type { CatInput, HudState, RaceConfig, RacerResult, SimEvent, TrackData } from '../core/types.ts';
 import { emptyInput } from '../core/types.ts';
 import { clamp, clamp01, damp, lerp, smooth } from '../core/math.ts';
@@ -28,6 +29,7 @@ import { Pace } from './pace.ts';
 import { Outing } from './outing.ts';
 import { BoxView } from './boxview.ts';
 import { bought, sillyOn } from './pantry.ts';
+import { Trace } from './trace.ts';
 import { Sardines, tinHat } from './sardines.ts';
 import { Tape } from './tape.ts';
 import { Presenter, type Feel } from './presenter.ts';
@@ -93,7 +95,7 @@ export class Session implements Feel {
   private acc = 0; private slow = 1; private inputs: Record<number, CatInput> = {}; private afterT = 0; private reported = false; private knock: Uint8Array; private boxOn: Uint8Array; private kibbleOn: Uint8Array; private live: THREE.Vector3[]; private pairs: boolean;
 
   constructor(parts: Parts, o: SessionOptions) {
-    this.p = parts; this.o = o; this.track = o.track; this.view = o.view; const { gfx, fx, audio } = parts, { cfg, track } = o, film = !cfg.players.length;
+    this.p = parts; this.o = o; this.track = o.track; this.view = o.view; this.traces = COUNTER ? o.cfg.players.map(() => new Trace(o.track.routes)) : []; const { gfx, fx, audio } = parts, { cfg, track } = o, film = !cfg.players.length;
     this.race = new RaceSim(track, cfg); fx.clear(); gfx.scene.add(this.root); this.tvDress = new Dresser(track.style); gfx.mist?.clear(gfx.gl);
     const on = film ? NOTHING : sillyOn(parts.save.data.silly, parts.save.sardineCount()), me = this.race.cats[cfg.players[0]]?.def; this.silly = on;
     this.racers = this.race.cats.map((c) => new RacerView(c, { fx, audio, scene: this.root, lod: cfg.players.includes(c.index) || film ? 0 : 1, local: cfg.players.includes(c.index), mute: film, onTwos: track.style.onTwos, cel: track.style.cel, silly: { on, tin: () => tinHat(track.style), like: on.has('copies') && !cfg.players.includes(c.index) ? me : undefined } }));
@@ -177,7 +179,7 @@ export class Session implements Feel {
       this.card ??= new TitleCard(this.p.ui, this.outing ? { ...this.track.info, tagline: 'The humans are out. They said three minutes.' } : this.track.info, this.o.event); if (this.fly.left < 0.7) this.card.leave(); const on = this.fly.update(dt, this.aspect(FULL_RECT)); this.flyFx.fade = this.fly.dip; if (!on || (this.p.input.anyPress && this.fly.t > 0.5)) this.skipFlyover();
     } else {
       this.readInputs(); this.slow += (1 - this.slow) * damp(1.6, dt); this.rate = this.slow * this.dream() * (this.o.tutor?.pace ?? 1); this.acc = Math.min(0.1, this.acc + dt * this.rate);
-      while (this.acc >= DT) { this.acc -= DT; this.tape?.write(this.inputs); this.race.step(this.inputs); if (this.race.time >= 0) this.recorder?.sample(this.race.time); const ev = this.race.events; for (let i = 0; i < ev.length; i++) this.happened(ev[i]); this.outing?.step(this.race); ev.length = 0; }
+      while (this.acc >= DT) { this.acc -= DT; this.tape?.write(this.inputs); this.race.step(this.inputs); if (this.race.time >= 0) this.recorder?.sample(this.race.time); const ev = this.race.events; for (let i = 0; i < ev.length; i++) this.happened(ev[i]); this.trace(); this.outing?.step(this.race); ev.length = 0; }
     }
     if (this.o.tutor && this.phase === 'race') { this.o.tutor.update(dt, this.racers[this.o.cfg.players[0]]); const hush = this.o.tutor.pace < 0.6; if (hush !== this.hush) { this.hush = hush; this.p.audio.music.muffle(hush ? 0.4 : 0); } }
     this.clock += dt * this.rate;
@@ -308,6 +310,7 @@ export class Session implements Feel {
     if (e.t === 'land' && this.silly.has('party') && e.impact > 0.12) { const r = this.racers[e.cat]; this.p.fx.burst('confetti', r.pos, { up: r.cat.up, count: 0.5, scale: 0.8 }); }
     if (e.t === 'bounce' && this.onButton(e.cat)) { const c = this.race.cats[e.cat]; this.p.fx.burst('bounce', c.pos, { up: c.nrm, count: 0.5 }); this.presenter.sfx('bounce', e.cat, 0.15); } else this.presenter.handle(e);
     if (e.t === 'trigger') this.pressed(e.name, e.cat, film); if (film) return; this.tape?.note(e, this.race);
+    if ((e.t === 'fall' || e.t === 'bonk' || e.t === 'hit') && !this.race.finished[e.cat]) { const x = this.traces[this.o.cfg.players.indexOf(e.cat)]; if (e.t === 'fall') x?.fall(this.race.trackers[e.cat], !!e.cut); else x?.heard(e); }
     if (e.t === 'countdown') { ui.countdown(e.n); audio.sfx('count'); } else if (e.t === 'go') { ui.countdown('go'); audio.sfx('go'); audio.music.play(this.track.info.music, { fade: 0.05 }); if (this.eyes.length) for (const j of ['jingle_win', 'jingle_lose']) void audio.music.prepare(j); }
     else if (e.t === 'final-lap' && this.o.cfg.players.includes(e.cat) && !this.lapsUp) { this.lapsUp = true; audio.music.finalLap(); }
     else if (e.t === 'finish' && this.o.cfg.players.includes(e.cat)) { if (this.eyes.length === 1) this.slow = 0.22; if (this.race.playersDone && !this.home) { this.home = true; this.homeAt = this.race.time; this.o.onHome?.(Math.min(...this.o.cfg.players.map((i) => this.race.place[i]))); } }
@@ -315,6 +318,10 @@ export class Session implements Feel {
     for (const y of this.eyes) y.hud?.event(e, 'cat' in e && e.cat === y.cat);
   }
   private lapsUp = false; private home = false;
+  private traces: Trace[]; counted = false;
+  private trace(): void { const { race } = this; this.traces.forEach((x, i) => { const c = this.o.cfg.players[i]; if (!race.finished[c] && race.time > 0) x.step(race.trackers[c], DT, race.cats[c], race.inputs[c]); }); }
+  /** What there is to tell about one of the players, for the counting (core/count.ts). */
+  runner(i: number, hands: Hands): Runner { const { race } = this, cat = this.o.cfg.players[i], x = this.traces[i]; x.close(); return { cat, hands, place: race.place[cat], reached: race.trackers[cat].dist / lapEnd(this.track, this.o.cfg.laps), hits: x.hits, falls: x.falls, slumps: x.slumps, ways: x.ways }; }
 
   private wrapUp(dt: number): void {
     if (!this.eyes.length || this.reported || this.phase !== 'race' || !(this.outing ? this.outing.over : this.race.playersDone)) return; this.afterT += dt; const wait = this.outing ? 5 : this.eyes.length === 1 ? 3.6 : 3, least = this.outing ? 3 /* the clock runs out in the middle of a run: the paws are still on the keys, and the door is worth seeing */ : 1.4; if (this.afterT < wait && !(this.afterT > least && this.p.input.anyPress)) return;

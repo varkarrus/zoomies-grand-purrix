@@ -32,6 +32,7 @@ jobs:
       - run: node tools/build.mjs --site
         env:
           ITCH_GAME: ${{ vars.ITCH_GAME }}
+          COUNT_URL: ${{ vars.COUNT_URL }} # where races are counted, for players who say yes to that: see counter/README.md. Without it nobody is asked
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist/web
@@ -82,6 +83,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       ITCH_GAME: ${{ vars.ITCH_GAME }}
+      COUNT_URL: ${{ vars.COUNT_URL }}
     steps:
       - uses: actions/checkout@v7
       - name: Is this version new?

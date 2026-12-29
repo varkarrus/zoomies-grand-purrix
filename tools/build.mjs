@@ -20,9 +20,9 @@ const move = async (from, to) => { for (let i = 0; ; i++) { try { renameSync(fro
 const jobs = [node('node_modules/vite/bin/vite.js', 'build', '--logLevel', 'warn'), node('node_modules/vite/bin/vite.js', 'build', '--mode', 'single', '--logLevel', 'error')];
 if (!flag('no-check')) jobs.push(node('node_modules/typescript/bin/tsc', '--noEmit'), node('tools/ways.ts', '--check'));
 await Promise.all(jobs);
-// What is not ours, and the words that have to travel with it: three.js draws the triangles, two fonts do the talking.
+// The licence of the game, and what is not ours with the words that have to travel with it: three.js draws the triangles, two fonts do the talking.
 const theirs = ['three', '@fontsource/bagel-fat-one', '@fontsource/nunito'].map((p) => { const at = join(root, 'node_modules', p), { version } = JSON.parse(readFileSync(join(at, 'package.json'), 'utf8')); return `${p} ${version}\n${'='.repeat(60)}\n\n${readFileSync(join(at, 'LICENSE'), 'utf8').trim()}\n`; }).join('\n\n');
-const notes = `ZOOMIES! Grand Purrix contains work by other people, with thanks:\n\n${theirs}`; writeFileSync(join(root, 'dist/web/licences.txt'), notes);
+const notes = `ZOOMIES! Grand Purrix\n${'='.repeat(60)}\n\n${readFileSync(join(root, 'LICENSE'), 'utf8').trim()}\n\n\nThe game contains work by other people, with thanks. These parts keep their own licences:\n\n${theirs}`; writeFileSync(join(root, 'dist/web/licences.txt'), notes);
 appendFileSync(join(root, 'dist/zoomies.html'), `\n<!--\n${notes.replace(/--+/g, (x) => '='.repeat(x.length))}-->\n`);
 const pack = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')), game = readFileSync(join(root, 'dist/zoomies.html')), { SHELL } = createRequire(import.meta.url)('../desktop/update.cjs');
 writeFileSync(join(root, 'dist/update.json'), JSON.stringify({ version: pack.version, size: game.length, sha256: createHash('sha256').update(game).digest('hex'), shell: SHELL }));
