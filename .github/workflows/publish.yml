@@ -134,12 +134,15 @@ jobs:
       - name: Lay out what itch.io gets
         id: lay
         run: |
-          mkdir web one-file
+          mkdir web windows one-file
           tar -xf pages/artifact.tar -C web --exclude=trailer
           test -f web/index.html
           version="$(gh release view --json tagName --jq .tagName)"
           gh release download "$version" --pattern 'ZOOMIES-Grand-Purrix-Windows.zip' --pattern 'zoomies.html'
           mv zoomies.html one-file/
+          # unpacked, because butler cannot compare a zip with the last upload and gives up; players still download a zip, itch.io makes it
+          unzip -q ZOOMIES-Grand-Purrix-Windows.zip -d windows
+          test -f 'windows/ZOOMIES Grand Purrix/ZOOMIES.exe'
           echo "version=${version#v}" >> "$GITHUB_OUTPUT"
       - name: Fetch butler, itch.io's own tool for uploads
         run: |
@@ -164,6 +167,6 @@ jobs:
             missing="$missing $2"
           }
           send web html5
-          send ZOOMIES-Grand-Purrix-Windows.zip windows
+          send windows windows
           send one-file one-file
           if [ -n "$missing" ]; then echo "::error title=itch.io is not up to date::Not sent:$missing. Re-run failed jobs tries again."; exit 1; fi
