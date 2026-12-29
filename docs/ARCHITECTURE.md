@@ -56,6 +56,7 @@ More of them, for testing the whole game rather than one part:
 node tools/ready.mjs <all|old|new|back|a,b>      is a course ready? Runs sim, human, monkey, cam, edges, tubes, rails, flows, traps, flicker, laps, skips and chores on it and says only what is wrong; before it complains, a lap that went wrong is repeated, and so is a test that crashed; keeps what they printed in node_modules/.cache/ready
 node tools/sweep.mjs [--cc 100] [--only a,b] [--mirror]     every track at once: solo laps of a good and a poor bot, every side route, an eight-cat race. About a minute
 node tools/versus.ts all 2 50,100,150            whole races against the field: is it close, does the catch-up help or cheat?
+node tools/field.ts [some|all|a,b] [50,150]      how far apart does the field come home, first bot to last? It should be more than fifteen seconds at every speed
 node tools/human.ts all 100 6 1.5                a player with thumbs: full left or full right, late, early, sometimes missing a leap altogether. Lists the places where that hurts
 node tools/monkey.ts all 2 150 60                random button mashing: nobody may crash the game or get stuck for good
 node tools/bumps.ts [all|a,b] [races] [cc]          where do cats keep running into the same post, sill or corner? Eight bots, whole races, the worst places first

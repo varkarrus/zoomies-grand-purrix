@@ -20,9 +20,11 @@ import { makeHit, World } from './world.ts';
 
 export const COUNTDOWN = 3.8;
 export const POINTS = [15, 12, 10, 8, 6, 4, 2, 1];
-// Measured with drivers that make human mistakes, starting last with items on: at 50 cc a beginner finishes about fourth and wins now and then, at 100 cc a good player
-// nearly always wins, at 150 cc the same player comes third.
-const SKILL: Record<number, [number, number]> = { 50: [0, 0.4], 100: [0.2, 0.65], 150: [0.5, 1], 200: [0.88, 1] };
+// Measured with drivers that make human mistakes, starting last with items on (tools/versus.ts): at 50 cc a beginner nearly always wins, at 100 cc comes home about third and
+// at 150 cc about fifth; somebody average comes third at 150 cc, somebody good first or second.
+const SKILL: Record<number, [number, number]> = { 50: [0, 0.4], 100: [0.1, 0.65], 150: [0.35, 1], 200: [0.75, 1] };
+/** The field comes home strung out, more than fifteen seconds from the first to the last (tools/field.ts). Besides being less clever, the last bot is slower than the best by so much that it would lose these seconds over three laps, however long the course is (in one lap a third of them, in five no more); the best one loses nothing, and the front runners hardly anything. */
+const TRAIL: Record<number, number> = { 50: 13, 100: 12, 150: 19, 200: 27 };
 /** Rubber band: how much bots slow down when they are ahead of the humans, and speed up when they are behind (shares of top speed). Fast classes forgive less. */
 const BAND: Record<number, [number, number]> = { 50: [0.2, 0.01], 100: [0.12, 0.02], 150: [0.05, 0.035], 200: [0.025, 0.05] };
 
@@ -34,7 +36,7 @@ const a = new Vector3(), b = new Vector3(), c = new Vector3(), d = new Vector3()
 
 export class RaceSim implements CatEnv, BotView {
   readonly track: TrackData; readonly cfg: RaceConfig; readonly world: World; readonly rails: RailData[]; readonly zones: ZoneData[]; readonly killY: number;
-  readonly cats: Cat[] = []; readonly trackers: Tracker[] = []; readonly bots: (Bot | null)[] = []; readonly inputs: CatInput[] = []; readonly items: ItemSystem;
+  readonly cats: Cat[] = []; readonly trackers: Tracker[] = []; readonly bots: (Bot | null)[] = []; private readonly behind: number[]; /* 0 the best bot .. 1 the weakest */ private readonly trail: number; readonly inputs: CatInput[] = []; readonly items: ItemSystem;
   readonly boxes: { pos: Vector3; home: Vector3; mover: number; active: boolean; t: number }[]; readonly kibbles: { pos: Vector3; active: boolean; t: number }[]; readonly knocks: Knockable[];
   readonly ctx: MotionContext = { leaderLap: 1, finalT: -1 };
   /** The other way to race: see boxes.ts. */
@@ -60,6 +62,7 @@ export class RaceSim implements CatEnv, BotView {
       const cat = new Cat(i, catById(cfg.cats[i]), cfg.cc), g = track.grid[(cfg.grid?.[i] ?? i) % track.grid.length]; a.set(...g.pos); b.copy(a).addScaledVector(UP, 1.5); if (this.world.ray(b, DOWN, 6, h)) a.copy(h.p); cat.place(a, g.yaw);
       const tr = new Tracker(track, a, this.ctx); tr.stroll = cfg.mode === 'chores'; tr.firm = this.firm; this.cats.push(cat); this.trackers.push(tr); this.bots.push(cfg.players.includes(i) ? null : new Bot(cat, tr, lerp(lo, hi, n > 1 ? ranks.indexOf(i) / (n - 1) : 0.8), cfg.seed * 31 + i)); this.inputs.push(emptyInput());
     }
+    this.trail = (TRAIL[cfg.cc] * T.topSpeed[cfg.cc]) / lapEnd(track, Math.max(3, cfg.laps)); const field = ranks.filter((i) => this.bots[i]); this.behind = cfg.cats.map((_, i) => (field.length > 1 && this.bots[i] ? (1 - field.indexOf(i) / (field.length - 1)) ** 1.5 : 0));
     this.items = new ItemSystem(this, n, cfg.seed);
     this.boxes = cfg.items === 'none' ? [] : track.itemBoxes.map((x) => ({ pos: new Vector3(...x.pos), home: new Vector3(...x.pos), mover: x.mover ?? -1, active: true, t: 0 })); this.kibbles = track.kibbles.map((x) => ({ pos: new Vector3(...x.pos), active: true, t: 0 }));
     this.knocks = track.knockables.map((k) => { const m = track.knockModels[k.kind], pos = new Vector3(...k.pos), quat = new Quaternion().setFromAxisAngle(UP, k.yaw); return { kind: k.kind, pos, quat, vel: new Vector3(), spin: new Vector3(), r: m.radius * k.scale, h: m.height * k.scale, state: 'rest', t: 0, home: pos.clone(), homeQ: quat.clone() }; });
@@ -195,7 +198,7 @@ export class RaceSim implements CatEnv, BotView {
   /** Mild rubber band: bots breathe a little around the humans, never beyond what a good player could do. */
   private balance(): void {
     let ref = -Infinity; for (const i of this.cfg.players) if (!this.finished[i]) ref = Math.max(ref, this.trackers[i].dist); if (ref === -Infinity) ref = this.trackers[this.order[0]].dist;
-    for (let i = 0; i < this.cats.length; i++) { const bot = this.bots[i]; if (!bot || this.finished[i]) continue; const gap = this.trackers[i].dist - ref; const [wait, chase] = BAND[this.cfg.cc], people = this.cfg.players.length > 0; this.cats[i].handicap = people ? lerp(0.86, 1, bot.skill) + clamp(-gap / 600, -wait, chase) - T.kibbleSpeed * 0.3 * this.cats[i].kibble /* it makes them less fast than people: they never miss a piece */ : lerp(0.95, 1, bot.skill); }
+    for (let i = 0; i < this.cats.length; i++) { const bot = this.bots[i]; if (!bot || this.finished[i]) continue; const gap = this.trackers[i].dist - ref; const [wait, chase] = BAND[this.cfg.cc], people = this.cfg.players.length > 0, back = this.behind[i]; this.cats[i].handicap = people ? lerp(0.86, 1, bot.skill) - this.trail * back + clamp(-gap / 600, -wait, chase * (1 - back)) /* the weaker ones are not pulled along */ - T.kibbleSpeed * 0.3 * this.cats[i].kibble /* it makes them less fast than people: they never miss a piece */ : lerp(0.95, 1, bot.skill); }
   }
 
   // ------------------------------------------------------------------------------------------- reporting
