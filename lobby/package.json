@@ -1,0 +1,17 @@
+{
+	"name": "zoomies-lobby",
+	"description": "Where cats meet for online races of ZOOMIES! Grand Purrix. It never writes down where anybody lives.",
+	"private": true,
+	"type": "module",
+	"license": "PolyForm-Noncommercial-1.0.0",
+	"scripts": { "deploy": "wrangler deploy" },
+	"devDependencies": { "wrangler": "^4.136.1" },
+	"cloudflare": {
+		"label": "ZOOMIES! online races",
+		"products": ["Workers", "Durable Objects"],
+		"bindings": {
+			"LIST": { "description": "The list of open games. It is made for you." },
+			"GAMES": { "description": "One small room for every game. They are made for you." }
+		}
+	}
+}

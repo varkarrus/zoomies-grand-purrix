@@ -1,0 +1,10 @@
+{
+	"name": "zoomies-lobby",
+	"main": "src/index.js",
+	"compatibility_date": "2026-12-01",
+	// One object for the list of open games, and one for each game. They make themselves (src/index.js), there is nothing to set up.
+	"durable_objects": { "bindings": [{ "name": "LIST", "class_name": "List" }, { "name": "GAMES", "class_name": "Game" }] },
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["List", "Game"] }],
+	// Must stay off. A log of the requests would keep the internet addresses of the players, and the game promises them that nobody writes those down.
+	"observability": { "enabled": false, "logs": { "enabled": false }, "traces": { "enabled": false } }
+}
