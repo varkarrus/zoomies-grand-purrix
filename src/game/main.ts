@@ -14,6 +14,20 @@ const NEWS = ['Waking the cats', 'Sharpening the claws', 'Filling the water glas
 const progress = (x: number): void => { document.getElementById('boot')?.style.setProperty('--x', x.toFixed(3)); say(`${NEWS[Math.min(NEWS.length - 1, Math.floor(x * NEWS.length))]}\u2026`); };
 
 function works(): boolean { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } }
+/** A real graphics card, and not the processor painting by hand. */
+function card(): boolean {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); if (!gl) return false;
+    const e = gl.getExtension('WEBGL_debug_renderer_info'); return !/swiftshader|llvmpipe|softpipe|basic render|software/i.test(String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
+  } catch { return false; }
+}
+/** The words that stand inside the canvas in index.html, where everybody can read them. Starting the game stops a browser without a graphics card for a minute or more, and the robots
+ *  of the search engines are such browsers: they gave up on the page. With `play` the game waits behind it until somebody wants it all the same. */
+function plain(line: string, play: boolean): Promise<void> {
+  const page = document.createElement('main'), note = document.createElement('p'); page.id = 'plain'; page.innerHTML = canvas.innerHTML; for (const a of page.querySelectorAll('a')) a.removeAttribute('tabindex');
+  note.textContent = line; page.append(note); document.body.append(page); if (!play) return Promise.resolve();
+  return new Promise((done) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Play'; b.onclick = () => { page.remove(); done(); }; page.querySelector('h1')!.after(b); });
+}
 
 async function sound(): Promise<Sound> {
   if (q.has('mute')) return new Silence();
@@ -22,13 +36,16 @@ async function sound(): Promise<Sound> {
 }
 
 async function main(): Promise<void> {
-  if (!works()) {
-    const boot = document.getElementById('boot'); boot?.classList.add('stuck'); if (!naps()) { say('This browser cannot draw 3D pictures (WebGL 2). The cats suggest a newer one, or the switch for hardware acceleration in its settings.'); return; }
+  const quick = card();
+  if (!quick && !works()) {
+    const boot = document.getElementById('boot'); boot?.classList.add('stuck'); if (!naps()) { await plain('This browser cannot draw 3D pictures (WebGL 2). The cats suggest a newer one, or the switch for hardware acceleration in its settings.', false); return; }
     // After a crash a browser keeps the page away from the card for up to two minutes, unless it is the person who loads it again.
     say('The graphics card is still lying down, and the cats are waiting for it. If nothing has happened after two minutes, close the whole browser and open it again.');
     while (!works()) await new Promise((r) => setTimeout(r, 2500)); boot?.classList.remove('stuck');
   }
-  const shell = (window as unknown as { zoomies?: Shell }).zoomies ?? null, save = new SaveStore(), game = new Game(canvas, root, save, await sound(), shell);
+  const shell = (window as unknown as { zoomies?: Shell }).zoomies ?? null;
+  if (!quick && !shell && !naps() && !['race', 'box', 'film', 'step'].some((k) => q.has(k))) await plain('This browser draws without the help of a graphics card, so the game takes a while to start here. There is often a switch for hardware acceleration in its settings.', true);
+  const save = new SaveStore(), game = new Game(canvas, root, save, await sound(), shell);
   Object.assign(window, { __game: game }); game.applySettings(); if (q.has('quality')) game.gfx.setQuality(q.get('quality') as 'high');
   // Escape takes a page out of the whole screen without telling it: what the player wanted was the pause
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) game.pause(true); });

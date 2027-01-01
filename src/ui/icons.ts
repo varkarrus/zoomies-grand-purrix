@@ -268,6 +268,7 @@ const SIGNS = {
   fish: `<path d="M8 50C24 22 54 22 70 46L92 28Q88 50 92 72L70 54C54 78 24 78 8 50Z" fill="currentColor"/><circle cx="27" cy="46" r="5" fill="${INK}"/>`,
   bone: `<path d="M22 50H78M34 32L42 68M50 30L56 70M66 34L70 66" stroke="currentColor" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M4 50Q10 30 24 34V66Q10 70 4 50ZM78 50L96 34V66Z" fill="currentColor"/>`,
   camera: `<path d="M8 30H28L36 16H64L72 30H92V84H8ZM50 35A21 21 0 1 0 50 77A21 21 0 1 0 50 35Z" fill="currentColor" fill-rule="evenodd" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/><circle cx="50" cy="56" r="8" fill="currentColor"/>`,
+  whole: `<path d="M12 36V12H36M64 12H88V36M88 64V88H64M36 88H12V64" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>`,
   // A door with a cat flap: the only exit that matters.
   door: `<path d="M20 92V10H80V92ZM36 86V64Q36 50 50 50T64 64V86Z" fill="currentColor" fill-rule="evenodd" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/><path d="M43 86V68M57 86V68" stroke="currentColor" stroke-width="5"/>`,
   cycle: `<path d="M77 31A35 35 0 1 0 85 56" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round"/><path d="M90 8V44H54Z" fill="currentColor" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/>`,

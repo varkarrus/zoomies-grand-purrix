@@ -106,6 +106,11 @@
 .press .tap, .fingers .press .keys { display: none; } .fingers .press .tap { display: inline; }
 .scr.title .small { position: absolute; bottom: 1.6rem; left: 0; right: 0; text-align: center; font-size: 1.2rem; letter-spacing: .02em; --w: .34em; }
 .scr.title .small.ver { left: auto; right: 2.2rem; text-align: right; }
+/* The way to the whole screen, on the title and in the pause. The main menu has an entry for it. */
+.whole { position: absolute; right: 2.2rem; top: 1.8rem; z-index: 6; display: flex; align-items: center; gap: .9rem; height: 4.3rem; padding: 0 1.3rem 0 1.5rem; --fill: var(--ink); --rim: var(--cream); color: var(--cream); rotate: 1.4deg; cursor: pointer; transition: transform .15s var(--spring); }
+.whole .d { font-size: 1.9rem; } .whole .pic { width: 1.9rem; height: 1.9rem; } .mouse .whole:hover { transform: scale(1.06); }
+.fingers .whole::before { content: ''; position: absolute; inset: -1rem; }
+:root:fullscreen .whole { display: none; } @media (display-mode: fullscreen) { .whole { display: none; } }
 
 .zz text { opacity: 0; transform-box: fill-box; }
 .asleep .zz text { animation: snore 4.2s calc(var(--i) * 1.4s) linear infinite; }

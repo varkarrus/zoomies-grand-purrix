@@ -4,6 +4,7 @@ import type { SfxName } from '../audio/sfx.ts';
 import { patchOf } from '../cats/adopted.ts';
 import { catById } from '../cats/roster.ts';
 import type { CC, CatLook, RaceMode, TrackInfo } from '../core/types.ts';
+import { asks, fill, filled } from '../core/fill.ts';
 import { PAGES, visit } from '../core/pages.ts';
 import { updates, VERSION } from '../core/updates.ts';
 import { HOMES, MENU, PAUSED, raceOf, type Tip, TIPS, UNLOCK_TEXT } from './copy.ts';
@@ -70,6 +71,12 @@ class Gaze {
   }
 }
 
+/** For a hand on the mouse or on the glass: the address of a browser takes a strip of the picture, and many do not know how to be rid of it. */
+function corner(): HTMLElement | null {
+  if (!asks()) return null; const b = plate(el('div.whole', null, pic(sign('whole')), el('span.d', null, 'Full screen')), { seed: 61, cut: 0.3, r: 0.8, ink: 0.24 });
+  b.addEventListener('click', (e) => { e.stopPropagation(); void fill(true); }); return b;
+}
+
 // ---------------------------------------------------------------------------------------------------- title
 
 export class Title extends Screen {
@@ -78,13 +85,13 @@ export class Title extends Screen {
     super(ui, 'title');
     this.el.append(el('div.crest', null, this.gaze.logo.root, plate(el('div.again.d', null, 'There and Cat Again'), { seed: 15, cut: 0.34, r: 0.5, ink: 0.34, torn: ['l', 'r'] })),
       el('div.press.pulse', null, plate(el('div.sticker', null, el('span.d.keys', null, 'Press any button'), el('span.d.tap', null, 'Tap the cat')), { seed: 12, r: 1.4, cut: 0.4 })),
-      turnMe(), el('div.small.o', null, festive() ? 'Merry Catmas. All rights reserved by the cat.' : 'All rights reserved by the cat.'), VERSION ? el('div.small.o.ver', null, `Version ${VERSION}`) : el('span'));
+      turnMe(), el('div.small.o', null, festive() ? 'Merry Catmas. All rights reserved by the cat.' : 'All rights reserved by the cat.'), VERSION ? el('div.small.o.ver', null, `Version ${VERSION}`) : el('span'), corner() ?? '');
   }
   shown(): void {
     this.ui.host.backdrop({ kind: 'title' });
     this.ui.host.music('title');
-    this.ui.nav.onAny = () => {
-      this.ui.nav.onAny = null;
+    this.ui.nav.onAny = (from) => {
+      this.ui.nav.onAny = null; if (from.kind === 'touch' && asks() && !filled()) void fill(true); // a phone has no room to give away
       this.ui.host.sfx('uiStart');
       this.ui.set([new MainMenu(this.ui)]);
     };
@@ -119,6 +126,7 @@ export class MainMenu extends Screen {
   private fresh: HTMLElement; private freshWord = el('span.d'); private freshLine = el('small'); // a newer version of the downloaded game is waiting
   private homes: HTMLElement[]; // where else the game can be found
   private foot: ReturnType<typeof footer>;
+  private whole = asks() ? el('span.d', null, 'Full screen') : null;
 
   constructor(ui: UI) {
     super(ui, 'main');
@@ -140,6 +148,10 @@ export class MainMenu extends Screen {
       const k = LOOKS[h.id], b = button('mm-item', { ok: () => { if (!visit(PAGES[h.id])) this.foot.say(ASK); }, focus: () => this.foot.say(h.line) },
         { seed: 44 + i, cut: 0.3, r: 0.8, ink: 0.24 }, el('span.d', null, h.label), pic(k.art())); b.setAttribute('style', `--c:${k.c};--r:${k.r}deg`); return b;
     });
+    if (this.whole) {
+      const b = button('mm-item', { ok: () => this.stretch(), focus: () => this.foot.say(filled() ? 'Back into a window. Smaller, but it has a sill.' : 'All of it, right up to the edges. Cats like edges.') }, { seed: 47, cut: 0.3, r: 0.8, ink: 0.24 }, this.whole, pic(sign('whole')));
+      b.setAttribute('style', '--c:#38b6ff;--r:1.1deg'); this.homes.unshift(b);
+    }
     this.el.append(el('div.shade'), this.gaze.logo.root, el('div.mm-row.mm-homes.ar', { style: '--i:3' }, ...this.homes), el('nav.mm-list', { 'data-wrap': 'y' }, ...rows, el('div.mm-row', { 'data-wrap': 'both' }, ...small)), this.paw,
       plate(el('div.mm-tally.ar', { style: '--i:6' }, pic(sign('mug')), el('small', null, 'Knocked over so far'), this.tally), { seed: 41, cut: 0.3 }), this.fresh, turnMe(), this.foot.root); this.news();
   }
@@ -178,6 +190,11 @@ export class MainMenu extends Screen {
     this.paw.style.transform = `translate(${(x / rem - (minor ? 6.2 : 4.6)).toFixed(2)}rem, ${(y / rem + (minor ? 3.4 : 0.2)).toFixed(2)}rem) rotate(${minor ? -16 : -2}deg)`;
   }
 
+  private stretch(): void {
+    if (filled() && !document.fullscreenElement) { this.foot.say('The browser did this by itself, with F11. F11 undoes it.'); return; }
+    void fill(!filled()).then((ok) => { if (!ok) this.foot.say('The browser would rather be asked with a key or a click.'); });
+  }
+
   private go(id: string): void {
     const { ui } = this;
     if (id !== 'quit') { ui.save.last.menu = id; ui.save.touch(); }
@@ -214,7 +231,7 @@ export class MainMenu extends Screen {
   private from: HTMLElement | null = null;
 
   back(): void { this.ui.set([new Title(this.ui)]); }
-  update(dt: number): void { this.gaze.update(this.ui, dt, this.ui.nav.focused); this.news(); }
+  update(dt: number): void { this.gaze.update(this.ui, dt, this.ui.nav.focused); this.news(); if (this.whole) { const s = filled() ? 'Window' : 'Full screen'; if (this.whole.textContent !== s) this.whole.textContent = s; } }
 }
 
 // --------------------------------------------------------------------------------------------------- loading
@@ -289,7 +306,7 @@ export class Pause extends Screen {
     this.resumeBtn = b('Back to it', 0, '#41cf69', () => this.back(), null);
     this.quit = b('Quit', 4, '#8f7fd0', () => this.leave(), null);
     this.quip = el('span', null, this.joke);
-    this.el.append(el('div.veil'), el('div.peek', { html: catHead(cat, { bust: true, cut: true }) }),
+    this.el.append(el('div.veil'), el('div.peek', { html: catHead(cat, { bust: true, cut: true }) }), corner() ?? '',
       el('div.word.d.o.al', null, 'PAWSED'), el('div.quip.al', { style: '--i:1' }, ui.players.length > 1 && by >= 0 ? plate(el('span.ptag.d.o', { style: `--fill:${PLAYER_COLORS[by]}` }, `P${by + 1}`), { seed: by + 3, cut: 0.12, r: 0.6, ink: 0.2, drop: null }) : null, tape(this.quip, 17)),
       el('nav.list', { 'data-wrap': 'y' }, this.resumeBtn,
         d.canCarry && ui.host.carry ? b('Carry me back', 6, '#19c3c9', () => { ui.host.carry!(by); this.back(); }, null) : null,
