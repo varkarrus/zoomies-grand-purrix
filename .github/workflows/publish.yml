@@ -33,6 +33,14 @@ jobs:
         env:
           ITCH_GAME: ${{ vars.ITCH_GAME }}
           COUNT_URL: ${{ vars.COUNT_URL }} # where races are counted, for players who say yes to that: see counter/README.md. Without it nobody is asked
+      - name: Put a test version beside the game, if there is one
+        shell: bash
+        run: | # built files on the branch "test" turn up under /test/. Without that branch there is no such page
+          if [ -z "$(git ls-remote --heads origin refs/heads/test)" ]; then echo "There is none."; exit 0; fi
+          git fetch --depth 1 origin refs/heads/test
+          mkdir -p dist/web/test
+          git archive FETCH_HEAD | tar -x -C dist/web/test
+          test -f dist/web/test/index.html
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist/web
@@ -135,7 +143,7 @@ jobs:
         id: lay
         run: |
           mkdir web windows one-file
-          tar -xf pages/artifact.tar -C web --exclude=trailer
+          tar -xf pages/artifact.tar -C web --exclude=trailer --exclude=./test
           test -f web/index.html
           version="$(gh release view --json tagName --jq .tagName)"
           gh release download "$version" --pattern 'ZOOMIES-Grand-Purrix-Windows.zip' --pattern 'zoomies.html'
