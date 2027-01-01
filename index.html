@@ -4,8 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#2a1f3d">
-<meta name="description" content="A racing game in which you are the cat.">
-<title>ZOOMIES! Grand Purrix</title>
+<meta name="description" content="The official page of ZOOMIES! Grand Purrix. Play it free in your browser: a 3D racing game in which you are the cat. Drift, climb curtains, run along walls.">
+<link rel="canonical" href="https://varkarrus.github.io/zoomies-grand-purrix/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ZOOMIES! Grand Purrix">
+<meta property="og:title" content="ZOOMIES! Grand Purrix: the cat racing game">
+<meta property="og:description" content="The official page of ZOOMIES! Grand Purrix. Play it free in your browser: a 3D racing game in which you are the cat. Drift, climb curtains, run along walls.">
+<meta property="og:url" content="https://varkarrus.github.io/zoomies-grand-purrix/">
+<meta property="og:image" content="https://varkarrus.github.io/zoomies-grand-purrix/trailer/there-and-cat-again.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "ZOOMIES! Grand Purrix", "alternateName": ["Zoomies Grand Purrix", "ZOOMIES!"], "url": "https://varkarrus.github.io/zoomies-grand-purrix/", "image": "https://varkarrus.github.io/zoomies-grand-purrix/trailer/there-and-cat-again.jpg", "description": "A 3D racing game in which you are the cat and the kart at once: drift, leap onto worktops, run along walls, climb curtains and glide off roofs.", "genre": ["Racing", "Kart racing"], "gamePlatform": ["Web browser", "Windows"], "operatingSystem": "Any, Windows", "applicationCategory": "Game", "playMode": ["SinglePlayer", "MultiPlayer"], "author": {"@type": "Person", "name": "varkarrus", "url": "https://github.com/varkarrus"}, "sameAs": ["https://github.com/varkarrus/zoomies-grand-purrix", "https://dopefish1111.itch.io/zoomies-grand-purrix"]}</script>
+<title>ZOOMIES! Grand Purrix: the cat racing game</title>
 <meta name="claude:search" content="ZOOMIES! Grand Purrix is a playable 3D racing game in which you are the cat and the kart at once: drift, leap onto worktops, run along walls, climb curtains and glide off roofs. Eight cups with thirty-two tracks and their Backsides, a kitten school, time trials, split screen for up to four players, items and photographs. Runs in the browser with keyboard, gamepad or touch.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M8 28L10 6Q11 2 15 4L26 13H38L49 4Q53 2 54 6L56 28C61 46 51 60 32 60S3 46 8 28Z' fill='%23ff9a3c' stroke='%232a1f3d' stroke-width='4'/%3E%3Ccircle cx='22' cy='34' r='5' fill='%232a1f3d'/%3E%3Ccircle cx='42' cy='34' r='5' fill='%232a1f3d'/%3E%3Cpath d='M28 43H36L32 48Z' fill='%23ff5f8f'/%3E%3C/svg%3E">
 <style>
@@ -26,7 +35,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2a1f3d;-webkit-user-s
 </style>
 </head>
 <body>
-<canvas id="game"></canvas>
+<canvas id="game">
+<h1>ZOOMIES! Grand Purrix</h1>
+<p>This is the official page of ZOOMIES! Grand Purrix by varkarrus, always with the newest version. It is a 3D racing game for the browser and for Windows in which nobody drives a kart: you are the kart, and you are a cat.</p>
+<p>Accelerate, drift, boost and throw things at your friends, and also leap onto the worktop, run along the wall, kick off it, climb the curtains, trot along the washing line and glide off the roof. Eight cups with thirty-two tracks, each with a Backside, a kitten school, time trials, items, photographs and split screen for up to four players. Keyboard, gamepad or touch.</p>
+</canvas>
 <div id="ui"></div>
 <div id="boot" data-say="Waking the cats&hellip;"><svg viewBox="0 0 64 64" role="img" aria-label="Loading"><path d="M8 28L10 6Q11 2 15 4L26 13H38L49 4Q53 2 54 6L56 28C61 46 51 60 32 60S3 46 8 28Z" fill="#fff6e4" stroke="#2a1f3d" stroke-width="3.500" stroke-linejoin="round"/><circle cx="22" cy="34" r="7" fill="#41cf69" stroke="#2a1f3d" stroke-width="2.500"/><circle cx="42" cy="34" r="7" fill="#41cf69" stroke="#2a1f3d" stroke-width="2.500"/><g class="pupil"><ellipse cx="22" cy="34" rx="2.600" ry="5"/><ellipse cx="42" cy="34" rx="2.600" ry="5"/></g><path d="M28.500 43H35.500L32 47Z" fill="#ff5f8f" stroke="#2a1f3d" stroke-width="2" stroke-linejoin="round"/><path d="M32 47V50M32 50Q28 54 25 51M32 50Q36 54 39 51" fill="none" stroke="#2a1f3d" stroke-width="2.200" stroke-linecap="round"/></svg><i></i></div>
 <script type="module" src="/src/game/main.ts"></script>

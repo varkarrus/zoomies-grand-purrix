@@ -26,7 +26,7 @@ const notes = `ZOOMIES! Grand Purrix\n${'='.repeat(60)}\n\n${readFileSync(join(r
 appendFileSync(join(root, 'dist/zoomies.html'), `\n<!--\n${notes.replace(/--+/g, (x) => '='.repeat(x.length))}-->\n`);
 const pack = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')), game = readFileSync(join(root, 'dist/zoomies.html')), { SHELL } = createRequire(import.meta.url)('../desktop/update.cjs');
 writeFileSync(join(root, 'dist/update.json'), JSON.stringify({ version: pack.version, size: game.length, sha256: createHash('sha256').update(game).digest('hex'), shell: SHELL }));
-if (flag('site')) cpSync(join(root, 'trailer'), join(root, 'dist/web/trailer'), { recursive: true });
+if (flag('site')) { cpSync(join(root, 'trailer'), join(root, 'dist/web/trailer'), { recursive: true }); renameSync(join(root, 'dist/web/trailer/sitemap.xml'), join(root, 'dist/web/sitemap.xml')); } // the list of pages for search engines counts from the folder it lies in
 console.log(`dist/zoomies.html  ${size(join(root, 'dist/zoomies.html'))}\ndist/web/          a folder for any web server`);
 
 if (flag('desktop')) {
