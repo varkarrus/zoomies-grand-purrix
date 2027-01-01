@@ -6,7 +6,7 @@
 
 New in 1.3, *There and Cat Again*: sixteen new tracks, four new cats, and every track has another side.
 
-### [▶ Play it in your browser][play] · [⬇ Download for Windows][windows] · [🎬 Watch the trailer][trailer]
+### [▶ Play it in your browser][play] · [⬇ Download for Windows][windows] · [🎬 Watch the trailer][trailer] · [🐾 itch.io page][itch]
 
 [![The trailer. Click to watch it with sound](docs/pictures/trailer.webp)][trailer]
 
@@ -100,6 +100,7 @@ To put your own version online, allow workflows in your fork's **Actions** tab, 
 
 three.js (MIT) and the two typefaces (SIL Open Font License) belong to other people and keep their own licences.
 
+[itch]: https://dopefish1111.itch.io/zoomies-grand-purrix
 [play]: https://varkarrus.github.io/zoomies-grand-purrix/
 [trailer]: https://varkarrus.github.io/zoomies-grand-purrix/trailer/
 [windows]: ../../releases/latest/download/ZOOMIES-Grand-Purrix-Windows.zip
